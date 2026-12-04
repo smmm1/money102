@@ -2,7 +2,7 @@ name: Build check
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/windows2000-phase3-explorer]
   push:
     branches: [main, fix/d1-only-persistence]
 
