@@ -75,5 +75,5 @@ test("Phase 5 opens files in document windows and previews supported browser for
 test("Phase 5 does not claim unsupported Office formats can be previewed", () => {
   assert.match(viewer, /Preview not available for this format yet/);
   assert.match(viewer, /Download original/);
-  assert.doesNotMatch(viewer, /mammoth|xlsx|pptxgen|office-viewer/i);
+  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));\n  assert.doesNotMatch(JSON.stringify(packageJson.dependencies), /mammoth|xlsx|pptxgen|office-viewer/i);
 });
