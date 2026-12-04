@@ -280,6 +280,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       if (target && ["INPUT", "TEXTAREA"].includes(target.tagName)) return
       if (event.key === "Escape") { setContextMenu(null); setProperties(null); return }
       if (event.key === "Delete") { event.preventDefault(); location === "recycle" ? permanentlyDelete() : deleteSelected() }
+      if (event.key === "F2") { event.preventDefault(); renameSelected() }
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "n") { event.preventDefault(); createFolder() }
+      if ((event.altKey && event.key === "ArrowUp") || event.key === "Backspace") { event.preventDefault(); goUp() }
+      if (event.altKey && event.key === "ArrowLeft") { event.preventDefault(); goBack() }
+      if (event.key === "Enter" && selected.length === 1 && location === "computer") { const targetEntry = visible.find(item => item.id === selected[0]); if (targetEntry) { event.preventDefault(); activate(targetEntry) } }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") { event.preventDefault(); setSelected(visible.map(item => item.id)) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") { event.preventDefault(); copySelected(false) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "x") { event.preventDefault(); copySelected(true) }
