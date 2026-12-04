@@ -269,3 +269,19 @@ test("Windows 7 Explorer navigation sections collapse and persist per browser", 
   assert.match(css, /win7-nav-section-chevron/);
   assert.match(css, /win7-nav-section h3>button:focus-visible/);
 });
+
+test("Windows 7 Libraries are virtual file-type views with source locations", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /type LibraryKind = "documents" \| "pictures" \| "music" \| "videos"/);
+  assert.match(explorer, /const libraryExtensions/);
+  for (const kind of ["documents", "pictures", "music", "videos"]) {
+    assert.ok(explorer.includes(`navigateLibrary("${kind}")`), `missing ${kind} library navigation`);
+  }
+  assert.match(explorer, /activeLibraryExtensions\.includes\(extension\)/);
+  assert.match(explorer, /query\.trim\(\) \? entries\.filter\(entry => !entry\.deleted\)/);
+  assert.match(explorer, /Computer\\\\Libraries/);
+  assert.match(explorer, /libraryFilter \? entryLocation\(entry\)/);
+  assert.match(explorer, /if \(libraryFilter && cut\)/);
+  assert.match(explorer, /if \(location !== "computer" \|\| libraryFilter\) return/);
+  assert.match(explorer, /navigate\(target\.folderId, target\.location, false, target\.libraryFilter \|\| null\)/);
+});
