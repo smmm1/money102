@@ -791,3 +791,10 @@
 .win7-file-icons button.is-selected{border:1px solid #78a9d0;background:rgba(170,210,238,.38);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75)}
 .win7-file-icons button:focus-visible{outline:1px dotted #315b7a;outline-offset:-3px}
 .win7-file-table tbody tr.is-selected{outline:1px solid #8ab6d7;outline-offset:-1px}
+
+/* Windows Explorer selection summary */
+.win7-explorer-status{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.win7-explorer-status-selection{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}
+.win7-explorer-status-selection>span+span{padding-left:10px;border-left:1px solid #c5d2dc}
+.win7-explorer-status-notice{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+@media(max-width:620px){.win7-explorer-status{align-items:flex-start;flex-direction:column;gap:3px}.win7-explorer-status-notice{text-align:left;width:100%}.win7-explorer-status-selection{gap:7px}}
