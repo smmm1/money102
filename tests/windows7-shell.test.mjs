@@ -208,3 +208,17 @@ test("Windows 7 Explorer search covers all folders, file text and displays resul
   assert.match(explorer, /win7-search-location/);
   assert.match(explorer, /<th>Folder<\/th>/);
 });
+
+test("Windows 7 Explorer supports additive Shift range selection and detailed selection status", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /event\.shiftKey && \(selectionAnchor \|\| lastSelected\)/);
+  assert.match(explorer, /event\.ctrlKey \|\| event\.metaKey \? \[\.\.\.new Set\(\[\.\.\.current, \.\.\.range\]\)\] : range/);
+  assert.match(explorer, /selectedEntries\.filter\(item => item\.kind === "folder"\)/);
+  assert.match(explorer, /selectedEntries\.filter\(item => item\.kind === "file"\)/);
+  assert.match(explorer, /Total size:/);
+  assert.match(explorer, /win7-explorer-status-selection/);
+  assert.match(css, /win7-explorer-status-selection/);
+  assert.match(css, /@media\(max-width:620px\)/);
+});
+
