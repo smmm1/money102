@@ -1,10 +1,10 @@
 import { useEffect, useState, type PointerEvent } from "react"
-import WindowsExplorer, { WindowsExplorerProvider } from "./WindowsExplorer"
+import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore } from "./WindowsExplorer"
 import "./win2000.css"
 
 type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
 
-export default function Win2000Desktop() {
+function Win2000DesktopShell() {\n  const { entries, desktopShortcuts } = useWindowsExplorerStore()\n  const [shortcutTarget, setShortcutTarget] = useState<string | null>(null)
   const [windows, setWindows] = useState<WindowItem[]>([])
   const [active, setActive] = useState("")
   const [startOpen, setStartOpen] = useState(false)
@@ -73,7 +73,7 @@ export default function Win2000Desktop() {
       <div className="w2k-menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div className="w2k-window-content">
         {item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div>
-          : <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} />}
+          : <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
       </div>
       <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
     </section>)}
@@ -97,4 +97,4 @@ export default function Win2000Desktop() {
       <div className="w2k-tray"><span className="w2k-tray-status">🔊</span><span>{timeText}<small>{dateText}</small></span></div>
     </footer>
   </main>
-}
+}\n\nexport default function Win2000Desktop() {\n  return <WindowsExplorerProvider><Win2000DesktopShell /></WindowsExplorerProvider>\n}\n
