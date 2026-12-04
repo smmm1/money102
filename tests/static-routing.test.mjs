@@ -17,7 +17,7 @@ test("the application entry point mounts the desktop shell without a login gate"
   assert.doesNotMatch(app, /DayTogether|Savings|Health|SplitBill/);
 });
 
-test("the Windows 2000 desktop contains no NEXUS application or shortcuts", () => {
+test("the Windows 7 desktop contains no NEXUS application or shortcuts", () => {
   assert.match(auth, /<Win2000Desktop \/>/);
   assert.doesNotMatch(auth, /Nexus|nexusContent/i);
   assert.doesNotMatch(desktop, /NEXUS|nexus|nexusContent/i);
