@@ -50,7 +50,9 @@ test("Windows 7 Explorer persists folders, uploaded file data and desktop shortc
   assert.match(explorer, /money102-win7-shortcuts-v1/);
   assert.match(explorer, /localStorage\.setItem\(STORAGE_KEY/);
   assert.match(explorer, /localStorage\.setItem\(SHORTCUTS_KEY/);
-  assert.match(explorer, /reader\.readAsDataURL\(file\)/);
+  assert.match(explorer, /indexedDB\.open\(FILE_DB_NAME, 1\)/);
+  assert.match(explorer, /storeUploadedFile\(id, file\)/);
+  assert.match(explorer, /storageId: id, file/);
   assert.match(explorer, /entry\.content\?\.startsWith\("data:"\)/);
   assert.match(explorer, /saved in this browser/);
 });
