@@ -4,13 +4,18 @@ const PASSWORD_ITERATIONS = 100_000;
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
   const allowed = new Set([env.APP_ORIGIN, "https://money102.onrender.com", "https://money102-cloudflare.pages.dev", "http://localhost:5173", "http://127.0.0.1:5173"].filter(Boolean));
+  let isBackupPagesOrigin = false;
+  try {
+    const parsedOrigin = new URL(origin);
+    isBackupPagesOrigin = parsedOrigin.protocol === "https:" && (parsedOrigin.hostname === "back-up-mewkki.pages.dev" || parsedOrigin.hostname.endsWith(".back-up-mewkki.pages.dev"));
+  } catch { /* invalid Origin */ }
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Money102-Guest-ID",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
-  if (allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (allowed.has(origin) || isBackupPagesOrigin) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 
@@ -106,6 +111,16 @@ async function getAuthenticatedUser(request, db) {
   const now = Math.floor(Date.now() / 1000);
   return db.prepare("SELECT u.id,u.email FROM app_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?")
     .bind(tokenHash, now).first();
+}
+
+async function getGuestUser(request, db) {
+  const guestId = request.headers.get("X-Money102-Guest-ID") || "";
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(guestId)) return null;
+  const digest = await sha256("money102-guest:" + guestId);
+  const user = { id: "guest_" + digest, email: "guest-" + digest + "@guest.money102.invalid" };
+  await db.prepare("INSERT OR IGNORE INTO app_users(id,email,password_salt,password_hash,created_at) VALUES(?,?,?,?,?)")
+    .bind(user.id, user.email, "guest-account-no-password", "guest-account-no-password", new Date().toISOString()).run();
+  return user;
 }
 
 function cleanText(value, max = 160) {
@@ -231,8 +246,8 @@ export default {
       }
 
       if (url.pathname.startsWith("/api/story/")) {
-        const user = await getAuthenticatedUser(request, env.DB);
-        if (!user) return json(request, env, { error: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" }, 401);
+        const user = await getAuthenticatedUser(request, env.DB) || await getGuestUser(request, env.DB);
+        if (!user) return json(request, env, { error: "ไม่พบรหัสผู้ใช้ชั่วคราว กรุณารีเฟรชหน้าเว็บ" }, 401);
         const parts = url.pathname.split("/").filter(Boolean);
         if (parts[2] === "worlds" && parts.length === 3 && request.method === "GET") {
           const result = await env.DB.prepare("SELECT id,title,setting_json,state_json,image_settings_json,created_at,updated_at FROM story_worlds WHERE user_id=? ORDER BY updated_at DESC").bind(user.id).all();
