@@ -59,7 +59,7 @@ test("Windows 7 document viewer can edit text and decode persisted binary previe
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   const shell = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
   assert.match(viewer, /onSave\?: \(entry: Entry, content: string\) => void/);
-  assert.match(viewer, /data:\/\(\[\^;\]\+\)/);
+  assert.match(viewer, /header\.match/);
   assert.match(viewer, /Uint8Array\.from\(binary/);
   assert.match(viewer, /aria-label="Edit file contents"/);
   assert.match(viewer, /onClick=\{saveText\}/);
