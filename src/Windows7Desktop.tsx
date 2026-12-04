@@ -274,6 +274,7 @@ function Windows7Shell() {
       {!item.maximized && ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(edge => <div key={edge} className={`win7-resize-handle handle-${edge}`} onPointerDown={event => beginResize(event, item, edge)} />)}
     </section>)}
 
+    {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}><button onClick={() => { setClock(new Date()); setDesktopMenu(null) }}>Refresh</button><button onClick={() => { const next=!desktopIconsVisible; setDesktopIconsVisible(next); try { localStorage.setItem("money102-win7-desktop-icons",String(next)) } catch {} setDesktopMenu(null) }}>{desktopIconsVisible ? "Hide desktop icons" : "Show desktop icons"}</button><div className="win7-context-divider" /><button onClick={() => { openApp("control"); setDesktopMenu(null) }}>Screen resolution</button><button onClick={() => { openApp("personalization"); setDesktopMenu(null) }}>Personalize</button></div>}
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar"><Win7Icon kind="user" size={30} /></div><b>Guest</b></div>
       <div className="win7-start-columns">
@@ -324,6 +325,7 @@ function Windows7Shell() {
         <button onClick={() => { const height=(window.innerHeight-40)/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:0,y:Math.round(index*height),width:window.innerWidth,height:Math.max(240,Math.round(height))}))); setShowDesktop(false); setJumpList(null) }}>Show windows stacked</button>
         <button onClick={() => { const width=window.innerWidth/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:Math.round(index*width),y:0,width:Math.max(360,Math.round(width)),height:window.innerHeight-40}))); setShowDesktop(false); setJumpList(null) }}>Show windows side by side</button>
         <button onClick={() => { setShowDesktop(true); setJumpList(null) }}>Show the desktop</button>
+        <button onClick={() => { setTaskbarProperties(true); setJumpList(null) }}>Taskbar properties</button>
       </> : <>
         <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
         <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
@@ -331,6 +333,7 @@ function Windows7Shell() {
         {apps.some(app => app.id === jumpList) && <button onClick={() => togglePin(jumpList)}>{pinnedApps.includes(jumpList) ? "Unpin from taskbar" : "Pin to taskbar"}</button>}
       </>}
     </div>}
+    {taskbarProperties && <div className="win7-taskbar-properties-backdrop" onClick={() => setTaskbarProperties(false)}><section className="win7-taskbar-properties" onClick={event => event.stopPropagation()}><header><b>Taskbar and Start Menu Properties</b><button aria-label="Close" onClick={() => setTaskbarProperties(false)}>×</button></header><div className="win7-taskbar-properties-body"><label><input type="checkbox" checked={taskbarLocked} onChange={event => {setTaskbarLocked(event.target.checked);localStorage.setItem("money102-win7-taskbar-locked",String(event.target.checked))}}/> Lock the taskbar</label><label><input type="checkbox" checked={taskbarAutoHide} onChange={event => {setTaskbarAutoHide(event.target.checked);localStorage.setItem("money102-win7-taskbar-autohide",String(event.target.checked))}}/> Auto-hide the taskbar</label><label><input type="checkbox" checked={taskbarSmallIcons} onChange={event => {setTaskbarSmallIcons(event.target.checked);localStorage.setItem("money102-win7-taskbar-small",String(event.target.checked))}}/> Use small icons</label><div className="win7-taskbar-location"><span>Taskbar location on screen</span><b>Bottom</b></div><p>Taskbar preferences are saved in this browser.</p></div><footer><button onClick={() => setTaskbarProperties(false)}>OK</button><button onClick={() => setTaskbarProperties(false)}>Cancel</button></footer></section></div>}
     {powerState !== "running" && <div className="win7-power-screen">
       <div className="win7-power-screen-card"><Win7Icon kind="computer" size={58}/><h2>{powerState === "sleep" ? "Sleeping" : "Shutting down"}</h2><p>{powerState === "sleep" ? "This desktop is in sleep mode." : "It is now safe to close this browser tab."}</p><button onClick={() => setPowerState("running")}>Resume Windows</button></div>
     </div>}
