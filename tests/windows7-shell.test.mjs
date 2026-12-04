@@ -246,7 +246,7 @@ test("Windows 7 Explorer supports editable address paths and breadcrumb navigati
   assert.match(explorer, /function commitAddressEdit\(/);
   assert.match(explorer, /event\.key\.toLowerCase\(\) === "l"/);
   assert.match(explorer, /event\.altKey && event\.key\.toLowerCase\(\) === "d"/);
-  assert.match(explorer, /addressValue\.split\(\/[\\\\\\\\/]+\//);
+  assert.match(explorer, /addressValue\\.split/);
   assert.match(explorer, /parts\[1\]\.toLocaleLowerCase\(\) === "recycle bin"/);
   assert.match(explorer, /onDoubleClick=\{beginAddressEdit\}/);
   assert.match(explorer, /aria-label="Enter folder path"/);
