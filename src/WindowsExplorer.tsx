@@ -247,7 +247,6 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
   }
-  const selectedForOpen = selected.length === 1 ? entries.find(entry => entry.id === selected[0]) || null : null
   const goToKnownFolder = (id: string) => {
     const folder = entries.find(entry => entry.id === id && entry.kind === "folder" && !entry.deleted)
     if (folder) navigate(folder.id)
@@ -285,8 +284,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       {showFolders && <aside className="win7-navigation-pane">
         <section><h3>Favorites</h3>
           <button className="win7-nav-item" onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
-          <button className="win7-nav-item" onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Folder.svg")} alt="" />Recent Places</button>
-          <button className="win7-nav-item" onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Folder.svg")} alt="" />Desktop & Pictures</button>
+          <button className="win7-nav-item" onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Folder.svg")} alt="" />Documents</button>
+          <button className="win7-nav-item" onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
         </section>
         <section><h3>Libraries</h3>
           <button className={`win7-nav-item ${folderId==="documents"?"is-current":""}`} onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
@@ -295,14 +294,13 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         </section>
         <section><h3>Computer</h3>
           <button className={`win7-nav-item ${location==="computer"&&!folderId?"is-current":""}`} onClick={()=>navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
-          <button className="win7-nav-item win7-tree-drive" onClick={()=>navigate(null)}><img src={tangoIcon("Drive-harddisk.svg")} alt="" />Local Disk (C:)</button>
           {renderFolderTree(null)}
         </section>
         <section><h3>Network</h3><button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button></section>
         <section className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></section>
       </aside>}
       <div className="win7-explorer-body" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();uploadFiles(event.dataTransfer.files)}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
-        {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Drive-harddisk.svg")} alt="" />Hard Disk Drives</div>}
+        {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
           : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th><th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td><td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
           : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small></button>)}</div>}
