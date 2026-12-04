@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent } from "react"
+import { createContext, useContext, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from "react"
 
 type Entry = {
   id: string
@@ -22,6 +22,13 @@ const seed: Entry[] = [
   { id: "sample-image", name: "Sample image.jpg", kind: "file", parentId: "pictures", size: 248000, modified: now(), deleted: false },
 ]
 
+const ExplorerStore = createContext<{ entries: Entry[]; setEntries: Dispatch<SetStateAction<Entry[]>> } | null>(null)
+
+export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
+  const [entries, setEntries] = useState<Entry[]>(seed)
+  return <ExplorerStore.Provider value={{ entries, setEntries }}>{children}</ExplorerStore.Provider>
+}
+
 function fileIcon(entry: Entry) {
   if (entry.kind === "folder") return "📁"
   const ext = entry.name.split(".").pop()?.toLowerCase()
@@ -40,7 +47,9 @@ function formatSize(bytes: number) {
 }
 
 export default function WindowsExplorer({ initialLocation = "computer" }: { initialLocation?: "computer" | "recycle" }) {
-  const [entries, setEntries] = useState<Entry[]>(seed)
+  const store = useContext(ExplorerStore)
+  if (!store) throw new Error("WindowsExplorer must be rendered inside WindowsExplorerProvider")
+  const { entries, setEntries } = store
   const [location, setLocation] = useState(initialLocation === "recycle" ? "recycle" : "computer")
   const [folderId, setFolderId] = useState<string | null>(null)
   const [selected, setSelected] = useState<string[]>([])
