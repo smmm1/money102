@@ -763,3 +763,10 @@
 .w2k-document-editable>p{margin:0;padding:7px 12px;color:#a33;font-size:11px}
 .w2k-document-image{display:grid;place-items:center;overflow:auto;min-height:0;padding:14px;background:#e9eff3}
 .w2k-document-image img{max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 1px 5px #0003}
+
+/* Windows 7 Explorer collapsible navigation tree */
+.win7-nav-tree-row{display:flex;align-items:center;min-width:0;gap:0}
+.win7-nav-tree-toggle{flex:0 0 19px;width:19px;height:24px;padding:0;border:0;background:transparent;color:#526d80;font:12px "Segoe UI";cursor:pointer}
+.win7-nav-tree-toggle:disabled{cursor:default}
+.win7-nav-tree-toggle:not(:disabled):hover{background:#dcecf5;border-radius:2px}
+.win7-nav-tree-row>.win7-nav-item{flex:1;min-width:0}
