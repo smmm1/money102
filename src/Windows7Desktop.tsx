@@ -78,17 +78,32 @@ function Windows7Shell() {
     ctx.moveTo((event.clientX - rect.left) * (canvas.width / rect.width), (event.clientY - rect.top) * (canvas.height / rect.height))
   }
   useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument])
+  useEffect(() => {
+    function handleShellKeys(event: KeyboardEvent) {
+      if (event.key === "Escape" && startOpen) { setStartOpen(false); return }
+      if (event.altKey && event.key === "F4" && active) { event.preventDefault(); close(active); return }
+      if (event.ctrlKey && event.altKey && event.key === "Tab" && windows.length > 1) {
+        event.preventDefault()
+        const visible = windows.filter(item => !item.minimized)
+        const index = visible.findIndex(item => item.id === active)
+        const next = visible[(index + 1) % visible.length]
+        if (next) { setActive(next.id); patch(next.id, { minimized: false }); setShowDesktop(false) }
+      }
+    }
+    window.addEventListener("keydown", handleShellKeys)
+    return () => window.removeEventListener("keydown", handleShellKeys)
+  }, [active, startOpen, windows])
 
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
   const filteredApps = apps.filter(app => (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase()))
 
-  return <main className="win7-desktop" onPointerMove={move} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
+  return <main className="win7-desktop" onPointerMove={move} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="win7-wallpaper-glow" />
     <div className="win7-desktop-icons">
-      <button onClick={e => { e.stopPropagation(); openApp("computer") }}><span>🖥️</span>Computer</button>
-      <button onClick={e => { e.stopPropagation(); openApp("documents") }}><span>📁</span>Documents</button>
-      <button onClick={e => { e.stopPropagation(); openApp("recycle") }}><span>🗑️</span>Recycle Bin</button>
+      <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span>🖥️</span>Computer</button>
+      <button onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span>📁</span>Documents</button>
+      <button onDoubleClick={e => { e.stopPropagation(); openApp("recycle") }}><span>🗑️</span>Recycle Bin</button>
       {desktopShortcuts.map(id => { const entry = entries.find(item => item.id === id && !item.deleted); return entry ? <button key={id} onClick={e => e.stopPropagation()} onDoubleClick={() => openApp("computer")}><span>{entry.kind === "folder" ? "📁" : "📄"}</span>{entry.name}</button> : null })}
     </div>
 
@@ -123,7 +138,7 @@ function Windows7Shell() {
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar">👤</div><b>Guest</b></div>
       <div className="win7-start-columns"><div className="win7-start-programs">{filteredApps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span>{app.icon}</span><div><b>{app.title}</b><small>{app.group}</small></div></button>)}{filteredApps.length === 0 && <p>No programs found</p>}<button className="all-programs" onClick={() => setStartQuery("")}>All Programs　›</button></div><div className="win7-start-links">{["Documents","Pictures","Music","Computer","Control Panel","Devices and Printers","Default Programs","Help and Support"].map((name,i) => <button key={name} onClick={() => openApp(name === "Control Panel" ? "control" : name === "Computer" ? "computer" : "documents")}>{["📁","🖼️","🎵","🖥️","⚙️","🖨️","📦","❔"][i]}　{name}</button>)}<button className="shutdown" onClick={() => setStartOpen(false)}>⏻　Shut down</button></div></div>
-      <div className="win7-start-search"><span>🔍</span><input ref={searchRef} value={startQuery} onChange={e => setStartQuery(e.target.value)} placeholder="Search programs and files" autoFocus /></div>
+      <div className="win7-start-search"><span>🔍</span><input ref={searchRef} value={startQuery} onChange={e => setStartQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
     </div>}
 
     <footer className="win7-taskbar" onClick={e => e.stopPropagation()}>
