@@ -53,6 +53,9 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try { localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(desktopShortcuts)) } catch {}
   }, [desktopShortcuts])
+  useEffect(() => {
+    try { localStorage.setItem("money102-win7-libraries-v1", JSON.stringify(libraryFolders)) } catch {}
+  }, [libraryFolders])
   return <ExplorerStore.Provider value={{ entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument, setOpenDocument }}>{children}</ExplorerStore.Provider>
 }
 export function useWindowsExplorerStore() {
@@ -83,6 +86,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [location, setLocation] = useState<"computer" | "recycle">(initialLocation)
   const [folderId, setFolderId] = useState<string | null>(null)
   const [libraryFilter, setLibraryFilter] = useState<LibraryKind | null>(null)
+  const [libraryFolders, setLibraryFolders] = useState<Partial<Record<LibraryKind, string[]>>>(() => {
+    try { const parsed = JSON.parse(localStorage.getItem("money102-win7-libraries-v1") || "{}"); return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
+  })
+  const [libraryManagerOpen, setLibraryManagerOpen] = useState(false)
+  const [libraryDraft, setLibraryDraft] = useState<string[]>([])
   const [history, setHistory] = useState<Array<{ location: "computer" | "recycle"; folderId: string | null; libraryFilter: LibraryKind | null }>>([{ location: initialLocation, folderId: null, libraryFilter: null }])
   const [historyIndex, setHistoryIndex] = useState(0)
   const [editingAddress, setEditingAddress] = useState(false)
@@ -151,7 +159,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     const activeLibraryExtensions = libraryFilter ? libraryExtensions[libraryFilter] : null
     const inLibrary = activeLibraryExtensions
       ? entries.filter(entry => {
-          if (entry.deleted || entry.kind !== "file") return false
+          if (entry.deleted || entry.kind !== "file" || !isInLibrarySource(entry)) return false
           const extension = entry.name.includes(".") ? entry.name.split(".").pop()?.toLowerCase() || "" : ""
           return activeLibraryExtensions.includes(extension)
         })
@@ -177,6 +185,32 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (record) { const next = { location: nextLocation, folderId: id, libraryFilter: nextLibraryFilter }; setHistory(items => [...items.slice(0, historyIndex + 1), next]); setHistoryIndex(index => index + 1) }
   }
   function navigateLibrary(kind: LibraryKind, record = true) { navigate(null, "computer", record, kind) }
+  function isInLibrarySource(entry: Entry): boolean {
+    if (!libraryFilter) return true
+    const sources = libraryFolders[libraryFilter]
+    if (!sources) return true
+    let parentId = entry.parentId
+    while (parentId) {
+      if (sources.includes(parentId)) return true
+      parentId = entries.find(item => item.id === parentId && item.kind === "folder" && !item.deleted)?.parentId || null
+    }
+    return false
+  }
+  function openLibraryManager() {
+    if (!libraryFilter) return
+    setLibraryDraft(libraryFolders[libraryFilter] ? [...libraryFolders[libraryFilter]!] : entries.filter(item => item.kind === "folder" && !item.deleted && item.parentId === null).map(item => item.id))
+    setLibraryManagerOpen(true)
+  }
+  function saveLibraryFolders() {
+    if (!libraryFilter) return
+    const valid = [...new Set(libraryDraft)].filter(id => entries.some(item => item.id === id && item.kind === "folder" && !item.deleted))
+    setLibraryFolders(current => ({ ...current, [libraryFilter]: valid }))
+    setLibraryManagerOpen(false)
+    setNotice(`${libraryLabels[libraryFilter]} library folders updated.`)
+  }
+  function toggleLibraryFolder(id: string) {
+    setLibraryDraft(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
+  }
   function goBack() { if (historyIndex <= 0) return; const index = historyIndex - 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false, target.libraryFilter || null) }
   function goForward() { if (historyIndex >= history.length - 1) return; const index = historyIndex + 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false, target.libraryFilter || null) }
   function goUp() { if (location === "recycle") { navigate(null); return } if (libraryFilter) { navigate(null); return } if (folderId) navigate(currentFolder?.parentId ?? null) }
@@ -560,6 +594,9 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       </div>
     })
   }
+  function renderLibraryFolderOptions(parentId: string | null, depth = 0): ReactNode {
+    return entries.filter(entry => entry.kind === "folder" && !entry.deleted && entry.parentId === parentId).map(entry => <div className="win7-library-folder-option" key={entry.id} style={{ paddingLeft: depth * 18 }}><label><input type="checkbox" checked={libraryDraft.includes(entry.id)} onChange={() => toggleLibraryFolder(entry.id)} /><EntryIcon entry={entry} size={18} />{entry.name}</label>{renderLibraryFolderOptions(entry.id, depth + 1)}</div>)
+  }
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
   }
@@ -597,7 +634,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     <div className="win7-command-bar">
       <div className="win7-command-menus">
         <div className="win7-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"Cut",run:()=>copySelected(true),disabled:location==="recycle"||!!libraryFilter||!selected.length},{name:"Copy",run:()=>copySelected(false),disabled:location==="recycle"||!selected.length},{name:"Paste",run:pasteItems,disabled:location==="recycle"||!!libraryFilter||!clipboard},{name:"Select all",run:()=>setSelected(visible.map(item=>item.id)),disabled:!visible.length},{name:"New Folder",run:createFolder,disabled:location==="recycle"||!!libraryFilter},{name:"New Text Document",run:createTextFile,disabled:location==="recycle"||!!libraryFilter},{name:"Upload files…",run:()=>uploadRef.current?.click(),disabled:location==="recycle"||!!libraryFilter},{name:"Rename",run:renameSelected,disabled:selected.length!==1||location==="recycle"||!!libraryFilter},{name:"Delete",run:deleteSelected,disabled:!selected.length||location==="recycle"||!!libraryFilter},{name:"Properties",run:()=>selectedEntries.length && setProperties(selectedEntries),disabled:!selectedEntries.length}].map(action=><button key={action.name} disabled={!!action.disabled} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
-        <button onClick={() => setNotice("Include in library is not available in this browser workspace.")}>Include in library ▾</button>
+        <button disabled={!libraryFilter} onClick={openLibraryManager}>Manage library…</button>
         <button disabled title="Sharing with other Windows devices is not available in a browser workspace">Share with ▾</button>
         <button disabled title="Disc burning requires native operating-system access">Burn</button>
         <button disabled={!!libraryFilter} onClick={createFolder}>New folder</button><button disabled={location==="recycle"||!!libraryFilter} onClick={createTextFile}>New text document</button>{location==="recycle" && <button onClick={emptyRecycleBin}>Empty Recycle Bin</button>}
@@ -636,6 +673,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       </div>
     </div>
     <div className="win7-explorer-status"><div className="win7-explorer-status-selection"><span>{selectedEntries.length ? `${selectedEntries.length} item(s) selected` : `${visible.length} items`}</span>{selectedEntries.length > 1 && <><span>{selectedEntries.filter(item => item.kind === "folder").length} folders</span><span>{selectedEntries.filter(item => item.kind === "file").length} files</span><span>Total size: {formatSize(selectedEntries.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0))}</span></>}{selectedEntries.length === 1 && <span>{selectedEntry?.kind === "folder" ? "File folder" : formatSize(selectedEntry?.size || 0)}</span>}</div><span className="win7-explorer-status-notice">{notice}</span></div>
+    {libraryManagerOpen && libraryFilter && <div className="win7-properties-backdrop" onClick={() => setLibraryManagerOpen(false)}><section className="win7-properties win7-library-manager" role="dialog" aria-modal="true" aria-labelledby="win7-library-manager-title" onClick={event => event.stopPropagation()}><header id="win7-library-manager-title">Manage {libraryLabels[libraryFilter]} Library</header><p>Choose the folders Windows should include. Files inside selected folders and their subfolders will appear here; the original files are not moved.</p><div className="win7-library-folder-list">{renderLibraryFolderOptions(null)}</div><footer><button type="button" onClick={() => setLibraryManagerOpen(false)}>Cancel</button><button type="button" onClick={saveLibraryFolders}>Save</button></footer></section></div>}
     {contextMenu && <div className="win7-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={event=>event.stopPropagation()}>
       {contextMenu.id ? <><button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);if(entry)activate(entry);setContextMenu(null)}}>Open</button>
         <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
