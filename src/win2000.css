@@ -152,3 +152,41 @@
 .w2k-resize-handle.handle-ne,.w2k-resize-handle.handle-nw,.w2k-resize-handle.handle-se,.w2k-resize-handle.handle-sw{width:10px;height:10px}
 .w2k-resize-handle.handle-ne{right:-2px;top:-2px;cursor:nesw-resize}.w2k-resize-handle.handle-nw{left:-2px;top:-2px;cursor:nwse-resize}.w2k-resize-handle.handle-se{right:-2px;bottom:-2px;cursor:nwse-resize}.w2k-resize-handle.handle-sw{left:-2px;bottom:-2px;cursor:nesw-resize}
 @media(max-width:600px){.w2k-window{min-width:0!important;min-height:0!important;left:5px!important;top:5px!important;width:calc(100vw - 10px)!important;height:calc(100dvh - 42px)!important}.w2k-resize-handle{display:none}}
+
+
+/* Windows 2000 Explorer chrome — one continuous shell, no nested framed bars */
+.w2k-window-content{background:#d4d0c8;margin:0;flex:1;min-height:0;overflow:hidden;border:0;padding:0}
+.w2k-explorer{height:100%;min-height:0;display:flex;flex-direction:column;gap:0;color:#111;font:12px Tahoma,Arial,sans-serif;user-select:text;background:#d4d0c8}
+.w2k-explorer-menubar{height:23px;min-height:23px;display:flex;align-items:center;gap:0;padding:0 5px;background:#d4d0c8;border-bottom:1px solid #aaa;position:relative;z-index:20}
+.w2k-menu-wrap{position:relative;height:100%;display:flex;align-items:center}
+.w2k-explorer-menubar .w2k-menu-wrap>button{height:21px;min-width:42px;padding:2px 8px;border:1px solid transparent;background:transparent;color:#111;text-align:center;font:12px Tahoma,Arial,sans-serif}
+.w2k-explorer-menubar .w2k-menu-wrap>button:hover,.w2k-explorer-menubar .w2k-menu-wrap>button[aria-expanded="true"]{background:#e8e5dd;border-color:#fff #777 #777 #fff}
+.w2k-menu-popup{position:absolute;left:0;top:21px;min-width:190px;padding:3px;background:#d4d0c8;border:1px solid #555;box-shadow:2px 2px 3px #555;display:flex;flex-direction:column;z-index:50}
+.w2k-menu-popup button{height:25px;padding:3px 24px;text-align:left;white-space:nowrap;border:0;background:transparent;color:#111;font:12px Tahoma,Arial,sans-serif}
+.w2k-menu-popup button:hover{background:#000080;color:#fff}
+.w2k-explorer-toolbar{display:flex;align-items:center;gap:3px;flex-wrap:wrap;padding:4px 5px;background:#d4d0c8;border:0;border-bottom:1px solid #aaa}
+.w2k-explorer-toolbar button{min-height:27px;padding:3px 8px;background:#d4d0c8;border:1px solid;border-color:#fff #555 #555 #fff;color:#111;font:12px Tahoma,Arial,sans-serif}
+.w2k-explorer-toolbar button:disabled{color:#888}
+.w2k-explorer-toolbar button:active:not(:disabled){border-color:#555 #fff #fff #555;padding-top:4px;padding-left:9px}
+.w2k-toolbar-separator{height:23px;border-left:1px solid #888;border-right:1px solid #fff;margin:0 3px}
+.w2k-explorer-toolbar .w2k-view-toggle{margin-left:auto}
+.w2k-explorer-address{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 6px;background:#d4d0c8;border:0;border-bottom:1px solid #888;min-height:29px}
+.w2k-explorer-address>b{font-weight:normal;color:#333}
+.w2k-explorer-address button{min-height:21px;padding:1px 5px;background:#fff;border:1px solid #888;color:#111;font:12px Tahoma,Arial,sans-serif}
+.w2k-explorer-search{display:flex;align-items:center;gap:5px;margin-left:auto}
+.w2k-explorer-search input{width:150px;max-width:32vw;height:22px;border:1px solid #888;padding:2px 5px;font:12px Tahoma}
+.w2k-explorer-body{flex:1;min-height:80px;overflow:auto;background:#fff;border:1px solid;border-color:#777 #fff #fff #777;margin:3px 3px 0}
+.w2k-explorer-status{min-height:21px;display:flex;align-items:center;gap:12px;padding:2px 6px;border:0;border-top:1px solid #fff;color:#444;font-size:11px;background:#d4d0c8}
+.w2k-explorer-status span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#666}
+.w2k-window:has(.w2k-explorer){background:#d4d0c8}
+@media(max-width:600px){
+ .w2k-explorer-menubar{overflow-x:auto;flex-wrap:nowrap}
+ .w2k-explorer-toolbar{gap:3px;padding:3px}
+ .w2k-explorer-toolbar button{font-size:11px;padding:3px 5px;min-height:28px}
+ .w2k-explorer-address{align-items:flex-start}
+ .w2k-explorer-search{width:100%;margin-left:0}
+ .w2k-explorer-search input{flex:1;max-width:none}
+ .w2k-file-table th,.w2k-file-table td{padding:6px 5px;font-size:11px}
+ .w2k-file-table th:nth-child(3),.w2k-file-table td:nth-child(3){display:none}
+ .w2k-explorer-status{align-items:flex-start;flex-direction:column;gap:2px}
+}
