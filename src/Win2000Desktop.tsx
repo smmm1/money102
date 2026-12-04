@@ -31,7 +31,7 @@ export default function Win2000Desktop({ email, onSignOut }: { email: string; on
 
   function closeWindow(id: string) {
     setWindows(current => current.filter(item => item.id !== id))
-    if (active === id) setActive(windows.filter(item => item.id !== id).at(-1)?.id || "")
+    if (active === id) setActive(windows.filter(item => item.id !== id).slice(-1)[0]?.id || "")
   }
 
   function beginDrag(event: PointerEvent<HTMLElement>, item: WindowItem) {
@@ -70,7 +70,7 @@ export default function Win2000Desktop({ email, onSignOut }: { email: string; on
       </header>
       <div className="w2k-menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div className="w2k-window-content">
-        {item.id === "computer" ? <>
+        {item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div> : item.id === "computer" ? <>
           <div className="w2k-addressbar"><b>Address</b><span>My Computer</span></div>
           <h3>Files Stored on This Computer</h3>
           <div className="w2k-drive-grid">
@@ -83,7 +83,7 @@ export default function Win2000Desktop({ email, onSignOut }: { email: string; on
           <div className="w2k-empty-bin"><span>🗑️</span><p>The Recycle Bin is empty.</p><small>Deleted files will appear here when file management is implemented.</small></div>
         </>}
       </div>
-      <footer className="w2k-statusbar"> {item.id === "computer" ? "2 objects" : "0 objects"} </footer>
+      <footer className="w2k-statusbar"> {item.id === "computer" ? "2 objects" : item.id === "about" ? " " : "0 objects"} </footer>
     </section>)}
 
     {startOpen && <div className="w2k-start-menu" onClick={event => event.stopPropagation()}>
