@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState, type MouseEvent } from "react"
 
 type Entry = {
   id: string
@@ -178,7 +178,7 @@ export default function WindowsExplorer({ initialLocation = "computer" }: { init
     else downloadEntry(entry)
   }
 
-  function selectEntry(event: React.MouseEvent, id: string) {
+  function selectEntry(event: MouseEvent, id: string) {
     if (event.ctrlKey || event.metaKey) setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
     else setSelected([id])
   }
