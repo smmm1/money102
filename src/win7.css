@@ -798,3 +798,9 @@
 .win7-explorer-status-selection>span+span{padding-left:10px;border-left:1px solid #c5d2dc}
 .win7-explorer-status-notice{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 @media(max-width:620px){.win7-explorer-status{align-items:flex-start;flex-direction:column;gap:3px}.win7-explorer-status-notice{text-align:left;width:100%}.win7-explorer-status-selection{gap:7px}}
+
+/* Keyboard focus and selection affordances */
+.win7-file-table tbody tr:focus-visible{outline:2px solid #3b82b5;outline-offset:-2px}
+.win7-file-icons button:focus-visible{outline:2px solid #3b82b5;outline-offset:-2px;position:relative;z-index:1}
+.win7-file-table tbody tr[aria-selected="true"] td:first-child{font-weight:600}
+.win7-file-icons button[aria-selected="true"]{border-color:#5c98c5;background:rgba(173,211,239,.42)}
