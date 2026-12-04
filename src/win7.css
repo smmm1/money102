@@ -806,3 +806,13 @@
 .win7-file-icons button[aria-selected="true"]{border-color:#5c98c5;background:rgba(173,211,239,.42)}
 
 .win7-address-edit{flex:1;min-width:0;height:21px;padding:1px 5px;border:1px solid #6b9fc2;border-radius:2px;outline:1px solid #b7d7eb;background:#fff;color:#18364b;font:12px "Segoe UI"}
+
+/* Windows 7-style collapsible Navigation Pane sections */
+.win7-nav-section h3{height:auto;min-height:24px;padding:0;border-bottom:1px solid #d5e0e7}
+.win7-nav-section h3>button{width:100%;min-height:24px;display:flex;align-items:center;gap:5px;padding:0 5px;border:0;background:transparent;color:#426b87;text-align:left;font:600 12px "Segoe UI";cursor:pointer}
+.win7-nav-section h3>button:hover{color:#244f6b;background:rgba(210,231,243,.45)}
+.win7-nav-section-chevron{width:10px;flex:none;color:#58788d;font-size:11px}
+.win7-nav-section-content{padding-top:2px}
+.win7-nav-section.is-collapsed{margin-bottom:5px}
+.win7-nav-section.is-collapsed h3{border-bottom-color:transparent}
+.win7-nav-section h3>button:focus-visible{outline:1px dotted #3b7193;outline-offset:-2px}
