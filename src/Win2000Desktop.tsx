@@ -52,15 +52,21 @@ function Win2000DesktopShell() {\n  const { entries, desktopShortcuts } = useWin
 
   return <main className="w2k-desktop" onPointerMove={moveDrag} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="w2k-desktop-icons">
-      <button className="w2k-icon" onDoubleClick={() => openWindow("computer", "My Computer", "🖥️")} onClick={event => event.stopPropagation()}>
+      <button className="w2k-icon" onDoubleClick={() => { setShortcutTarget(null); openWindow("computer", "My Computer", "🖥️") }} onClick={event => event.stopPropagation()}>
         <span className="w2k-icon-art">🖥️</span><span>My Computer</span>
       </button>
       <button className="w2k-icon" onDoubleClick={() => openWindow("recycle", "Recycle Bin", "🗑️")} onClick={event => event.stopPropagation()}>
         <span className="w2k-icon-art">🗑️</span><span>Recycle Bin</span>
       </button>
+      {desktopShortcuts.map(id => {
+        const entry = entries.find(item => item.id === id && !item.deleted)
+        if (!entry) return null
+        return <button key={id} className="w2k-icon" onClick={event => event.stopPropagation()} onDoubleClick={() => { setShortcutTarget(id); openWindow("computer", "My Computer", "🖥️") }}>
+          <span className="w2k-icon-art">{entry.kind === "folder" ? "📁" : "🔗"}</span><span>{entry.name} - Shortcut</span>
+        </button>
+      })}
     </div>
 
-    <WindowsExplorerProvider>
     {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, zIndex: item.id === active ? 50 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
       <header className="w2k-titlebar" onPointerDown={event => beginDrag(event, item)}>
         <span className="w2k-title-icon">{item.icon}</span><strong>{item.title}</strong>
@@ -73,16 +79,14 @@ function Win2000DesktopShell() {\n  const { entries, desktopShortcuts } = useWin
       <div className="w2k-menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div className="w2k-window-content">
         {item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div>
-          : <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
+          : <WindowsExplorer key={item.id === "computer" ? `computer-${shortcutTarget || "root"}` : item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
       </div>
       <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
     </section>)}
-    </WindowsExplorerProvider>
-
     {startOpen && <div className="w2k-start-menu" onClick={event => event.stopPropagation()}>
       <div className="w2k-start-banner"><b>Windows</b><span>2000</span></div>
       <div className="w2k-start-items">
-        <button onClick={() => openWindow("computer", "My Computer", "🖥️")}>🖥️ <span><b>My Computer</b><small>Browse your computer</small></span></button>
+        <button onClick={() => { setShortcutTarget(null); openWindow("computer", "My Computer", "🖥️") }}>🖥️ <span><b>My Computer</b><small>Browse your computer</small></span></button>
         <button onClick={() => openWindow("recycle", "Recycle Bin", "🗑️")}>🗑️ <span><b>Recycle Bin</b><small>Deleted items</small></span></button>
         <hr />
         <button onClick={() => openWindow("about", "About Windows", "ℹ️")}>ℹ️ <span><b>About Windows</b><small>Windows 2000 Web Desktop</small></span></button>
