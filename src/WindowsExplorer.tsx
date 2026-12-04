@@ -1,5 +1,13 @@
 import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type DragEvent, type MouseEvent, type ReactNode, type SetStateAction } from "react"
 
+type LibraryKind = "documents" | "pictures" | "music" | "videos"
+const libraryExtensions: Record<LibraryKind, string[]> = {
+  documents: ["txt", "md", "pdf", "doc", "docx", "xls", "xlsx", "csv", "tsv", "json"],
+  pictures: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"],
+  music: ["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac", "wma"],
+  videos: ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"]
+}
+const libraryLabels: Record<LibraryKind, string> = { documents: "Documents", pictures: "Pictures", music: "Music", videos: "Videos" }
 export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; file?: File }
 type ExplorerContextValue = {
   entries: Entry[]; setEntries: Dispatch<SetStateAction<Entry[]>>
@@ -74,7 +82,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument } = useWindowsExplorerStore()
   const [location, setLocation] = useState<"computer" | "recycle">(initialLocation)
   const [folderId, setFolderId] = useState<string | null>(null)
-  const [history, setHistory] = useState<Array<{ location: "computer" | "recycle"; folderId: string | null }>>([{ location: initialLocation, folderId: null }])
+  const [libraryFilter, setLibraryFilter] = useState<LibraryKind | null>(null)
+  const [history, setHistory] = useState<Array<{ location: "computer" | "recycle"; folderId: string | null; libraryFilter: LibraryKind | null }>>([{ location: initialLocation, folderId: null, libraryFilter: null }])
   const [historyIndex, setHistoryIndex] = useState(0)
   const [editingAddress, setEditingAddress] = useState(false)
   const [addressValue, setAddressValue] = useState("Computer")
@@ -139,9 +148,17 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
   const visible = useMemo(() => {
     if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase()))))
-    if (query.trim()) return entries.filter(entry => !entry.deleted && (entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase()))))
-    return entries.filter(entry => !entry.deleted && entry.parentId === folderId)
-  }, [entries, folderId, location, query])
+    const activeLibraryExtensions = libraryFilter ? libraryExtensions[libraryFilter] : null
+    const inLibrary = activeLibraryExtensions
+      ? entries.filter(entry => {
+          if (entry.deleted || entry.kind !== "file") return false
+          const extension = entry.name.includes(".") ? entry.name.split(".").pop()?.toLowerCase() || "" : ""
+          return activeLibraryExtensions.includes(extension)
+        })
+      : entries.filter(entry => !entry.deleted && entry.parentId === folderId)
+    if (query.trim()) return inLibrary.filter(entry => entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase())))
+    return inLibrary
+  }, [entries, folderId, location, libraryFilter, query])
   const sortedVisible = useMemo(() => [...visible].sort((a, b) => {
     let comparison = 0
     if (sortBy === "name") comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
@@ -155,15 +172,16 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     while (cursor) { chain.unshift(cursor); cursor = entries.find(entry => entry.id === cursor?.parentId && entry.kind === "folder" && !entry.deleted) }
     return chain
   }, [currentFolder, entries])
-  function navigate(id: string | null, nextLocation: "computer" | "recycle" = "computer", record = true) {
-    setFolderId(id); setLocation(nextLocation); setQuery(""); setSelected([]); setContextMenu(null); setMenuOpen(null); setEditingAddress(false)
-    if (record) { const next = { location: nextLocation, folderId: id }; setHistory(items => [...items.slice(0, historyIndex + 1), next]); setHistoryIndex(index => index + 1) }
+  function navigate(id: string | null, nextLocation: "computer" | "recycle" = "computer", record = true, nextLibraryFilter: LibraryKind | null = null) {
+    setFolderId(id); setLocation(nextLocation); setLibraryFilter(nextLibraryFilter); setQuery(""); setSelected([]); setContextMenu(null); setMenuOpen(null); setEditingAddress(false)
+    if (record) { const next = { location: nextLocation, folderId: id, libraryFilter: nextLibraryFilter }; setHistory(items => [...items.slice(0, historyIndex + 1), next]); setHistoryIndex(index => index + 1) }
   }
-  function goBack() { if (historyIndex <= 0) return; const index = historyIndex - 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false) }
-  function goForward() { if (historyIndex >= history.length - 1) return; const index = historyIndex + 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false) }
-  function goUp() { if (location === "recycle") { navigate(null); return } if (folderId) navigate(currentFolder?.parentId ?? null) }
+  function navigateLibrary(kind: LibraryKind, record = true) { navigate(null, "computer", record, kind) }
+  function goBack() { if (historyIndex <= 0) return; const index = historyIndex - 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false, target.libraryFilter || null) }
+  function goForward() { if (historyIndex >= history.length - 1) return; const index = historyIndex + 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false, target.libraryFilter || null) }
+  function goUp() { if (location === "recycle") { navigate(null); return } if (libraryFilter) { navigate(null); return } if (folderId) navigate(currentFolder?.parentId ?? null) }
   function beginAddressEdit() {
-    const path = location === "recycle" ? "Computer\\Recycle Bin" : ["Computer", ...ancestors.map(item => item.name)].join("\\")
+    const path = location === "recycle" ? "Computer\\Recycle Bin" : libraryFilter ? ["Computer", "Libraries", libraryLabels[libraryFilter]].join("\\") : ["Computer", ...ancestors.map(item => item.name)].join("\\")
     setAddressValue(path); setEditingAddress(true)
     requestAnimationFrame(() => { addressInputRef.current?.focus(); addressInputRef.current?.select() })
   }
@@ -175,6 +193,10 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     }
     if (parts.length === 1) { navigate(null); return }
     if (parts.length === 2 && parts[1].toLocaleLowerCase() === "recycle bin") { navigate(null, "recycle"); return }
+    if (parts.length === 3 && parts[1].toLocaleLowerCase() === "libraries") {
+      const kind = (Object.keys(libraryLabels) as LibraryKind[]).find(key => libraryLabels[key].toLocaleLowerCase() === parts[2].toLocaleLowerCase())
+      if (kind) { navigateLibrary(kind); return }
+    }
     let parentId: string | null = null
     for (const name of parts.slice(1)) {
       const match = entries.find(entry => !entry.deleted && entry.kind === "folder" && entry.parentId === parentId && entry.name.toLocaleLowerCase() === name.toLocaleLowerCase())
@@ -198,7 +220,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     return entries.some(entry => !entry.deleted && !except.includes(entry.id) && entry.parentId === parentId && entry.name.toLocaleLowerCase() === name.toLocaleLowerCase())
   }
   function createFolder() {
-    if (location !== "computer") return
+    if (location !== "computer" || libraryFilter) return
     const value = window.prompt("Folder name")
     if (!value?.trim()) return
     const name = value.trim()
@@ -227,7 +249,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setNotice("Recycle Bin emptied.")
   }
   function startRename(id = selected.length === 1 ? selected[0] : null) {
-    if (!id || location === "recycle") return
+    if (!id || location === "recycle" || libraryFilter) return
     const target = entries.find(entry => entry.id === id && !entry.deleted)
     if (!target) return
     setSelected([id]); setLastSelected(id); setSelectionAnchor(id)
@@ -260,6 +282,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     return <button type="button" className={`win7-sort-header ${active ? "is-active" : ""}`} aria-label={`Sort by ${label}`} aria-sort={active ? sortDirection === "asc" ? "ascending" : "descending" : "none"} onClick={() => toggleSort(key)}>{label}{active ? sortDirection === "asc" ? " ▲" : " ▼" : ""}</button>
   }
   function deleteSelected() {
+    if (libraryFilter) return
+    if (libraryFilter) return
     const ids = [...new Set(selected.flatMap(subtreeIds))]
     if (!ids.length) return
     setEntries(items => items.map(entry => ids.includes(entry.id) ? { ...entry, deleted: true, modified: now() } : entry))
@@ -294,6 +318,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setSelected([]); setNotice("Selected items permanently deleted from this browser.")
   }
   function copySelected(cut = false) {
+    if (libraryFilter && cut) { setNotice("Libraries are virtual views. Open the file's original folder to move it."); return }
     const valid = selected.filter(id => entries.some(entry => entry.id === id && !entry.deleted))
     if (!valid.length) return
     // A selected folder already carries its descendants; do not process those children twice.
@@ -306,7 +331,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     return [clone, ...children.flatMap(child => cloneTree(child, clone.id))]
   }
   function pasteItems() {
-    if (!clipboard || location !== "computer") return
+    if (!clipboard || location !== "computer" || libraryFilter) return
     const moving = entries.filter(entry => clipboard.ids.includes(entry.id) && !entry.deleted)
     if (!moving.length) { setClipboard(null); return }
     if (moving.some(entry => entry.id === folderId || (entry.kind === "folder" && isDescendant(folderId || "", entry.id)))) {
@@ -325,7 +350,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setSelected([])
   }
   function moveEntriesToFolder(ids: string[], destinationId: string | null) {
-    if (location !== "computer") return
+    if (location !== "computer" || libraryFilter) return
     const roots = [...new Set(ids)].filter(id => entries.some(entry => entry.id === id && !entry.deleted))
       .filter(id => !ids.some(otherId => otherId !== id && isDescendant(id, otherId)))
     if (!roots.length) return
@@ -361,7 +386,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     return true
   }
   async function uploadFiles(files: FileList | null) {
-    if (!files?.length || location !== "computer") return
+    if (!files?.length || location !== "computer" || libraryFilter) return
     const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))
     const candidates = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true })
     const added = await Promise.all(candidates.map(file => new Promise<Entry>(resolve => {
@@ -562,12 +587,12 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       <div className="win7-address-bar" aria-label="Address" onDoubleClick={beginAddressEdit}>
         {editingAddress ? <input ref={addressInputRef} className="win7-address-edit" aria-label="Enter folder path" value={addressValue} onChange={event => setAddressValue(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); commitAddressEdit() } if (event.key === "Escape") { event.preventDefault(); setEditingAddress(false) } }} onBlur={() => setEditingAddress(false)} /> : <>
           <button onClick={() => navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
-          {ancestors.map(item => <span className="win7-address-segment" key={item.id}><b>›</b><button onClick={() => navigate(item.id)}>{item.name}</button></span>)}
+          {libraryFilter ? <span className="win7-address-segment"><b>›</b><button onClick={() => navigate(null)}>Libraries</button><span className="win7-address-segment"><b>›</b><button onClick={() => navigateLibrary(libraryFilter)}>{libraryLabels[libraryFilter]}</button></span></span> : ancestors.map(item => <span className="win7-address-segment" key={item.id}><b>›</b><button onClick={() => navigate(item.id)}>{item.name}</button></span>)}
           {location === "recycle" && <span className="win7-address-segment"><b>›</b><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button></span>}
         </>}
         <button className="win7-address-refresh" title="Refresh" onClick={() => { setQuery(""); setSelected([]); setNotice("Folder refreshed.") }}>↻</button>
       </div>
-      <label className="win7-explorer-search"><input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${location === "recycle" ? "Recycle Bin" : "Computer"}`} aria-label="Search files and folders" /><span>⌕</span></label>
+      <label className="win7-explorer-search"><input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${location === "recycle" ? "Recycle Bin" : libraryFilter ? libraryLabels[libraryFilter] : "Computer"}` } aria-label="Search files and folders" /><span>⌕</span></label>
       <input ref={uploadRef} type="file" multiple hidden onChange={event => uploadFiles(event.target.files)} />
     </div>
     <div className="win7-command-bar">
@@ -576,7 +601,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <button onClick={() => setNotice("Include in library is not available in this browser workspace.")}>Include in library ▾</button>
         <button disabled title="Sharing with other Windows devices is not available in a browser workspace">Share with ▾</button>
         <button disabled title="Disc burning requires native operating-system access">Burn</button>
-        <button onClick={createFolder}>New folder</button><button disabled={location==="recycle"} onClick={createTextFile}>New text document</button>{location==="recycle" && <button onClick={emptyRecycleBin}>Empty Recycle Bin</button>}
+        <button onClick={createFolder}>New folder</button><button disabled={location==="recycle"||!!libraryFilter} onClick={createTextFile}>New text document</button>{location==="recycle" && <button onClick={emptyRecycleBin}>Empty Recycle Bin</button>}
       </div>
       <div className="win7-view-menu">
         <button title="Change view" onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "View" ? null : "View") }}>Change your view ▾</button>
@@ -591,9 +616,10 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
           <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} aria-current={folderId==="pictures"?"page":undefined} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
         </>)}
         {renderNavSection("Libraries", "libraries", <>
-          <button className={`win7-nav-item ${folderId==="documents"?"is-current":""}`} aria-current={folderId==="documents"?"page":undefined} onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
-          <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} aria-current={folderId==="pictures"?"page":undefined} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
-          <button className={`win7-nav-item ${folderId==="downloads"?"is-current":""}`} aria-current={folderId==="downloads"?"page":undefined} onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
+          <button className={`win7-nav-item ${libraryFilter==="documents"?"is-current":""}`} aria-current={libraryFilter==="documents"?"page":undefined} onClick={()=>navigateLibrary("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
+          <button className={`win7-nav-item ${libraryFilter==="pictures"?"is-current":""}`} aria-current={libraryFilter==="pictures"?"page":undefined} onClick={()=>navigateLibrary("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
+          <button className={`win7-nav-item ${libraryFilter==="music"?"is-current":""}`} aria-current={libraryFilter==="music"?"page":undefined} onClick={()=>navigateLibrary("music")}><img src={tangoIcon("Audio-x-generic.svg")} alt="" />Music</button>
+          <button className={`win7-nav-item ${libraryFilter==="videos"?"is-current":""}`} aria-current={libraryFilter==="videos"?"page":undefined} onClick={()=>navigateLibrary("videos")}><img src={tangoIcon("Video-x-generic.svg")} alt="" />Videos</button>
         </>)}
         {renderNavSection("Computer", "computer", <>
           <button className={`win7-nav-item ${location==="computer"&&!folderId?"is-current":""}`} aria-current={location==="computer"&&!folderId?"page":undefined} onClick={()=>navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
@@ -602,22 +628,22 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         {renderNavSection("Network", "network", <button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button>)}
         <div className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} aria-current={location==="recycle"?"page":undefined} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></div>
       </aside>}
-      <div ref={explorerBodyRef} className={`win7-explorer-body ${marquee ? "is-marquee-selecting" : ""}`} onMouseDown={beginMarquee} onMouseMove={updateMarquee} onMouseUp={finishMarquee} onMouseLeave={event => { if (marqueeStartRef.current) finishMarquee() }} onClick={event => { if (marqueeMovedRef.current) { marqueeMovedRef.current = false; event.stopPropagation(); return } if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
+      <div ref={explorerBodyRef} className={`win7-explorer-body ${marquee ? "is-marquee-selecting" : ""}`} onMouseDown={beginMarquee} onMouseMove={updateMarquee} onMouseUp={finishMarquee} onMouseLeave={event => { if (marqueeStartRef.current) finishMarquee() }} onClick={event => { if (marqueeMovedRef.current) { marqueeMovedRef.current = false; event.stopPropagation(); return } if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(libraryFilter){event.preventDefault();return} if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
         {marquee && <div className="win7-selection-marquee" style={{ left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height }} aria-hidden="true" />}
-        {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
+        {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon(libraryFilter ? libraryFilter === "pictures" ? "Applications-graphics.svg" : libraryFilter === "music" ? "Audio-x-generic.svg" : libraryFilter === "videos" ? "Video-x-generic.svg" : "Document-properties.svg" : "Computer.svg")} alt="" />{libraryFilter ? `Libraries \\ ${libraryLabels[libraryFilter]}` : "Computer"}</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
-          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{query.trim() && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} tabIndex={selected.includes(entry.id)?0:-1} aria-selected={selected.includes(entry.id)} onFocus={()=>setLastSelected(entry.id)} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
-          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} tabIndex={selected.includes(entry.id)?0:-1} aria-selected={selected.includes(entry.id)} onFocus={()=>setLastSelected(entry.id)} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{(query.trim() || libraryFilter) && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()&&!libraryFilter} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} tabIndex={selected.includes(entry.id)?0:-1} aria-selected={selected.includes(entry.id)} onFocus={()=>setLastSelected(entry.id)} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{(query.trim() || libraryFilter) && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} tabIndex={selected.includes(entry.id)?0:-1} aria-selected={selected.includes(entry.id)} onFocus={()=>setLastSelected(entry.id)} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{(query.trim() || libraryFilter) && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-status"><div className="win7-explorer-status-selection"><span>{selectedEntries.length ? `${selectedEntries.length} item(s) selected` : `${visible.length} items`}</span>{selectedEntries.length > 1 && <><span>{selectedEntries.filter(item => item.kind === "folder").length} folders</span><span>{selectedEntries.filter(item => item.kind === "file").length} files</span><span>Total size: {formatSize(selectedEntries.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0))}</span></>}{selectedEntries.length === 1 && <span>{selectedEntry?.kind === "folder" ? "File folder" : formatSize(selectedEntry?.size || 0)}</span>}</div><span className="win7-explorer-status-notice">{notice}</span></div>
     {contextMenu && <div className="win7-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={event=>event.stopPropagation()}>
       {contextMenu.id ? <><button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);if(entry)activate(entry);setContextMenu(null)}}>Open</button>
-        <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
-        <button disabled={location==="recycle"} onClick={()=>{renameSelected();setContextMenu(null)}}>Rename</button>
+        <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
+        <button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{renameSelected();setContextMenu(null)}}>Rename</button>
         {location==="recycle"?<><button onClick={()=>{restoreSelected();setContextMenu(null)}}>Restore</button><button onClick={()=>{permanentlyDelete();setContextMenu(null)}}>Delete Permanently</button></>:<><button onClick={()=>{deleteSelected();setContextMenu(null)}}>Delete</button><button onClick={()=>{sendToDesktop();setContextMenu(null)}}>Send to Desktop</button></>}
         <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry ? [entry] : null);setContextMenu(null)}}>Properties</button></>
-        : <><button disabled={location==="recycle"} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={location==="recycle"} onClick={()=>{createTextFile();setContextMenu(null)}}>New Text Document</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button>{location==="recycle" && <button onClick={()=>{emptyRecycleBin();setContextMenu(null)}}>Empty Recycle Bin</button>}</>}
+        : <><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{createTextFile();setContextMenu(null)}}>New Text Document</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button>{location==="recycle" && <button onClick={()=>{emptyRecycleBin();setContextMenu(null)}}>Empty Recycle Bin</button>}</>}
     </div>}
     {properties && <div className="win7-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
       {properties.length === 1 ? (() => {
