@@ -270,7 +270,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     </div>
     <div className="win7-command-bar">
       <div className="win7-command-menus">
-        <div className="w2k-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="w2k-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"New Folder",run:createFolder},{name:"Upload files…",run:()=>uploadRef.current?.click()},{name:"Rename",run:renameSelected},{name:"Delete",run:deleteSelected},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
+        <div className="win7-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"New Folder",run:createFolder},{name:"Upload files…",run:()=>uploadRef.current?.click()},{name:"Rename",run:renameSelected},{name:"Delete",run:deleteSelected},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
         <button onClick={() => setNotice("Include in library is not available in this browser workspace.")}>Include in library ▾</button>
         <button disabled title="Sharing with other Windows devices is not available in a browser workspace">Share with ▾</button>
         <button disabled title="Disc burning requires native operating-system access">Burn</button>
@@ -278,7 +278,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       </div>
       <div className="win7-view-menu">
         <button title="Change view" onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "View" ? null : "View") }}>Change your view ▾</button>
-        {menuOpen === "View" && <div className="w2k-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"Details",run:()=>setView("details")},{name:"Large icons",run:()=>setView("icons")},{name:"Toggle navigation pane",run:()=>setShowFolders(value=>!value)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}
+        {menuOpen === "View" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"Details",run:()=>setView("details")},{name:"Large icons",run:()=>setView("icons")},{name:"Toggle navigation pane",run:()=>setShowFolders(value=>!value)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-workspace">
@@ -316,7 +316,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry||null);setContextMenu(null)}}>Properties</button></>
         : <><button disabled={location==="recycle"} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button></>}
     </div>}
-    {properties && <div className="w2k-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
+    {properties && <div className="win7-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
       <header><EntryIcon entry={properties} size={28}/>{properties.name} — Properties</header><div><b>Name:</b> {properties.name}</div><div><b>Type:</b> {properties.kind==="folder"?"File folder":"File"}</div>
       <div><b>Location:</b> {properties.parentId?entries.find(entry=>entry.id===properties.parentId)?.name||"Computer":"Computer"}</div><div><b>Size:</b> {formatSize(properties.kind==="folder"?folderBytes(properties.id):properties.size)}</div><div><b>Date modified:</b> {properties.modified}</div>
       <p>Workspace items exist only for this browser session; uploaded files are not stored permanently.</p><button onClick={()=>setProperties(null)}>OK</button>
