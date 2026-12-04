@@ -130,3 +130,14 @@
 .w2k-document-workbook .w2k-document-table-wrap{max-height:360px;border:1px solid #bbb}
 .w2k-document-workbook .w2k-document-table{width:max-content;min-width:100%}
 .w2k-document-workbook .w2k-document-table th{position:static}
+
+@media(max-width:600px){
+ .w2k-document-toolbar{flex-wrap:wrap}
+ .w2k-document-office{overflow:auto;-webkit-overflow-scrolling:touch}
+ .w2k-document-workbook{padding:6px;gap:10px}
+ .w2k-document-workbook .w2k-document-table-wrap{max-height:55vh;overflow:auto;-webkit-overflow-scrolling:touch}
+ .w2k-document-table{font-size:11px}
+ .w2k-document-table th,.w2k-document-table td{padding:5px 6px;min-width:72px}
+ .w2k-document-text{font-size:11px;padding:9px}
+ .w2k-document-image{padding:6px}
+}
