@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
+import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
 import "./win7.css"
 
 
@@ -30,6 +31,7 @@ const apps = [
   { id: "computer", title: "Computer", icon: "computer", group: "System" },
   { id: "documents", title: "Documents", icon: "folder", group: "System" },
   { id: "control", title: "Control Panel", icon: "control", group: "System" },
+  { id: "personalization", title: "Personalization", icon: "picture", group: "Control Panel" },
   { id: "notepad", title: "Notepad", icon: "notepad", group: "Accessories" },
   { id: "calculator", title: "Calculator", icon: "calculator", group: "Accessories" },
   { id: "paint", title: "Paint", icon: "paint", group: "Accessories" },
@@ -44,6 +46,13 @@ function Windows7Shell() {
   const [startQuery, setStartQuery] = useState("")
   const [clock, setClock] = useState(new Date())
   const [showDesktop, setShowDesktop] = useState(false)
+  const [appearance, setAppearance] = useState<Win7Appearance>(() => {
+    const fallback: Win7Appearance = { wallpaper: "default", accent: "blue", glass: 24 }
+    try {
+      const saved = localStorage.getItem("money102-win7-appearance")
+      return saved ? { ...fallback, ...JSON.parse(saved) } : fallback
+    } catch { return fallback }
+  })
   const [pinnedApps, setPinnedApps] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem("money102-win7-pinned")
@@ -213,7 +222,15 @@ function Windows7Shell() {
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
   const filteredApps = apps.filter(app => (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase()))
 
-  return <main className="win7-desktop" onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
+  return <main className="win7-desktop" style={{
+    "--win7-glass-blur": String(appearance.glass) + "px",
+    "--win7-accent": appearance.accent === "teal" ? "#319b9b" : appearance.accent === "silver" ? "#8498a7" : "#4b9bc3",
+    backgroundImage: appearance.wallpaper === "default"
+      ? 'url("https://raw.githubusercontent.com/maxik34/Project_7/main/Wallpapers/PNG/Win7-2K%20(Logoless).png")'
+      : appearance.wallpaper === "aurora"
+        ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
+        : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
+  } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="win7-wallpaper-glow" />
     <div className="win7-desktop-icons">
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
@@ -236,8 +253,8 @@ function Windows7Shell() {
           ? <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} />
           : item.id.startsWith("document-")
             ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} />
-            : item.id === "control"
-              ? <div className="win7-control"><h2>Adjust your computer's settings</h2><div className="win7-control-grid">{[["System and Security","shield","Review your computer status"],["Network and Internet","network","View network status and tasks"],["Hardware and Sound","sound","Devices, printers and sound"],["Programs","programs","Manage installed programs"],["User Accounts","user","Manage your account"],["Appearance and Personalization","picture","Change theme and desktop background"],["Clock and Region","clock","Date, time and language"],["Ease of Access","access","Accessibility settings"]].map(([title,icon,desc]) => <button key={title} onClick={() => { if (title.startsWith("Appearance")) setStartQuery("Personalization") }}><span><Win7Icon kind={icon as IconKind} size={28} /></span><div><b>{title}</b><small>{desc}</small></div></button>)}</div><p className="win7-muted">Some settings are simulated in this browser environment.</p></div>
+            : item.id === "control" || item.id === "personalization"
+              ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : "home"} />
               : item.id === "notepad"
                 ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => setNotepad(e.target.value)} placeholder="Start typing..." /></div>
                 : item.id === "calculator"
