@@ -84,6 +84,7 @@ function Windows7Shell() {
     setAllPrograms(false)
     setShowDesktop(false)
     setJumpList(null)
+    setTaskbarHover(null)
     setPowerMenu(false)
   }
   function togglePin(id: string) {
