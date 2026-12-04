@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import type { Entry } from "./WindowsExplorer"
+import { parseOfficePreview, type OfficePreview } from "./OfficePreview"
 
 function parseCsv(source: string, delimiter: string): string[][] {
   const rows: string[][] = []
@@ -21,6 +22,8 @@ function parseCsv(source: string, delimiter: string): string[][] {
 export default function DocumentViewer({ entry }: { entry: Entry | null }) {
   const [text, setText] = useState("")
   const [error, setError] = useState("")
+  const [officePreview, setOfficePreview] = useState<OfficePreview | null>(null)
+  const [officeLoading, setOfficeLoading] = useState(false)
   const blob = useMemo(() => {
     if (!entry || entry.kind !== "file") return null
     if (entry.file) return entry.file
@@ -32,16 +35,24 @@ export default function DocumentViewer({ entry }: { entry: Entry | null }) {
   const image = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif"].includes(ext)
   const pdf = ext === "pdf"
   const csv = ["csv", "tsv"].includes(ext)
+  const office = ["docx", "xlsx", "pptx"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
-  const supported = image || pdf || csv || textFile
+  const supported = image || pdf || csv || textFile || office
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   useEffect(() => {
     let cancelled = false
-    setText(""); setError("")
+    setText(""); setError(""); setOfficePreview(null)
     if (blob && (csv || textFile)) blob.text().then(value => { if (!cancelled) setText(value) }).catch(() => { if (!cancelled) setError("Unable to read this file.") })
+    if (office && entry?.file) {
+      setOfficeLoading(true)
+      parseOfficePreview(entry.file, ext)
+        .then(value => { if (!cancelled) setOfficePreview(value) })
+        .catch(reason => { if (!cancelled) setError(reason instanceof Error ? reason.message : "Unable to read this Office document.") })
+        .finally(() => { if (!cancelled) setOfficeLoading(false) })
+    } else setOfficeLoading(false)
     return () => { cancelled = true }
-  }, [blob, csv, textFile])
+  }, [blob, csv, textFile, office, entry, ext])
 
   function download() {
     if (!blob || !entry) return
@@ -59,6 +70,7 @@ export default function DocumentViewer({ entry }: { entry: Entry | null }) {
       : pdf ? <iframe className="w2k-document-pdf" src={url} title={entry.name} />
       : image ? <div className="w2k-document-image"><img src={url} alt={entry.name} /></div>
       : csv ? <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : !text ? <p>Loading preview…</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>
+      : office ? <div className="w2k-document-office">{officeLoading ? <p>Reading {ext.toUpperCase()} document…</p> : error ? <div className="w2k-document-empty"><b>Could not preview this document</b><p>{error}</p><button onClick={download}>Download original</button></div> : !officePreview ? <p>Preparing preview…</p> : officePreview.kind === "text" ? <pre className="w2k-document-text">{officePreview.text}</pre> : <div className="w2k-document-workbook">{officePreview.sheets.map((sheet, si) => <section key={sheet.name}><h3>{sheet.name}</h3>{sheet.rows.length ? <div className="w2k-document-table-wrap"><table className="w2k-document-table"><tbody>{sheet.rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table></div> : <p>This worksheet is empty or has no readable cells.</p>}</section>)}</div>}</div>
       : <pre className="w2k-document-text">{error || text || "Loading preview…"}</pre>}
   </div>
 }
