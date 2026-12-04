@@ -43,3 +43,14 @@ test("Windows 7 desktop context menu and taskbar properties are available", () =
   assert.match(css, /win7-desktop-context/);
   assert.match(css, /win7-taskbar-properties/);
 });
+
+test("Windows 7 Explorer persists folders, uploaded file data and desktop shortcuts", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /money102-win7-filesystem-v1/);
+  assert.match(explorer, /money102-win7-shortcuts-v1/);
+  assert.match(explorer, /localStorage\.setItem\(STORAGE_KEY/);
+  assert.match(explorer, /localStorage\.setItem\(SHORTCUTS_KEY/);
+  assert.match(explorer, /reader\.readAsDataURL\(file\)/);
+  assert.match(explorer, /entry\.content\?\.startsWith\("data:"\)/);
+  assert.match(explorer, /saved in this browser/);
+});
