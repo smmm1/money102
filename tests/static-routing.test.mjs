@@ -76,7 +76,8 @@ test("Phase 5 previews modern Office Open XML formats locally and keeps legacy f
   const office = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(viewer, /\["docx", "xlsx", "pptx"\]/);
-  assert.match(viewer, /parseOfficePreview\(entry.file, ext\)/);
+  assert.match(viewer, /parseOfficePreview\(officeFile, ext\)/);
+  assert.match(viewer, /new File\(\[blob\]/);
   assert.match(office, /DecompressionStream/);
   assert.ok(office.includes("word/document.xml"));
   assert.ok(office.includes("xl/workbook.xml"));
