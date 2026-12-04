@@ -93,6 +93,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const explorerBodyRef = useRef<HTMLDivElement>(null)
   const marqueeStartRef = useRef<{ x: number; y: number; clientX: number; clientY: number; additive: boolean } | null>(null)
   const marqueeMovedRef = useRef(false)
+  const marqueeEndRef = useRef<{ clientX: number; clientY: number } | null>(null)
   const [marquee, setMarquee] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null)
   const [properties, setProperties] = useState<Entry[] | null>(null)
@@ -346,6 +347,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     const bounds = event.currentTarget.getBoundingClientRect()
     marqueeStartRef.current = { x: event.clientX - bounds.left + event.currentTarget.scrollLeft, y: event.clientY - bounds.top + event.currentTarget.scrollTop, clientX: event.clientX, clientY: event.clientY, additive: event.ctrlKey || event.metaKey }
     marqueeMovedRef.current = false
+    marqueeEndRef.current = { clientX: event.clientX, clientY: event.clientY }
     setMarquee({ left: event.clientX - bounds.left + event.currentTarget.scrollLeft, top: event.clientY - bounds.top + event.currentTarget.scrollTop, width: 0, height: 0 })
     if (!event.ctrlKey && !event.metaKey) setSelected([])
   }
@@ -355,6 +357,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = event.clientX - bounds.left + event.currentTarget.scrollLeft
     const y = event.clientY - bounds.top + event.currentTarget.scrollTop
+    marqueeEndRef.current = { clientX: event.clientX, clientY: event.clientY }
     if (Math.abs(event.clientX - start.clientX) > 4 || Math.abs(event.clientY - start.clientY) > 4) marqueeMovedRef.current = true
     if (!marqueeMovedRef.current) return
     setMarquee({ left: Math.min(start.x, x), top: Math.min(start.y, y), width: Math.abs(x - start.x), height: Math.abs(y - start.y) })
@@ -363,11 +366,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     const start = marqueeStartRef.current
     if (!start) return
     if (marqueeMovedRef.current && explorerBodyRef.current) {
-      const bounds = explorerBodyRef.current.getBoundingClientRect()
-      const x1 = Math.min(start.clientX, (marquee?.left ?? start.x) + bounds.left - explorerBodyRef.current.scrollLeft)
-      const y1 = Math.min(start.clientY, (marquee?.top ?? start.y) + bounds.top - explorerBodyRef.current.scrollTop)
-      const x2 = Math.max(start.clientX, (marquee?.left ?? start.x) + (marquee?.width ?? 0) + bounds.left - explorerBodyRef.current.scrollLeft)
-      const y2 = Math.max(start.clientY, (marquee?.top ?? start.y) + (marquee?.height ?? 0) + bounds.top - explorerBodyRef.current.scrollTop)
+      const end = marqueeEndRef.current || { clientX: start.clientX, clientY: start.clientY }
+      const x1 = Math.min(start.clientX, end.clientX)
+      const y1 = Math.min(start.clientY, end.clientY)
+      const x2 = Math.max(start.clientX, end.clientX)
+      const y2 = Math.max(start.clientY, end.clientY)
       const ids = [...explorerBodyRef.current.querySelectorAll<HTMLElement>("[data-entry-id]")].filter(element => {
         const rect = element.getBoundingClientRect()
         return rect.right >= x1 && rect.left <= x2 && rect.bottom >= y1 && rect.top <= y2
@@ -378,14 +381,15 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     }
     if (marqueeMovedRef.current) marqueeMovedRef.current = true
     marqueeStartRef.current = null
+    marqueeEndRef.current = null
     setMarquee(null)
   }
   function selectEntry(event: MouseEvent, id: string) {
     if (event.shiftKey && (selectionAnchor || lastSelected)) {
       const anchor = selectionAnchor || lastSelected
       const a = sortedVisible.findIndex(item => item.id === anchor); const b = sortedVisible.findIndex(item => item.id === id)
-      if (a >= 0 && b >= 0) setSelected(sortedVisible.slice(Math.min(a, b), Math.max(a, b) + 1).map(item => item.id))
-      else setSelected([id])
+      const range = a >= 0 && b >= 0 ? sortedVisible.slice(Math.min(a, b), Math.max(a, b) + 1).map(item => item.id) : [id]
+      setSelected(current => event.ctrlKey || event.metaKey ? [...new Set([...current, ...range])] : range)
     } else if (event.ctrlKey || event.metaKey) {
       setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
       setSelectionAnchor(id)
@@ -527,7 +531,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
           : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
-    <div className="win7-explorer-status"><span>{selected.length?selected.length+" item(s) selected":visible.length+" items"}</span><span>{notice}</span></div>
+    <div className="win7-explorer-status"><div className="win7-explorer-status-selection"><span>{selectedEntries.length ? `${selectedEntries.length} item(s) selected` : `${visible.length} items`}</span>{selectedEntries.length > 1 && <><span>{selectedEntries.filter(item => item.kind === "folder").length} folders</span><span>{selectedEntries.filter(item => item.kind === "file").length} files</span><span>Total size: {formatSize(selectedEntries.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0))}</span></>}{selectedEntries.length === 1 && <span>{selectedEntry?.kind === "folder" ? "File folder" : formatSize(selectedEntry?.size || 0)}</span>}</div><span className="win7-explorer-status-notice">{notice}</span></div>
     {contextMenu && <div className="win7-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={event=>event.stopPropagation()}>
       {contextMenu.id ? <><button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);if(entry)activate(entry);setContextMenu(null)}}>Open</button>
         <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
