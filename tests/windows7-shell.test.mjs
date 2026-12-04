@@ -90,6 +90,20 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer Properties shows detailed file and folder information", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /useState<Entry\[\]\s*\|\s*null>/);
+  assert.match(explorer, /entryLocation\(item\)/);
+  assert.match(explorer, /toLocaleUpperCase\(\)/);
+  assert.match(explorer, /folderBytes\(item\.id\)/);
+  assert.match(explorer, /Contains:/);
+  assert.match(explorer, /Date modified:/);
+  assert.match(explorer, /properties\.length === 1/);
+  assert.match(explorer, /Multiple locations/);
+  assert.match(explorer, /Total size:/);
+  assert.match(explorer, /setProperties\(selectedEntries\)/);
+});
+
 test("Windows 7 Explorer navigation tree can expand and collapse nested folders", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /const \[expandedFolders, setExpandedFolders\] = useState<Set<string>>/);
