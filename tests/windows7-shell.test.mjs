@@ -90,6 +90,17 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer supports safe drag and drop moves between folders", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /function moveEntriesToFolder\(ids: string\[\], destinationId: string \| null\)/);
+  assert.match(explorer, /A folder cannot be moved into itself or one of its descendants/);
+  assert.match(explorer, /Move blocked: the destination already contains an item with the same name/);
+  assert.match(explorer, /application\/x-win7-entry-ids/);
+  assert.match(explorer, /onDragStart=\{event=>beginInternalDrag/);
+  assert.match(explorer, /onDrop=\{event=>\{if\(entry\.kind==="folder"\)dropInternalDrag/);
+  assert.match(explorer, /onDrop=\{event=>\{if\(!dropInternalDrag\(event,folderId\)\)/);
+});
+
 test("Windows 7 Explorer Organize menu exposes clipboard and selection actions", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /name:"Cut",run:\(\)=>copySelected\(true\)/);
