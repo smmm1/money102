@@ -6,6 +6,7 @@ const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
 const desktop = await readFile(new URL("../src/Win2000Desktop.tsx", import.meta.url), "utf8");
 const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
 const fallback = await readFile(new URL("../public/404.html", import.meta.url), "utf8");
 
@@ -53,4 +54,26 @@ test("Phase 3 Explorer supports context menus, desktop shortcuts, keyboard actio
   assert.match(desktop, /WindowsExplorerProvider><Win2000DesktopShell \/><\/WindowsExplorerProvider>/);
   assert.match(explorer, /destination already contains an item with the same name/);
   assert.match(explorer, /Duplicate names were skipped/);
+});
+
+
+test("Phase 5 opens files in document windows and previews supported browser formats", () => {
+  assert.match(explorer, /openDocument\(entry\)/);
+  assert.match(explorer, /else openDocument\(entry\)/);
+  assert.match(desktop, /setOpenDocument\(\(\) => \(entry: Entry\)/);
+  assert.match(desktop, /<DocumentViewer entry=/);
+  assert.match(viewer, /ext === "pdf"/);
+  assert.match(viewer, /createObjectURL/);
+  assert.match(viewer, /<iframe className="w2k-document-pdf"/);
+  assert.match(viewer, /<img src=\{url\}/);
+  assert.match(viewer, /parseCsv\(text\.replace/);
+  assert.match(viewer, /ext === "tsv" \? "\\t" : ","/);
+  assert.match(viewer, /Download original/);
+  assert.match(viewer, /URL\.revokeObjectURL/);
+});
+
+test("Phase 5 does not claim unsupported Office formats can be previewed", () => {
+  assert.match(viewer, /Preview not available for this format yet/);
+  assert.match(viewer, /Download original/);
+  assert.doesNotMatch(viewer, /mammoth|xlsx|pptxgen|office-viewer/i);
 });
