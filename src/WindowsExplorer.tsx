@@ -14,7 +14,7 @@ const seed: Entry[] = [
   { id: "documents", name: "My Documents", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "pictures", name: "My Pictures", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "downloads", name: "Downloads", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
-  { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 2000 Web Desktop.
+  { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 2000 Web Desktop.\n\nThis is a temporary Phase 3 workspace. Files are not saved permanently." },
 
 This is a temporary Phase 3 workspace. Files are not saved permanently." },
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
@@ -58,7 +58,13 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
   const [notice, setNotice] = useState("Temporary workspace — changes disappear after closing or refreshing.")
   const uploadRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {\n    if (!initialEntryId) return\n    const target = entries.find(entry => entry.id === initialEntryId && !entry.deleted)\n    if (!target) return\n    setLocation("computer"); setFolderId(target.kind === "folder" ? target.id : target.parentId); setQuery(""); setSelected([target.id])\n  }, [initialEntryId])\n  const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
+  useEffect(() => {
+    if (!initialEntryId) return
+    const target = entries.find(entry => entry.id === initialEntryId && !entry.deleted)
+    if (!target) return
+    setLocation("computer"); setFolderId(target.kind === "folder" ? target.id : target.parentId); setQuery(""); setSelected([target.id])
+  }, [initialEntryId])
+  const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
   const visible = useMemo(() => {
     if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase())))
     if (query.trim()) return entries.filter(entry => !entry.deleted && entry.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -143,7 +149,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (moving.some(entry => entry.id === folderId || (entry.kind === "folder" && isDescendant(folderId || "", entry.id)))) {
       setNotice("A folder cannot be moved or copied into itself or one of its descendants."); return
     }
-    const excluded = clipboard.cut ? moving.map(entry => entry.id) : []\n    if (moving.some(entry => nameExists(entry.name, folderId, excluded))) { setNotice("Paste blocked: the destination already contains an item with the same name."); return }
+    const excluded = clipboard.cut ? moving.map(entry => entry.id) : []
+    if (moving.some(entry => nameExists(entry.name, folderId, excluded))) { setNotice("Paste blocked: the destination already contains an item with the same name."); return }
     if (clipboard.cut) {
       const ids = new Set(moving.flatMap(entry => subtreeIds(entry.id)))
       setEntries(items => items.map(entry => ids.has(entry.id) ? { ...entry, parentId: moving.some(root => root.id === entry.id) ? folderId : entry.parentId, modified: now() } : entry))
@@ -156,7 +163,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   }
   function uploadFiles(files: FileList | null) {
     if (!files?.length || location !== "computer") return
-    const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))\n    const added = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true }).map(file => ({
+    const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))
+    const added = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true }).map(file => ({
       id: crypto.randomUUID(), name: file.name, kind: "file" as const, parentId: folderId,
       size: file.size, modified: now(), deleted: false, file,
     }))
