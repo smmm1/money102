@@ -12,7 +12,7 @@ This is a web application that recreates the desktop interaction model; it is no
 - Hosting: Render Static, publishing `dist`; SPA fallback rewrites to `index.html`.
 - Authentication: existing Cloudflare Worker endpoints, called by `src/CloudAuth.tsx`.
 - Session/account persistence: existing Cloudflare D1 tables managed by the Worker.
-- Authenticated content currently renders `src/Nexus.tsx`; `src/App.tsx` renders `CloudAuth`.
+- The desktop shell now opens without an application window; retired NEXUS story features and shortcuts have been removed.
 - Build gate: Worker syntax check, Node tests, TypeScript check, Vite build, and static-routing verification.
 - No object-storage binding or document-storage API is currently declared in the checked-in frontend configuration.
 - Existing dependency list is deliberately small. No new dependency is introduced in this phase.
