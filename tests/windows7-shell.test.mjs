@@ -86,7 +86,8 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(viewer, /Save As…/);
   assert.match(shell, /onSaveAs=\{/);
   assert.match(shell, /A file with that name already exists in this folder/);
-  assert.match(shell, /setEntries\(current => \[\.\.\.current, copy\]\)/);\n  assert.match(shell, /return false;.*return true;/);
+  assert.match(shell, /setEntries\(current => \[\.\.\.current, copy\]\)/);
+  assert.match(shell, /return false;.*return true;/);
 });
 
 test("Windows 7 Explorer search covers all folders, file text and displays result locations", async () => {
