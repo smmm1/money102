@@ -279,7 +279,7 @@ test("Windows 7 Libraries are virtual file-type views with source locations", as
   }
   assert.match(explorer, /activeLibraryExtensions\.includes\(extension\)/);
   assert.match(explorer, /query\.trim\(\) \? entries\.filter\(entry => !entry\.deleted\)/);
-  assert.match(explorer, /Computer\\Libraries/);
+  assert.match(explorer, /\["Computer", "Libraries", libraryLabels\[libraryFilter\]\]\.join\("\\\\\\"\)/);
   assert.match(explorer, /libraryFilter \? entryLocation\(entry\)/);
   assert.match(explorer, /if \(libraryFilter && cut\)/);
   assert.match(explorer, /if \(location !== "computer" \|\| libraryFilter\) return/);
