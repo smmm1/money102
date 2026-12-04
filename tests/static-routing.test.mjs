@@ -78,9 +78,9 @@ test("Phase 5 previews modern Office Open XML formats locally and keeps legacy f
   assert.match(viewer, /\["docx", "xlsx", "pptx"\]/);
   assert.match(viewer, /parseOfficePreview\(entry.file, ext\)/);
   assert.match(office, /DecompressionStream/);
-  assert.match(office, /word\\/document.xml/);
-  assert.match(office, /xl\\/workbook.xml/);
-  assert.match(office, /ppt\\/presentation.xml/);
+  assert.ok(office.includes("word/document.xml"));
+  assert.ok(office.includes("xl/workbook.xml"));
+  assert.ok(office.includes("ppt/presentation.xml"));
   assert.match(viewer, /Preview not available for this format yet/);
   assert.match(viewer, /Download original/);
   assert.doesNotMatch(JSON.stringify(packageJson.dependencies), /mammoth|xlsx|pptxgen|office-viewer/i);
