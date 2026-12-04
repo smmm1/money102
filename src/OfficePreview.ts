@@ -10,6 +10,7 @@ async function readZip(file: Blob): Promise<Map<string, Uint8Array>> {
   if (eocd < 0) throw new Error("This Office file is not a valid ZIP package.")
   const count = view.getUint16(eocd + 10, true)
   const directoryOffset = view.getUint32(eocd + 16, true)
+  if (count > 10000 || directoryOffset >= bytes.length) throw new Error("This Office file is too large or has an invalid package directory.")
   const decoder = new TextDecoder()
   const entries: ZipEntry[] = []
   let cursor = directoryOffset
@@ -27,6 +28,7 @@ async function readZip(file: Blob): Promise<Map<string, Uint8Array>> {
     cursor += 46 + nameLength + extraLength + commentLength
   }
   const result = new Map<string, Uint8Array>()
+  let totalExpanded = 0
   for (const entry of entries) {
     if (entry.name.endsWith("/")) continue
     const offset = entry.localOffset
@@ -34,6 +36,7 @@ async function readZip(file: Blob): Promise<Map<string, Uint8Array>> {
     const nameLength = view.getUint16(offset + 26, true)
     const extraLength = view.getUint16(offset + 28, true)
     const start = offset + 30 + nameLength + extraLength
+    if (start + entry.compressedSize > bytes.length || entry.uncompressedSize > 100 * 1024 * 1024) throw new Error("An Office document part is too large or truncated.")
     const compressed = bytes.slice(start, start + entry.compressedSize)
     let data: Uint8Array
     if (entry.method === 0) data = compressed
@@ -42,6 +45,8 @@ async function readZip(file: Blob): Promise<Map<string, Uint8Array>> {
       const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw" as CompressionFormat))
       data = new Uint8Array(await new Response(stream).arrayBuffer())
     } else continue
+    totalExpanded += data.byteLength
+    if (totalExpanded > 200 * 1024 * 1024) throw new Error("This Office document expands beyond the 200 MB preview safety limit.")
     result.set(entry.name, data)
   }
   return result
@@ -101,14 +106,25 @@ export async function parseOfficePreview(file: File, ext: string): Promise<Offic
       const path = relTargets.get(id)
       if (!path || !files.has(path)) return { name: sheet.getAttribute("name") || "Sheet " + (index + 1), rows: [] as string[][] }
       const sheetDoc = xmlDoc(files, path)
-      const rows = descendants(sheetDoc, "row").map(row => descendants(row, "c").map(cell => {
-        const type = cell.getAttribute("t")
-        const value = textOf(cell, "v")
-        if (type === "s") return shared[Number(value)] ?? ""
-        if (type === "inlineStr") return textOf(cell, "t")
-        if (type === "b") return value === "1" ? "TRUE" : "FALSE"
-        return value
-      }))
+      const rows = descendants(sheetDoc, "row").map(row => {
+        const cells = descendants(row, "c")
+        const values: string[] = []
+        for (const cell of cells) {
+          const address = cell.getAttribute("r") || ""
+          const letters = address.match(/^[A-Z]+/)?.[0] || ""
+          let column = 0
+          for (const letter of letters) column = column * 26 + letter.charCodeAt(0) - 64
+          const index = Math.max(0, Math.min(16383, column - 1))
+          const type = cell.getAttribute("t")
+          const value = textOf(cell, "v")
+          const display = type === "s" ? (shared[Number(value)] ?? "")
+            : type === "inlineStr" ? textOf(cell, "t")
+            : type === "b" ? (value === "1" ? "TRUE" : "FALSE")
+            : value
+          values[index] = display
+        }
+        return values.map(value => value ?? "")
+      })
       return { name: sheet.getAttribute("name") || "Sheet " + (index + 1), rows }
     })
     return { kind: "sheets", title: file.name, sheets }
