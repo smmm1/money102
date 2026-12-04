@@ -213,7 +213,7 @@ function Windows7Shell() {
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
   const filteredApps = apps.filter(app => (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase()))
 
-  return <main className="win7-desktop" onPointerMove={move} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
+  return <main className="win7-desktop" onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="win7-wallpaper-glow" />
     <div className="win7-desktop-icons">
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
