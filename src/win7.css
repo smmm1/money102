@@ -404,3 +404,24 @@
   .win7-start{bottom:40px}
   .win7-taskbar{height:40px}
 }
+
+/* Crisp vector icon alignment across desktop, menus, taskbar and window chrome */
+.win7-title-icon{width:19px;height:19px;display:flex;align-items:center;justify-content:center;flex:none}
+.win7-title-icon svg{display:block;filter:drop-shadow(0 1px 1px #29495b44)}
+.win7-desktop-icons button>span{width:42px;height:42px;display:grid;place-items:center;font-size:0;line-height:1}
+.win7-desktop-icons button>span svg{display:block;filter:drop-shadow(0 2px 2px #153e5d66)}
+.win7-start-programs>button>span,.win7-start-links button>svg{width:29px;min-width:29px;display:inline-flex;align-items:center;justify-content:center;font-size:0}
+.win7-start-programs>button>span svg,.win7-start-links button svg{display:block;filter:drop-shadow(0 1px 1px #405d6d44)}
+.win7-user-avatar{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.win7-user-avatar svg{filter:drop-shadow(0 1px 1px #fff)}
+.win7-pinned button{display:grid;place-items:center;font-size:0}
+.win7-pinned button svg{filter:drop-shadow(0 1px 2px #001a32aa)}
+.win7-task-buttons button{font-size:0}
+.win7-task-buttons button svg{width:21px;height:21px;flex:none}
+.win7-tray>span{display:flex;align-items:center;justify-content:center;min-width:16px;height:22px;font-size:14px}
+.win7-control-grid button>span{width:36px;min-width:36px;display:flex;align-items:center;justify-content:center;font-size:0}
+.win7-control-grid button>span svg{filter:drop-shadow(0 1px 1px #385c7044)}
+.win7-start-search>span{display:flex;align-items:center;justify-content:center}
+.win7-start-search>span svg{display:block}
+.win7-about>span{display:flex;align-items:center;justify-content:center}
+.win7-about>span svg{filter:drop-shadow(0 3px 3px #486b8555)}
