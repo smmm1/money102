@@ -103,7 +103,7 @@ test("Windows 7 Explorer Properties shows detailed file and folder information",
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /useState<Entry\[\]\s*\|\s*null>/);
   assert.match(explorer, /entryLocation\(item\)/);
-  assert.match(explorer, /toLocaleUpperCase\(\)/);
+  assert.match(explorer, /toUpperCase\(\)/);
   assert.match(explorer, /folderBytes\(item\.id\)/);
   assert.match(explorer, /Contains:/);
   assert.match(explorer, /Date modified:/);
