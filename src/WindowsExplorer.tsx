@@ -76,6 +76,9 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [folderId, setFolderId] = useState<string | null>(null)
   const [history, setHistory] = useState<Array<{ location: "computer" | "recycle"; folderId: string | null }>>([{ location: initialLocation, folderId: null }])
   const [historyIndex, setHistoryIndex] = useState(0)
+  const [editingAddress, setEditingAddress] = useState(false)
+  const [addressValue, setAddressValue] = useState("Computer")
+  const addressInputRef = useRef<HTMLInputElement>(null)
   const [menuOpen, setMenuOpen] = useState<string | null>(null)
   const [showFolders, setShowFolders] = useState(true)
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set())
@@ -137,12 +140,36 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     return chain
   }, [currentFolder, entries])
   function navigate(id: string | null, nextLocation: "computer" | "recycle" = "computer", record = true) {
-    setFolderId(id); setLocation(nextLocation); setQuery(""); setSelected([]); setContextMenu(null); setMenuOpen(null)
+    setFolderId(id); setLocation(nextLocation); setQuery(""); setSelected([]); setContextMenu(null); setMenuOpen(null); setEditingAddress(false)
     if (record) { const next = { location: nextLocation, folderId: id }; setHistory(items => [...items.slice(0, historyIndex + 1), next]); setHistoryIndex(index => index + 1) }
   }
   function goBack() { if (historyIndex <= 0) return; const index = historyIndex - 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false) }
   function goForward() { if (historyIndex >= history.length - 1) return; const index = historyIndex + 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false) }
   function goUp() { if (location === "recycle") { navigate(null); return } if (folderId) navigate(currentFolder?.parentId ?? null) }
+  function beginAddressEdit() {
+    const path = location === "recycle" ? "Computer\\Recycle Bin" : ["Computer", ...ancestors.map(item => item.name)].join("\\")
+    setAddressValue(path); setEditingAddress(true)
+    requestAnimationFrame(() => { addressInputRef.current?.focus(); addressInputRef.current?.select() })
+  }
+  function commitAddressEdit() {
+    const parts = addressValue.split(/[\\\\/]+/).map(part => part.trim()).filter(Boolean)
+    if (!parts.length || parts[0].toLocaleLowerCase() !== "computer") {
+      setNotice("Address not found. Start the path with Computer.")
+      setEditingAddress(false); return
+    }
+    if (parts.length === 1) { navigate(null); return }
+    if (parts.length === 2 && parts[1].toLocaleLowerCase() === "recycle bin") { navigate(null, "recycle"); return }
+    let parentId: string | null = null
+    for (const name of parts.slice(1)) {
+      const match = entries.find(entry => !entry.deleted && entry.kind === "folder" && entry.parentId === parentId && entry.name.toLocaleLowerCase() === name.toLocaleLowerCase())
+      if (!match) {
+        setNotice("Address not found: " + addressValue)
+        setEditingAddress(false); return
+      }
+      parentId = match.id
+    }
+    navigate(parentId)
+  }
   function isDescendant(id: string, ancestorId: string): boolean {
     let cursor = entries.find(entry => entry.id === id)
     while (cursor?.parentId) { if (cursor.parentId === ancestorId) return true; cursor = entries.find(entry => entry.id === cursor?.parentId) }
@@ -413,6 +440,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "l" || event.altKey && event.key.toLowerCase() === "d") { event.preventDefault(); beginAddressEdit(); return }
       if (target && ["INPUT", "TEXTAREA"].includes(target.tagName)) return
       if (event.key === "Escape") { setContextMenu(null); setProperties(null); return }
       if (event.key === "F5") { event.preventDefault(); setQuery(""); setSelected([]); setNotice("Folder refreshed.") }
@@ -500,10 +528,12 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <button title="Forward" disabled={historyIndex >= history.length - 1} onClick={goForward}>›</button>
         <button title="Up" disabled={!folderId && location !== "recycle"} onClick={goUp}>↑</button>
       </div>
-      <div className="win7-address-bar" aria-label="Address">
-        <button onClick={() => navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
-        {ancestors.map(item => <span className="win7-address-segment" key={item.id}><b>›</b><button onClick={() => navigate(item.id)}>{item.name}</button></span>)}
-        {location === "recycle" && <span className="win7-address-segment"><b>›</b><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button></span>}
+      <div className="win7-address-bar" aria-label="Address" onDoubleClick={beginAddressEdit}>
+        {editingAddress ? <input ref={addressInputRef} className="win7-address-edit" aria-label="Enter folder path" value={addressValue} onChange={event => setAddressValue(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); commitAddressEdit() } if (event.key === "Escape") { event.preventDefault(); setEditingAddress(false) } }} onBlur={() => setEditingAddress(false)} /> : <>
+          <button onClick={() => navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
+          {ancestors.map(item => <span className="win7-address-segment" key={item.id}><b>›</b><button onClick={() => navigate(item.id)}>{item.name}</button></span>)}
+          {location === "recycle" && <span className="win7-address-segment"><b>›</b><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button></span>}
+        </>}
         <button className="win7-address-refresh" title="Refresh" onClick={() => { setQuery(""); setSelected([]); setNotice("Folder refreshed.") }}>↻</button>
       </div>
       <label className="win7-explorer-search"><input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${location === "recycle" ? "Recycle Bin" : "Computer"}`} aria-label="Search files and folders" /><span>⌕</span></label>
