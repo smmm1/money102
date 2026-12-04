@@ -85,6 +85,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [selectionAnchor, setSelectionAnchor] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [view, setView] = useState<"details" | "icons">("details")
+  const [sortBy, setSortBy] = useState<"name" | "modified" | "type" | "size">("name")
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc")
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState("")
+  const renameInputRef = useRef<HTMLInputElement>(null)
   const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null)
   const [properties, setProperties] = useState<Entry[] | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
@@ -113,6 +118,14 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (query.trim()) return entries.filter(entry => !entry.deleted && (entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase()))))
     return entries.filter(entry => !entry.deleted && entry.parentId === folderId)
   }, [entries, folderId, location, query])
+  const sortedVisible = useMemo(() => [...visible].sort((a, b) => {
+    let comparison = 0
+    if (sortBy === "name") comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+    else if (sortBy === "modified") comparison = a.modified.localeCompare(b.modified, undefined, { numeric: true })
+    else if (sortBy === "type") comparison = (a.kind === "folder" ? "File folder" : a.name.split(".").pop() || "File").localeCompare(b.kind === "folder" ? "File folder" : b.name.split(".").pop() || "File", undefined, { numeric: true, sensitivity: "base" })
+    else comparison = (a.kind === "folder" ? folderBytes(a.id) : a.size) - (b.kind === "folder" ? folderBytes(b.id) : b.size)
+    return sortDirection === "asc" ? comparison : -comparison
+  }), [visible, sortBy, sortDirection, entries])
   const ancestors = useMemo(() => {
     const chain: Entry[] = []; let cursor = currentFolder
     while (cursor) { chain.unshift(cursor); cursor = entries.find(entry => entry.id === cursor?.parentId && entry.kind === "folder" && !entry.deleted) }
@@ -165,16 +178,38 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setSelected([])
     setNotice("Recycle Bin emptied.")
   }
-  function renameSelected() {
-    if (selected.length !== 1) return
-    const target = entries.find(entry => entry.id === selected[0] && !entry.deleted)
+  function startRename(id = selected.length === 1 ? selected[0] : null) {
+    if (!id || location === "recycle") return
+    const target = entries.find(entry => entry.id === id && !entry.deleted)
     if (!target) return
-    const value = window.prompt("New name", target.name)
-    if (!value?.trim()) return
-    const name = value.trim()
-    if (nameExists(name, target.parentId, [target.id])) { setNotice("Rename blocked: another item already uses that name."); return }
-    setEntries(items => items.map(entry => entry.id === target.id ? { ...entry, name, modified: now() } : entry))
-    setNotice("Item renamed.")
+    setSelected([id]); setLastSelected(id); setSelectionAnchor(id)
+    setRenamingId(id); setRenameValue(target.name)
+    requestAnimationFrame(() => { renameInputRef.current?.focus(); renameInputRef.current?.select() })
+  }
+  function commitRename() {
+    if (!renamingId) return
+    const target = entries.find(entry => entry.id === renamingId && !entry.deleted)
+    const name = renameValue.trim()
+    if (!target || !name) { setRenamingId(null); return }
+    if (nameExists(name, target.parentId, [target.id])) {
+      setNotice("Rename blocked: another item already uses that name.")
+      setRenameValue(target.name); setRenamingId(null); return
+    }
+    if (name !== target.name) {
+      setEntries(items => items.map(entry => entry.id === target.id ? { ...entry, name, modified: now() } : entry))
+      setNotice("Item renamed.")
+    }
+    setRenamingId(null)
+  }
+  function cancelRename() { setRenamingId(null); setRenameValue("") }
+  function renameSelected() { if (selected.length === 1) startRename(selected[0]) }
+  function toggleSort(key: "name" | "modified" | "type" | "size") {
+    if (sortBy === key) setSortDirection(current => current === "asc" ? "desc" : "asc")
+    else { setSortBy(key); setSortDirection("asc") }
+  }
+  function sortHeader(key: "name" | "modified" | "type" | "size", label: string) {
+    const active = sortBy === key
+    return <button type="button" className={`win7-sort-header ${active ? "is-active" : ""}`} aria-label={`Sort by ${label}`} aria-sort={active ? sortDirection === "asc" ? "ascending" : "descending" : "none"} onClick={() => toggleSort(key)}>{label}{active ? sortDirection === "asc" ? " ▲" : " ▼" : ""}</button>
   }
   function deleteSelected() {
     const ids = [...new Set(selected.flatMap(subtreeIds))]
@@ -305,8 +340,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   function selectEntry(event: MouseEvent, id: string) {
     if (event.shiftKey && (selectionAnchor || lastSelected)) {
       const anchor = selectionAnchor || lastSelected
-      const a = visible.findIndex(item => item.id === anchor); const b = visible.findIndex(item => item.id === id)
-      if (a >= 0 && b >= 0) setSelected(visible.slice(Math.min(a, b), Math.max(a, b) + 1).map(item => item.id))
+      const a = sortedVisible.findIndex(item => item.id === anchor); const b = sortedVisible.findIndex(item => item.id === id)
+      if (a >= 0 && b >= 0) setSelected(sortedVisible.slice(Math.min(a, b), Math.max(a, b) + 1).map(item => item.id))
       else setSelected([id])
     } else if (event.ctrlKey || event.metaKey) {
       setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
@@ -340,21 +375,21 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       if ((event.altKey && event.key === "ArrowUp") || event.key === "Backspace") { event.preventDefault(); goUp() }
       if (event.altKey && event.key === "ArrowLeft") { event.preventDefault(); goBack() }
       if (event.altKey && event.key === "ArrowRight") { event.preventDefault(); goForward() }
-      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && visible.length && (lastSelected || selected.length)) {
-        const currentIndex = visible.findIndex(item => item.id === lastSelected)
-        const nextIndex = Math.max(0, Math.min(visible.length - 1, (currentIndex < 0 ? 0 : currentIndex) + (event.key === "ArrowDown" ? 1 : -1)))
-        const nextId = visible[nextIndex].id
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && sortedVisible.length && (lastSelected || selected.length)) {
+        const currentIndex = sortedVisible.findIndex(item => item.id === lastSelected)
+        const nextIndex = Math.max(0, Math.min(sortedVisible.length - 1, (currentIndex < 0 ? 0 : currentIndex) + (event.key === "ArrowDown" ? 1 : -1)))
+        const nextId = sortedVisible[nextIndex].id
         if (event.shiftKey) {
-          const anchorIndex = visible.findIndex(item => item.id === (selectionAnchor || lastSelected))
+          const anchorIndex = sortedVisible.findIndex(item => item.id === (selectionAnchor || lastSelected))
           const start = anchorIndex < 0 ? nextIndex : anchorIndex
-          setSelected(visible.slice(Math.min(start, nextIndex), Math.max(start, nextIndex) + 1).map(item => item.id))
+          setSelected(sortedVisible.slice(Math.min(start, nextIndex), Math.max(start, nextIndex) + 1).map(item => item.id))
         } else if (!event.ctrlKey && !event.metaKey) {
           setSelected([nextId]); setSelectionAnchor(nextId)
         }
         setLastSelected(nextId); event.preventDefault()
       }
-      if (event.key === "Enter" && selected.length === 1 && location === "computer") { const targetEntry = visible.find(item => item.id === selected[0]); if (targetEntry) { event.preventDefault(); activate(targetEntry) } }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") { event.preventDefault(); setSelected(visible.map(item => item.id)) }
+      if (event.key === "Enter" && selected.length === 1 && location === "computer") { const targetEntry = sortedVisible.find(item => item.id === selected[0]); if (targetEntry) { event.preventDefault(); activate(targetEntry) } }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") { event.preventDefault(); setSelected(sortedVisible.map(item => item.id)) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") { event.preventDefault(); copySelected(false) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "x") { event.preventDefault(); copySelected(true) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") { event.preventDefault(); pasteItems() }
@@ -444,8 +479,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       <div className="win7-explorer-body" onClick={event => { if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
         {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
-          : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th>{query.trim() && <th>Folder</th>}<th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
-          : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small>{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{query.trim() && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-status"><span>{selected.length?selected.length+" item(s) selected":visible.length+" items"}</span><span>{notice}</span></div>
