@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
-import "./win2000.css"\nimport "./win7.css"
+import "./win2000.css"
+import "./win7.css"
 
 type Win = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number; width: number; height: number }
 const apps = [
