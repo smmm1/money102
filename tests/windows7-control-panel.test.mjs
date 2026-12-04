@@ -20,6 +20,7 @@ test("Control Panel opens as a real navigable Windows 7 settings window", () => 
 test("Personalization choices update and persist wallpaper, glass and accent", () => {
   assert.match(desktop, /money102-win7-appearance/);
   assert.match(desktop, /onAppearanceChange/);
+  assert.match(desktop, /openApp\("display"\); setDesktopMenu\(null\) }}>Screen resolution/);
   assert.match(panel, /Desktop Background/);
   assert.match(panel, /Window Color and Appearance/);
   assert.match(panel, /Restore default appearance/);
