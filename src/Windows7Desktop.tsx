@@ -44,6 +44,18 @@ function Windows7Shell() {
   const [startQuery, setStartQuery] = useState("")
   const [clock, setClock] = useState(new Date())
   const [showDesktop, setShowDesktop] = useState(false)
+  const [pinnedApps, setPinnedApps] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("money102-win7-pinned")
+      const parsed = saved ? JSON.parse(saved) : null
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => apps.some(app => app.id === id)) : ["computer", "documents", "paint", "notepad"]
+    } catch { return ["computer", "documents", "paint", "notepad"] }
+  })
+  const [taskbarHover, setTaskbarHover] = useState<string | null>(null)
+  const [jumpList, setJumpList] = useState<string | null>(null)
+  const [allPrograms, setAllPrograms] = useState(false)
+  const [powerMenu, setPowerMenu] = useState(false)
+  const [powerState, setPowerState] = useState<"running" | "sleep" | "shutdown">("running")
   const [drag, setDrag] = useState<{ id: string; mode: "move" | "resize"; edges?: string; px: number; py: number; x: number; y: number; width: number; height: number } | null>(null)
   const [notes, setNotes] = useState("Type your note here...")
   const [notepad, setNotepad] = useState("")
@@ -69,7 +81,30 @@ function Windows7Shell() {
     setActive(id)
     setStartOpen(false)
     setStartQuery("")
+    setAllPrograms(false)
     setShowDesktop(false)
+    setJumpList(null)
+    setPowerMenu(false)
+  }
+  function togglePin(id: string) {
+    setPinnedApps(current => {
+      const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id]
+      try { localStorage.setItem("money102-win7-pinned", JSON.stringify(next)) } catch {}
+      return next
+    })
+    setJumpList(null)
+  }
+  function launchPower(action: "sleep" | "shutdown" | "restart") {
+    setPowerMenu(false)
+    setStartOpen(false)
+    if (action === "restart") {
+      setWindows([])
+      setActive("")
+      setShowDesktop(false)
+      setPowerState("running")
+    } else {
+      setPowerState(action)
+    }
   }
   function patch(id: string, values: Partial<Win>) { setWindows(current => current.map(item => item.id === id ? { ...item, ...values } : item)) }
   function close(id: string) { setWindows(current => current.filter(item => item.id !== id)); if (active === id) setActive(windows.filter(item => item.id !== id).slice(-1)[0]?.id || "") }
@@ -142,8 +177,25 @@ function Windows7Shell() {
   useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument])
   useEffect(() => {
     function handleShellKeys(event: KeyboardEvent) {
-      if (event.key === "Escape" && startOpen) { setStartOpen(false); return }
-      if (event.altKey && event.key === "F4" && active) { event.preventDefault(); close(active); return }
+      if (event.key === "Escape") {
+        if (jumpList) { setJumpList(null); return }
+        if (powerMenu) { setPowerMenu(false); return }
+        if (startOpen) { setStartOpen(false); setAllPrograms(false); return }
+      }
+      if (event.key === "Meta" || (event.key === "Escape" && powerState !== "running")) return
+      if (event.key === "F4" && event.altKey && active) { event.preventDefault(); close(active); return }
+      if (event.key === "t" && event.metaKey) {
+        event.preventDefault()
+        setTaskbarHover(windows.find(item => !item.minimized)?.id || null)
+        return
+      }
+      if (event.metaKey && /^[1-9]$/.test(event.key)) {
+        event.preventDefault()
+        const index = Number(event.key) - 1
+        const id = pinnedApps[index]
+        if (id) openApp(id)
+        return
+      }
       if (event.ctrlKey && event.altKey && event.key === "Tab" && windows.length > 1) {
         event.preventDefault()
         const visible = windows.filter(item => !item.minimized)
@@ -154,7 +206,7 @@ function Windows7Shell() {
     }
     window.addEventListener("keydown", handleShellKeys)
     return () => window.removeEventListener("keydown", handleShellKeys)
-  }, [active, startOpen, windows])
+  }, [active, startOpen, windows, jumpList, powerMenu, powerState, pinnedApps])
 
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
@@ -200,17 +252,63 @@ function Windows7Shell() {
 
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar"><Win7Icon kind="user" size={30} /></div><b>Guest</b></div>
-      <div className="win7-start-columns"><div className="win7-start-programs">{filteredApps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span><Win7Icon kind={app.icon as IconKind} size={27} /></span><div><b>{app.title}</b><small>{app.group}</small></div></button>)}{filteredApps.length === 0 && <p>No programs found</p>}<button className="all-programs" onClick={() => setStartQuery("")}>All Programs　›</button></div><div className="win7-start-links">{["Documents","Pictures","Music","Computer","Control Panel","Devices and Printers","Default Programs","Help and Support"].map((name,i) => <button key={name} onClick={() => openApp(name === "Control Panel" ? "control" : name === "Computer" ? "computer" : "documents")}><Win7Icon kind={(["folder","picture","sticky","computer","control","printer","programs","help"] as IconKind[])[i]} size={20} />　{name}</button>)}<button className="shutdown" onClick={() => setStartOpen(false)}>⏻　Shut down</button></div></div>
-      <div className="win7-start-search"><span><Win7Icon kind="search" size={17} /></span><input ref={searchRef} value={startQuery} onChange={e => setStartQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
+      <div className="win7-start-columns">
+        <div className="win7-start-programs">
+          {!allPrograms ? <>
+            <div className="win7-start-section-label">Recently used programs</div>
+            {(startQuery ? filteredApps : [...apps].sort((a,b) => windows.findIndex(w => w.id === b.id) - windows.findIndex(w => w.id === a.id)).slice(0,6)).map(app => <button key={app.id} onClick={() => openApp(app.id)} onContextMenu={e => { e.preventDefault(); setJumpList(app.id) }}><span><Win7Icon kind={app.icon as IconKind} size={27} /></span><div><b>{app.title}</b><small>{app.group}</small></div></button>)}
+            {startQuery && filteredApps.length === 0 && <p>No programs found</p>}
+            <button className="all-programs" onClick={() => { setAllPrograms(true); setStartQuery("") }}>All Programs　›</button>
+          </> : <>
+            <button className="all-programs back" onClick={() => setAllPrograms(false)}>‹　Back</button>
+            <div className="win7-start-section-label">Programs</div>
+            {apps.filter(app => !startQuery || (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase())).map(app => <button key={app.id} onClick={() => openApp(app.id)}><span><Win7Icon kind={app.icon as IconKind} size={27} /></span><div><b>{app.title}</b><small>{app.group}</small></div></button>)}
+          </>}
+        </div>
+        <div className="win7-start-links">
+          {["Documents","Pictures","Music","Computer","Control Panel","Devices and Printers","Default Programs","Help and Support"].map((name,i) => <button key={name} onClick={() => openApp(name === "Control Panel" ? "control" : name === "Computer" ? "computer" : "documents")}><Win7Icon kind={(["folder","picture","sticky","computer","control","printer","programs","help"] as IconKind[])[i]} size={20} />　{name}</button>)}
+          <div className="win7-power-area"><button className="shutdown" onClick={() => setPowerMenu(value => !value)}>⏻　Shut down <span>▾</span></button>
+            {powerMenu && <div className="win7-power-menu">
+              <button onClick={() => launchPower("sleep")}>Sleep</button>
+              <button onClick={() => launchPower("restart")}>Restart</button>
+              <button onClick={() => launchPower("shutdown")}>Shut down</button>
+              <button onClick={() => { setPowerMenu(false); setStartOpen(false) }}>Cancel</button>
+            </div>}
+          </div>
+        </div>
+      </div>
+      <div className="win7-start-search"><span><Win7Icon kind="search" size={17} /></span><input ref={searchRef} value={startQuery} onChange={e => { setStartQuery(e.target.value); setAllPrograms(true) }} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
     </div>}
 
-    <footer className="win7-taskbar" onClick={e => e.stopPropagation()}>
-      <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => setStartOpen(value => !value)}><span>⊞</span></button>
-      <div className="win7-pinned">{[{id:"computer",icon:"computer"},{id:"documents",icon:"folder"},{id:"paint",icon:"paint"},{id:"notepad",icon:"notepad"}].map(app => <button key={app.id} className={active === app.id ? "selected" : ""} title={apps.find(a => a.id === app.id)?.title} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button>)}</div>
-      <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
+    <footer className="win7-taskbar" onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
+      <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
+      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); return app ? <button key={app.id} className={active === app.id ? "selected" : ""} title={app.title} onMouseEnter={() => setTaskbarHover(app.id)} onMouseLeave={() => setTaskbarHover(null)} onContextMenu={e => { e.preventDefault(); setJumpList(app.id) }} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
+      <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onMouseEnter={() => setTaskbarHover(item.id)} onMouseLeave={() => setTaskbarHover(null)} onContextMenu={e => { e.preventDefault(); setJumpList(item.id) }} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
       <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
       <button className="win7-show-desktop" title="Show desktop" onClick={() => setShowDesktop(value => !value)} />
     </footer>
+    {taskbarHover && !jumpList && !startOpen && <div className="win7-task-preview" onMouseEnter={() => setTaskbarHover(taskbarHover)} onMouseLeave={() => setTaskbarHover(null)}>
+      {windows.filter(item => item.id === taskbarHover).map(item => <div className="win7-preview-card" key={item.id}>
+        <div className="win7-preview-title"><Win7Icon kind={item.icon as IconKind} size={17}/><span>{item.title}</span><button aria-label="Close window" onClick={() => { close(item.id); setTaskbarHover(null) }}>×</button></div>
+        <div className="win7-preview-content"><Win7Icon kind={item.icon as IconKind} size={34}/><b>{item.title}</b><small>{item.minimized ? "Minimized window" : "Open window"}</small></div>
+        <button className="win7-preview-activate" onClick={() => { patch(item.id,{minimized:false}); setActive(item.id); setShowDesktop(false); setTaskbarHover(null) }}>Switch to this window</button>
+      </div>)}
+    </div>}
+    {jumpList && <div className="win7-jump-list" onClick={e => e.stopPropagation()}>
+      {jumpList === "taskbar" ? <>
+        <button onClick={() => { setShowDesktop(true); setJumpList(null) }}>Show the desktop</button>
+        <button onClick={() => { setWindows(current => current.map(item => ({...item,minimized:false,maximized:true,x:0,y:0,width:window.innerWidth,height:window.innerHeight-40}))); setJumpList(null) }}>Show windows stacked</button>
+        <button onClick={() => { setWindows([]); setActive(""); setJumpList(null) }}>Close all windows</button>
+      </> : <>
+        <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
+        <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
+        {windows.some(item => item.id === jumpList) && <button onClick={() => { close(jumpList); setJumpList(null) }}>Close window</button>}
+        {apps.some(app => app.id === jumpList) && <button onClick={() => togglePin(jumpList)}>{pinnedApps.includes(jumpList) ? "Unpin from taskbar" : "Pin to taskbar"}</button>}
+      </>}
+    </div>}
+    {powerState !== "running" && <div className="win7-power-screen">
+      <div className="win7-power-screen-card"><Win7Icon kind="computer" size={58}/><h2>{powerState === "sleep" ? "Sleeping" : "Shutting down"}</h2><p>{powerState === "sleep" ? "This desktop is in sleep mode." : "It is now safe to close this browser tab."}</p><button onClick={() => setPowerState("running")}>Resume Windows</button></div>
+    </div>}
   </main>
 }
 export default function Windows7Desktop() { return <WindowsExplorerProvider><Windows7Shell /></WindowsExplorerProvider> }
