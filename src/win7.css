@@ -770,3 +770,10 @@
 .win7-nav-tree-toggle:disabled{cursor:default}
 .win7-nav-tree-toggle:not(:disabled):hover{background:#dcecf5;border-radius:2px}
 .win7-nav-tree-row>.win7-nav-item{flex:1;min-width:0}
+
+/* Explorer General Properties tab */
+.win7-properties-section{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #c4d4df;border-radius:3px;background:#ffffffb8}
+.win7-properties-section> b{padding-bottom:6px;border-bottom:1px solid #d5e0e7;color:#31556d}
+.win7-properties-section>div{display:grid;grid-template-columns:94px minmax(0,1fr);gap:8px;align-items:start;line-height:1.45}
+.win7-properties-section>div>b{font-weight:500;color:#607989}
+.win7-properties-section>div>span{overflow-wrap:anywhere;color:#23445b}
