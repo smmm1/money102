@@ -81,6 +81,9 @@ test("Phase 5 previews modern Office Open XML formats locally and keeps legacy f
   assert.ok(office.includes("word/document.xml"));
   assert.ok(office.includes("xl/workbook.xml"));
   assert.ok(office.includes("ppt/presentation.xml"));
+  assert.match(office, /cell\.getAttribute\("r"\)/);
+  assert.match(office, /200 \* 1024 \* 1024/);
+  assert.match(office, /100 \* 1024 \* 1024/);
   assert.match(viewer, /Preview not available for this format yet/);
   assert.match(viewer, /Download original/);
   assert.doesNotMatch(JSON.stringify(packageJson.dependencies), /mammoth|xlsx|pptxgen|office-viewer/i);
