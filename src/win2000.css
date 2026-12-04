@@ -4,16 +4,16 @@
 .w2k-icon{width:82px;min-height:76px;border:1px solid transparent;background:transparent;color:#fff;text-shadow:1px 1px #000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:4px 2px;cursor:default}
 .w2k-icon:hover,.w2k-icon:focus{background:#00808099;border:1px dotted #fff;outline:0}
 .w2k-icon-art{font-size:34px;line-height:42px;filter:drop-shadow(1px 1px 1px #333)}
-.w2k-window{position:absolute;width:min(620px,calc(100vw - 22px));height:min(420px,calc(100dvh - 64px));min-height:220px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000;display:flex;flex-direction:column}
+.w2k-window{position:absolute;width:min(720px,calc(100vw - 22px));height:min(500px,calc(100dvh - 64px));min-width:360px;min-height:240px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000;display:flex;flex-direction:column}
 .w2k-window.is-active{outline:1px solid #111}
-.w2k-window.is-maximized{inset:0 0 30px!important;width:auto;height:auto}
+.w2k-window.is-maximized{inset:0 0 30px!important;width:auto;height:auto;min-width:0;min-height:0}
 .w2k-titlebar{height:25px;flex:none;display:flex;align-items:center;gap:6px;padding:2px 3px 2px 5px;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);cursor:move}
 .w2k-titlebar strong{font-size:12px;flex:1}
 .w2k-title-icon{font-size:14px}
 .w2k-window-controls{display:flex;gap:2px}
 .w2k-window-controls button{width:19px;height:19px;padding:0;line-height:15px;font-weight:bold;background:#d4d0c8;border:1px solid;border-color:#fff #404040 #404040 #fff;color:#111}
 .w2k-menubar{height:23px;display:flex;align-items:center;gap:17px;padding:0 8px;border-bottom:1px solid #aaa}
-.w2k-window-content{background:#fff;margin:3px;flex:1;overflow:auto;border:1px solid;border-color:#808080 #fff #fff #808080;padding:10px}
+.w2k-window-content{background:#fff;margin:0;flex:1;min-height:0;overflow:hidden;border:0;padding:0}
 .w2k-addressbar{display:flex;align-items:center;gap:10px;padding:5px;border:1px solid #aaa;background:#eee}
 .w2k-addressbar span{background:#fff;border:1px solid #aaa;padding:3px 7px;flex:1}
 .w2k-window-content h3{font-size:13px;font-weight:bold;margin:18px 0 10px;border-bottom:1px solid #ddd;padding-bottom:5px}
@@ -142,3 +142,13 @@
  .w2k-document-text{font-size:11px;padding:9px}
  .w2k-document-image{padding:6px}
 }
+
+/* Window resize hit zones */
+.w2k-resize-handle{position:absolute;z-index:5;touch-action:none}
+.w2k-resize-handle.handle-n,.w2k-resize-handle.handle-s{left:7px;right:7px;height:5px;cursor:ns-resize}
+.w2k-resize-handle.handle-n{top:-2px}.w2k-resize-handle.handle-s{bottom:-2px}
+.w2k-resize-handle.handle-e,.w2k-resize-handle.handle-w{top:7px;bottom:7px;width:5px;cursor:ew-resize}
+.w2k-resize-handle.handle-e{right:-2px}.w2k-resize-handle.handle-w{left:-2px}
+.w2k-resize-handle.handle-ne,.w2k-resize-handle.handle-nw,.w2k-resize-handle.handle-se,.w2k-resize-handle.handle-sw{width:10px;height:10px}
+.w2k-resize-handle.handle-ne{right:-2px;top:-2px;cursor:nesw-resize}.w2k-resize-handle.handle-nw{left:-2px;top:-2px;cursor:nwse-resize}.w2k-resize-handle.handle-se{right:-2px;bottom:-2px;cursor:nwse-resize}.w2k-resize-handle.handle-sw{left:-2px;bottom:-2px;cursor:nesw-resize}
+@media(max-width:600px){.w2k-window{min-width:0!important;min-height:0!important;left:5px!important;top:5px!important;width:calc(100vw - 10px)!important;height:calc(100dvh - 42px)!important}.w2k-resize-handle{display:none}}
