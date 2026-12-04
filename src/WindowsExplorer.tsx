@@ -133,6 +133,26 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setEntries(items => [...items, { id: crypto.randomUUID(), name, kind: "folder", parentId: folderId, size: 0, modified: now(), deleted: false }])
     setNotice("Folder created.")
   }
+  function createTextFile() {
+    if (location !== "computer") return
+    const value = window.prompt("New text document name", "New Text Document.txt")
+    if (!value?.trim()) return
+    const name = value.trim().toLowerCase().endsWith(".txt") ? value.trim() : value.trim() + ".txt"
+    if (nameExists(name, folderId)) { setNotice("An item with that name already exists in this folder."); return }
+    const entry: Entry = { id: crypto.randomUUID(), name, kind: "file", parentId: folderId, size: 0, modified: now(), deleted: false, content: "" }
+    setEntries(items => [...items, entry])
+    setSelected([entry.id])
+    openDocument(entry)
+    setNotice("Text document created.")
+  }
+  function emptyRecycleBin() {
+    const deleted = entries.filter(entry => entry.deleted)
+    if (!deleted.length) { setNotice("Recycle Bin is already empty."); return }
+    if (!window.confirm("Permanently delete all items in the Recycle Bin? This cannot be undone.")) return
+    setEntries(items => items.filter(entry => !entry.deleted))
+    setSelected([])
+    setNotice("Recycle Bin emptied.")
+  }
   function renameSelected() {
     if (selected.length !== 1) return
     const target = entries.find(entry => entry.id === selected[0] && !entry.deleted)
@@ -298,11 +318,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     </div>
     <div className="win7-command-bar">
       <div className="win7-command-menus">
-        <div className="win7-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"New Folder",run:createFolder},{name:"Upload files…",run:()=>uploadRef.current?.click()},{name:"Rename",run:renameSelected},{name:"Delete",run:deleteSelected},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
+        <div className="win7-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"New Folder",run:createFolder},{name:"New Text Document",run:createTextFile},{name:"Upload files…",run:()=>uploadRef.current?.click()},{name:"Rename",run:renameSelected},{name:"Delete",run:deleteSelected},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
         <button onClick={() => setNotice("Include in library is not available in this browser workspace.")}>Include in library ▾</button>
         <button disabled title="Sharing with other Windows devices is not available in a browser workspace">Share with ▾</button>
         <button disabled title="Disc burning requires native operating-system access">Burn</button>
-        <button onClick={createFolder}>New folder</button>
+        <button onClick={createFolder}>New folder</button><button disabled={location==="recycle"} onClick={createTextFile}>New text document</button>{location==="recycle" && <button onClick={emptyRecycleBin}>Empty Recycle Bin</button>}
       </div>
       <div className="win7-view-menu">
         <button title="Change view" onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "View" ? null : "View") }}>Change your view ▾</button>
@@ -342,7 +362,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <button disabled={location==="recycle"} onClick={()=>{renameSelected();setContextMenu(null)}}>Rename</button>
         {location==="recycle"?<><button onClick={()=>{restoreSelected();setContextMenu(null)}}>Restore</button><button onClick={()=>{permanentlyDelete();setContextMenu(null)}}>Delete Permanently</button></>:<><button onClick={()=>{deleteSelected();setContextMenu(null)}}>Delete</button><button onClick={()=>{sendToDesktop();setContextMenu(null)}}>Send to Desktop</button></>}
         <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry||null);setContextMenu(null)}}>Properties</button></>
-        : <><button disabled={location==="recycle"} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button></>}
+        : <><button disabled={location==="recycle"} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={location==="recycle"} onClick={()=>{createTextFile();setContextMenu(null)}}>New Text Document</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button>{location==="recycle" && <button onClick={()=>{emptyRecycleBin();setContextMenu(null)}}>Empty Recycle Bin</button>}</>}
     </div>}
     {properties && <div className="win7-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
       <header><EntryIcon entry={properties} size={28}/>{properties.name} — Properties</header><div><b>Name:</b> {properties.name}</div><div><b>Type:</b> {properties.kind==="folder"?"File folder":"File"}</div>
