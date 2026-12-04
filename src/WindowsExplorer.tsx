@@ -78,6 +78,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [historyIndex, setHistoryIndex] = useState(0)
   const [menuOpen, setMenuOpen] = useState<string | null>(null)
   const [showFolders, setShowFolders] = useState(true)
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set())
   const [showSearch, setShowSearch] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [lastSelected, setLastSelected] = useState<string | null>(null)
@@ -95,6 +96,16 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (!target) return
     setLocation("computer"); setFolderId(target.kind === "folder" ? target.id : target.parentId); setQuery(""); setSelected([target.id])
   }, [initialEntryId])
+  useEffect(() => {
+    if (!folderId) return
+    const ancestors: string[] = []
+    let cursor = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
+    while (cursor) {
+      ancestors.push(cursor.id)
+      cursor = entries.find(entry => entry.id === cursor?.parentId && entry.kind === "folder" && !entry.deleted)
+    }
+    setExpandedFolders(current => new Set([...current, ...ancestors]))
+  }, [folderId, entries])
   const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
   const visible = useMemo(() => {
     if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase()))))
@@ -333,10 +344,17 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   })
   const selectedEntry = selected.length === 1 ? entries.find(entry => entry.id === selected[0]) || null : null
   function renderFolderTree(parentId: string | null, depth = 0): ReactNode {
-    return entries.filter(entry => entry.kind === "folder" && !entry.deleted && entry.parentId === parentId).map(entry => <div key={entry.id}>
-      <button className={`win7-nav-item ${folderId === entry.id && location === "computer" ? "is-current" : ""}`} style={{ paddingLeft: 9 + depth * 15 }} onClick={() => navigate(entry.id)}><EntryIcon entry={entry} size={17} />{entry.name}</button>
-      {renderFolderTree(entry.id, depth + 1)}
-    </div>)
+    return entries.filter(entry => entry.kind === "folder" && !entry.deleted && entry.parentId === parentId).map(entry => {
+      const children = entries.some(child => child.kind === "folder" && !child.deleted && child.parentId === entry.id)
+      const expanded = expandedFolders.has(entry.id)
+      return <div key={entry.id}>
+        <div className="win7-nav-tree-row">
+          <button className="win7-nav-tree-toggle" style={{ marginLeft: depth * 15 }} disabled={!children} aria-label={expanded ? `Collapse ${entry.name}` : `Expand ${entry.name}`} aria-expanded={expanded} onClick={() => setExpandedFolders(current => { const next = new Set(current); if (next.has(entry.id)) next.delete(entry.id); else next.add(entry.id); return next })}>{children ? expanded ? "▾" : "▸" : ""}</button>
+          <button className={`win7-nav-item ${folderId === entry.id && location === "computer" ? "is-current" : ""}`} onClick={() => navigate(entry.id)}><EntryIcon entry={entry} size={17} />{entry.name}</button>
+        </div>
+        {expanded && renderFolderTree(entry.id, depth + 1)}
+      </div>
+    })
   }
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
