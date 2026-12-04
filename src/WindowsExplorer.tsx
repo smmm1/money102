@@ -90,6 +90,10 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState("")
   const renameInputRef = useRef<HTMLInputElement>(null)
+  const explorerBodyRef = useRef<HTMLDivElement>(null)
+  const marqueeStartRef = useRef<{ x: number; y: number; clientX: number; clientY: number; additive: boolean } | null>(null)
+  const marqueeMovedRef = useRef(false)
+  const [marquee, setMarquee] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
   const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null)
   const [properties, setProperties] = useState<Entry[] | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
@@ -337,6 +341,45 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   function activate(entry: Entry) { if (entry.kind === "folder") navigate(entry.id); else openDocument(entry) }
+  function beginMarquee(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || (event.target as HTMLElement).closest("tr, .win7-file-icons button, .win7-sort-header, input, button, a")) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    marqueeStartRef.current = { x: event.clientX - bounds.left + event.currentTarget.scrollLeft, y: event.clientY - bounds.top + event.currentTarget.scrollTop, clientX: event.clientX, clientY: event.clientY, additive: event.ctrlKey || event.metaKey }
+    marqueeMovedRef.current = false
+    setMarquee({ left: event.clientX - bounds.left + event.currentTarget.scrollLeft, top: event.clientY - bounds.top + event.currentTarget.scrollTop, width: 0, height: 0 })
+    if (!event.ctrlKey && !event.metaKey) setSelected([])
+  }
+  function updateMarquee(event: React.MouseEvent<HTMLDivElement>) {
+    const start = marqueeStartRef.current
+    if (!start) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = event.clientX - bounds.left + event.currentTarget.scrollLeft
+    const y = event.clientY - bounds.top + event.currentTarget.scrollTop
+    if (Math.abs(event.clientX - start.clientX) > 4 || Math.abs(event.clientY - start.clientY) > 4) marqueeMovedRef.current = true
+    if (!marqueeMovedRef.current) return
+    setMarquee({ left: Math.min(start.x, x), top: Math.min(start.y, y), width: Math.abs(x - start.x), height: Math.abs(y - start.y) })
+  }
+  function finishMarquee() {
+    const start = marqueeStartRef.current
+    if (!start) return
+    if (marqueeMovedRef.current && explorerBodyRef.current) {
+      const bounds = explorerBodyRef.current.getBoundingClientRect()
+      const x1 = Math.min(start.clientX, (marquee?.left ?? start.x) + bounds.left - explorerBodyRef.current.scrollLeft)
+      const y1 = Math.min(start.clientY, (marquee?.top ?? start.y) + bounds.top - explorerBodyRef.current.scrollTop)
+      const x2 = Math.max(start.clientX, (marquee?.left ?? start.x) + (marquee?.width ?? 0) + bounds.left - explorerBodyRef.current.scrollLeft)
+      const y2 = Math.max(start.clientY, (marquee?.top ?? start.y) + (marquee?.height ?? 0) + bounds.top - explorerBodyRef.current.scrollTop)
+      const ids = [...explorerBodyRef.current.querySelectorAll<HTMLElement>("[data-entry-id]")].filter(element => {
+        const rect = element.getBoundingClientRect()
+        return rect.right >= x1 && rect.left <= x2 && rect.bottom >= y1 && rect.top <= y2
+      }).map(element => element.dataset.entryId).filter((id): id is string => !!id)
+      setSelected(current => start.additive ? [...new Set([...current, ...ids])] : ids)
+      setLastSelected(ids[ids.length - 1] || null)
+      setSelectionAnchor(ids[0] || null)
+    }
+    if (marqueeMovedRef.current) marqueeMovedRef.current = true
+    marqueeStartRef.current = null
+    setMarquee(null)
+  }
   function selectEntry(event: MouseEvent, id: string) {
     if (event.shiftKey && (selectionAnchor || lastSelected)) {
       const anchor = selectionAnchor || lastSelected
@@ -476,11 +519,12 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <section><h3>Network</h3><button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button></section>
         <section className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></section>
       </aside>}
-      <div className="win7-explorer-body" onClick={event => { if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
+      <div ref={explorerBodyRef} className={`win7-explorer-body ${marquee ? "is-marquee-selecting" : ""}`} onMouseDown={beginMarquee} onMouseMove={updateMarquee} onMouseUp={finishMarquee} onMouseLeave={event => { if (marqueeStartRef.current) finishMarquee() }} onClick={event => { if (marqueeMovedRef.current) { marqueeMovedRef.current = false; event.stopPropagation(); return } if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
+        {marquee && <div className="win7-selection-marquee" style={{ left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height }} aria-hidden="true" />}
         {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
-          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{query.trim() && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
-          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{query.trim() && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-status"><span>{selected.length?selected.length+" item(s) selected":visible.length+" items"}</span><span>{notice}</span></div>
