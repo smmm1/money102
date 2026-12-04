@@ -17,10 +17,34 @@ const seed: Entry[] = [
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
   { id: "sample-image", name: "Sample image.jpg", kind: "file", parentId: "pictures", size: 248000, modified: now(), deleted: false },
 ]
+const STORAGE_KEY = "money102-win7-filesystem-v1"
+const SHORTCUTS_KEY = "money102-win7-shortcuts-v1"
+function loadSavedEntries(): Entry[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return seed
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return seed
+    const valid = parsed.filter((entry): entry is Entry => entry && typeof entry.id === "string" && typeof entry.name === "string" && (entry.kind === "folder" || entry.kind === "file") && (entry.parentId === null || typeof entry.parentId === "string") && typeof entry.deleted === "boolean")
+    return valid.length ? valid : seed
+  } catch { return seed }
+}
+function loadSavedShortcuts(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SHORTCUTS_KEY) || "[]")
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : []
+  } catch { return [] }
+}
 export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
-  const [entries, setEntries] = useState<Entry[]>(seed)
-  const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>([])
+  const [entries, setEntries] = useState<Entry[]>(loadSavedEntries)
+  const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>(loadSavedShortcuts)
   const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.map(({ file, ...entry }) => entry))) } catch {}
+  }, [entries])
+  useEffect(() => {
+    try { localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(desktopShortcuts)) } catch {}
+  }, [desktopShortcuts])
   return <ExplorerStore.Provider value={{ entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument, setOpenDocument }}>{children}</ExplorerStore.Provider>
 }
 export function useWindowsExplorerStore() {
@@ -62,7 +86,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null)
   const [properties, setProperties] = useState<Entry | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
-  const [notice, setNotice] = useState("Temporary workspace — changes disappear after closing or refreshing.")
+  const [notice, setNotice] = useState("Files and folders are saved in this browser. Large uploads may exceed browser storage limits.")
   const uploadRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -183,21 +207,25 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     }
     setSelected([])
   }
-  function uploadFiles(files: FileList | null) {
+  async function uploadFiles(files: FileList | null) {
     if (!files?.length || location !== "computer") return
     const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))
-    const added = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true }).map(file => ({
-      id: crypto.randomUUID(), name: file.name, kind: "file" as const, parentId: folderId,
-      size: file.size, modified: now(), deleted: false, file,
-    }))
+    const candidates = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true })
+    const added = await Promise.all(candidates.map(file => new Promise<Entry>(resolve => {
+      const reader = new FileReader()
+      reader.onload = () => resolve({ id: crypto.randomUUID(), name: file.name, kind: "file", parentId: folderId, size: file.size, modified: now(), deleted: false, content: typeof reader.result === "string" ? reader.result : "" })
+      reader.onerror = () => resolve({ id: crypto.randomUUID(), name: file.name, kind: "file", parentId: folderId, size: file.size, modified: now(), deleted: false })
+      reader.readAsDataURL(file)
+    })))
     setEntries(items => [...items, ...added])
-    setNotice(added.length + " file(s) added to this temporary session." + (added.length < files.length ? " Duplicate names were skipped." : ""))
+    setNotice(added.length + " file(s) saved to this browser." + (added.length < files.length ? " Duplicate names were skipped." : ""))
     if (uploadRef.current) uploadRef.current.value = ""
   }
-  function downloadEntry(entry: Entry) {
-    let blob: Blob | null = null
-    if (entry.file) blob = entry.file
-    else if (entry.content) blob = new Blob([entry.content], { type: "text/plain;charset=utf-8" })
+  async function downloadEntry(entry: Entry) {
+    let blob: Blob | null = entry.file || null
+    if (!blob && entry.content?.startsWith("data:")) {
+      try { blob = await (await fetch(entry.content)).blob() } catch {}
+    } else if (!blob && entry.content) blob = new Blob([entry.content], { type: "text/plain;charset=utf-8" })
     if (!blob) { setNotice("This sample item has no file content. Upload a file to test downloads."); return }
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = entry.name; anchor.click()
