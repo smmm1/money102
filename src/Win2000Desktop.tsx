@@ -3,7 +3,7 @@ import "./win2000.css"
 
 type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
 
-export default function Win2000Desktop({ email, onSignOut, nexusContent }: { email: string; onSignOut: () => void; nexusContent: ReactNode }) {
+export default function Win2000Desktop({ nexusContent }: { nexusContent: ReactNode }) {
   const [windows, setWindows] = useState<WindowItem[]>([])
   const [active, setActive] = useState("")
   const [startOpen, setStartOpen] = useState(false)
@@ -95,7 +95,6 @@ export default function Win2000Desktop({ email, onSignOut, nexusContent }: { ema
         <hr />
         <button onClick={() => openWindow("about", "About Windows", "ℹ️")}>ℹ️ <span><b>About Windows</b><small>Windows 2000 Web Desktop</small></span></button>
         <hr />
-        <button onClick={onSignOut}>🔑 <span><b>Log Off…</b><small>{email}</small></span></button>
       </div>
     </div>}
 
