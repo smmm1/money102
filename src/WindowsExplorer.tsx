@@ -296,6 +296,15 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
   }
+  function entryLocation(entry: Entry): string {
+    const names: string[] = []
+    let parent = entries.find(item => item.id === entry.parentId && item.kind === "folder" && !item.deleted)
+    while (parent) {
+      names.unshift(parent.name)
+      parent = entries.find(item => item.id === parent?.parentId && item.kind === "folder" && !item.deleted)
+    }
+    return names.length ? "Computer \\ " + names.join(" \\ ") : "Computer"
+  }
   const goToKnownFolder = (id: string) => {
     const folder = entries.find(entry => entry.id === id && entry.kind === "folder" && !entry.deleted)
     if (folder) navigate(folder.id)
