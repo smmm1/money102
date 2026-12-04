@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from "react"
-import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore } from "./WindowsExplorer"
+import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
 import "./win2000.css"
 
@@ -50,7 +50,7 @@ function Win2000DesktopShell() {
     patchWindow(drag.id, { x: Math.max(0, drag.x + event.clientX - drag.px), y: Math.max(0, drag.y + event.clientY - drag.py) })
   }
 
-  useEffect(() => { setOpenDocument(() => (entry) => openWindow(`document-${entry.id}`, entry.name, "📄")) }, [setOpenDocument])
+  useEffect(() => { setOpenDocument(() => (entry: Entry) => openWindow(`document-${entry.id}`, entry.name, "📄")) }, [setOpenDocument])
 
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "short" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
