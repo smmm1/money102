@@ -842,3 +842,12 @@
 .w2k-document-convert-status{margin:0;padding:6px 10px;border-top:1px solid #d5e0e7;background:#f7fafc;color:#426b50;font:12px "Segoe UI",Tahoma,sans-serif}
 .w2k-document-image{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .w2k-document-image img{flex:1;min-height:0;max-height:calc(100% - 56px)}
+
+
+/* Native audio and video previews */
+.w2k-document-media{width:100%;height:100%;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;background:linear-gradient(180deg,#f7fafc,#e6edf2);color:#31556d;text-align:center}
+.w2k-document-media-icon{width:92px;height:92px;display:grid;place-items:center;border:1px solid #a9c2d2;border-radius:50%;background:linear-gradient(#fff,#dceaf2);color:#4d8db1;font:54px Georgia,serif;box-shadow:0 3px 12px #36576b20}
+.w2k-document-media audio{width:min(560px,100%)}
+.w2k-document-media video{display:block;width:100%;height:100%;min-height:180px;max-height:calc(100% - 70px);object-fit:contain;background:#111}
+.w2k-document-video{justify-content:flex-start;background:#e8edf1}
+.w2k-document-media small{max-width:620px;color:#718694;font-size:11px}
