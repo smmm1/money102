@@ -833,3 +833,12 @@
 
 .win7-library-name-field{display:flex;flex-direction:column;gap:5px;color:#28475c;font:12px "Segoe UI"}
 .win7-library-name-field input,.win7-library-name-field select{min-height:28px;padding:4px 7px;border:1px solid #a9bfce;border-radius:3px;background:#fff;color:#203d50;font:12px "Segoe UI"}
+
+
+/* Document conversion controls */
+.w2k-document-convert{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid #cbd8e0;background:#f5f8fa;color:#38596d;font:12px "Segoe UI",Tahoma,sans-serif}
+.w2k-document-convert label{display:flex;align-items:center;gap:7px}
+.w2k-document-convert select,.w2k-document-convert button{min-height:27px;padding:3px 9px;border:1px solid #9db5c4;border-radius:3px;background:linear-gradient(#fff,#e4edf2);color:#315b74;font:12px "Segoe UI",Tahoma,sans-serif}
+.w2k-document-convert-status{margin:0;padding:6px 10px;border-top:1px solid #d5e0e7;background:#f7fafc;color:#426b50;font:12px "Segoe UI",Tahoma,sans-serif}
+.w2k-document-image{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.w2k-document-image img{flex:1;min-height:0;max-height:calc(100% - 56px)}
