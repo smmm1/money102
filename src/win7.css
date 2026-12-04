@@ -804,3 +804,5 @@
 .win7-file-icons button:focus-visible{outline:2px solid #3b82b5;outline-offset:-2px;position:relative;z-index:1}
 .win7-file-table tbody tr[aria-selected="true"] td:first-child{font-weight:600}
 .win7-file-icons button[aria-selected="true"]{border-color:#5c98c5;background:rgba(173,211,239,.42)}
+
+.win7-address-edit{flex:1;min-width:0;height:21px;padding:1px 5px;border:1px solid #6b9fc2;border-radius:2px;outline:1px solid #b7d7eb;background:#fff;color:#18364b;font:12px "Segoe UI"}
