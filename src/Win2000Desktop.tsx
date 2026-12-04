@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from "react"
-import WindowsExplorer from "./WindowsExplorer"
+import WindowsExplorer, { WindowsExplorerProvider } from "./WindowsExplorer"
 import "./win2000.css"
 
 type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
@@ -60,6 +60,7 @@ export default function Win2000Desktop() {
       </button>
     </div>
 
+    <WindowsExplorerProvider>
     {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, zIndex: item.id === active ? 50 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
       <header className="w2k-titlebar" onPointerDown={event => beginDrag(event, item)}>
         <span className="w2k-title-icon">{item.icon}</span><strong>{item.title}</strong>
@@ -76,6 +77,7 @@ export default function Win2000Desktop() {
       </div>
       <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
     </section>)}
+    </WindowsExplorerProvider>
 
     {startOpen && <div className="w2k-start-menu" onClick={event => event.stopPropagation()}>
       <div className="w2k-start-banner"><b>Windows</b><span>2000</span></div>
