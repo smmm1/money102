@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
+const desktop = await readFile(new URL("../src/Win2000Desktop.tsx", import.meta.url), "utf8");
 const nexus = await readFile(new URL("../src/Nexus.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
 const fallback = await readFile(new URL("../public/404.html", import.meta.url), "utf8");
@@ -14,17 +15,31 @@ test("the application entry point mounts the private login shell", () => {
   assert.doesNotMatch(app, /DayTogether|Savings|Health|SplitBill/);
 });
 
-test("the login shell preserves authentication and mounts NEXUS after sign-in", () => {
+test("the login shell preserves authentication and launches NEXUS inside the desktop", () => {
   assert.match(auth, /\/api\/auth\/signin/);
   assert.match(auth, /\/api\/auth\/me/);
   assert.match(auth, /\/api\/auth\/logout/);
   assert.match(auth, /import Nexus from ["']\.\/Nexus["']/);
   assert.match(auth, /<Nexus user=\{user\}/);
+  assert.match(auth, /<Win2000Desktop email=\{user\.email\}/);
+  assert.match(auth, /nexusContent=\{/);
   assert.match(auth, /เข้าสู่ระบบ/);
   assert.doesNotMatch(auth, /\/api\/state|\/api\/auth\/signup/);
+  assert.match(desktop, /openWindow\("nexus", "NEXUS"/);
+  assert.match(desktop, /nexusContent/);
   assert.match(nexus, /onSignOut/);
   assert.match(nexus, /characterId=/);
   assert.match(nexus, /setTurns\(\[\]\)/);
+});
+
+test("the Windows 2000 shell exposes desktop, Start menu, taskbar and window controls", () => {
+  assert.match(desktop, /My Computer/);
+  assert.match(desktop, /Recycle Bin/);
+  assert.match(desktop, /w2k-taskbar/);
+  assert.match(desktop, /w2k-start-menu/);
+  assert.match(desktop, /Minimize/);
+  assert.match(desktop, /Maximize/);
+  assert.match(desktop, /onDoubleClick/);
 });
 
 test("the Worker exposes authenticated D1 story routes alongside existing auth", () => {
