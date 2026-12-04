@@ -21,6 +21,7 @@ function parseCsv(source: string, delimiter: string): string[][] {
 
 export default function DocumentViewer({ entry }: { entry: Entry | null }) {
   const [text, setText] = useState("")
+  const [textLoading, setTextLoading] = useState(false)
   const [error, setError] = useState("")
   const [officePreview, setOfficePreview] = useState<OfficePreview | null>(null)
   const [officeLoading, setOfficeLoading] = useState(false)
@@ -43,7 +44,13 @@ export default function DocumentViewer({ entry }: { entry: Entry | null }) {
   useEffect(() => {
     let cancelled = false
     setText(""); setError(""); setOfficePreview(null)
-    if (blob && (csv || textFile)) blob.text().then(value => { if (!cancelled) setText(value) }).catch(() => { if (!cancelled) setError("Unable to read this file.") })
+    if (blob && (csv || textFile)) {
+      setTextLoading(true)
+      blob.text()
+        .then(value => { if (!cancelled) setText(value) })
+        .catch(() => { if (!cancelled) setError("Unable to read this file.") })
+        .finally(() => { if (!cancelled) setTextLoading(false) })
+    } else setTextLoading(false)
     if (office && entry?.file) {
       setOfficeLoading(true)
       parseOfficePreview(entry.file, ext)
@@ -69,8 +76,8 @@ export default function DocumentViewer({ entry }: { entry: Entry | null }) {
     {!supported ? <div className="w2k-document-empty"><span>📄</span><b>Preview not available for this format yet</b><p>{ext.toUpperCase() || "Unknown"} files remain unchanged. Download the original file to open it in another application.</p><button onClick={download}>Download original</button></div>
       : pdf ? <iframe className="w2k-document-pdf" src={url} title={entry.name} />
       : image ? <div className="w2k-document-image"><img src={url} alt={entry.name} /></div>
-      : csv ? <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : !text ? <p>Loading preview…</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>
+      : csv ? <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : textLoading ? <p>Loading preview…</p> : !text.trim() ? <p>This file is empty.</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>
       : office ? <div className="w2k-document-office">{officeLoading ? <p>Reading {ext.toUpperCase()} document…</p> : error ? <div className="w2k-document-empty"><b>Could not preview this document</b><p>{error}</p><button onClick={download}>Download original</button></div> : !officePreview ? <p>Preparing preview…</p> : officePreview.kind === "text" ? <pre className="w2k-document-text">{officePreview.text}</pre> : <div className="w2k-document-workbook">{officePreview.sheets.map((sheet, si) => <section key={sheet.name}><h3>{sheet.name}</h3>{sheet.rows.length ? <div className="w2k-document-table-wrap"><table className="w2k-document-table"><tbody>{sheet.rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table></div> : <p>This worksheet is empty or has no readable cells.</p>}</section>)}</div>}</div>
-      : <pre className="w2k-document-text">{error || text || "Loading preview…"}</pre>}
+      : <pre className="w2k-document-text">{error || (textLoading ? "Loading preview…" : text || "This file is empty.")}</pre>}
   </div>
 }
