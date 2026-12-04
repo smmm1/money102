@@ -90,6 +90,16 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer Organize menu exposes clipboard and selection actions", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /name:"Cut",run:\(\)=>copySelected\(true\)/);
+  assert.match(explorer, /name:"Copy",run:\(\)=>copySelected\(false\)/);
+  assert.match(explorer, /name:"Paste",run:pasteItems/);
+  assert.match(explorer, /name:"Select all",run:\(\)=>setSelected\(visible\.map/);
+  assert.match(explorer, /event\.key === "F5"/);
+  assert.match(explorer, /event\.altKey && event\.key === "ArrowRight"[^\n]*goForward\(\)/);
+});
+
 test("Windows 7 Explorer supports common keyboard shortcuts", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /event\.key === "F2"[^\n]*renameSelected\(\)/);
