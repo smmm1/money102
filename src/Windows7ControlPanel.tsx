@@ -26,7 +26,7 @@ const wallpapers: Array<{ id: Win7Appearance["wallpaper"]; title: string; style:
   { id: "solid", title: "Classic Blue", style: { backgroundImage: "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)" } },
 ]
 
-export default function Windows7ControlPanel({ appearance, onAppearanceChange, initialPage = "home" }: { appearance: Win7Appearance; onAppearanceChange: (next: Win7Appearance) => void; initialPage?: "home" | "appearance" }) {
+export default function Windows7ControlPanel({ appearance, onAppearanceChange, initialPage = "home" }: { appearance: Win7Appearance; onAppearanceChange: (next: Win7Appearance) => void; initialPage?: "home" | "appearance" | "display" }) {
   const [page, setPage] = useState<Page>(initialPage)
   const [query, setQuery] = useState("")
   const [displayScale, setDisplayScale] = useState("100%")
