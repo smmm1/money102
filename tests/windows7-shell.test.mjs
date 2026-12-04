@@ -90,6 +90,21 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer supports rubber-band selection in Details and icon views", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /function beginMarquee\(/);
+  assert.match(explorer, /function updateMarquee\(/);
+  assert.match(explorer, /function finishMarquee\(/);
+  assert.match(explorer, /querySelectorAll<HTMLElement>\("\[data-entry-id\]"\)/);
+  assert.match(explorer, /data-entry-id=\{entry\.id\}/);
+  assert.match(explorer, /marqueeMovedRef\.current/);
+  assert.match(explorer, /start\.additive \? \[\.\.\.new Set\(\[\.\.\.current, \.\.\.ids\]\)\] : ids/);
+  assert.match(explorer, /win7-selection-marquee/);
+  assert.match(css, /win7-selection-marquee/);
+  assert.match(css, /win7-file-icons button\.is-selected/);
+});
+
 test("Windows 7 Explorer supports anchor-based range selection and keyboard navigation", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /const \[selectionAnchor, setSelectionAnchor\]/);
