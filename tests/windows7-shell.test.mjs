@@ -90,6 +90,15 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer supports anchor-based range selection and keyboard navigation", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /const \[selectionAnchor, setSelectionAnchor\]/);
+  assert.match(explorer, /event\.shiftKey && \(selectionAnchor \|\| lastSelected\)/);
+  assert.match(explorer, /event\.key === "ArrowDown" \|\| event\.key === "ArrowUp"/);
+  assert.match(explorer, /setSelected\(visible\.slice\(Math\.min\(start, nextIndex\), Math\.max\(start, nextIndex\) \+ 1\)/);
+  assert.match(explorer, /setSelectionAnchor\(null\)/);
+});
+
 test("Windows 7 Explorer Properties shows detailed file and folder information", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /useState<Entry\[\]\s*\|\s*null>/);
