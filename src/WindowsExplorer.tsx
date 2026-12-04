@@ -126,6 +126,12 @@ export default function WindowsExplorer({ initialLocation = "computer" }: { init
     setNotice(cut ? "Ready to move. Choose a destination and click Paste." : "Copied. Choose a destination and click Paste.")
   }
 
+  function cloneTree(entry: Entry, parentId: string | null): Entry[] {
+    const clone = { ...entry, id: crypto.randomUUID(), parentId, deleted: false, modified: now() }
+    const descendants = entries.filter(child => child.parentId === entry.id && !child.deleted)
+    return [clone, ...descendants.flatMap(child => cloneTree(child, clone.id))]
+  }
+
   function pasteItems() {
     if (!clipboard) return
     const moving = entries.filter(entry => clipboard.ids.includes(entry.id))
@@ -133,7 +139,7 @@ export default function WindowsExplorer({ initialLocation = "computer" }: { init
       setNotice("A folder cannot be moved into itself.")
       return
     }
-    const clones = moving.map(entry => ({ ...entry, id: crypto.randomUUID(), parentId: folderId, deleted: false, modified: now() }))
+    const clones = moving.flatMap(entry => cloneTree(entry, folderId))
     setEntries(items => clipboard.cut
       ? items.map(entry => clipboard.ids.includes(entry.id) ? { ...entry, parentId: folderId, modified: now() } : entry)
       : [...items, ...clones])
@@ -196,7 +202,8 @@ export default function WindowsExplorer({ initialLocation = "computer" }: { init
 
   return <div className="w2k-explorer">
     <div className="w2k-explorer-toolbar">
-      <button onClick={() => navigate(null)}>Up to My Computer</button>
+      <button onClick={() => navigate(null)}>My Computer</button>
+      <button onClick={() => navigate(null, "recycle")}>Recycle Bin</button>
       <button onClick={createFolder}>New Folder</button>
       <button onClick={() => uploadRef.current?.click()}>Upload</button>
       <input ref={uploadRef} type="file" multiple hidden onChange={event => uploadFiles(event.target.files)} />
