@@ -82,6 +82,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [menuOpen, setMenuOpen] = useState<string | null>(null)
   const [showFolders, setShowFolders] = useState(true)
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set())
+  const [collapsedNavSections, setCollapsedNavSections] = useState<Set<string>>(() => new Set())
+  const [navSectionsLoaded, setNavSectionsLoaded] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [lastSelected, setLastSelected] = useState<string | null>(null)
@@ -104,6 +106,20 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [notice, setNotice] = useState("Files and folders are saved in this browser. Large uploads may exceed browser storage limits.")
   const uploadRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("money102-win7-nav-sections-v1")
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (Array.isArray(parsed)) setCollapsedNavSections(new Set(parsed.filter(item => typeof item === "string")))
+      }
+    } catch { /* Ignore unavailable or malformed navigation preferences. */ }
+    setNavSectionsLoaded(true)
+  }, [])
+  useEffect(() => {
+    if (!navSectionsLoaded) return
+    try { localStorage.setItem("money102-win7-nav-sections-v1", JSON.stringify([...collapsedNavSections])) } catch { /* Navigation remains usable without persistence. */ }
+  }, [collapsedNavSections, navSectionsLoaded])
   useEffect(() => {
     if (!initialEntryId) return
     const target = entries.find(entry => entry.id === initialEntryId && !entry.deleted)
@@ -492,6 +508,21 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   })
   const selectedEntries = selected.map(id => entries.find(entry => entry.id === id)).filter((entry): entry is Entry => !!entry)
   const selectedEntry = selected.length === 1 ? selectedEntries[0] || null : null
+  function toggleNavSection(section: string) {
+    setCollapsedNavSections(current => {
+      const next = new Set(current)
+      if (next.has(section)) next.delete(section)
+      else next.add(section)
+      return next
+    })
+  }
+  function renderNavSection(title: string, section: string, content: ReactNode) {
+    const expanded = !collapsedNavSections.has(section)
+    return <section className={expanded ? "win7-nav-section is-expanded" : "win7-nav-section is-collapsed"} key={section}>
+      <h3><button type="button" aria-expanded={expanded} onClick={() => toggleNavSection(section)}><span className="win7-nav-section-chevron">{expanded ? "▾" : "▸"}</span>{title}</button></h3>
+      {expanded && <div className="win7-nav-section-content">{content}</div>}
+    </section>
+  }
   function renderFolderTree(parentId: string | null, depth = 0): ReactNode {
     return entries.filter(entry => entry.kind === "folder" && !entry.deleted && entry.parentId === parentId).map(entry => {
       const children = entries.some(child => child.kind === "folder" && !child.deleted && child.parentId === entry.id)
@@ -499,7 +530,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       return <div key={entry.id}>
         <div className="win7-nav-tree-row">
           <button className="win7-nav-tree-toggle" style={{ marginLeft: depth * 15 }} disabled={!children} aria-label={expanded ? `Collapse ${entry.name}` : `Expand ${entry.name}`} aria-expanded={expanded} onClick={() => setExpandedFolders(current => { const next = new Set(current); if (next.has(entry.id)) next.delete(entry.id); else next.add(entry.id); return next })}>{children ? expanded ? "▾" : "▸" : ""}</button>
-          <button className={`win7-nav-item ${folderId === entry.id && location === "computer" ? "is-current" : ""}`} onClick={() => navigate(entry.id)}><EntryIcon entry={entry} size={17} />{entry.name}</button>
+          <button className={`win7-nav-item ${folderId === entry.id && location === "computer" ? "is-current" : ""}`} aria-current={folderId === entry.id && location === "computer" ? "page" : undefined} onClick={() => navigate(entry.id)}><EntryIcon entry={entry} size={17} />{entry.name}</button>
         </div>
         {expanded && renderFolderTree(entry.id, depth + 1)}
       </div>
@@ -554,22 +585,22 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     </div>
     <div className="win7-explorer-workspace">
       {showFolders && <aside className="win7-navigation-pane">
-        <section><h3>Favorites</h3>
-          <button className="win7-nav-item" onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
-          <button className="win7-nav-item" onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Folder.svg")} alt="" />Documents</button>
-          <button className="win7-nav-item" onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
-        </section>
-        <section><h3>Libraries</h3>
-          <button className={`win7-nav-item ${folderId==="documents"?"is-current":""}`} onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
-          <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
-          <button className={`win7-nav-item ${folderId==="downloads"?"is-current":""}`} onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
-        </section>
-        <section><h3>Computer</h3>
-          <button className={`win7-nav-item ${location==="computer"&&!folderId?"is-current":""}`} onClick={()=>navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
+        {renderNavSection("Favorites", "favorites", <>
+          <button className={`win7-nav-item ${folderId==="downloads"?"is-current":""}`} aria-current={folderId==="downloads"?"page":undefined} onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
+          <button className={`win7-nav-item ${folderId==="documents"?"is-current":""}`} aria-current={folderId==="documents"?"page":undefined} onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Folder.svg")} alt="" />Documents</button>
+          <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} aria-current={folderId==="pictures"?"page":undefined} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
+        </>)}
+        {renderNavSection("Libraries", "libraries", <>
+          <button className={`win7-nav-item ${folderId==="documents"?"is-current":""}`} aria-current={folderId==="documents"?"page":undefined} onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
+          <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} aria-current={folderId==="pictures"?"page":undefined} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
+          <button className={`win7-nav-item ${folderId==="downloads"?"is-current":""}`} aria-current={folderId==="downloads"?"page":undefined} onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
+        </>)}
+        {renderNavSection("Computer", "computer", <>
+          <button className={`win7-nav-item ${location==="computer"&&!folderId?"is-current":""}`} aria-current={location==="computer"&&!folderId?"page":undefined} onClick={()=>navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
           {renderFolderTree(null)}
-        </section>
-        <section><h3>Network</h3><button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button></section>
-        <section className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></section>
+        </>)}
+        {renderNavSection("Network", "network", <button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button>)}
+        <div className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} aria-current={location==="recycle"?"page":undefined} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></div>
       </aside>}
       <div ref={explorerBodyRef} className={`win7-explorer-body ${marquee ? "is-marquee-selecting" : ""}`} onMouseDown={beginMarquee} onMouseMove={updateMarquee} onMouseUp={finishMarquee} onMouseLeave={event => { if (marqueeStartRef.current) finishMarquee() }} onClick={event => { if (marqueeMovedRef.current) { marqueeMovedRef.current = false; event.stopPropagation(); return } if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
         {marquee && <div className="win7-selection-marquee" style={{ left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height }} aria-hidden="true" />}
