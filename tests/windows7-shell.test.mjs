@@ -77,3 +77,23 @@ test("Windows 7 Explorer can create editable text documents and empty Recycle Bi
   assert.match(explorer, /Permanently delete all items in the Recycle Bin/);
   assert.match(explorer, /Empty Recycle Bin/);
 });
+
+test("Windows 7 text documents support Save As without replacing the original", async () => {
+  const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
+  const shell = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /onSaveAs\?: \(entry: Entry, content: string, name: string\) => void/);
+  assert.match(viewer, /function saveAs\(\)/);
+  assert.match(viewer, /Save As…/);
+  assert.match(shell, /onSaveAs=\{/);
+  assert.match(shell, /A file with that name already exists in this folder/);
+  assert.match(shell, /setEntries\(current => \[\.\.\.current, copy\]\)/);
+});
+
+test("Windows 7 Explorer search covers all folders, file text and displays result locations", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /entry\.content\.toLowerCase\(\)\.includes\(query\.trim\(\)\.toLowerCase\(\)\)/);
+  assert.match(explorer, /function entryLocation\(entry: Entry\)/);
+  assert.match(explorer, /Search \$\{location === "recycle" \? "Recycle Bin" : "Computer"\}/);
+  assert.match(explorer, /win7-search-location/);
+  assert.match(explorer, /<th>Folder<\/th>/);
+});
