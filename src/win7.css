@@ -99,10 +99,10 @@
 .win7-command-bar button{height:25px;padding:3px 9px;border:1px solid transparent;border-radius:3px;background:transparent;color:#254b65;font:12px "Segoe UI";white-space:nowrap}
 .win7-command-bar button:hover:not(:disabled){border-color:#a4c7dc;background:linear-gradient(#fff,#dceef8)}
 .win7-command-bar button:disabled{opacity:.42}
-.win7-command-bar .w2k-menu-wrap,.win7-view-menu{position:relative;height:27px;display:flex;align-items:center}
-.win7-command-bar .w2k-menu-popup{top:26px;min-width:190px;padding:4px;border:1px solid #8ca8ba;border-radius:3px;background:#f8fbfd;box-shadow:0 4px 12px #233f5550;z-index:60}
-.win7-command-bar .w2k-menu-popup button{width:100%;height:27px;text-align:left;border:0;border-radius:2px}
-.win7-command-bar .w2k-menu-popup button:hover{background:linear-gradient(#e9f7ff,#c9e5f5);color:#163a52}
+.win7-command-bar .win7-menu-wrap,.win7-view-menu{position:relative;height:27px;display:flex;align-items:center}
+.win7-command-bar .win7-menu-popup{top:26px;min-width:190px;padding:4px;border:1px solid #8ca8ba;border-radius:3px;background:#f8fbfd;box-shadow:0 4px 12px #233f5550;z-index:60}
+.win7-command-bar .win7-menu-popup button{width:100%;height:27px;text-align:left;border:0;border-radius:2px}
+.win7-command-bar .win7-menu-popup button:hover{background:linear-gradient(#e9f7ff,#c9e5f5);color:#163a52}
 .win7-view-menu{flex:none}
 .win7-explorer-workspace{flex:1;min-height:0;display:flex;overflow:hidden;background:#fff}
 .win7-navigation-pane{width:190px;min-width:155px;max-width:36%;flex:none;overflow:auto;padding:8px 7px 12px;background:linear-gradient(90deg,#f7fafc,#edf3f7);border-right:1px solid #c5d3dc;box-shadow:1px 0 2px #b7c8d455 inset}
@@ -147,7 +147,7 @@
 .win7-properties p{color:#708796;font-size:11px;line-height:1.4}
 .win7-properties>button{align-self:flex-end;min-width:76px;height:27px;border:1px solid #8caec2;border-radius:3px;background:linear-gradient(#fff,#dcecf5);color:#23465e}
 .win7-properties>button:hover{background:linear-gradient(#fff,#c4e5f5)}
-.w2k-properties-backdrop{z-index:300}
+.win7-properties-backdrop{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;background:#102b3b66;backdrop-filter:blur(2px)}
 .win7-window:has(.win7-explorer){background:#fff}
 @media(max-width:650px){
  .win7-explorer-navigation{gap:4px;padding:3px 5px}
