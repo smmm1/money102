@@ -238,3 +238,18 @@ test("Windows 7 Explorer supports keyboard navigation, selection, and context me
   assert.match(css, /win7-file-icons button:focus-visible/);
 });
 
+
+test("Windows 7 Explorer supports editable address paths and breadcrumb navigation", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /function beginAddressEdit\(/);
+  assert.match(explorer, /function commitAddressEdit\(/);
+  assert.match(explorer, /event\.key\.toLowerCase\(\) === "l"/);
+  assert.match(explorer, /event\.altKey && event\.key\.toLowerCase\(\) === "d"/);
+  assert.match(explorer, /addressValue\.split\(\/[\\\\\\\\/]+\//);
+  assert.match(explorer, /parts\[1\]\.toLocaleLowerCase\(\) === "recycle bin"/);
+  assert.match(explorer, /onDoubleClick=\{beginAddressEdit\}/);
+  assert.match(explorer, /aria-label="Enter folder path"/);
+  assert.match(explorer, /onClick=\{\(\) => navigate\(item\.id\)\}/);
+  assert.match(css, /win7-address-edit/);
+});
