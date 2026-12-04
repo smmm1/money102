@@ -19,7 +19,7 @@ function parseCsv(source: string, delimiter: string): string[][] {
   return rows
 }
 
-export default function DocumentViewer({ entry, onSave }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void }) {
+export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => void }) {
   const [text, setText] = useState("")
   const [dirty, setDirty] = useState(false)
   const [textLoading, setTextLoading] = useState(false)
@@ -76,6 +76,14 @@ export default function DocumentViewer({ entry, onSave }: { entry: Entry | null;
     onSave(entry, text)
     setDirty(false)
   }
+  function saveAs() {
+    if (!entry || !onSaveAs) return
+    const suggested = entry.name.toLowerCase().endsWith(".txt") ? "Copy of " + entry.name : "Copy of " + entry.name
+    const value = window.prompt("Save text document as", suggested)
+    if (!value?.trim()) return
+    onSaveAs(entry, text, value.trim())
+    setDirty(false)
+  }
   function download() {
     if (!blob || !entry) return
     const anchor = document.createElement("a")
@@ -93,6 +101,6 @@ export default function DocumentViewer({ entry, onSave }: { entry: Entry | null;
       : image ? <div className="w2k-document-image"><img src={url} alt={entry.name} /></div>
       : csv ? <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : textLoading ? <p>Loading preview…</p> : !text.trim() ? <p>This file is empty.</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>
       : office ? <div className="w2k-document-office">{officeLoading ? <p>Reading {ext.toUpperCase()} document…</p> : error ? <div className="w2k-document-empty"><b>Could not preview this document</b><p>{error}</p><button onClick={download}>Download original</button></div> : !officePreview ? <p>Preparing preview…</p> : officePreview.kind === "text" ? <pre className="w2k-document-text">{officePreview.text}</pre> : <div className="w2k-document-workbook">{officePreview.sheets.map((sheet, si) => <section key={sheet.name}><h3>{sheet.name}</h3>{sheet.rows.length ? <div className="w2k-document-table-wrap"><table className="w2k-document-table"><tbody>{sheet.rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table></div> : <p>This worksheet is empty or has no readable cells.</p>}</section>)}</div>}</div>
-      : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button></div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
+      : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAs}>Save As…</button></div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
   </div>
 }
