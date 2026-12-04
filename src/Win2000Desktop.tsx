@@ -59,7 +59,7 @@ export default function Win2000Desktop({ email, onSignOut }: { email: string; on
       </button>
     </div>
 
-    {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, zIndex: windows.findIndex(w => w.id === active) === windows.findIndex(w => w.id === item.id) ? 20 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
+    {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, zIndex: item.id === active ? 50 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
       <header className="w2k-titlebar" onPointerDown={event => beginDrag(event, item)}>
         <span className="w2k-title-icon">{item.icon}</span><strong>{item.title}</strong>
         <div className="w2k-window-controls">
