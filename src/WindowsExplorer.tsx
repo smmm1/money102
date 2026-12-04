@@ -12,7 +12,7 @@ const seed: Entry[] = [
   { id: "documents", name: "My Documents", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "pictures", name: "My Pictures", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "downloads", name: "Downloads", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
-  { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 7 Web Desktop.\n\nThis is a temporary Phase 3 workspace. Files are not saved permanently." },
+  { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 7 Web Desktop.\n\nFiles and folders you create here are saved in this browser. They are stored locally on this device and do not automatically sync to other devices." },
 
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
   { id: "sample-image", name: "Sample image.jpg", kind: "file", parentId: "pictures", size: 248000, modified: now(), deleted: false },
@@ -196,7 +196,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (!selected.length || !window.confirm("Permanently delete the selected items and all contents?")) return
     const ids = new Set(selected.flatMap(subtreeIds))
     setEntries(items => items.filter(entry => !ids.has(entry.id)))
-    setSelected([]); setNotice("Items permanently deleted from this temporary session.")
+    setSelected([]); setNotice("Selected items permanently deleted from this browser.")
   }
   function copySelected(cut = false) {
     const valid = selected.filter(id => entries.some(entry => entry.id === id && !entry.deleted))
