@@ -8,7 +8,7 @@ const libraryExtensions: Record<LibraryKind, string[]> = {
   videos: ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"]
 }
 const libraryLabels: Record<LibraryKind, string> = { documents: "Documents", pictures: "Pictures", music: "Music", videos: "Videos" }
-export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; file?: File }
+export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; storageId?: string; file?: File }
 type ExplorerContextValue = {
   entries: Entry[]; setEntries: Dispatch<SetStateAction<Entry[]>>
   desktopShortcuts: string[]; setDesktopShortcuts: Dispatch<SetStateAction<string[]>>
@@ -27,6 +27,46 @@ const seed: Entry[] = [
 ]
 const STORAGE_KEY = "money102-win7-filesystem-v1"
 const SHORTCUTS_KEY = "money102-win7-shortcuts-v1"
+const FILE_DB_NAME = "money102-win7-files-v1"
+const FILE_STORE_NAME = "uploaded-files"
+function openUploadedFileDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") { reject(new Error("This browser does not support IndexedDB storage.")); return }
+    const request = indexedDB.open(FILE_DB_NAME, 1)
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(FILE_STORE_NAME)) request.result.createObjectStore(FILE_STORE_NAME)
+    }
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error || new Error("Could not open local file storage."))
+  })
+}
+async function storeUploadedFile(id: string, file: File): Promise<void> {
+  const db = await openUploadedFileDb()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(FILE_STORE_NAME, "readwrite")
+      transaction.objectStore(FILE_STORE_NAME).put(file, id)
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error || new Error("Could not save the uploaded file."))
+      transaction.onabort = () => reject(transaction.error || new Error("File storage was interrupted."))
+    })
+  } finally { db.close() }
+}
+async function readUploadedFile(id: string): Promise<File | null> {
+  const db = await openUploadedFileDb()
+  try {
+    return await new Promise<File | null>((resolve, reject) => {
+      const request = db.transaction(FILE_STORE_NAME, "readonly").objectStore(FILE_STORE_NAME).get(id)
+      request.onsuccess = () => {
+        const value = request.result
+        if (value instanceof File) resolve(value)
+        else if (value instanceof Blob) resolve(new File([value], id, { type: value.type }))
+        else resolve(null)
+      }
+      request.onerror = () => reject(request.error || new Error("Could not restore the uploaded file."))
+    })
+  } finally { db.close() }
+}
 function loadSavedEntries(): Entry[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -49,6 +89,22 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.map(({ file, ...entry }) => entry))) } catch {}
+  }, [entries])
+  useEffect(() => {
+    let cancelled = false
+    const restoreFiles = async () => {
+      const missing = entries.filter(entry => entry.kind === "file" && entry.storageId && !entry.file)
+      if (!missing.length) return
+      const restored = await Promise.all(missing.map(async entry => {
+        try { return [entry.id, await readUploadedFile(entry.storageId!)] as const }
+        catch { return [entry.id, null] as const }
+      }))
+      if (cancelled) return
+      const byId = new Map(restored.filter((item): item is readonly [string, File] => item[1] instanceof File))
+      if (byId.size) setEntries(current => current.map(entry => byId.has(entry.id) ? { ...entry, file: byId.get(entry.id)! } : entry))
+    }
+    void restoreFiles()
+    return () => { cancelled = true }
   }, [entries])
   useEffect(() => {
     try { localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(desktopShortcuts)) } catch {}
@@ -434,14 +490,20 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (!files?.length || location !== "computer" || libraryFilter) return
     const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))
     const candidates = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true })
-    const added = await Promise.all(candidates.map(file => new Promise<Entry>(resolve => {
-      const reader = new FileReader()
-      reader.onload = () => resolve({ id: crypto.randomUUID(), name: file.name, kind: "file", parentId: folderId, size: file.size, modified: now(), deleted: false, content: typeof reader.result === "string" ? reader.result : "" })
-      reader.onerror = () => resolve({ id: crypto.randomUUID(), name: file.name, kind: "file", parentId: folderId, size: file.size, modified: now(), deleted: false })
-      reader.readAsDataURL(file)
-    })))
-    setEntries(items => [...items, ...added])
-    setNotice(added.length + " file(s) saved to this browser." + (added.length < files.length ? " Duplicate names were skipped." : ""))
+    const results = await Promise.all(candidates.map(async file => {
+      const id = crypto.randomUUID()
+      try {
+        await storeUploadedFile(id, file)
+        return { id, name: file.name, kind: "file" as const, parentId: folderId, size: file.size, modified: now(), deleted: false, storageId: id, file }
+      } catch {
+        return null
+      }
+    }))
+    const added = results.filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    if (added.length) setEntries(items => [...items, ...added])
+    const failed = candidates.length - added.length
+    const skipped = files.length - candidates.length
+    setNotice(added.length + " file(s) saved in this browser's file storage." + (skipped ? " " + skipped + " duplicate name(s) skipped." : "") + (failed ? " " + failed + " file(s) could not be stored; check browser storage availability." : ""))
     if (uploadRef.current) uploadRef.current.value = ""
   }
   async function downloadEntry(entry: Entry) {
