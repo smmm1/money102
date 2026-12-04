@@ -214,3 +214,33 @@
  .w2k-explorer-search{min-width:105px}
  .w2k-explorer-search input{max-width:120px}
 }
+
+
+/* Explorer layout correction: distinct classic rows with no crowded controls */
+.w2k-explorer{gap:0!important}
+.w2k-explorer-menubar{flex:0 0 25px;height:25px;min-height:25px;overflow:visible;white-space:nowrap}
+.w2k-explorer-menubar .w2k-menu-wrap>button{min-width:0;padding:2px 10px}
+.w2k-explorer-toolbar{flex:0 0 38px;height:38px;min-height:38px;box-sizing:border-box;display:flex;flex-wrap:nowrap!important;align-items:center;gap:5px;padding:4px 7px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;border-bottom:1px solid #888}
+.w2k-explorer-toolbar button{flex:0 0 auto;height:27px;min-height:27px;padding:3px 9px;white-space:nowrap}
+.w2k-explorer-toolbar .w2k-view-toggle{margin-left:auto}
+.w2k-explorer-address{flex:0 0 32px;height:32px;min-height:32px;box-sizing:border-box;display:flex;flex-wrap:nowrap!important;align-items:center;gap:7px;padding:4px 8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;border-bottom:1px solid #888}
+.w2k-explorer-address>b{flex:none;padding-right:5px}
+.w2k-explorer-address>button,.w2k-explorer-address>span,.w2k-explorer-address>strong{flex:none;white-space:nowrap}
+.w2k-explorer-search-row{flex:0 0 34px;height:34px;min-height:34px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:3px 8px;background:#eee;border-bottom:1px solid #aaa}
+.w2k-explorer-search-row .w2k-explorer-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;margin:0}
+.w2k-explorer-search-row input{height:23px;flex:1;min-width:80px;max-width:420px;padding:2px 6px;border:1px solid #777;background:#fff;font:12px Tahoma}
+.w2k-explorer-search-row>button{height:24px;min-width:54px;padding:2px 8px;background:#d4d0c8;border:1px solid;border-color:#fff #555 #555 #fff;font:12px Tahoma}
+.w2k-explorer-workspace{flex:1 1 auto;min-height:0;overflow:hidden}
+.w2k-folder-pane{flex:0 0 190px}
+.w2k-explorer-body{flex:1 1 auto;min-width:0;min-height:0}
+.w2k-explorer-status{flex:0 0 23px;min-height:23px;height:23px;box-sizing:border-box;flex-direction:row!important;align-items:center!important;white-space:nowrap;overflow:hidden}
+.w2k-explorer-status span{min-width:0;flex:1}
+@media(max-width:600px){
+ .w2k-explorer-menubar{overflow-x:auto;overflow-y:hidden}
+ .w2k-explorer-toolbar{flex-basis:37px;height:37px;min-height:37px;gap:4px;padding:3px 5px}
+ .w2k-explorer-toolbar button{font-size:11px;padding:3px 7px}
+ .w2k-explorer-address{flex-basis:30px;height:30px;min-height:30px}
+ .w2k-folder-pane{flex:0 0 125px;width:125px;min-width:112px}
+ .w2k-explorer-status{font-size:10px}
+ .w2k-explorer-search-row input{max-width:none}
+}
