@@ -611,3 +611,40 @@
 .win7-calendar-grid button:disabled{cursor:default}
 .win7-calendar-flyout footer{margin-top:8px}
 @media(max-width:650px){.win7-system-panel{right:6px;bottom:52px;width:min(330px,calc(100vw - 12px))}}
+
+
+/* Windows 7 Start menu, Jump Lists and taskbar thumbnail previews */
+.win7-start-section-label{padding:5px 9px 7px;color:#738b9b;font-size:10px;text-transform:uppercase;letter-spacing:.45px}
+.win7-start-programs>button{cursor:pointer}
+.win7-start-programs>button:not(.all-programs):hover{background:linear-gradient(#f5fcff,#c5e3f3);border-color:#9fc4d8;box-shadow:0 1px 2px #557b9230}
+.win7-start-programs .all-programs{cursor:pointer;text-align:center}
+.win7-start-programs .all-programs.back{text-align:left;margin:0 0 4px;padding-left:8px}
+.win7-power-area{position:relative;margin-top:auto;align-self:flex-end}
+.win7-start-links .shutdown{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:126px;margin:0;padding:4px 9px}
+.win7-start-links .shutdown span{padding-left:8px;border-left:1px solid #91aabb}
+.win7-power-menu{position:absolute;right:0;bottom:37px;z-index:160;width:148px;padding:4px;border:1px solid #7898ad;border-radius:4px;background:linear-gradient(#f8fcff,#d8e8f1);box-shadow:0 4px 13px #19384d66}
+.win7-power-menu button,.win7-jump-list button{width:100%;height:29px;padding:4px 9px;border:1px solid transparent;border-radius:2px;background:transparent;text-align:left;color:#203f55;font:12px "Segoe UI",sans-serif;cursor:pointer}
+.win7-power-menu button:hover,.win7-jump-list button:hover{border-color:#9fc5da;background:linear-gradient(#fff,#cbe6f5)}
+.win7-task-preview{position:absolute;z-index:180;left:95px;bottom:43px;display:flex;gap:8px;max-width:calc(100vw - 110px);padding:7px;border:1px solid #719bb3;border-radius:6px;background:linear-gradient(145deg,#f5fbfff2,#c9dfeced);box-shadow:0 5px 22px #001b3a99;backdrop-filter:blur(16px)}
+.win7-preview-card{width:190px;overflow:hidden;border:1px solid #9bb8ca;border-radius:4px;background:#f7fbfe;box-shadow:0 1px 4px #294a5f40}
+.win7-preview-title{height:29px;display:flex;align-items:center;gap:6px;padding:3px 6px;background:linear-gradient(#f9fdff,#dbeaf3);border-bottom:1px solid #b5c9d5;color:#27475d}
+.win7-preview-title span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.win7-preview-title button{width:20px;height:19px;border:1px solid #b77874;border-radius:2px;background:linear-gradient(#f7c4bd,#d96b63);color:#fff;line-height:14px}
+.win7-preview-content{height:78px;display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;background:linear-gradient(135deg,#eaf5fa,#d4e8f3);color:#31546c}
+.win7-preview-content b{font-size:11px}
+.win7-preview-content small{font-size:9px;color:#738b9b}
+.win7-preview-activate{width:100%;height:25px;border:0;border-top:1px solid #c0d1dc;background:#f5f9fc;color:#31566e;font-size:10px;cursor:pointer}
+.win7-preview-activate:hover{background:#d9effa}
+.win7-jump-list{position:absolute;z-index:190;left:8px;bottom:42px;width:205px;padding:5px;border:1px solid #779db5;border-radius:5px;background:linear-gradient(145deg,#f8fcfff7,#d4e5eff5);box-shadow:0 6px 22px #001b3a99;backdrop-filter:blur(14px)}
+.win7-jump-heading{padding:7px 9px 8px;border-bottom:1px solid #a8c0ce;color:#234b66;font-weight:600}
+.win7-power-screen{position:absolute;z-index:300;inset:0 0 40px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#285f88,#071c36 75%);color:#fff;text-align:center}
+.win7-power-screen-card{display:flex;align-items:center;flex-direction:column;gap:10px;padding:30px}
+.win7-power-screen-card h2{margin:4px 0;font-size:28px;font-weight:300;text-shadow:0 2px 8px #001}
+.win7-power-screen-card p{margin:0 0 10px;color:#d3e7f4}
+.win7-power-screen-card button{padding:8px 22px;border:1px solid #9dc8df;border-radius:4px;background:linear-gradient(#fff,#c8e3f2);color:#234b66;cursor:pointer}
+@media(max-width:650px){
+ .win7-task-preview{left:6px;right:6px;max-width:none;bottom:50px;overflow-x:auto}
+ .win7-preview-card{min-width:160px;width:160px}
+ .win7-jump-list{left:5px;bottom:50px}
+ .win7-start-section-label{padding:4px 6px}
+}
