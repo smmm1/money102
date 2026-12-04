@@ -1,9 +1,12 @@
 import { useEffect, useState, type PointerEvent } from "react"
+import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore } from "./WindowsExplorer"
 import "./win2000.css"
 
 type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
 
-export default function Win2000Desktop() {
+function Win2000DesktopShell() {
+  const { entries, desktopShortcuts } = useWindowsExplorerStore()
+  const [shortcutTarget, setShortcutTarget] = useState<string | null>(null)
   const [windows, setWindows] = useState<WindowItem[]>([])
   const [active, setActive] = useState("")
   const [startOpen, setStartOpen] = useState(false)
@@ -51,12 +54,19 @@ export default function Win2000Desktop() {
 
   return <main className="w2k-desktop" onPointerMove={moveDrag} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="w2k-desktop-icons">
-      <button className="w2k-icon" onDoubleClick={() => openWindow("computer", "My Computer", "🖥️")} onClick={event => event.stopPropagation()}>
+      <button className="w2k-icon" onDoubleClick={() => { setShortcutTarget(null); openWindow("computer", "My Computer", "🖥️") }} onClick={event => event.stopPropagation()}>
         <span className="w2k-icon-art">🖥️</span><span>My Computer</span>
       </button>
       <button className="w2k-icon" onDoubleClick={() => openWindow("recycle", "Recycle Bin", "🗑️")} onClick={event => event.stopPropagation()}>
         <span className="w2k-icon-art">🗑️</span><span>Recycle Bin</span>
       </button>
+      {desktopShortcuts.map(id => {
+        const entry = entries.find(item => item.id === id && !item.deleted)
+        if (!entry) return null
+        return <button key={id} className="w2k-icon" onClick={event => event.stopPropagation()} onDoubleClick={() => { setShortcutTarget(id); openWindow("computer", "My Computer", "🖥️") }}>
+          <span className="w2k-icon-art">{entry.kind === "folder" ? "📁" : "🔗"}</span><span>{entry.name} - Shortcut</span>
+        </button>
+      })}
     </div>
 
     {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, zIndex: item.id === active ? 50 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
@@ -70,23 +80,15 @@ export default function Win2000Desktop() {
       </header>
       <div className="w2k-menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div className="w2k-window-content">
-        {item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div> : item.id === "computer" ? <>
-          <div className="w2k-addressbar"><b>Address</b><span>My Computer</span></div>
-          <h3>Files Stored on This Computer</h3>
-          <div className="w2k-drive-grid">
-            <div><span>💾</span><b>Personal Documents (D:)</b><small>Document storage — coming in Phase 4</small></div>
-            <div><span>📁</span><b>My Documents</b><small>Your personal files</small></div>
-          </div>
-          <h3>System Tasks</h3><p className="w2k-muted">The desktop shell is ready. File browsing and server-backed storage will be added in the next phases.</p>
-        </> : <><div className="w2k-addressbar"><b>Address</b><span>Recycle Bin</span></div><div className="w2k-empty-bin"><span>🗑️</span><p>The Recycle Bin is empty.</p><small>Deleted files will appear here when file management is implemented.</small></div></>}
+        {item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div>
+          : <WindowsExplorer key={item.id === "computer" ? `computer-${shortcutTarget || "root"}` : item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
       </div>
-      <footer className="w2k-statusbar">{item.id === "computer" ? "2 objects" : item.id === "about" ? " " : "0 objects"}</footer>
+      <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
     </section>)}
-
     {startOpen && <div className="w2k-start-menu" onClick={event => event.stopPropagation()}>
       <div className="w2k-start-banner"><b>Windows</b><span>2000</span></div>
       <div className="w2k-start-items">
-        <button onClick={() => openWindow("computer", "My Computer", "🖥️")}>🖥️ <span><b>My Computer</b><small>Browse your computer</small></span></button>
+        <button onClick={() => { setShortcutTarget(null); openWindow("computer", "My Computer", "🖥️") }}>🖥️ <span><b>My Computer</b><small>Browse your computer</small></span></button>
         <button onClick={() => openWindow("recycle", "Recycle Bin", "🗑️")}>🗑️ <span><b>Recycle Bin</b><small>Deleted items</small></span></button>
         <hr />
         <button onClick={() => openWindow("about", "About Windows", "ℹ️")}>ℹ️ <span><b>About Windows</b><small>Windows 2000 Web Desktop</small></span></button>
@@ -101,4 +103,8 @@ export default function Win2000Desktop() {
       <div className="w2k-tray"><span className="w2k-tray-status">🔊</span><span>{timeText}<small>{dateText}</small></span></div>
     </footer>
   </main>
+}
+
+export default function Win2000Desktop() {
+  return <WindowsExplorerProvider><Win2000DesktopShell /></WindowsExplorerProvider>
 }

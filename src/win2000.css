@@ -48,3 +48,58 @@
 .w2k-start-items hr{border:0;border-top:1px solid #aaa;border-bottom:1px solid white;margin:4px 3px}
 @media(max-width:600px){.w2k-window{left:5px!important;top:5px!important;width:calc(100vw - 10px);height:calc(100dvh - 42px);}.w2k-task-buttons button{min-width:44px;max-width:90px;font-size:10px}.w2k-tray{min-width:66px;padding:2px 4px}.w2k-start-button{min-width:60px}}
 
+
+
+/* Phase 3 — Windows Explorer */
+.w2k-explorer{height:100%;min-height:0;display:flex;flex-direction:column;gap:6px;color:#111;font:12px Tahoma,Arial,sans-serif;user-select:text}
+.w2k-explorer-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px;background:#d4d0c8;border:1px solid #aaa}
+.w2k-explorer-toolbar button,.w2k-explorer-address button,.w2k-properties button{min-height:25px;padding:3px 8px;background:#d4d0c8;border:1px solid;border-color:#fff #555 #555 #fff;color:#111;font:12px Tahoma,Arial,sans-serif}
+.w2k-explorer-toolbar button:disabled{color:#888}
+.w2k-explorer-toolbar button:active,.w2k-explorer-address button:active,.w2k-properties button:active{border-color:#555 #fff #fff #555}
+.w2k-explorer-toolbar .w2k-view-toggle{margin-left:auto}
+.w2k-explorer-address{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px;background:#eee;border:1px solid #aaa;min-height:30px}
+.w2k-explorer-address> b{color:#555}
+.w2k-explorer-address button{min-height:21px;padding:1px 5px;background:#fff}
+.w2k-explorer-search{display:flex;align-items:center;gap:5px;margin-left:auto}
+.w2k-explorer-search input{width:150px;max-width:32vw;height:22px;border:1px solid #888;padding:2px 5px;font:12px Tahoma}
+.w2k-explorer-body{flex:1;min-height:80px;overflow:auto;background:#fff;border:1px solid;border-color:#777 #fff #fff #777}
+.w2k-explorer-section{font-weight:bold;padding:10px 9px 6px;border-bottom:1px solid #ddd}
+.w2k-file-table{width:100%;border-collapse:collapse;table-layout:auto}
+.w2k-file-table th{position:sticky;top:0;background:#d4d0c8;text-align:left;font-weight:normal;border:1px solid #aaa;padding:5px 7px;white-space:nowrap}
+.w2k-file-table td{padding:5px 7px;border-bottom:1px solid #eee;white-space:nowrap}
+.w2k-file-table tbody tr{cursor:default}
+.w2k-file-table tbody tr:hover{background:#eaf2fb}
+.w2k-file-table tbody tr.is-selected{background:#c7ddf5;outline:1px dotted #245b91;outline-offset:-2px}
+.w2k-file-table td:first-child{min-width:150px}
+.w2k-file-icon{display:inline-block;width:25px;font-size:16px;vertical-align:middle}
+.w2k-file-icons{display:flex;align-content:flex-start;align-items:flex-start;flex-wrap:wrap;gap:10px;padding:12px}
+.w2k-file-icons button{width:92px;min-height:78px;border:1px solid transparent;background:transparent;display:flex;align-items:center;justify-content:flex-start;flex-direction:column;gap:5px;padding:5px;color:#111}
+.w2k-file-icons button>span{font-size:30px}
+.w2k-file-icons button small{max-width:100%;overflow-wrap:anywhere;text-align:center}
+.w2k-file-icons button.is-selected{background:#c7ddf5;border:1px dotted #245b91}
+.w2k-explorer-empty{height:100%;min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;color:#666;text-align:center}
+.w2k-explorer-empty>span{font-size:38px}
+.w2k-explorer-empty small{color:#777}
+.w2k-explorer-status{min-height:22px;display:flex;align-items:center;gap:12px;padding:3px 6px;border:1px solid;border-color:#888 #fff #fff #888;color:#444;font-size:11px}
+.w2k-explorer-status span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#666}
+.w2k-properties-backdrop{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#0005;padding:15px}
+.w2k-properties{width:min(360px,100%);padding:12px;background:#d4d0c8;border:2px solid;border-color:#fff #444 #444 #fff;box-shadow:2px 2px 5px #222;display:flex;flex-direction:column;gap:10px}
+.w2k-properties header{font-weight:bold;border-bottom:1px solid #999;padding-bottom:8px}
+.w2k-properties p{color:#666;font-size:11px}
+.w2k-properties button{align-self:flex-end;min-width:72px}
+@media(max-width:600px){
+ .w2k-explorer-toolbar{gap:3px}
+ .w2k-explorer-toolbar button{font-size:11px;padding:3px 5px;min-height:28px}
+ .w2k-explorer-address{align-items:flex-start}
+ .w2k-explorer-search{width:100%;margin-left:0}
+ .w2k-explorer-search input{flex:1;max-width:none}
+ .w2k-file-table th,.w2k-file-table td{padding:6px 5px;font-size:11px}
+ .w2k-file-table th:nth-child(3),.w2k-file-table td:nth-child(3){display:none}
+ .w2k-explorer-status{align-items:flex-start;flex-direction:column;gap:2px}
+}
+
+/* Phase 3 context menu */
+.w2k-context-menu{position:fixed;z-index:260;min-width:178px;padding:3px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:2px 2px 4px #222;display:flex;flex-direction:column}
+.w2k-context-menu button{min-height:25px;padding:4px 18px 4px 9px;border:0;background:transparent;color:#111;text-align:left;font:12px Tahoma,Arial,sans-serif}
+.w2k-context-menu button:hover:not(:disabled){background:#000080;color:#fff}
+.w2k-context-menu button:disabled{color:#888}
