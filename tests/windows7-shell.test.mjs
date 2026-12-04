@@ -293,7 +293,7 @@ test("Windows 7 Libraries can persist custom source folders and browse included 
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
   assert.match(explorer, /money102-win7-libraries-v1/);
-  assert.match(explorer, /libraryFolders: Partial<Record<LibraryKind, string\[\]>>/);
+  assert.match(explorer, /useState<Partial<Record<LibraryKind, string\[\]>>>/);
   assert.match(explorer, /function isInLibrarySource\(entry: Entry\)/);
   assert.match(explorer, /sources\.includes\(parentId\)/);
   assert.match(explorer, /function openLibraryManager\(\)/);
