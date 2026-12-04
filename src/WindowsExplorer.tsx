@@ -503,7 +503,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (added.length) setEntries(items => [...items, ...added])
     const failed = candidates.length - added.length
     const skipped = files.length - candidates.length
-    setNotice(added.length + " file(s) saved in this browser's file storage." + (skipped ? " " + skipped + " duplicate name(s) skipped." : "") + (failed ? " " + failed + " file(s) could not be stored; check browser storage availability." : ""))
+    setNotice(added.length + " file(s) saved in this browser's file storage." + (skipped ? " Duplicate names were skipped (" + skipped + ")." : "") + (failed ? " " + failed + " file(s) could not be stored; check browser storage availability." : ""))
     if (uploadRef.current) uploadRef.current.value = ""
   }
   async function downloadEntry(entry: Entry) {
