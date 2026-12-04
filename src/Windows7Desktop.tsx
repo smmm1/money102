@@ -44,7 +44,7 @@ function Windows7Shell() {
   const [startQuery, setStartQuery] = useState("")
   const [clock, setClock] = useState(new Date())
   const [showDesktop, setShowDesktop] = useState(false)
-  const [drag, setDrag] = useState<{ id: string; px: number; py: number; x: number; y: number } | null>(null)
+  const [drag, setDrag] = useState<{ id: string; mode: "move" | "resize"; edges?: string; px: number; py: number; x: number; y: number; width: number; height: number } | null>(null)
   const [notes, setNotes] = useState("Type your note here...")
   const [notepad, setNotepad] = useState("")
   const [calc, setCalc] = useState("0")
@@ -77,24 +77,50 @@ function Windows7Shell() {
     if (item.maximized || event.button !== 0) return
     event.preventDefault()
     setActive(item.id)
-    setDrag({ id: item.id, px: event.clientX, py: event.clientY, x: item.x, y: item.y })
+    setDrag({ id: item.id, mode: "move", px: event.clientX, py: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height })
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function beginResize(event: PointerEvent<HTMLElement>, item: Win, edges: string) {
+    if (item.maximized || event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    setActive(item.id)
+    setDrag({ id: item.id, mode: "resize", edges, px: event.clientX, py: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height })
     event.currentTarget.setPointerCapture(event.pointerId)
   }
   function move(event: PointerEvent<HTMLElement>) {
     if (!drag) return
-    patch(drag.id, { x: Math.max(-40, Math.min(window.innerWidth - 160, drag.x + event.clientX - drag.px)), y: Math.max(0, Math.min(window.innerHeight - 90, drag.y + event.clientY - drag.py)) })
+    const dx = event.clientX - drag.px
+    const dy = event.clientY - drag.py
+    if (drag.mode === "move") {
+      patch(drag.id, { x: Math.max(-40, Math.min(window.innerWidth - 160, drag.x + dx)), y: Math.max(0, Math.min(window.innerHeight - 90, drag.y + dy)) })
+      return
+    }
+    const edges = drag.edges || ""
+    let { x, y, width, height } = drag
+    if (edges.includes("e")) width = Math.max(360, drag.width + dx)
+    if (edges.includes("s")) height = Math.max(240, drag.height + dy)
+    if (edges.includes("w")) { width = Math.max(360, drag.width - dx); x = drag.x + drag.width - width }
+    if (edges.includes("n")) { height = Math.max(240, drag.height - dy); y = drag.y + drag.height - height }
+    x = Math.max(0, Math.min(x, window.innerWidth - 180))
+    y = Math.max(0, Math.min(y, window.innerHeight - 80))
+    width = Math.min(width, window.innerWidth - x)
+    height = Math.min(height, window.innerHeight - 40 - y)
+    patch(drag.id, { x, y, width: Math.max(360, width), height: Math.max(240, height) })
   }
   function finishMove(event: PointerEvent<HTMLElement>) {
     if (!drag) return
-    const edge = 18
-    const x = event.clientX
-    const y = event.clientY
-    if (y <= edge) {
-      patch(drag.id, { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight - 40, maximized: true })
-    } else if (x <= edge) {
-      patch(drag.id, { x: 0, y: 0, width: Math.floor(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
-    } else if (x >= window.innerWidth - edge) {
-      patch(drag.id, { x: Math.floor(window.innerWidth / 2), y: 0, width: Math.ceil(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+    if (drag.mode === "move") {
+      const edge = 18
+      const x = event.clientX
+      const y = event.clientY
+      if (y <= edge) {
+        patch(drag.id, { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight - 40, maximized: true })
+      } else if (x <= edge) {
+        patch(drag.id, { x: 0, y: 0, width: Math.floor(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+      } else if (x >= window.innerWidth - edge) {
+        patch(drag.id, { x: Math.floor(window.innerWidth / 2), y: 0, width: Math.ceil(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+      }
     }
     setDrag(null)
   }
@@ -169,6 +195,7 @@ function Windows7Shell() {
                       ? <div className="win7-paint"><div className="win7-app-menu">File　 Edit　 View　 Image　 Colors　 Help <span>{["#1d4ed8","#dc2626","#16a34a","#111827","#f59e0b"].map(color => <button key={color} style={{ background: color }} onClick={() => setPaintColor(color)} aria-label={color} />)}<button onClick={() => { const ctx = canvasRef.current?.getContext("2d"); ctx?.clearRect(0,0,canvasRef.current?.width || 0,canvasRef.current?.height || 0) }}>Clear</button></span></div><canvas ref={canvasRef} width={900} height={520} onPointerDown={e => { setPaintDrawing(true); const ctx = canvasRef.current?.getContext("2d"); if (ctx) { const r = e.currentTarget.getBoundingClientRect(); ctx.beginPath(); ctx.moveTo((e.clientX-r.left)*900/r.width,(e.clientY-r.top)*520/r.height) } }} onPointerMove={draw} onPointerUp={() => setPaintDrawing(false)} /></div>
                       : <div className="win7-about"><span><Win7Icon kind="computer" size={64} /></span><h2>Windows 7</h2><p>Web Desktop Experience</p><small>Browser-based recreation</small></div>}
       </div>
+      {!item.maximized && ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(edge => <div key={edge} className={`win7-resize-handle handle-${edge}`} onPointerDown={event => beginResize(event, item, edge)} />)}
     </section>)}
 
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
