@@ -253,3 +253,19 @@ test("Windows 7 Explorer supports editable address paths and breadcrumb navigati
   assert.match(explorer, /onClick=\{\(\) => navigate\(item\.id\)\}/);
   assert.match(css, /win7-address-edit/);
 });
+
+test("Windows 7 Explorer navigation sections collapse and persist per browser", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /money102-win7-nav-sections-v1/);
+  assert.match(explorer, /function toggleNavSection\(/);
+  assert.match(explorer, /function renderNavSection\(/);
+  assert.match(explorer, /aria-expanded=\{expanded\}/);
+  assert.match(explorer, /renderNavSection\("Favorites", "favorites"/);
+  assert.match(explorer, /renderNavSection\("Libraries", "libraries"/);
+  assert.match(explorer, /renderNavSection\("Computer", "computer"/);
+  assert.match(explorer, /renderNavSection\("Network", "network"/);
+  assert.match(explorer, /aria-current=\{folderId === entry\.id/);
+  assert.match(css, /win7-nav-section-chevron/);
+  assert.match(css, /win7-nav-section h3>button:focus-visible/);
+});
