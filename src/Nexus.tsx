@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import "./nexus.css"
 
-type User = { id: string; email: string }
 type Turn = { id: string; role: "player" | "narrator"; content: string; metadata?: Record<string, unknown>; created_at: string }
 type Character = {
   id: string; name: string; age?: string; className?: string; rank?: string; titles?: string[];
@@ -15,7 +14,16 @@ type Guild = { id:string; name:string; emblem?:string; leader?:string; rank?:str
 type WorldState = { characters?:Character[]; activeCharacterId?:string; location?:string; worldTime?:string; currentSceneCharacterIds?:string[]; dossiers?:Dossier[]; guilds?:Guild[]; activeGuildId?:string|null; memories?:string[]; [key:string]:unknown }
 type World = { id:string; title:string; setting_json:string; state_json:string; image_settings_json:string; updated_at:string }
 const API = ((import.meta.env.VITE_CLOUDFLARE_API_URL as string | undefined) || "https://money102-api.s2mtha16.workers.dev").replace(/\/$/, "")
-const TOKEN_KEY = "money102_auth_token"
+const GUEST_KEY = "money102_guest_id"
+
+function getGuestId() {
+  let guestId = window.localStorage.getItem(GUEST_KEY)
+  if (!guestId) {
+    guestId = crypto.randomUUID().replace(/-/g, "")
+    window.localStorage.setItem(GUEST_KEY, guestId)
+  }
+  return guestId
+}
 const WORLD_SETTING = {
   universe: "โลกแฟนตาซีฮันเตอร์ร่วมสมัย แนวคิดคล้าย Solo Leveling แต่เป็นเส้นเรื่องอิสระ",
   era: "ยุคเดียวกับบรรยากาศต้นฉบับ โดยไม่มีตัวละคร Sung Jin-Woo",
@@ -33,8 +41,8 @@ const WORLD_SETTING = {
   ]
 }
 async function api(path:string, init:RequestInit={}) {
-  const headers=new Headers(init.headers); const token=window.sessionStorage.getItem(TOKEN_KEY)||""
-  if(token) headers.set("Authorization","Bearer "+token)
+  const headers=new Headers(init.headers)
+  headers.set("X-Money102-Guest-ID", getGuestId())
   if(init.body) headers.set("Content-Type","application/json")
   const response=await fetch(API+path,{...init,headers,cache:"no-store"})
   const body=await response.json().catch(()=>({})) as Record<string,any>
@@ -64,7 +72,7 @@ function renderNarrative(content:string,names:string[],defaultSpeaker="ผู้
   });
 }
 
-export default function Nexus({user,onSignOut}:{user:User;onSignOut:()=>void}) {
+export default function Nexus() {
   const [worlds,setWorlds]=useState<World[]>([]),[world,setWorld]=useState<World|null>(null),[state,setState]=useState<WorldState>({})
   const [turns,setTurns]=useState<Turn[]>([]),[draft,setDraft]=useState(""),[loading,setLoading]=useState(true),[sending,setSending]=useState(false),[error,setError]=useState("")
   const [createOpen,setCreateOpen]=useState(false),[characterOpen,setCharacterOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false),[sidebarOpen,setSidebarOpen]=useState(false),[mobileInfoOpen,setMobileInfoOpen]=useState(false)
@@ -160,14 +168,14 @@ export default function Nexus({user,onSignOut}:{user:User;onSignOut:()=>void}) {
     <header className="nx-topbar">
       <button className="nx-brand" onClick={()=>setSidebarOpen(v=>!v)}><span className="nx-logo">N</span><span><b>NEXUS</b><small>HUNTER CHRONICLES</small></span></button>
       <div className="nx-world-select"><span className="nx-live"/> <select aria-label="เลือกเรื่องราว" value={world?.id||""} onChange={e=>void loadWorlds(e.target.value)}>{worlds.map(w=><option key={w.id} value={w.id}>{w.title}</option>)}</select></div>
-      <div className="nx-top-actions"><button className="nx-quiet" onClick={()=>setCreateOpen(true)}>＋ เรื่องใหม่</button><button className="nx-quiet" onClick={()=>setSettingsOpen(true)}>ตั้งค่า</button><button className="nx-logout" onClick={onSignOut}>ออกจากระบบ</button></div>
+      <div className="nx-top-actions"><button className="nx-quiet" onClick={()=>setCreateOpen(true)}>＋ เรื่องใหม่</button><button className="nx-quiet" onClick={()=>setSettingsOpen(true)}>ตั้งค่า</button></div>
     </header>
     {!world&&!loading?<section className="nx-welcome"><div className="nx-overline">A WORLD OF YOUR OWN</div><h1>ทุกเรื่องราวเริ่มจากการสร้างตัวละคร</h1><p>สร้างเส้นเรื่องใหม่ในจักรวาลฮันเตอร์เดียวกัน หรือสร้างตัวละครเพิ่มเพื่อให้มีเส้นทางและมุมมองของตัวเอง</p><button className="nx-primary" onClick={()=>setCreateOpen(true)}>＋ สร้างเรื่องราวแรก</button></section>:<div className="nx-layout">
       <aside className={"nx-left "+(sidebarOpen?"open":"")}>
         <div className="nx-section-head">ตัวละครของฉัน <button onClick={()=>setCharacterOpen(true)}>＋ เพิ่ม</button></div>
         {characters.map(c=><button key={c.id} className={"nx-character "+(c.id===activeCharacter?.id?"selected":"")} onClick={()=>void switchCharacter(c.id)}><span className="nx-avatar">{c.name.slice(0,1)}</span><span><b>{c.name}</b><small>{c.className||"ยังไม่ระบุคลาส"} · {c.rank||"ไม่ทราบแรงก์"}</small></span><i>{c.id===activeCharacter?.id?"●":""}</i></button>)}
         <div className="nx-left-note">ตัวละครในโลกเดียวกันอาจพบกันได้เมื่อสถานที่ เวลา และเหตุการณ์สอดคล้องกัน</div>
-        <div className="nx-account"><span>บันทึกบน Cloudflare D1</span><small>{user.email}</small></div>
+        <div className="nx-account"><span>โหมดทดสอบ · บันทึกบน Cloudflare D1</span><small>ผู้ใช้ชั่วคราวในอุปกรณ์นี้</small></div>
       </aside>
       <section className="nx-story">
         <div className="nx-scene">
