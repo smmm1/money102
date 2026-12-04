@@ -1,12 +1,10 @@
 import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from "react"
 
-type Entry = {
-  id: string; name: string; kind: "folder" | "file"; parentId: string | null
-  size: number; modified: string; deleted: boolean; content?: string; file?: File
-}
+export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; file?: File }
 type ExplorerContextValue = {
   entries: Entry[]; setEntries: Dispatch<SetStateAction<Entry[]>>
   desktopShortcuts: string[]; setDesktopShortcuts: Dispatch<SetStateAction<string[]>>
+  openDocument: (entry: Entry) => void; setOpenDocument: Dispatch<SetStateAction<(entry: Entry) => void>>
 }
 const ExplorerStore = createContext<ExplorerContextValue | null>(null)
 const now = () => new Date().toLocaleDateString("th-TH")
@@ -22,7 +20,8 @@ const seed: Entry[] = [
 export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>(seed)
   const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>([])
-  return <ExplorerStore.Provider value={{ entries, setEntries, desktopShortcuts, setDesktopShortcuts }}>{children}</ExplorerStore.Provider>
+  const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
+  return <ExplorerStore.Provider value={{ entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument, setOpenDocument }}>{children}</ExplorerStore.Provider>
 }
 export function useWindowsExplorerStore() {
   const store = useContext(ExplorerStore)
@@ -45,7 +44,7 @@ function formatSize(bytes: number) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MB"
 }
 export default function WindowsExplorer({ initialLocation = "computer", initialEntryId }: { initialLocation?: "computer" | "recycle"; initialEntryId?: string | null }) {
-  const { entries, setEntries, desktopShortcuts, setDesktopShortcuts } = useWindowsExplorerStore()
+  const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument } = useWindowsExplorerStore()
   const [location, setLocation] = useState<"computer" | "recycle">(initialLocation)
   const [folderId, setFolderId] = useState<string | null>(null)
   const [selected, setSelected] = useState<string[]>([])
@@ -191,7 +190,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = entry.name; anchor.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  function activate(entry: Entry) { if (entry.kind === "folder") navigate(entry.id); else downloadEntry(entry) }
+  function activate(entry: Entry) { if (entry.kind === "folder") navigate(entry.id); else openDocument(entry) }
   function selectEntry(event: MouseEvent, id: string) {
     if (event.shiftKey && lastSelected) {
       const a = visible.findIndex(item => item.id === lastSelected); const b = visible.findIndex(item => item.id === id)
