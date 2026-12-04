@@ -72,8 +72,16 @@ test("Phase 5 opens files in document windows and previews supported browser for
   assert.match(viewer, /URL\.revokeObjectURL/);
 });
 
-test("Phase 5 does not claim unsupported Office formats can be previewed", () => {
+test("Phase 5 previews modern Office Open XML formats locally and keeps legacy formats on fallback", async () => {
+  const office = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
+  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(viewer, /\["docx", "xlsx", "pptx"\]/);
+  assert.match(viewer, /parseOfficePreview\(entry.file, ext\)/);
+  assert.match(office, /DecompressionStream/);
+  assert.match(office, /word\\/document.xml/);
+  assert.match(office, /xl\\/workbook.xml/);
+  assert.match(office, /ppt\\/presentation.xml/);
   assert.match(viewer, /Preview not available for this format yet/);
   assert.match(viewer, /Download original/);
-  const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));\n  assert.doesNotMatch(JSON.stringify(packageJson.dependencies), /mammoth|xlsx|pptxgen|office-viewer/i);
+  assert.doesNotMatch(JSON.stringify(packageJson.dependencies), /mammoth|xlsx|pptxgen|office-viewer/i);
 });
