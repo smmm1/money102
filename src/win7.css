@@ -1,0 +1,77 @@
+:root{font-family:"Segoe UI",Tahoma,sans-serif}
+.win7-desktop{position:fixed;inset:0;overflow:hidden;color:#18212b;font:13px "Segoe UI",Tahoma,sans-serif;background:radial-gradient(ellipse at 50% 47%,#d8f3fb 0%,#82c4e6 28%,#2778ad 62%,#123e71 100%);user-select:none}
+.win7-wallpaper-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,#ffffff75 0%,transparent 44%),linear-gradient(135deg,#ffffff18,transparent 35%,#052b5830)}
+.win7-desktop-icons{position:absolute;inset:12px auto 48px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.win7-desktop-icons button{width:88px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 3px;border:1px solid transparent;border-radius:3px;background:transparent;color:white;text-shadow:1px 1px 3px #102a46;cursor:default;font:12px "Segoe UI",sans-serif}
+.win7-desktop-icons button:hover,.win7-desktop-icons button:focus{background:#d9f3ff45;border-color:#eafaff90;outline:0}
+.win7-desktop-icons button span{font-size:34px;line-height:40px;filter:drop-shadow(0 2px 2px #173c60)}
+.win7-window{position:absolute;display:flex;flex-direction:column;min-width:360px;min-height:240px;overflow:hidden;border:1px solid #47728e;border-radius:7px 7px 3px 3px;background:#f0f4f8eF;box-shadow:0 12px 34px #102b4770,0 0 0 1px #ffffffb0 inset;backdrop-filter:blur(18px) saturate(135%)}
+.win7-window.active{border-color:#7ab9d9;box-shadow:0 14px 38px #102b4780,0 0 0 1px #ffffffc9 inset}
+.win7-window.maximized{inset:0 0 40px!important;width:auto;height:auto;min-width:0;min-height:0;border-radius:0}
+.win7-titlebar{height:39px;flex:none;display:flex;align-items:center;gap:9px;padding:5px 7px 5px 12px;color:#132c43;background:linear-gradient(180deg,#f8fdffed 0%,#d8eff8d9 42%,#b7d9e9d9 100%);border-bottom:1px solid #82abc1;cursor:move;text-shadow:0 1px #fff}
+.win7-titlebar strong{font-size:13px;font-weight:600;flex:1}
+.win7-title-icon{font-size:17px}
+.win7-controls{display:flex;align-self:flex-start;gap:1px;margin-top:-5px}
+.win7-controls button{width:29px;height:22px;border:1px solid #668ca4;border-top:0;background:linear-gradient(#f9ffff,#c7dce8);color:#16344c;font:14px "Segoe UI";line-height:15px}
+.win7-controls button:first-child{border-radius:0 0 0 4px}
+.win7-controls button:last-child{width:48px;border-radius:0 0 5px 0;background:linear-gradient(#eaa6a0,#c93b35);border-color:#a63b36;color:#fff;font-size:18px}
+.win7-controls button:hover{filter:brightness(1.08)}
+.win7-window-body{flex:1;min-height:0;overflow:hidden;background:#fff}
+.win7-taskbar{position:absolute;z-index:100;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;gap:5px;padding:3px 7px;background:linear-gradient(180deg,#254e6d99,#0c2949e8 35%,#071d37f2);border-top:1px solid #a9d8f2;box-shadow:0 -2px 8px #0a294c55}
+.win7-start-orb{flex:none;width:38px;height:38px;margin-top:-4px;border-radius:50%;border:1px solid #a5d9ee;background:radial-gradient(circle at 35% 25%,#f7ffff 0%,#a8e8fb 18%,#2685c8 49%,#07528e 70%,#062e5b 100%);box-shadow:0 0 5px 2px #8bd8ff99,inset 0 1px 3px #fff;color:#fff;font-size:27px;text-shadow:0 1px 3px #03416f;cursor:pointer}
+.win7-start-orb span{display:block;transform:rotate(-12deg)}
+.win7-start-orb:hover,.win7-start-orb.pressed{filter:brightness(1.18);box-shadow:0 0 9px 3px #b5eaff}
+.win7-pinned{display:flex;align-items:center;gap:2px}
+.win7-pinned button{width:39px;height:34px;border:1px solid transparent;border-radius:4px;background:transparent;font-size:21px;text-shadow:0 1px 2px #000;cursor:pointer}
+.win7-pinned button:hover,.win7-pinned button.selected{background:linear-gradient(#b8eaff66,#5ca5d477);border-color:#9ed9f0;box-shadow:0 0 5px #8ad6ff}
+.win7-task-buttons{display:flex;align-items:center;gap:3px;flex:1;min-width:0;overflow:hidden}
+.win7-task-buttons button{height:32px;min-width:45px;max-width:170px;display:flex;align-items:center;gap:7px;padding:3px 9px;border:1px solid #8fc7e566;border-radius:4px;background:linear-gradient(#d9f2ff35,#5d9fc255);color:white;text-shadow:0 1px 2px #00182d;white-space:nowrap;overflow:hidden}
+.win7-task-buttons button span{overflow:hidden;text-overflow:ellipsis}
+.win7-task-buttons button:hover,.win7-task-buttons button.selected{background:linear-gradient(#d8f5ff88,#5ca9db99);border-color:#b6e9ff;box-shadow:0 0 6px #8ddaff99}
+.win7-tray{height:32px;display:flex;align-items:center;gap:9px;padding:0 9px;color:#fff;border-left:1px solid #a5d8ed66;text-shadow:0 1px 2px #00172c;font-size:12px}
+.win7-tray div{text-align:center;line-height:13px;min-width:55px}
+.win7-tray small{display:block;font-size:10px}
+.win7-show-desktop{width:12px;height:34px;flex:none;margin-left:2px;border:1px solid #a7d8f399;border-radius:2px;background:linear-gradient(90deg,#bceaff55,#ffffff22);cursor:pointer}
+.win7-show-desktop:hover{background:#bceaff88}
+.win7-start{position:absolute;z-index:120;left:5px;bottom:40px;width:min(470px,calc(100vw - 10px));padding:7px 7px 9px;border:1px solid #6b9bb9;border-radius:8px 8px 0 0;background:linear-gradient(135deg,#f8fcfff2,#cbdfeaef 55%,#e8f2f8f5);box-shadow:0 0 0 1px #fff9 inset,0 8px 25px #001a38a8;backdrop-filter:blur(18px)}
+.win7-start-user{height:53px;display:flex;align-items:center;gap:10px;padding:2px 8px 8px;color:#163b59;border-bottom:1px solid #8ba9bb}
+.win7-user-avatar{width:39px;height:39px;display:grid;place-items:center;border:1px solid #8baec2;border-radius:5px;background:linear-gradient(#fff,#d8eaf4);font-size:23px;box-shadow:0 1px 3px #456}
+.win7-start-columns{display:grid;grid-template-columns:1fr 1fr;min-height:290px;padding:6px 0}
+.win7-start-programs{padding-right:7px;border-right:1px solid #9eb6c5}
+.win7-start-programs>button:not(.all-programs){width:100%;height:43px;display:flex;align-items:center;gap:9px;padding:4px 7px;border:1px solid transparent;border-radius:3px;background:transparent;text-align:left;color:#17344b}
+.win7-start-programs>button:hover,.win7-start-links button:hover{background:linear-gradient(#e7f7ff,#b6d9ee);border-color:#8eb9d0}
+.win7-start-programs>button span{font-size:22px}
+.win7-start-programs>button div{display:flex;flex-direction:column}
+.win7-start-programs>button small{font-size:10px;color:#71818d}
+.win7-start-programs .all-programs{width:100%;height:32px;margin-top:6px;border:0;border-top:1px solid #a9bfcd;background:transparent;color:#234c6a}
+.win7-start-links{padding:7px 0 0 9px;display:flex;flex-direction:column;gap:2px}
+.win7-start-links button{height:31px;padding:4px 7px;border:1px solid transparent;border-radius:3px;background:transparent;text-align:left;color:#1c3d57;font-size:12px}
+.win7-start-links .shutdown{margin-top:auto;height:35px;align-self:flex-end;padding:4px 15px;border:1px solid #7796ac;border-radius:4px;background:linear-gradient(#fff,#c5d9e5);font-weight:600}
+.win7-start-search{height:34px;display:flex;align-items:center;gap:7px;padding:3px 8px;border:1px solid #7d9eb2;border-radius:4px;background:#fff;box-shadow:0 1px 3px #526f8055 inset}
+.win7-start-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:12px "Segoe UI"}
+.win7-control{height:100%;overflow:auto;padding:25px 30px;background:linear-gradient(110deg,#f7fafc,#e9f1f7)}
+.win7-control h2{font-size:22px;font-weight:300;color:#244d6a;margin:0 0 22px}
+.win7-control-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.win7-control-grid button{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px;border:1px solid transparent;border-radius:5px;background:transparent;text-align:left;color:#24516e}
+.win7-control-grid button:hover{border-color:#a2c5da;background:linear-gradient(#fff,#e2f3fb)}
+.win7-control-grid button>span{font-size:28px}
+.win7-control-grid button div{display:flex;flex-direction:column;gap:4px}
+.win7-control-grid button small,.win7-muted{color:#71818d;font-size:11px}
+.win7-editor,.win7-paint{height:100%;display:flex;flex-direction:column;background:#f7f9fb}
+.win7-app-menu{height:31px;flex:none;padding:7px 10px;background:linear-gradient(#f9fcff,#e3edf4);border-bottom:1px solid #bdccd6;color:#314c60}
+.win7-editor textarea{flex:1;resize:none;border:0;outline:0;padding:12px;font:14px/1.55 Consolas,monospace;user-select:text}
+.win7-calculator{width:280px;margin:24px auto;padding:12px;border:1px solid #a8bdca;border-radius:6px;background:linear-gradient(#f8fcff,#d9e6ef);box-shadow:0 3px 12px #7893a455}
+.calc-display{height:58px;margin-bottom:10px;padding:15px 10px;text-align:right;font-size:25px;background:linear-gradient(#fff,#eef5f9);border:1px solid #9eb1bd;overflow:hidden}
+.calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.calc-keys button{height:43px;border:1px solid #9cb3c3;border-radius:3px;background:linear-gradient(#fff,#dceaf3);font-size:15px;color:#25465c}
+.calc-keys button:hover{background:linear-gradient(#fff,#bde4f6);border-color:#5d9cbd}
+.win7-sticky{height:100%;padding:20px;background:#fff7a8}
+.win7-sticky textarea{width:100%;height:100%;resize:none;border:0;outline:0;background:transparent;color:#4b431d;font:16px/1.5 "Segoe UI";user-select:text}
+.win7-paint canvas{display:block;width:calc(100% - 24px);height:calc(100% - 48px);margin:10px 12px;background:white;border:1px solid #b8c8d2;touch-action:none}
+.win7-paint .win7-app-menu{display:flex;justify-content:space-between}
+.win7-paint .win7-app-menu button{width:18px;height:18px;margin-left:5px;border:1px solid #758b9a;border-radius:3px}
+.win7-about{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(#f6fbff,#dcebf4);color:#34566d}
+.win7-about>span{font-size:64px}
+.win7-about h2{margin:7px;font-size:30px;font-weight:300}
+.win7-about p{margin:2px}
+@media(max-width:650px){.win7-window{left:4px!important;top:4px!important;width:calc(100vw - 8px)!important;height:calc(100dvh - 48px)!important;min-width:0;min-height:0}.win7-start{width:calc(100vw - 10px)}.win7-start-columns{min-height:250px}.win7-start-links{padding-left:4px}.win7-start-links button{font-size:10px;padding:3px}.win7-taskbar{gap:2px;padding:2px 3px}.win7-pinned{gap:0}.win7-pinned button{width:31px;font-size:18px}.win7-task-buttons button{max-width:65px;padding:2px 5px}.win7-task-buttons button span{display:none}.win7-tray{gap:5px;padding:0 5px}.win7-show-desktop{width:8px}.win7-control{padding:18px 12px}.win7-control-grid{grid-template-columns:1fr}.win7-control h2{font-size:18px}}
