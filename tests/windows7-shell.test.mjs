@@ -99,6 +99,33 @@ test("Windows 7 Explorer supports anchor-based range selection and keyboard navi
   assert.match(explorer, /setSelectionAnchor\(null\)/);
 });
 
+test("Windows 7 Explorer supports inline rename with Enter and Escape", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /function startRename\(/);
+  assert.match(explorer, /function commitRename\(/);
+  assert.match(explorer, /function cancelRename\(/);
+  assert.match(explorer, /aria-label="Rename item"/);
+  assert.match(explorer, /event\.key==="Enter"[^}]*commitRename\(\)/);
+  assert.match(explorer, /event\.key==="Escape"[^}]*cancelRename\(\)/);
+  assert.match(explorer, /requestAnimationFrame\(\(\) => \{ renameInputRef\.current\?\.focus\(\)/);
+  assert.match(explorer, /nameExists\(name, target\.parentId, \[target\.id\]\)/);
+});
+
+test("Windows 7 Explorer supports sortable Name, Date modified, Type and Size columns", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /function toggleSort\(/);
+  assert.match(explorer, /function sortHeader\(/);
+  assert.match(explorer, /sortBy === "name"/);
+  assert.match(explorer, /sortBy === "modified"/);
+  assert.match(explorer, /sortBy === "type"/);
+  assert.match(explorer, /sortBy === "size"/);
+  assert.match(explorer, /localeCompare\(b\.name, undefined, \{ numeric: true, sensitivity: "base" \}\)/);
+  assert.match(explorer, /aria-sort=/);
+  assert.match(explorer, /sortedVisible\.map\(entry/);
+  assert.match(css, /win7-sort-header/);
+});
+
 test("Windows 7 Explorer Properties shows detailed file and folder information", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /useState<Entry\[\]\s*\|\s*null>/);
