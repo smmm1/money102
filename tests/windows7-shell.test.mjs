@@ -90,6 +90,14 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer supports common keyboard shortcuts", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /event\.key === "F2"[^\n]*renameSelected\(\)/);
+  assert.match(explorer, /event\.shiftKey && event\.key\.toLowerCase\(\) === "n"[^\n]*createFolder\(\)/);
+  assert.match(explorer, /event\.key === "Backspace"[^\n]*goUp\(\)/);
+  assert.match(explorer, /event\.key === "Enter"[^\n]*activate\(targetEntry\)/);
+});
+
 test("Windows 7 Explorer normalizes nested selections before copy and cut", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /const roots = valid\.filter\(id => !valid\.some\(otherId => otherId !== id && isDescendant\(id, otherId\)\)\)/);
