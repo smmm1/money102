@@ -90,6 +90,13 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer normalizes nested selections before copy and cut", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /const roots = valid\.filter\(id => !valid\.some\(otherId => otherId !== id && isDescendant\(id, otherId\)\)\)/);
+  assert.match(explorer, /setClipboard\(\{ ids: roots, cut \}\)/);
+  assert.match(explorer, /function cloneTree\(entry: Entry, parentId: string \| null\)/);
+});
+
 test("Windows 7 Explorer search covers all folders, file text and displays result locations", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /entry\.content\.toLowerCase\(\)\.includes\(query\.trim\(\)\.toLowerCase\(\)\)/);
