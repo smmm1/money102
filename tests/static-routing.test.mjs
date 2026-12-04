@@ -6,6 +6,7 @@ const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
 const desktop = await readFile(new URL("../src/Win2000Desktop.tsx", import.meta.url), "utf8");
 const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
 const fallback = await readFile(new URL("../public/404.html", import.meta.url), "utf8");
 
@@ -23,6 +24,14 @@ test("the Windows 2000 desktop contains no NEXUS application or shortcuts", () =
   assert.match(desktop, /My Computer/);
   assert.match(desktop, /Recycle Bin/);
   assert.match(desktop, /w2k-taskbar/);
+  assert.match(desktop, /WindowsExplorerProvider/);
+  assert.match(desktop, /initialLocation={item.id === "recycle" \? "recycle" : "computer"}/);
+});
+
+test("Phase 3 Explorer includes navigation and file-management controls", () => {
+  for (const feature of [/New Folder/, /Upload/, /Copy/, /Cut/, /Paste/, /Rename/, /Restore/, /Properties/, /Search files and folders/, /Recycle Bin/, /w2k-file-table/, /w2k-file-icons/]) assert.match(explorer, feature);
+  assert.match(explorer, /not saved after closing or refreshing/);
+  assert.match(explorer, /not uploaded to a server yet/);
 });
 
 test("the Worker preserves existing auth endpoints but contains no NEXUS story backend", () => {
