@@ -53,9 +53,6 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try { localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(desktopShortcuts)) } catch {}
   }, [desktopShortcuts])
-  useEffect(() => {
-    try { localStorage.setItem("money102-win7-libraries-v1", JSON.stringify(libraryFolders)) } catch {}
-  }, [libraryFolders])
   return <ExplorerStore.Provider value={{ entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument, setOpenDocument }}>{children}</ExplorerStore.Provider>
 }
 export function useWindowsExplorerStore() {
@@ -123,6 +120,9 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [notice, setNotice] = useState("Files and folders are saved in this browser. Large uploads may exceed browser storage limits.")
   const uploadRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    try { localStorage.setItem("money102-win7-libraries-v1", JSON.stringify(libraryFolders)) } catch {}
+  }, [libraryFolders])
   useEffect(() => {
     try {
       const saved = localStorage.getItem("money102-win7-nav-sections-v1")
