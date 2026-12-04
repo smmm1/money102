@@ -95,7 +95,7 @@ test("Windows 7 Explorer supports anchor-based range selection and keyboard navi
   assert.match(explorer, /const \[selectionAnchor, setSelectionAnchor\]/);
   assert.match(explorer, /event\.shiftKey && \(selectionAnchor \|\| lastSelected\)/);
   assert.match(explorer, /event\.key === "ArrowDown" \|\| event\.key === "ArrowUp"/);
-  assert.match(explorer, /setSelected\(visible\.slice\(Math\.min\(start, nextIndex\), Math\.max\(start, nextIndex\) \+ 1\)/);
+  assert.match(explorer, /setSelected\(sortedVisible\.slice\(Math\.min\(start, nextIndex\), Math\.max\(start, nextIndex\) \+ 1\)/);
   assert.match(explorer, /setSelectionAnchor\(null\)/);
 });
 
