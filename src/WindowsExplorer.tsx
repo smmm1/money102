@@ -56,7 +56,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
   const [notice, setNotice] = useState("Temporary workspace — changes disappear after closing or refreshing.")
   const uploadRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {\n    if (!initialEntryId) return\n    const target = entries.find(entry => entry.id === initialEntryId && !entry.deleted)\n    if (!target) return\n    setLocation("computer"); setFolderId(target.kind === "folder" ? target.id : target.parentId); setQuery(""); setSelected([target.id])\n  }, [initialEntryId, entries])\n  const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
+  useEffect(() => {\n    if (!initialEntryId) return\n    const target = entries.find(entry => entry.id === initialEntryId && !entry.deleted)\n    if (!target) return\n    setLocation("computer"); setFolderId(target.kind === "folder" ? target.id : target.parentId); setQuery(""); setSelected([target.id])\n  }, [initialEntryId])\n  const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
   const visible = useMemo(() => {
     if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase())))
     if (query.trim()) return entries.filter(entry => !entry.deleted && entry.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -141,7 +141,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (moving.some(entry => entry.id === folderId || (entry.kind === "folder" && isDescendant(folderId || "", entry.id)))) {
       setNotice("A folder cannot be moved or copied into itself or one of its descendants."); return
     }
-    if (moving.some(entry => nameExists(entry.name, folderId))) { setNotice("Paste blocked: the destination already contains an item with the same name."); return }
+    const excluded = clipboard.cut ? moving.map(entry => entry.id) : []\n    if (moving.some(entry => nameExists(entry.name, folderId, excluded))) { setNotice("Paste blocked: the destination already contains an item with the same name."); return }
     if (clipboard.cut) {
       const ids = new Set(moving.flatMap(entry => subtreeIds(entry.id)))
       setEntries(items => items.map(entry => ids.has(entry.id) ? { ...entry, parentId: moving.some(root => root.id === entry.id) ? folderId : entry.parentId, modified: now() } : entry))
@@ -154,7 +154,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   }
   function uploadFiles(files: FileList | null) {
     if (!files?.length || location !== "computer") return
-    const added = Array.from(files).filter(file => !nameExists(file.name, folderId)).map(file => ({
+    const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))\n    const added = Array.from(files).filter(file => { const key = file.name.toLocaleLowerCase(); if (usedNames.has(key)) return false; usedNames.add(key); return true }).map(file => ({
       id: crypto.randomUUID(), name: file.name, kind: "file" as const, parentId: folderId,
       size: file.size, modified: now(), deleted: false, file,
     }))
@@ -210,7 +210,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
   }
-  return <div className="w2k-explorer" onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
+  return <div className="w2k-explorer" onClick={() => contextMenu && setContextMenu(null)} onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
     <div className="w2k-explorer-toolbar">
       <button onClick={() => navigate(null)}>My Computer</button><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button>
       <button disabled={location === "recycle"} onClick={createFolder}>New Folder</button>
