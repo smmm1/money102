@@ -97,12 +97,10 @@ function Win2000DesktopShell() {
           <button aria-label="Close" onPointerDown={event => event.stopPropagation()} onClick={() => closeWindow(item.id)}>×</button>
         </div>
       </header>
-      <div className="w2k-menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div className="w2k-window-content">
         {item.id.startsWith("document-") ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice("document-".length)) || null} /> : item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div>
           : <WindowsExplorer key={item.id === "computer" ? `computer-${shortcutTarget || "root"}` : item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
       </div>
-      <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
       {!item.maximized && ["n","s","e","w","ne","nw","se","sw"].map(edge => <div key={edge} className={`w2k-resize-handle handle-${edge}`} onPointerDown={event => beginPointer(event, item, "resize", edge)} />)}
     </section>)}
     {startOpen && <div className="w2k-start-menu" onClick={event => event.stopPropagation()}>
