@@ -334,3 +334,16 @@ test("Document viewer previews uploaded audio and video files with native browse
   assert.match(viewer, /browser codec support/);
   assert.match(viewer, /"svg"\]\.includes\(ext\)/);
 });
+
+
+test("Windows Explorer stores uploaded binary files in IndexedDB instead of LocalStorage data URLs", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /money102-win7-files-v1/);
+  assert.match(explorer, /indexedDB\.open\(FILE_DB_NAME, 1\)/);
+  assert.match(explorer, /objectStore\(FILE_STORE_NAME\)\.put\(file, id\)/);
+  assert.match(explorer, /readUploadedFile\(entry\.storageId!/);
+  assert.match(explorer, /storageId: id, file/);
+  assert.doesNotMatch(explorer.slice(explorer.indexOf("async function uploadFiles"), explorer.indexOf("async function downloadEntry")), /FileReader|readAsDataURL/);
+  assert.match(desktop, /file: undefined, storageId: undefined/);
+});
