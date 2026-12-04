@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import type { Entry } from "./WindowsExplorer"
 
-function parseCsv(source: string): string[][] {
+function parseCsv(source: string, delimiter: string): string[][] {
   const rows: string[][] = []
   let row: string[] = [], cell = "", quoted = false
   for (let i = 0; i < source.length; i++) {
     const char = source[i]
     if (char === '"' && quoted && source[i + 1] === '"') { cell += '"'; i++ }
     else if (char === '"') quoted = !quoted
-    else if (char === "," && !quoted) { row.push(cell); cell = "" }
+    else if (char === delimiter && !quoted) { row.push(cell); cell = "" }
     else if ((char === "\n" || char === "\r") && !quoted) {
       if (char === "\r" && source[i + 1] === "\n") i++
       row.push(cell); rows.push(row); row = []; cell = ""
@@ -58,7 +58,7 @@ export default function DocumentViewer({ entry }: { entry: Entry | null }) {
     {!supported ? <div className="w2k-document-empty"><span>📄</span><b>Preview not available for this format yet</b><p>{ext.toUpperCase() || "Unknown"} files remain unchanged. Download the original file to open it in another application.</p><button onClick={download}>Download original</button></div>
       : pdf ? <iframe className="w2k-document-pdf" src={url} title={entry.name} />
       : image ? <div className="w2k-document-image"><img src={url} alt={entry.name} /></div>
-      : csv ? <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : !text ? <p>Loading preview…</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, "")).map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>
+      : csv ? <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : !text ? <p>Loading preview…</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>
       : <pre className="w2k-document-text">{error || text || "Loading preview…"}</pre>}
   </div>
 }
