@@ -172,7 +172,7 @@ test("Windows 7 Explorer supports safe drag and drop moves between folders", asy
   assert.match(explorer, /application\/x-win7-entry-ids/);
   assert.match(explorer, /onDragStart=\{event=>beginInternalDrag/);
   assert.match(explorer, /onDrop=\{event=>\{if\(entry\.kind==="folder"\)dropInternalDrag/);
-  assert.match(explorer, /onDrop=\{event=>\{if\(!dropInternalDrag\(event,folderId\)\)/);
+  assert.match(explorer, /onDrop=\{event=>\{if\(libraryFilter\).*dropInternalDrag\(event,folderId\)/);
 });
 
 test("Windows 7 Explorer Organize menu exposes clipboard and selection actions", async () => {
@@ -204,7 +204,7 @@ test("Windows 7 Explorer search covers all folders, file text and displays resul
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /entry\.content\.toLowerCase\(\)\.includes\(query\.trim\(\)\.toLowerCase\(\)\)/);
   assert.match(explorer, /function entryLocation\(entry: Entry\)/);
-  assert.match(explorer, /Search \$\{location === "recycle" \? "Recycle Bin" : "Computer"\}/);
+  assert.match(explorer, /Search \$\{location === "recycle" \? "Recycle Bin" : libraryFilter \? libraryLabels\[libraryFilter\] : "Computer"\}/);
   assert.match(explorer, /win7-search-location/);
   assert.match(explorer, /<th>Folder<\/th>/);
 });
