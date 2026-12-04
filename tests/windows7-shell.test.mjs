@@ -204,7 +204,7 @@ test("Windows 7 Explorer search covers all folders, file text and displays resul
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /entry\.content\.toLowerCase\(\)\.includes\(query\.trim\(\)\.toLowerCase\(\)\)/);
   assert.match(explorer, /function entryLocation\(entry: Entry\)/);
-  assert.match(explorer, /Search \$\{location === "recycle" \? "Recycle Bin" : libraryFilter \? libraryLabels\[libraryFilter\] : "Computer"\}/);
+  assert.match(explorer, /Search \$\{location === "recycle" \? "Recycle Bin" : libraryFilter \? libraryName\(libraryFilter\) : "Computer"\}/);
   assert.match(explorer, /win7-search-location/);
   assert.match(explorer, /<th>Folder<\/th>/);
 });
