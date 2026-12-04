@@ -82,6 +82,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [showSearch, setShowSearch] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [lastSelected, setLastSelected] = useState<string | null>(null)
+  const [selectionAnchor, setSelectionAnchor] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [view, setView] = useState<"details" | "icons">("details")
   const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null)
@@ -302,12 +303,18 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   }
   function activate(entry: Entry) { if (entry.kind === "folder") navigate(entry.id); else openDocument(entry) }
   function selectEntry(event: MouseEvent, id: string) {
-    if (event.shiftKey && lastSelected) {
-      const a = visible.findIndex(item => item.id === lastSelected); const b = visible.findIndex(item => item.id === id)
+    if (event.shiftKey && (selectionAnchor || lastSelected)) {
+      const anchor = selectionAnchor || lastSelected
+      const a = visible.findIndex(item => item.id === anchor); const b = visible.findIndex(item => item.id === id)
       if (a >= 0 && b >= 0) setSelected(visible.slice(Math.min(a, b), Math.max(a, b) + 1).map(item => item.id))
       else setSelected([id])
-    } else if (event.ctrlKey || event.metaKey) setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
-    else setSelected([id])
+    } else if (event.ctrlKey || event.metaKey) {
+      setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
+      setSelectionAnchor(id)
+    } else {
+      setSelected([id])
+      setSelectionAnchor(id)
+    }
     setLastSelected(id); setContextMenu(null)
   }
   function sendToDesktop() {
@@ -333,6 +340,19 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       if ((event.altKey && event.key === "ArrowUp") || event.key === "Backspace") { event.preventDefault(); goUp() }
       if (event.altKey && event.key === "ArrowLeft") { event.preventDefault(); goBack() }
       if (event.altKey && event.key === "ArrowRight") { event.preventDefault(); goForward() }
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && visible.length && (lastSelected || selected.length)) {
+        const currentIndex = visible.findIndex(item => item.id === lastSelected)
+        const nextIndex = Math.max(0, Math.min(visible.length - 1, (currentIndex < 0 ? 0 : currentIndex) + (event.key === "ArrowDown" ? 1 : -1)))
+        const nextId = visible[nextIndex].id
+        if (event.shiftKey) {
+          const anchorIndex = visible.findIndex(item => item.id === (selectionAnchor || lastSelected))
+          const start = anchorIndex < 0 ? nextIndex : anchorIndex
+          setSelected(visible.slice(Math.min(start, nextIndex), Math.max(start, nextIndex) + 1).map(item => item.id))
+        } else if (!event.ctrlKey && !event.metaKey) {
+          setSelected([nextId]); setSelectionAnchor(nextId)
+        }
+        setLastSelected(nextId); event.preventDefault()
+      }
       if (event.key === "Enter" && selected.length === 1 && location === "computer") { const targetEntry = visible.find(item => item.id === selected[0]); if (targetEntry) { event.preventDefault(); activate(targetEntry) } }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") { event.preventDefault(); setSelected(visible.map(item => item.id)) }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") { event.preventDefault(); copySelected(false) }
@@ -421,7 +441,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <section><h3>Network</h3><button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button></section>
         <section className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></section>
       </aside>}
-      <div className="win7-explorer-body" onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
+      <div className="win7-explorer-body" onClick={event => { if (!(event.target as HTMLElement).closest("tr, .win7-file-icons button")) { setSelected([]); setLastSelected(null); setSelectionAnchor(null) } }} onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
         {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
           : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th>{query.trim() && <th>Folder</th>}<th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
