@@ -47,6 +47,9 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument } = useWindowsExplorerStore()
   const [location, setLocation] = useState<"computer" | "recycle">(initialLocation)
   const [folderId, setFolderId] = useState<string | null>(null)
+  const [history, setHistory] = useState<Array<{ location: "computer" | "recycle"; folderId: string | null }>>([{ location: initialLocation, folderId: null }])
+  const [historyIndex, setHistoryIndex] = useState(0)
+  const [menuOpen, setMenuOpen] = useState<string | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [lastSelected, setLastSelected] = useState<string | null>(null)
   const [query, setQuery] = useState("")
@@ -73,9 +76,13 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     while (cursor) { chain.unshift(cursor); cursor = entries.find(entry => entry.id === cursor?.parentId && entry.kind === "folder" && !entry.deleted) }
     return chain
   }, [currentFolder, entries])
-  function navigate(id: string | null, nextLocation: "computer" | "recycle" = "computer") {
-    setFolderId(id); setLocation(nextLocation); setQuery(""); setSelected([]); setContextMenu(null)
+  function navigate(id: string | null, nextLocation: "computer" | "recycle" = "computer", record = true) {
+    setFolderId(id); setLocation(nextLocation); setQuery(""); setSelected([]); setContextMenu(null); setMenuOpen(null)
+    if (record) { const next = { location: nextLocation, folderId: id }; setHistory(items => [...items.slice(0, historyIndex + 1), next]); setHistoryIndex(index => index + 1) }
   }
+  function goBack() { if (historyIndex <= 0) return; const index = historyIndex - 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false) }
+  function goForward() { if (historyIndex >= history.length - 1) return; const index = historyIndex + 1; const target = history[index]; setHistoryIndex(index); navigate(target.folderId, target.location, false) }
+  function goUp() { if (location === "recycle") { navigate(null); return } if (folderId) navigate(currentFolder?.parentId ?? null) }
   function isDescendant(id: string, ancestorId: string): boolean {
     let cursor = entries.find(entry => entry.id === id)
     while (cursor?.parentId) { if (cursor.parentId === ancestorId) return true; cursor = entries.find(entry => entry.id === cursor?.parentId) }
@@ -229,8 +236,10 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
   }
-  return <div className="w2k-explorer" onClick={() => contextMenu && setContextMenu(null)} onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
+  return <div className="w2k-explorer" onClick={() => { if (contextMenu) setContextMenu(null); if (menuOpen) setMenuOpen(null) }} onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
+    <nav className="w2k-explorer-menubar" aria-label="Explorer menu">{["File","Edit","View","Favorites","Tools","Help"].map(label => <div className="w2k-menu-wrap" key={label}><button aria-expanded={menuOpen === label} onClick={event => { event.stopPropagation(); setMenuOpen(current => current === label ? null : label) }}>{label}</button>{menuOpen === label && <div className="w2k-menu-popup" onClick={event => event.stopPropagation()}>{(label === "File" ? [{name:"New Folder",run:createFolder},{name:"Upload",run:()=>uploadRef.current?.click()},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}] : label === "Edit" ? [{name:"Undo unavailable",run:()=>setNotice("Undo is not available in this session.")},{name:"Cut",run:()=>copySelected(true)},{name:"Copy",run:()=>copySelected(false)},{name:"Paste",run:pasteItems},{name:"Select All",run:()=>setSelected(visible.map(item=>item.id))}] : label === "View" ? [{name:"Details",run:()=>setView("details")},{name:"Icons",run:()=>setView("icons")},{name:"Refresh",run:()=>{setQuery("");setSelected([])}}] : label === "Favorites" ? [{name:"My Computer",run:()=>navigate(null)},{name:"Recycle Bin",run:()=>navigate(null,"recycle")}] : label === "Tools" ? [{name:"Folder Options",run:()=>setNotice("Folder options are not available in this web workspace.")}] : [{name:"About Windows 2000",run:()=>setNotice("Windows 2000 Web Desktop — browser-based Explorer.")}]).map(action => <button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>)}</nav>
     <div className="w2k-explorer-toolbar">
+      <button disabled={historyIndex <= 0} onClick={goBack}>◀ Back</button><button disabled={historyIndex >= history.length - 1} onClick={goForward}>Forward ▶</button><button disabled={!folderId && location !== "recycle"} onClick={goUp}>Up</button><span className="w2k-toolbar-separator" />
       <button onClick={() => navigate(null)}>My Computer</button><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button>
       <button disabled={location === "recycle"} onClick={createFolder}>New Folder</button>
       <button disabled={location === "recycle"} onClick={() => uploadRef.current?.click()}>Upload</button>
