@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
 const desktop = await readFile(new URL("../src/Win2000Desktop.tsx", import.meta.url), "utf8");
+const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
 const fallback = await readFile(new URL("../public/404.html", import.meta.url), "utf8");
 
@@ -36,4 +37,19 @@ test("the Worker preserves existing auth endpoints but contains no NEXUS story b
 test("the static fallback returns unknown paths to the single-page application", () => {
   assert.match(fallback, /window\.location\.replace\(["']\//);
   assert.doesNotMatch(fallback, /DayTogether|__route=/);
+});
+
+test("Phase 3 Explorer provides a navigable file-management prototype", () => {
+  assert.match(desktop, /WindowsExplorer/);
+  assert.match(explorer, /New Folder/);
+  assert.match(explorer, /Upload/);
+  assert.match(explorer, /Copy/);
+  assert.match(explorer, /Cut/);
+  assert.match(explorer, /Paste/);
+  assert.match(explorer, /Rename/);
+  assert.match(explorer, /Recycle Bin/);
+  assert.match(explorer, /Restore/);
+  assert.match(explorer, /Properties/);
+  assert.match(explorer, /Search files and folders/);
+  assert.match(explorer, /not saved after closing or refreshing/);
 });
