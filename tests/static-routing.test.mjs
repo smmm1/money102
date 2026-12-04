@@ -18,7 +18,7 @@ test("the application entry point mounts the desktop shell without a login gate"
 
 test("the Windows 2000 desktop opens NEXUS directly without login or logoff controls", () => {
   assert.match(auth, /<Win2000Desktop nexusContent=\{<Nexus \/>\} \/>/);
-  assert.doesNotMatch(auth, /onSignOut|email|CloudAuth/);
+  assert.doesNotMatch(auth, /onSignOut|email|\/api\/auth|เข้าสู่ระบบ/);
   assert.doesNotMatch(desktop, /onSignOut|Log Off|ออกจากระบบ/);
   assert.match(desktop, /openWindow\("nexus", "NEXUS"/);
   assert.match(desktop, /nexusContent/);
