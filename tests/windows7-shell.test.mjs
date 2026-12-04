@@ -54,3 +54,15 @@ test("Windows 7 Explorer persists folders, uploaded file data and desktop shortc
   assert.match(explorer, /entry\.content\?\.startsWith\("data:"\)/);
   assert.match(explorer, /saved in this browser/);
 });
+
+test("Windows 7 document viewer can edit text and decode persisted binary previews", async () => {
+  const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
+  const shell = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /onSave\?: \(entry: Entry, content: string\) => void/);
+  assert.match(viewer, /data:\/\(\[\^;\]\+\)/);
+  assert.match(viewer, /Uint8Array\.from\(binary/);
+  assert.match(viewer, /aria-label="Edit file contents"/);
+  assert.match(viewer, /onClick=\{saveText\}/);
+  assert.match(shell, /onSave=\{\(target, content\)/);
+  assert.match(shell, /size: new Blob\(\[content\]\)\.size/);
+});
