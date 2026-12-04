@@ -777,3 +777,9 @@
 .win7-properties-section>div{display:grid;grid-template-columns:94px minmax(0,1fr);gap:8px;align-items:start;line-height:1.45}
 .win7-properties-section>div>b{font-weight:500;color:#607989}
 .win7-properties-section>div>span{overflow-wrap:anywhere;color:#23445b}
+
+/* Windows Explorer sortable columns and in-place rename */
+.win7-sort-header{display:inline-flex;align-items:center;gap:4px;padding:2px 4px;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.win7-sort-header:hover,.win7-sort-header.is-active{color:#174d78}
+.win7-inline-rename{box-sizing:border-box;width:min(100%,260px);min-width:90px;padding:2px 4px;border:1px solid #6c9ac0;border-radius:2px;background:#fff;color:#172d40;font:inherit;outline:1px solid #a7c7e3}
+.win7-file-icons .win7-inline-rename{width:100%;min-width:0;text-align:center}
