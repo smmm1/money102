@@ -1,0 +1,49 @@
+:root{font-family:Tahoma,Arial,sans-serif}
+.w2k-desktop{position:fixed;inset:0;overflow:hidden;background:#008080;color:#111;font:12px Tahoma,Arial,sans-serif;user-select:none}
+.w2k-desktop-icons{position:absolute;inset:10px auto 42px 8px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.w2k-icon{width:82px;min-height:76px;border:1px solid transparent;background:transparent;color:#fff;text-shadow:1px 1px #000;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:4px 2px;cursor:default}
+.w2k-icon:hover,.w2k-icon:focus{background:#00808099;border:1px dotted #fff;outline:0}
+.w2k-icon-art{font-size:34px;line-height:42px;filter:drop-shadow(1px 1px 1px #333)}
+.w2k-window{position:absolute;width:min(620px,calc(100vw - 22px));height:min(420px,calc(100dvh - 64px));min-height:220px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000;display:flex;flex-direction:column}
+.w2k-window.is-active{outline:1px solid #111}
+.w2k-window.is-maximized{inset:0 0 30px!important;width:auto;height:auto}
+.w2k-titlebar{height:25px;flex:none;display:flex;align-items:center;gap:6px;padding:2px 3px 2px 5px;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);cursor:move}
+.w2k-titlebar strong{font-size:12px;flex:1}
+.w2k-title-icon{font-size:14px}
+.w2k-window-controls{display:flex;gap:2px}
+.w2k-window-controls button{width:19px;height:19px;padding:0;line-height:15px;font-weight:bold;background:#d4d0c8;border:1px solid;border-color:#fff #404040 #404040 #fff;color:#111}
+.w2k-menubar{height:23px;display:flex;align-items:center;gap:17px;padding:0 8px;border-bottom:1px solid #aaa}
+.w2k-window-content{background:#fff;margin:3px;flex:1;overflow:auto;border:1px solid;border-color:#808080 #fff #fff #808080;padding:10px}
+.w2k-addressbar{display:flex;align-items:center;gap:10px;padding:5px;border:1px solid #aaa;background:#eee}
+.w2k-addressbar span{background:#fff;border:1px solid #aaa;padding:3px 7px;flex:1}
+.w2k-window-content h3{font-size:13px;font-weight:bold;margin:18px 0 10px;border-bottom:1px solid #ddd;padding-bottom:5px}
+.w2k-drive-grid{display:flex;gap:26px;flex-wrap:wrap}
+.w2k-drive-grid div{display:grid;grid-template-columns:34px 1fr;align-items:center;min-width:190px;gap:3px}
+.w2k-drive-grid div>span{grid-row:span 2;font-size:27px}
+.w2k-drive-grid small,.w2k-muted,.w2k-empty-bin small{color:#666}
+.w2k-empty-bin{height:75%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#666}
+.w2k-empty-bin>span{font-size:44px}
+.w2k-statusbar{height:19px;flex:none;border-top:1px solid #aaa;padding:2px 6px}
+.w2k-taskbar{position:absolute;z-index:100;bottom:0;left:0;right:0;height:31px;background:#d4d0c8;border-top:2px solid #fff;box-shadow:0 -1px 0 #808080;display:flex;align-items:center;padding:2px 4px;gap:5px}
+.w2k-start-button{height:25px;min-width:70px;display:flex;align-items:center;justify-content:center;gap:5px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;font-size:12px}
+.w2k-start-button span{font-size:16px}
+.w2k-start-button.pressed,.w2k-task-buttons button.selected{border-color:#404040 #fff #fff #404040;background:#c2beb6}
+.w2k-taskbar-divider{height:23px;width:2px;border-left:1px solid #888;border-right:1px solid white}
+.w2k-task-buttons{display:flex;gap:4px;flex:1;min-width:0;overflow:hidden}
+.w2k-task-buttons button{height:24px;min-width:90px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:2px 8px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff}
+.w2k-tray{height:25px;min-width:82px;padding:2px 7px;display:flex;align-items:center;gap:7px;border:1px solid;border-color:#888 #fff #fff #888;text-align:center}
+.w2k-tray span:last-child{font-size:11px;line-height:12px}
+.w2k-tray small{display:block;font-size:9px}
+.w2k-tray-status{font-size:13px}
+.w2k-start-menu{position:absolute;z-index:110;left:4px;bottom:31px;width:248px;background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:2px 2px 3px #222;display:flex;padding:4px}
+.w2k-start-banner{width:35px;background:linear-gradient(#000080,#1084d0);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:8px 3px;writing-mode:vertical-rl;transform:none;gap:8px}
+.w2k-start-banner b{font-size:19px;letter-spacing:1px}
+.w2k-start-banner span{font-size:16px;font-weight:bold}
+.w2k-start-items{flex:1;padding:4px 0}
+.w2k-start-items button{width:100%;min-height:43px;border:0;background:transparent;display:flex;align-items:center;gap:10px;text-align:left;padding:5px 8px;font:12px Tahoma}
+.w2k-start-items button:hover{background:#000080;color:#fff}
+.w2k-start-items button span{display:flex;flex-direction:column;gap:3px}
+.w2k-start-items button small{font-size:10px;color:#555}
+.w2k-start-items button:hover small{color:#ddd}
+.w2k-start-items hr{border:0;border-top:1px solid #aaa;border-bottom:1px solid white;margin:4px 3px}
+@media(max-width:600px){.w2k-window{left:5px!important;top:5px!important;width:calc(100vw - 10px);height:calc(100dvh - 42px);}.w2k-task-buttons button{min-width:44px;max-width:90px;font-size:10px}.w2k-tray{min-width:66px;padding:2px 4px}.w2k-start-button{min-width:60px}}
