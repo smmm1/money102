@@ -347,7 +347,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     {properties && <div className="win7-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
       <header><EntryIcon entry={properties} size={28}/>{properties.name} — Properties</header><div><b>Name:</b> {properties.name}</div><div><b>Type:</b> {properties.kind==="folder"?"File folder":"File"}</div>
       <div><b>Location:</b> {properties.parentId?entries.find(entry=>entry.id===properties.parentId)?.name||"Computer":"Computer"}</div><div><b>Size:</b> {formatSize(properties.kind==="folder"?folderBytes(properties.id):properties.size)}</div><div><b>Date modified:</b> {properties.modified}</div>
-      <p>Workspace items exist only for this browser session; uploaded files are not stored permanently.</p><button onClick={()=>setProperties(null)}>OK</button>
+      <p>Changes to text files and uploaded file data are saved in this browser. Browser storage is local to this device.</p><button onClick={()=>setProperties(null)}>OK</button>
     </section></div>}
   </div>
 }
