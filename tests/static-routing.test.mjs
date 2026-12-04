@@ -29,8 +29,8 @@ test("the Windows 2000 desktop contains no NEXUS application or shortcuts", () =
 
 test("Phase 3 Explorer includes navigation and file-management controls", () => {
   for (const feature of [/New Folder/, /Upload/, /Copy/, /Cut/, /Paste/, /Rename/, /Restore/, /Properties/, /Search files and folders/, /Recycle Bin/, /w2k-file-table/, /w2k-file-icons/]) assert.match(explorer, feature);
-  assert.match(explorer, /not saved after closing or refreshing/);
-  assert.match(explorer, /not uploaded to a server yet/);
+  assert.match(explorer, /changes disappear after closing or refreshing/);
+  assert.match(explorer, /temporary session/);
 });
 
 test("the Worker preserves existing auth endpoints but contains no NEXUS story backend", () => {
