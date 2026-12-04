@@ -561,3 +561,16 @@
   .win7-tray{gap:5px;padding:0 5px}
   .win7-show-desktop{height:40px;width:9px}
 }
+
+
+/* Resizable top-level windows — Windows 7 sizing borders */
+.win7-resize-handle{position:absolute;z-index:5;touch-action:none}
+.win7-resize-handle.handle-n{top:0;left:8px;right:8px;height:5px;cursor:n-resize}
+.win7-resize-handle.handle-s{bottom:0;left:8px;right:8px;height:5px;cursor:s-resize}
+.win7-resize-handle.handle-e{top:8px;right:0;bottom:8px;width:5px;cursor:e-resize}
+.win7-resize-handle.handle-w{top:8px;left:0;bottom:8px;width:5px;cursor:w-resize}
+.win7-resize-handle.handle-ne{top:0;right:0;width:10px;height:10px;cursor:ne-resize}
+.win7-resize-handle.handle-nw{top:0;left:0;width:10px;height:10px;cursor:nw-resize}
+.win7-resize-handle.handle-se{right:0;bottom:0;width:10px;height:10px;cursor:se-resize}
+.win7-resize-handle.handle-sw{left:0;bottom:0;width:10px;height:10px;cursor:sw-resize}
+@media(max-width:650px){.win7-resize-handle{display:none}}
