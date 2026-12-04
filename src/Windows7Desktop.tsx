@@ -63,6 +63,21 @@ function Windows7Shell() {
     if (!drag) return
     patch(drag.id, { x: Math.max(-40, Math.min(window.innerWidth - 160, drag.x + event.clientX - drag.px)), y: Math.max(0, Math.min(window.innerHeight - 90, drag.y + event.clientY - drag.py)) })
   }
+  function finishMove(event: PointerEvent<HTMLElement>) {
+    if (!drag) return
+    const edge = 18
+    const x = event.clientX
+    const y = event.clientY
+    if (y <= edge) {
+      patch(drag.id, { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight - 40, maximized: true })
+    } else if (x <= edge) {
+      patch(drag.id, { x: 0, y: 0, width: Math.floor(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+    } else if (x >= window.innerWidth - edge) {
+      patch(drag.id, { x: Math.floor(window.innerWidth / 2), y: 0, width: Math.ceil(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+    }
+    setDrag(null)
+  }
+
   function draw(event: PointerEvent<HTMLCanvasElement>) {
     if (!paintDrawing) return
     const canvas = canvasRef.current
