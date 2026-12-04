@@ -201,7 +201,9 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   function copySelected(cut = false) {
     const valid = selected.filter(id => entries.some(entry => entry.id === id && !entry.deleted))
     if (!valid.length) return
-    setClipboard({ ids: valid, cut }); setNotice(cut ? "Cut: choose a destination and select Paste." : "Copied: choose a destination and select Paste.")
+    // A selected folder already carries its descendants; do not process those children twice.
+    const roots = valid.filter(id => !valid.some(otherId => otherId !== id && isDescendant(id, otherId)))
+    setClipboard({ ids: roots, cut }); setNotice(cut ? "Cut: choose a destination and select Paste." : "Copied: choose a destination and select Paste.")
   }
   function cloneTree(entry: Entry, parentId: string | null): Entry[] {
     const clone = { ...entry, id: crypto.randomUUID(), parentId, deleted: false, modified: now() }
