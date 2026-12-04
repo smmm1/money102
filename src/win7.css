@@ -829,3 +829,7 @@
 .win7-library-manager>footer{display:flex;justify-content:flex-end;gap:8px}
 .win7-content-heading>button{margin-left:auto;padding:4px 9px;border:1px solid #a9c4d7;border-radius:3px;background:linear-gradient(#fff,#e8f2f8);color:#315b74;font:11px "Segoe UI";cursor:pointer}
 .win7-content-heading>button:hover{background:linear-gradient(#fff,#d9eaf5)}
+
+
+.win7-library-name-field{display:flex;flex-direction:column;gap:5px;color:#28475c;font:12px "Segoe UI"}
+.win7-library-name-field input,.win7-library-name-field select{min-height:28px;padding:4px 7px;border:1px solid #a9bfce;border-radius:3px;background:#fff;color:#203d50;font:12px "Segoe UI"}
