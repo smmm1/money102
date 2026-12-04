@@ -31,3 +31,15 @@ test("Windows 7 taskbar supports persistent pins, previews and context actions",
   assert.match(css, /win7-jump-list/);
   assert.match(css, /win7-power-screen/);
 });
+
+test("Windows 7 desktop context menu and taskbar properties are available", () => {
+  assert.match(desktop, /Screen resolution/);
+  assert.match(desktop, /Personalize/);
+  assert.match(desktop, /Hide desktop icons/);
+  assert.match(desktop, /Taskbar properties/);
+  assert.match(desktop, /Auto-hide the taskbar/);
+  assert.match(desktop, /Use small icons/);
+  assert.match(desktop, /money102-win7-taskbar-autohide/);
+  assert.match(css, /win7-desktop-context/);
+  assert.match(css, /win7-taskbar-properties/);
+});
