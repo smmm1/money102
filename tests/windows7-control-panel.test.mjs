@@ -23,8 +23,8 @@ test("Personalization choices update and persist wallpaper, glass and accent", (
   assert.match(panel, /Desktop Background/);
   assert.match(panel, /Window Color and Appearance/);
   assert.match(panel, /Restore default appearance/);
-  assert.match(panel, /onChange=\{event => update\(\{ wallpaper:/);
-  assert.match(panel, /onChange=\{event => update\(\{accent:/);
+  assert.match(panel, /onClick=\{\(\) => update\(\{ wallpaper:/);
+  assert.match(panel, /onClick=\{\(\) => update\(\{accent:/);
   assert.match(css, /--win7-glass-blur/);
   assert.match(css, /--win7-accent/);
   assert.match(css, /win7-wallpaper-choices/);
