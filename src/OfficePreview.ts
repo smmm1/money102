@@ -54,17 +54,11 @@ function xmlDoc(files: Map<string, Uint8Array>, path: string): Document {
   if (doc.querySelector("parsererror")) throw new Error("The Office document contains invalid XML.")
   return doc
 }
-function descendants(node: ParentNode, name: string): Element[] {
+function descendants(node: Document | Element, name: string): Element[] {
   return Array.from(node.getElementsByTagNameNS("*", name))
 }
-function textOf(node: ParentNode, name: string): string {
+function textOf(node: Document | Element, name: string): string {
   return descendants(node, name).map(item => item.textContent || "").join("")
-}
-function paragraphs(doc: Document): string[] {
-  return descendants(doc, "p").map(p => {
-    const runs = Array.from(p.getElementsByTagNameNS("*", "t")).map(t => t.textContent || "")
-    return runs.join("")
-  }).filter(Boolean)
 }
 function relationshipTarget(path: string, target: string): string {
   if (target.startsWith("/")) return target.slice(1)
@@ -128,8 +122,8 @@ export async function parseOfficePreview(file: File, ext: string): Promise<Offic
       const id = slide.getAttribute("id") || slide.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || ""
       const path = targets.get(id)
       if (!path || !files.has(path)) return "Slide " + (index + 1) + "\n[Slide content unavailable]"
-      const slide = xmlDoc(files, path)
-      const chunks = descendants(slide, "sp").map(shape => {
+      const slideDoc = xmlDoc(files, path)
+      const chunks = descendants(slideDoc, "sp").map(shape => {
         const title = descendants(shape, "ph").some(ph => ph.getAttribute("type") === "title" || ph.getAttribute("type") === "ctrTitle")
         const value = descendants(shape, "t").map(t => t.textContent || "").join("")
         return value ? (title ? "# " : "") + value : ""
