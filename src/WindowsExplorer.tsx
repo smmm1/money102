@@ -184,15 +184,6 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setNotice(added.length + " file(s) added to this temporary session." + (added.length < files.length ? " Duplicate names were skipped." : ""))
     if (uploadRef.current) uploadRef.current.value = ""
   }
-  function downloadEntry(entry: Entry) {
-    let blob: Blob | null = null
-    if (entry.file) blob = entry.file
-    else if (entry.content) blob = new Blob([entry.content], { type: "text/plain;charset=utf-8" })
-    if (!blob) { setNotice("This sample item has no file content. Upload a file to test downloads."); return }
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = entry.name; anchor.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   function activate(entry: Entry) { if (entry.kind === "folder") navigate(entry.id); else openDocument(entry) }
   function selectEntry(event: MouseEvent, id: string) {
     if (event.shiftKey && lastSelected) {
