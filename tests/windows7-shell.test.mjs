@@ -82,8 +82,8 @@ test("Windows 7 text documents support Save As without replacing the original", 
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   const shell = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
   assert.match(viewer, /onSaveAs\?: \(entry: Entry, content: string, name: string\) => boolean/);
-  assert.match(viewer, /function saveAs\(\)/);
-  assert.match(viewer, /Save As…/);
+  assert.match(viewer, /function saveAsText\(\)/);
+  assert.match(viewer, /Save As TXT…/);
   assert.match(shell, /onSaveAs=\{/);
   assert.match(shell, /A file with that name already exists in this folder/);
   assert.match(shell, /setEntries\(current => \[\.\.\.current, copy\]\)/);
