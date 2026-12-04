@@ -171,7 +171,7 @@ test("Windows 7 Explorer supports safe drag and drop moves between folders", asy
   assert.match(explorer, /Move blocked: the destination already contains an item with the same name/);
   assert.match(explorer, /application\/x-win7-entry-ids/);
   assert.match(explorer, /onDragStart=\{event=>beginInternalDrag/);
-  assert.match(explorer, /onDrop=\{event=>\{if\(entry\.kind==="folder"\)dropInternalDrag/);
+  assert.match(explorer, /onDrop=\{event=>\{if\(!libraryFilter&&entry\.kind==="folder"\)dropInternalDrag/);
   assert.match(explorer, /onDrop=\{event=>\{if\(libraryFilter\).*dropInternalDrag\(event,folderId\)/);
 });
 
@@ -279,7 +279,7 @@ test("Windows 7 Libraries are virtual file-type views with source locations", as
   }
   assert.match(explorer, /activeLibraryExtensions\.includes\(extension\)/);
   assert.match(explorer, /query\.trim\(\) \? entries\.filter\(entry => !entry\.deleted\)/);
-  assert.match(explorer, /Computer\\\\Libraries/);
+  assert.match(explorer, /Computer\\Libraries/);
   assert.match(explorer, /libraryFilter \? entryLocation\(entry\)/);
   assert.match(explorer, /if \(libraryFilter && cut\)/);
   assert.match(explorer, /if \(location !== "computer" \|\| libraryFilter\) return/);
