@@ -23,6 +23,9 @@ test("Windows 7 taskbar supports persistent pins, previews and context actions",
   assert.match(desktop, /Switch to this window/);
   assert.match(desktop, /Close window/);
   assert.match(desktop, /Show the desktop/);
+  assert.match(desktop, /Cascade windows/);
+  assert.match(desktop, /Show windows stacked/);
+  assert.match(desktop, /Show windows side by side/);
   assert.match(desktop, /event\.metaKey/);
   assert.match(css, /win7-task-preview/);
   assert.match(css, /win7-jump-list/);
