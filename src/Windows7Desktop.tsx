@@ -236,7 +236,7 @@ function Windows7Shell() {
       : appearance.wallpaper === "aurora"
         ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
-  } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
+  } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     <div className={`win7-desktop-icons ${desktopIconsVisible ? "" : "icons-hidden"}`}>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
