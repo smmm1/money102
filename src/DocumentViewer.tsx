@@ -19,7 +19,7 @@ function parseCsv(source: string, delimiter: string): string[][] {
   return rows
 }
 
-export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => void }) {
+export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => boolean }) {
   const [text, setText] = useState("")
   const [dirty, setDirty] = useState(false)
   const [textLoading, setTextLoading] = useState(false)
@@ -81,8 +81,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
     const suggested = entry.name.toLowerCase().endsWith(".txt") ? "Copy of " + entry.name : "Copy of " + entry.name
     const value = window.prompt("Save text document as", suggested)
     if (!value?.trim()) return
-    onSaveAs(entry, text, value.trim())
-    setDirty(false)
+    if (onSaveAs(entry, text, value.trim())) setDirty(false)
   }
   function download() {
     if (!blob || !entry) return
