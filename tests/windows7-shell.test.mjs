@@ -66,3 +66,14 @@ test("Windows 7 document viewer can edit text and decode persisted binary previe
   assert.match(shell, /onSave=\{\(target, content\)/);
   assert.match(shell, /size: new Blob\(\[content\]\)\.size/);
 });
+
+test("Windows 7 Explorer can create editable text documents and empty Recycle Bin", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /function createTextFile\(\)/);
+  assert.match(explorer, /New Text Document/);
+  assert.match(explorer, /content: ""/);
+  assert.match(explorer, /openDocument\(entry\)/);
+  assert.match(explorer, /function emptyRecycleBin\(\)/);
+  assert.match(explorer, /Permanently delete all items in the Recycle Bin/);
+  assert.match(explorer, /Empty Recycle Bin/);
+});
