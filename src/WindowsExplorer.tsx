@@ -214,7 +214,7 @@ export default function WindowsExplorer({ initialLocation = "computer" }: { init
       {location === "recycle"
         ? <button disabled={!selected.length} onClick={restoreSelected}>Restore</button>
         : <button disabled={!selected.length} onClick={deleteSelected}>Delete</button>}
-      <button disabled={!selectedEntry} onClick={() => setProperties(selectedEntry)}>Properties</button>
+      <button disabled={!selectedEntry} onClick={() => setProperties(selectedEntry ?? null)}>Properties</button>
       <button className="w2k-view-toggle" onClick={() => setView(current => current === "details" ? "icons" : "details")}>{view === "details" ? "Icons" : "Details"}</button>
     </div>
     <div className="w2k-explorer-address">
