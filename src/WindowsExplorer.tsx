@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from "react"
+import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type DragEvent, type MouseEvent, type ReactNode, type SetStateAction } from "react"
 
 export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; file?: File }
 type ExplorerContextValue = {
@@ -229,6 +229,42 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     }
     setSelected([])
   }
+  function moveEntriesToFolder(ids: string[], destinationId: string | null) {
+    if (location !== "computer") return
+    const roots = [...new Set(ids)].filter(id => entries.some(entry => entry.id === id && !entry.deleted))
+      .filter(id => !ids.some(otherId => otherId !== id && isDescendant(id, otherId)))
+    if (!roots.length) return
+    const destination = destinationId ? entries.find(entry => entry.id === destinationId && entry.kind === "folder" && !entry.deleted) : null
+    if (destinationId && !destination) return
+    if (roots.some(id => id === destinationId || (destinationId && entries.find(entry => entry.id === id)?.kind === "folder" && isDescendant(destinationId, id)))) {
+      setNotice("A folder cannot be moved into itself or one of its descendants."); return
+    }
+    const moving = entries.filter(entry => roots.includes(entry.id))
+    if (moving.every(entry => entry.parentId === destinationId)) return
+    const subtree = new Set(roots.flatMap(subtreeIds))
+    if (moving.some(entry => nameExists(entry.name, destinationId, [...subtree]))) {
+      setNotice("Move blocked: the destination already contains an item with the same name."); return
+    }
+    setEntries(items => items.map(entry => roots.includes(entry.id) ? { ...entry, parentId: destinationId, modified: now() } : entry))
+    setSelected([]); setNotice("Items moved.")
+  }
+  function beginInternalDrag(event: DragEvent<HTMLElement>, id: string) {
+    const ids = selected.includes(id) ? selected : [id]
+    const roots = ids.filter(itemId => !ids.some(otherId => otherId !== itemId && isDescendant(itemId, otherId)))
+    event.dataTransfer.setData("application/x-win7-entry-ids", JSON.stringify(roots))
+    event.dataTransfer.effectAllowed = "move"
+    if (!selected.includes(id)) setSelected([id])
+  }
+  function dropInternalDrag(event: DragEvent<HTMLElement>, destinationId: string | null) {
+    const payload = event.dataTransfer.getData("application/x-win7-entry-ids")
+    if (!payload) return false
+    event.preventDefault(); event.stopPropagation()
+    try {
+      const ids = JSON.parse(payload)
+      if (Array.isArray(ids) && ids.every(id => typeof id === "string")) moveEntriesToFolder(ids, destinationId)
+    } catch { setNotice("Could not move the selected items.") }
+    return true
+  }
   async function uploadFiles(files: FileList | null) {
     if (!files?.length || location !== "computer") return
     const usedNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === folderId).map(entry => entry.name.toLocaleLowerCase()))
@@ -366,11 +402,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <section><h3>Network</h3><button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button></section>
         <section className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></section>
       </aside>}
-      <div className="win7-explorer-body" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();uploadFiles(event.dataTransfer.files)}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
+      <div className="win7-explorer-body" onDragOver={event=>{if(event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}else if(event.dataTransfer.types.includes("Files"))event.preventDefault()}} onDrop={event=>{if(!dropInternalDrag(event,folderId)){event.preventDefault();uploadFiles(event.dataTransfer.files)}}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
         {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
-          : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th>{query.trim() && <th>Folder</th>}<th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
-          : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small>{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th>{query.trim() && <th>Folder</th>}<th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small>{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-status"><span>{selected.length?selected.length+" item(s) selected":visible.length+" items"}</span><span>{notice}</span></div>
