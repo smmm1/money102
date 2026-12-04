@@ -259,7 +259,7 @@ function Windows7Shell() {
         {item.id === "computer" || item.id === "documents" || item.id === "recycle"
           ? <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} />
           : item.id.startsWith("document-")
-            ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} />
+            ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} onSave={(target, content) => { setEntries(current => current.map(entry => entry.id === target.id ? { ...entry, content, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH") } : entry)) }} />
             : item.id === "control" || item.id === "personalization" || item.id === "display"
               ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : item.id === "display" ? "display" : "home"} />
               : item.id === "notepad"
