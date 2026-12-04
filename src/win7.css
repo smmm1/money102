@@ -574,3 +574,40 @@
 .win7-resize-handle.handle-se{right:0;bottom:0;width:10px;height:10px;cursor:se-resize}
 .win7-resize-handle.handle-sw{left:0;bottom:0;width:10px;height:10px;cursor:sw-resize}
 @media(max-width:650px){.win7-resize-handle{display:none}}
+
+
+/* Windows 7 notification area flyouts */
+.win7-system-panel{position:fixed;z-index:500;right:14px;bottom:47px;width:min(330px,calc(100vw - 20px));padding:10px;border:1px solid #6f9ab3;border-radius:5px;background:linear-gradient(145deg,#f8fcfff5,#d8e8f1f2);box-shadow:0 7px 24px #001b3980,inset 0 1px 0 #fff;backdrop-filter:blur(18px) saturate(140%);color:#24445a;font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-system-panel button{font:inherit;color:inherit;cursor:pointer}
+.win7-system-panel header{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 9px;border-bottom:1px solid #b8cbd7}
+.win7-hidden-icons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.win7-hidden-icons button{height:52px;display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #b3c9d7;border-radius:3px;background:linear-gradient(#fff,#e4f0f6);text-align:left}
+.win7-hidden-icons button span{font-size:20px}
+.win7-hidden-icons p{grid-column:1/-1;margin:4px 2px 0;color:#708797;font-size:11px}
+.win7-volume-flyout header button{width:27px;height:25px;border:1px solid #a8c0ce;border-radius:3px;background:linear-gradient(#fff,#dceaf2)}
+.win7-volume-control{display:flex;align-items:center;gap:10px;padding:18px 4px}
+.win7-volume-control input{flex:1;accent-color:#397ca6}
+.win7-volume-control strong{width:30px;text-align:right;font-weight:500}
+.win7-system-panel footer{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid #b8cbd7;color:#416e8b;font-size:11px}
+.win7-system-panel footer button{border:0;background:transparent;color:#28668f}
+.win7-network-flyout header span{color:#6b8799;font-size:11px}
+.win7-network-card{display:flex;align-items:center;gap:9px;padding:14px 2px}
+.win7-network-symbol{width:33px;height:33px;display:grid;place-items:center;border:1px solid #9ab7c9;border-radius:4px;background:linear-gradient(#fff,#dcecf5);font-size:23px;color:#3882ad}
+.win7-network-card div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.win7-network-card small{color:#6d8493;font-size:10px}
+.win7-network-card button{padding:5px 9px;border:1px solid #91adbf;border-radius:3px;background:linear-gradient(#fff,#dcecf5)}
+.win7-calendar-flyout{padding:2px}
+.win7-calendar-clock{display:flex;flex-direction:column;gap:4px;padding:3px 2px 12px}
+.win7-calendar-clock strong{font-size:25px;font-weight:300;color:#244d68}
+.win7-calendar-clock span{color:#647f90;font-size:11px}
+.win7-calendar-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;padding:4px 0;border-top:1px solid #b8cbd7}
+.win7-calendar-heading button{width:25px;height:24px;border:1px solid transparent;border-radius:3px;background:transparent;font-size:19px}
+.win7-calendar-heading button:hover{border-color:#9dbed0;background:linear-gradient(#fff,#dcecf5)}
+.win7-calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.win7-calendar-grid>b{padding:5px 0;color:#668296;font-size:10px}
+.win7-calendar-grid button{height:29px;border:1px solid transparent;border-radius:3px;background:transparent}
+.win7-calendar-grid button:not(:disabled):hover{border-color:#9fc2d5;background:linear-gradient(#fff,#dcecf5)}
+.win7-calendar-grid button.selected{border-color:#6da3c0;background:linear-gradient(#dff3fc,#b9dced);font-weight:700}
+.win7-calendar-grid button:disabled{cursor:default}
+.win7-calendar-flyout footer{margin-top:8px}
+@media(max-width:650px){.win7-system-panel{right:6px;bottom:52px;width:min(330px,calc(100vw - 12px))}}
