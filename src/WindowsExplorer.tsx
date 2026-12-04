@@ -29,13 +29,15 @@ export function useWindowsExplorerStore() {
   return store
 }
 function fileIcon(entry: Entry) {
-  if (entry.kind === "folder") return "📁"
+  if (entry.kind === "folder") return "Folder.svg"
   const ext = entry.name.split(".").pop()?.toLowerCase()
-  if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext || "")) return "🖼️"
-  if (ext === "pdf") return "📕"
-  if (["xls", "xlsx", "csv"].includes(ext || "")) return "📊"
-  if (["doc", "docx", "txt"].includes(ext || "")) return "📄"
-  return "📦"
+  if (["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif"].includes(ext || "")) return "Applications-graphics.svg"
+  if (["xls", "xlsx", "csv", "tsv", "doc", "docx", "pdf", "txt", "md", "json"].includes(ext || "")) return "Document-properties.svg"
+  return "Document-new.svg"
+}
+const tangoIcon = (name: string) => `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(name)}`
+function EntryIcon({ entry, size = 22 }: { entry: Entry; size?: number }) {
+  return <img className="win7-entry-icon" src={tangoIcon(fileIcon(entry))} width={size} height={size} alt="" loading="lazy" />
 }
 function formatSize(bytes: number) {
   if (bytes === 0) return "0 bytes"
@@ -238,54 +240,87 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const selectedEntry = selected.length === 1 ? entries.find(entry => entry.id === selected[0]) || null : null
   function renderFolderTree(parentId: string | null, depth = 0): ReactNode {
     return entries.filter(entry => entry.kind === "folder" && !entry.deleted && entry.parentId === parentId).map(entry => <div key={entry.id}>
-      <button className={`w2k-tree-item ${folderId === entry.id && location === "computer" ? "is-current" : ""}`} style={{ paddingLeft: 8 + depth * 14 }} onClick={() => navigate(entry.id)}><span>📁</span>{entry.name}</button>
+      <button className={`win7-nav-item ${folderId === entry.id && location === "computer" ? "is-current" : ""}`} style={{ paddingLeft: 9 + depth * 15 }} onClick={() => navigate(entry.id)}><EntryIcon entry={entry} size={17} />{entry.name}</button>
       {renderFolderTree(entry.id, depth + 1)}
     </div>)
   }
   function folderBytes(id: string): number {
     return entries.filter(entry => entry.parentId === id && !entry.deleted).reduce((sum, entry) => sum + (entry.kind === "folder" ? folderBytes(entry.id) : entry.size), 0)
   }
-  return <div className="w2k-explorer" onClick={() => { if (contextMenu) setContextMenu(null); if (menuOpen) setMenuOpen(null) }} onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
-    <nav className="w2k-explorer-menubar" aria-label="Explorer menu">{["File","Edit","View","Favorites","Tools","Help"].map(label => <div className="w2k-menu-wrap" key={label}><button aria-expanded={menuOpen === label} onClick={event => { event.stopPropagation(); setMenuOpen(current => current === label ? null : label) }}>{label}</button>{menuOpen === label && <div className="w2k-menu-popup" onClick={event => event.stopPropagation()}>{(label === "File" ? [{name:"New Folder",run:createFolder},{name:"Upload",run:()=>uploadRef.current?.click()},{name:"Rename",run:renameSelected},{name:"Delete",run:deleteSelected},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}] : label === "Edit" ? [{name:"Cut",run:()=>copySelected(true)},{name:"Copy",run:()=>copySelected(false)},{name:"Paste",run:pasteItems},{name:"Select All",run:()=>setSelected(visible.map(item=>item.id))}] : label === "View" ? [{name:"Folders pane",run:()=>setShowFolders(value=>!value)},{name:"Details",run:()=>setView("details")},{name:"Icons",run:()=>setView("icons")},{name:"Refresh",run:()=>{setQuery("");setSelected([])}}] : label === "Favorites" ? [{name:"My Computer",run:()=>navigate(null)},{name:"Recycle Bin",run:()=>navigate(null,"recycle")}] : label === "Tools" ? [{name:"Folder Options",run:()=>setNotice("Folder options are not available in this web workspace.")}] : [{name:"About Windows 2000",run:()=>setNotice("Windows 2000 Web Desktop — browser-based Explorer.")}]).map(action => <button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>)}</nav>
-    <div className="w2k-explorer-toolbar">
-      <button disabled={historyIndex <= 0} onClick={goBack}>◀ Back</button><button disabled={historyIndex >= history.length - 1} onClick={goForward}>Forward ▶</button><button disabled={!folderId && location !== "recycle"} onClick={goUp}>Up</button><span className="w2k-toolbar-separator" />
-      <button aria-pressed={showSearch} onClick={() => setShowSearch(value => !value)}>Search</button><button aria-pressed={showFolders} onClick={() => setShowFolders(value => !value)}>Folders</button><button className="w2k-view-toggle" onClick={() => setView(current => current === "details" ? "icons" : "details")}>Views ▾</button>
+  const selectedForOpen = selected.length === 1 ? entries.find(entry => entry.id === selected[0]) || null : null
+  const goToKnownFolder = (id: string) => {
+    const folder = entries.find(entry => entry.id === id && entry.kind === "folder" && !entry.deleted)
+    if (folder) navigate(folder.id)
+  }
+  return <div className="win7-explorer" onClick={() => { if (contextMenu) setContextMenu(null); if (menuOpen) setMenuOpen(null) }} onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
+    <div className="win7-explorer-navigation">
+      <div className="win7-nav-buttons">
+        <button title="Back" disabled={historyIndex <= 0} onClick={goBack}>‹</button>
+        <button title="Forward" disabled={historyIndex >= history.length - 1} onClick={goForward}>›</button>
+        <button title="Up" disabled={!folderId && location !== "recycle"} onClick={goUp}>↑</button>
+      </div>
+      <div className="win7-address-bar" aria-label="Address">
+        <button onClick={() => navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
+        {ancestors.map(item => <span className="win7-address-segment" key={item.id}><b>›</b><button onClick={() => navigate(item.id)}>{item.name}</button></span>)}
+        {location === "recycle" && <span className="win7-address-segment"><b>›</b><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button></span>}
+        <button className="win7-address-refresh" title="Refresh" onClick={() => { setQuery(""); setSelected([]); setNotice("Folder refreshed.") }}>↻</button>
+      </div>
+      <label className="win7-explorer-search"><input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder="Search Computer" aria-label="Search files and folders" /><span>⌕</span></label>
       <input ref={uploadRef} type="file" multiple hidden onChange={event => uploadFiles(event.target.files)} />
     </div>
-    <div className="w2k-explorer-address"><b>Address</b><button onClick={() => navigate(null)}>My Computer</button>
-      {ancestors.map(item => <span key={item.id}>› <button onClick={() => navigate(item.id)}>{item.name}</button></span>)}
-      {location === "recycle" && <strong>Recycle Bin</strong>}
-    </div>
-    {(showSearch || query) && <div className="w2k-explorer-search-row">
-      <label className="w2k-explorer-search">Search <input ref={searchRef} autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="Search files and folders" /></label>
-      <button onClick={() => { setQuery(""); setShowSearch(false) }}>Close</button>
-    </div>}
-    <div className="w2k-explorer-workspace">
-      {showFolders && <aside className="w2k-folder-pane"><div className="w2k-folder-pane-title">Folders</div><button className={`w2k-tree-item ${location === "computer" && !folderId ? "is-current" : ""}`} onClick={() => navigate(null)}><span>🖥️</span>My Computer</button>{renderFolderTree(null)}<button className={`w2k-tree-item w2k-tree-recycle ${location === "recycle" ? "is-current" : ""}`} onClick={() => navigate(null, "recycle")}><span>🗑️</span>Recycle Bin</button></aside>}
-      <div className="w2k-explorer-body" onContextMenu={event => { if (event.target === event.currentTarget) showContextMenu(event, null) }}>
-      {location === "computer" && !folderId && !query.trim() && <div className="w2k-explorer-section">Files Stored on This Computer</div>}
-      {visible.length === 0 ? <div className="w2k-explorer-empty"><span>{location === "recycle" ? "🗑️" : "📂"}</span><b>{query ? "No matching items" : location === "recycle" ? "Recycle Bin is empty" : "This folder is empty"}</b><small>{query ? "Try another search term." : "Create a folder or upload files to get started."}</small></div>
-        : view === "details" ? <table className="w2k-file-table"><thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Date Modified</th></tr></thead>
-          <tbody>{visible.map(entry => <tr key={entry.id} className={selected.includes(entry.id) ? "is-selected" : ""} onClick={event => selectEntry(event, entry.id)} onDoubleClick={() => activate(entry)} onContextMenu={event => showContextMenu(event, entry.id)}>
-            <td><span className="w2k-file-icon">{fileIcon(entry)}</span>{entry.name}</td><td>{entry.kind === "folder" ? "File folder" : "File"}</td><td>{entry.kind === "folder" ? formatSize(folderBytes(entry.id)) : formatSize(entry.size)}</td><td>{entry.modified}</td>
-          </tr>)}</tbody></table>
-        : <div className="w2k-file-icons">{visible.map(entry => <button key={entry.id} className={selected.includes(entry.id) ? "is-selected" : ""} onClick={event => selectEntry(event, entry.id)} onDoubleClick={() => activate(entry)} onContextMenu={event => showContextMenu(event, entry.id)}><span>{fileIcon(entry)}</span><small>{entry.name}</small></button>)}</div>}
-    </div>
+    <div className="win7-command-bar">
+      <div className="win7-command-menus">
+        <div className="w2k-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="w2k-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"New Folder",run:createFolder},{name:"Upload files…",run:()=>uploadRef.current?.click()},{name:"Rename",run:renameSelected},{name:"Delete",run:deleteSelected},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
+        <button onClick={() => setNotice("Include in library is not available in this browser workspace.")}>Include in library ▾</button>
+        <button disabled title="Sharing with other Windows devices is not available in a browser workspace">Share with ▾</button>
+        <button disabled title="Disc burning requires native operating-system access">Burn</button>
+        <button onClick={createFolder}>New folder</button>
       </div>
-    <div className="w2k-explorer-status">{selected.length ? selected.length + " item(s) selected" : visible.length + " object(s)"} <span>{notice}</span></div>
-    {contextMenu && <div className="w2k-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={event => event.stopPropagation()}>
-      {contextMenu.id ? <><button onClick={() => { const entry = entries.find(item => item.id === contextMenu.id); if (entry) activate(entry); setContextMenu(null) }}>Open</button>
-        <button disabled={location === "recycle"} onClick={() => { copySelected(false); setContextMenu(null) }}>Copy</button><button disabled={location === "recycle"} onClick={() => { copySelected(true); setContextMenu(null) }}>Cut</button>
-        <button disabled={location === "recycle"} onClick={() => { renameSelected(); setContextMenu(null) }}>Rename</button>
-        {location === "recycle" ? <><button onClick={() => { restoreSelected(); setContextMenu(null) }}>Restore</button><button onClick={() => { permanentlyDelete(); setContextMenu(null) }}>Delete Permanently</button></> : <><button onClick={() => { deleteSelected(); setContextMenu(null) }}>Delete</button><button onClick={() => { sendToDesktop(); setContextMenu(null) }}>Send to Desktop</button></>}
-        <button onClick={() => { const entry = entries.find(item => item.id === contextMenu.id); setProperties(entry || null); setContextMenu(null) }}>Properties</button></>
-        : <><button disabled={location === "recycle"} onClick={() => { createFolder(); setContextMenu(null) }}>New Folder</button><button disabled={!clipboard || location === "recycle"} onClick={() => { pasteItems(); setContextMenu(null) }}>Paste</button></>}
+      <div className="win7-view-menu">
+        <button title="Change view" onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "View" ? null : "View") }}>Change your view ▾</button>
+        {menuOpen === "View" && <div className="w2k-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"Details",run:()=>setView("details")},{name:"Large icons",run:()=>setView("icons")},{name:"Toggle navigation pane",run:()=>setShowFolders(value=>!value)}].map(action=><button key={action.name} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}
+      </div>
+    </div>
+    <div className="win7-explorer-workspace">
+      {showFolders && <aside className="win7-navigation-pane">
+        <section><h3>Favorites</h3>
+          <button className="win7-nav-item" onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
+          <button className="win7-nav-item" onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Folder.svg")} alt="" />Recent Places</button>
+          <button className="win7-nav-item" onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Folder.svg")} alt="" />Desktop & Pictures</button>
+        </section>
+        <section><h3>Libraries</h3>
+          <button className={`win7-nav-item ${folderId==="documents"?"is-current":""}`} onClick={()=>goToKnownFolder("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
+          <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
+          <button className={`win7-nav-item ${folderId==="downloads"?"is-current":""}`} onClick={()=>goToKnownFolder("downloads")}><img src={tangoIcon("Folder.svg")} alt="" />Downloads</button>
+        </section>
+        <section><h3>Computer</h3>
+          <button className={`win7-nav-item ${location==="computer"&&!folderId?"is-current":""}`} onClick={()=>navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
+          <button className="win7-nav-item win7-tree-drive" onClick={()=>navigate(null)}><img src={tangoIcon("Drive-harddisk.svg")} alt="" />Local Disk (C:)</button>
+          {renderFolderTree(null)}
+        </section>
+        <section><h3>Network</h3><button className="win7-nav-item is-disabled" disabled title="Network discovery is not available in the web workspace"><img src={tangoIcon("Network.svg")} alt="" />Network</button></section>
+        <section className="win7-nav-bottom"><button className={`win7-nav-item ${location==="recycle"?"is-current":""}`} onClick={()=>navigate(null,"recycle")}><img src={tangoIcon("User-trash.svg")} alt="" />Recycle Bin</button></section>
+      </aside>}
+      <div className="win7-explorer-body" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();uploadFiles(event.dataTransfer.files)}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
+        {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Drive-harddisk.svg")} alt="" />Hard Disk Drives</div>}
+        {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th><th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td><td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small></button>)}</div>}
+      </div>
+    </div>
+    <div className="win7-explorer-status"><span>{selected.length?selected.length+" item(s) selected":visible.length+" items"}</span><span>{notice}</span></div>
+    {contextMenu && <div className="win7-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={event=>event.stopPropagation()}>
+      {contextMenu.id ? <><button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);if(entry)activate(entry);setContextMenu(null)}}>Open</button>
+        <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
+        <button disabled={location==="recycle"} onClick={()=>{renameSelected();setContextMenu(null)}}>Rename</button>
+        {location==="recycle"?<><button onClick={()=>{restoreSelected();setContextMenu(null)}}>Restore</button><button onClick={()=>{permanentlyDelete();setContextMenu(null)}}>Delete Permanently</button></>:<><button onClick={()=>{deleteSelected();setContextMenu(null)}}>Delete</button><button onClick={()=>{sendToDesktop();setContextMenu(null)}}>Send to Desktop</button></>}
+        <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry||null);setContextMenu(null)}}>Properties</button></>
+        : <><button disabled={location==="recycle"} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button></>}
     </div>}
-    {properties && <div className="w2k-properties-backdrop" onClick={() => setProperties(null)}><section className="w2k-properties" onClick={event => event.stopPropagation()}>
-      <header>{fileIcon(properties)} {properties.name} — Properties</header><div><b>Name:</b> {properties.name}</div><div><b>Type:</b> {properties.kind === "folder" ? "File folder" : "File"}</div>
-      <div><b>Location:</b> {properties.parentId ? entries.find(entry => entry.id === properties.parentId)?.name || "My Computer" : "My Computer"}</div>
-      <div><b>Size:</b> {formatSize(properties.kind === "folder" ? folderBytes(properties.id) : properties.size)}</div><div><b>Date modified:</b> {properties.modified}</div>
-      <p>Temporary Phase 3 item. Persistent storage is a separate Phase 4 task.</p><button onClick={() => setProperties(null)}>OK</button>
+    {properties && <div className="w2k-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
+      <header><EntryIcon entry={properties} size={28}/>{properties.name} — Properties</header><div><b>Name:</b> {properties.name}</div><div><b>Type:</b> {properties.kind==="folder"?"File folder":"File"}</div>
+      <div><b>Location:</b> {properties.parentId?entries.find(entry=>entry.id===properties.parentId)?.name||"Computer":"Computer"}</div><div><b>Size:</b> {formatSize(properties.kind==="folder"?folderBytes(properties.id):properties.size)}</div><div><b>Date modified:</b> {properties.modified}</div>
+      <p>Workspace items exist only for this browser session; uploaded files are not stored permanently.</p><button onClick={()=>setProperties(null)}>OK</button>
     </section></div>}
   </div>
 }
