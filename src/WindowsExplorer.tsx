@@ -43,7 +43,7 @@ function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB"
   return (bytes / (1024 * 1024)).toFixed(1) + " MB"
 }
-export default function WindowsExplorer({ initialLocation = "computer" }: { initialLocation?: "computer" | "recycle" }) {
+export default function WindowsExplorer({ initialLocation = "computer", initialEntryId }: { initialLocation?: "computer" | "recycle"; initialEntryId?: string | null }) {
   const { entries, setEntries, desktopShortcuts, setDesktopShortcuts } = useWindowsExplorerStore()
   const [location, setLocation] = useState<"computer" | "recycle">(initialLocation)
   const [folderId, setFolderId] = useState<string | null>(null)
@@ -56,7 +56,7 @@ export default function WindowsExplorer({ initialLocation = "computer" }: { init
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
   const [notice, setNotice] = useState("Temporary workspace — changes disappear after closing or refreshing.")
   const uploadRef = useRef<HTMLInputElement>(null)
-  const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
+  useEffect(() => {\n    if (!initialEntryId) return\n    const target = entries.find(entry => entry.id === initialEntryId && !entry.deleted)\n    if (!target) return\n    setLocation("computer"); setFolderId(target.kind === "folder" ? target.id : target.parentId); setQuery(""); setSelected([target.id])\n  }, [initialEntryId, entries])\n  const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
   const visible = useMemo(() => {
     if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase())))
     if (query.trim()) return entries.filter(entry => !entry.deleted && entry.name.toLowerCase().includes(query.trim().toLowerCase()))
