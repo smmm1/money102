@@ -816,3 +816,16 @@
 .win7-nav-section.is-collapsed{margin-bottom:5px}
 .win7-nav-section.is-collapsed h3{border-bottom-color:transparent}
 .win7-nav-section h3>button:focus-visible{outline:1px dotted #3b7193;outline-offset:-2px}
+
+
+/* Windows 7 Libraries: manage included source folders */
+.win7-library-manager{width:min(520px,calc(100vw - 32px));max-height:min(78vh,680px);display:flex;flex-direction:column;gap:12px}
+.win7-library-manager>p{margin:0;color:#526c7d;font:12px/1.5 "Segoe UI"}
+.win7-library-folder-list{min-height:120px;max-height:42vh;overflow:auto;padding:8px;border:1px solid #c3d3df;border-radius:3px;background:#f8fbfd}
+.win7-library-folder-option{min-height:28px}
+.win7-library-folder-option>label{display:flex;align-items:center;gap:7px;min-height:28px;color:#28475c;font:12px "Segoe UI";cursor:pointer}
+.win7-library-folder-option>label:hover{background:#e7f1f8}
+.win7-library-folder-option input{margin:0}
+.win7-library-manager>footer{display:flex;justify-content:flex-end;gap:8px}
+.win7-content-heading>button{margin-left:auto;padding:4px 9px;border:1px solid #a9c4d7;border-radius:3px;background:linear-gradient(#fff,#e8f2f8);color:#315b74;font:11px "Segoe UI";cursor:pointer}
+.win7-content-heading>button:hover{background:linear-gradient(#fff,#d9eaf5)}
