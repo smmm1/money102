@@ -287,3 +287,21 @@ test("Windows 7 Libraries are virtual file-type views with source locations", as
   assert.match(explorer, /disabled=\{location==="recycle"\|\|!!libraryFilter\}/);
   assert.match(explorer, /navigate\(target\.folderId, target\.location, false, target\.libraryFilter \|\| null\)/);
 });
+
+
+test("Windows 7 Libraries can persist custom source folders and browse included descendants", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /money102-win7-libraries-v1/);
+  assert.match(explorer, /libraryFolders: Partial<Record<LibraryKind, string\[\]>>/);
+  assert.match(explorer, /function isInLibrarySource\(entry: Entry\)/);
+  assert.match(explorer, /sources\.includes\(parentId\)/);
+  assert.match(explorer, /function openLibraryManager\(\)/);
+  assert.match(explorer, /function saveLibraryFolders\(\)/);
+  assert.match(explorer, /function renderLibraryFolderOptions\(parentId: string \| null/);
+  assert.match(explorer, /Manage library…/);
+  assert.match(explorer, /Files inside selected folders and their subfolders will appear here/);
+  assert.match(explorer, /win7-library-folder-option/);
+  assert.match(css, /win7-library-manager/);
+  assert.match(css, /win7-library-folder-list/);
+});
