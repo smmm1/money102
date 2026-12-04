@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import "./auth.css"
+import Nexus from "./Nexus"
 import Win2000Desktop from "./Win2000Desktop"
 
 type AppUser = { id: string; email: string }
@@ -81,7 +82,7 @@ export default function CloudAuth() {
 
   if (checking) return <main className="auth-state" aria-live="polite">กำลังตรวจสอบเซสชัน…</main>
   if (connectionError) return <main className="auth-state"><p>เชื่อมต่อระบบยืนยันตัวตนไม่ได้</p><p>{connectionError}</p><button type="button" onClick={() => window.location.reload()}>ลองอีกครั้ง</button></main>
-  if (user) return <Win2000Desktop email={user.email} onSignOut={() => void signOut()} />
+  if (user) return <Win2000Desktop email={user.email} onSignOut={() => void signOut()} nexusContent={<Nexus user={user} onSignOut={() => void signOut()} />} />
 
   return <main className="auth-page">
     <form className="auth-form" onSubmit={signIn}>
