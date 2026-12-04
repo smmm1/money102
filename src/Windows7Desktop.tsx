@@ -111,7 +111,7 @@ function Windows7Shell() {
               : item.id === "notepad"
                 ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => setNotepad(e.target.value)} placeholder="Start typing..." /></div>
                 : item.id === "calculator"
-                  ? <div className="win7-calculator"><div className="calc-display">{calc}</div><div className="calc-keys">{["％","CE","C","⌫","7","8","9","÷","4","5","6","×","1","2","3","−","±","0",".","+","="].map(key => <button key={key} onClick={() => setCalc(value => key === "C" || key === "CE" ? "0" : key === "=" ? (() => { try { return String(Function("return (" + value.replaceAll("×","*").replaceAll("÷","/") + ")")()) } catch { return "Error" } })() : value === "0" || value === "Error" ? key : value + key)}>{key}</button>)}</div></div>
+                  ? <div className="win7-calculator"><div className="calc-display">{calc}</div><div className="calc-keys">{["％","CE","C","⌫","7","8","9","÷","4","5","6","×","1","2","3","−","±","0",".","+","="].map(key => <button key={key} onClick={() => setCalc(value => key === "C" || key === "CE" ? "0" : key === "=" ? (() => { try { return String(Function("return (" + value.split("×").join("*").split("÷").join("/") + ")")()) } catch { return "Error" } })() : value === "0" || value === "Error" ? key : value + key)}>{key}</button>)}</div></div>
                   : item.id === "sticky"
                     ? <div className="win7-sticky"><textarea value={notes} onChange={e => setNotes(e.target.value)} /></div>
                     : item.id === "paint"
