@@ -233,7 +233,7 @@ test("Windows 7 Explorer supports keyboard navigation, selection, and context me
   assert.match(explorer, /event\.shiftKey && event\.key === "F10"/);
   assert.match(explorer, /event\.ctrlKey \|\| event\.metaKey \? \[\.\.\.new Set\(\[\.\.\.current, \.\.\.range\]\)\] : range/);
   assert.match(explorer, /aria-selected=\{selected\.includes\(entry\.id\)\}/);
-  assert.match(explorer, /onFocus=\{\(\) => setLastSelected\(entry\.id\)\}/);
+  assert.match(explorer, /onFocus=\{\(\)\s*=>\s*setLastSelected\(entry\.id\)\}/);
   assert.match(css, /win7-file-table tbody tr:focus-visible/);
   assert.match(css, /win7-file-icons button:focus-visible/);
 });
