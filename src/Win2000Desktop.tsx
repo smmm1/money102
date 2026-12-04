@@ -1,11 +1,12 @@
 import { useEffect, useState, type PointerEvent } from "react"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore } from "./WindowsExplorer"
+import DocumentViewer from "./DocumentViewer"
 import "./win2000.css"
 
 type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
 
 function Win2000DesktopShell() {
-  const { entries, desktopShortcuts } = useWindowsExplorerStore()
+  const { entries, desktopShortcuts, setOpenDocument } = useWindowsExplorerStore()
   const [shortcutTarget, setShortcutTarget] = useState<string | null>(null)
   const [windows, setWindows] = useState<WindowItem[]>([])
   const [active, setActive] = useState("")
@@ -49,6 +50,8 @@ function Win2000DesktopShell() {
     patchWindow(drag.id, { x: Math.max(0, drag.x + event.clientX - drag.px), y: Math.max(0, drag.y + event.clientY - drag.py) })
   }
 
+  useEffect(() => { setOpenDocument(() => (entry) => openWindow(`document-${entry.id}`, entry.name, "📄")) }, [setOpenDocument])
+
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "short" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
 
@@ -81,6 +84,7 @@ function Win2000DesktopShell() {
       <div className="w2k-menubar"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Tools</span><span>Help</span></div>
       <div className="w2k-window-content">
         {item.id === "about" ? <div className="w2k-empty-bin"><span>🪟</span><b>Microsoft Windows 2000</b><p>Windows 2000 Web Desktop</p><small>Browser-based desktop environment</small></div>
+          : item.id.startsWith("document-") ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice("document-".length)) || null} />
           : <WindowsExplorer key={item.id === "computer" ? `computer-${shortcutTarget || "root"}` : item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
       </div>
       <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
