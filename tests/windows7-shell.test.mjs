@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+
+test("Windows 7 Start menu supports program browsing, search and power choices", () => {
+  assert.match(desktop, /Recently used programs/);
+  assert.match(desktop, /All Programs/);
+  assert.match(desktop, /Search programs and files/);
+  assert.match(desktop, /Sleep/);
+  assert.match(desktop, /Restart/);
+  assert.match(desktop, /Shut down/);
+  assert.match(desktop, /Resume Windows/);
+});
+
+test("Windows 7 taskbar supports persistent pins, previews and context actions", () => {
+  assert.match(desktop, /money102-win7-pinned/);
+  assert.match(desktop, /Pin to taskbar/);
+  assert.match(desktop, /Unpin from taskbar/);
+  assert.match(desktop, /win7-task-preview/);
+  assert.match(desktop, /Switch to this window/);
+  assert.match(desktop, /Close window/);
+  assert.match(desktop, /Show the desktop/);
+  assert.match(desktop, /event\.metaKey/);
+  assert.match(css, /win7-task-preview/);
+  assert.match(css, /win7-jump-list/);
+  assert.match(css, /win7-power-screen/);
+});
