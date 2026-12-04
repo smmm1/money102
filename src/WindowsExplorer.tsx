@@ -85,7 +85,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [query, setQuery] = useState("")
   const [view, setView] = useState<"details" | "icons">("details")
   const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null)
-  const [properties, setProperties] = useState<Entry | null>(null)
+  const [properties, setProperties] = useState<Entry[] | null>(null)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string | null } | null>(null)
   const [notice, setNotice] = useState("Files and folders are saved in this browser. Large uploads may exceed browser storage limits.")
   const uploadRef = useRef<HTMLInputElement>(null)
@@ -342,7 +342,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   })
-  const selectedEntry = selected.length === 1 ? entries.find(entry => entry.id === selected[0]) || null : null
+  const selectedEntries = selected.map(id => entries.find(entry => entry.id === id)).filter((entry): entry is Entry => !!entry)
+  const selectedEntry = selected.length === 1 ? selectedEntries[0] || null : null
   function renderFolderTree(parentId: string | null, depth = 0): ReactNode {
     return entries.filter(entry => entry.kind === "folder" && !entry.deleted && entry.parentId === parentId).map(entry => {
       const children = entries.some(child => child.kind === "folder" && !child.deleted && child.parentId === entry.id)
@@ -390,7 +391,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     </div>
     <div className="win7-command-bar">
       <div className="win7-command-menus">
-        <div className="win7-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"Cut",run:()=>copySelected(true),disabled:location==="recycle"||!selected.length},{name:"Copy",run:()=>copySelected(false),disabled:location==="recycle"||!selected.length},{name:"Paste",run:pasteItems,disabled:location==="recycle"||!clipboard},{name:"Select all",run:()=>setSelected(visible.map(item=>item.id)),disabled:!visible.length},{name:"New Folder",run:createFolder,disabled:location==="recycle"},{name:"New Text Document",run:createTextFile,disabled:location==="recycle"},{name:"Upload files…",run:()=>uploadRef.current?.click(),disabled:location==="recycle"},{name:"Rename",run:renameSelected,disabled:selected.length!==1||location==="recycle"},{name:"Delete",run:deleteSelected,disabled:!selected.length||location==="recycle"},{name:"Properties",run:()=>selectedEntry && setProperties(selectedEntry),disabled:!selectedEntry}].map(action=><button key={action.name} disabled={!!action.disabled} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
+        <div className="win7-menu-wrap"><button onClick={event => { event.stopPropagation(); setMenuOpen(current => current === "File" ? null : "File") }}>Organize ▾</button>{menuOpen === "File" && <div className="win7-menu-popup" onClick={event => event.stopPropagation()}>{[{name:"Cut",run:()=>copySelected(true),disabled:location==="recycle"||!selected.length},{name:"Copy",run:()=>copySelected(false),disabled:location==="recycle"||!selected.length},{name:"Paste",run:pasteItems,disabled:location==="recycle"||!clipboard},{name:"Select all",run:()=>setSelected(visible.map(item=>item.id)),disabled:!visible.length},{name:"New Folder",run:createFolder,disabled:location==="recycle"},{name:"New Text Document",run:createTextFile,disabled:location==="recycle"},{name:"Upload files…",run:()=>uploadRef.current?.click(),disabled:location==="recycle"},{name:"Rename",run:renameSelected,disabled:selected.length!==1||location==="recycle"},{name:"Delete",run:deleteSelected,disabled:!selected.length||location==="recycle"},{name:"Properties",run:()=>selectedEntries.length && setProperties(selectedEntries),disabled:!selectedEntries.length}].map(action=><button key={action.name} disabled={!!action.disabled} onClick={()=>{action.run();setMenuOpen(null)}}>{action.name}</button>)}</div>}</div>
         <button onClick={() => setNotice("Include in library is not available in this browser workspace.")}>Include in library ▾</button>
         <button disabled title="Sharing with other Windows devices is not available in a browser workspace">Share with ▾</button>
         <button disabled title="Disc burning requires native operating-system access">Burn</button>
@@ -433,12 +434,44 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
         <button disabled={location==="recycle"} onClick={()=>{renameSelected();setContextMenu(null)}}>Rename</button>
         {location==="recycle"?<><button onClick={()=>{restoreSelected();setContextMenu(null)}}>Restore</button><button onClick={()=>{permanentlyDelete();setContextMenu(null)}}>Delete Permanently</button></>:<><button onClick={()=>{deleteSelected();setContextMenu(null)}}>Delete</button><button onClick={()=>{sendToDesktop();setContextMenu(null)}}>Send to Desktop</button></>}
-        <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry||null);setContextMenu(null)}}>Properties</button></>
+        <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry ? [entry] : null);setContextMenu(null)}}>Properties</button></>
         : <><button disabled={location==="recycle"} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={location==="recycle"} onClick={()=>{createTextFile();setContextMenu(null)}}>New Text Document</button><button disabled={!clipboard||location==="recycle"} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button>{location==="recycle" && <button onClick={()=>{emptyRecycleBin();setContextMenu(null)}}>Empty Recycle Bin</button>}</>}
     </div>}
     {properties && <div className="win7-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
-      <header><EntryIcon entry={properties} size={28}/>{properties.name} — Properties</header><div><b>Name:</b> {properties.name}</div><div><b>Type:</b> {properties.kind==="folder"?"File folder":"File"}</div>
-      <div><b>Location:</b> {properties.parentId?entries.find(entry=>entry.id===properties.parentId)?.name||"Computer":"Computer"}</div><div><b>Size:</b> {formatSize(properties.kind==="folder"?folderBytes(properties.id):properties.size)}</div><div><b>Date modified:</b> {properties.modified}</div>
+      {properties.length === 1 ? (() => {
+        const item = properties[0]
+        const extension = item.kind === "file" && item.name.includes(".") ? item.name.split(".").pop()?.toUpperCase() : ""
+        const size = item.kind === "folder" ? folderBytes(item.id) : item.size
+        const descendants = item.kind === "folder" ? entries.filter(entry => !entry.deleted && isDescendant(entry.id, item.id)) : []
+        const files = descendants.filter(entry => entry.kind === "file").length
+        const folders = descendants.filter(entry => entry.kind === "folder").length
+        return <>
+          <header><EntryIcon entry={item} size={28}/>{item.name} — Properties</header>
+          <div className="win7-properties-section"><b>General</b>
+            <div><b>Name:</b><span>{item.name}</span></div>
+            <div><b>Type:</b><span>{item.kind === "folder" ? "File folder" : extension ? `${extension} File` : "File"}</span></div>
+            <div><b>Location:</b><span>{entryLocation(item)}</span></div>
+            <div><b>Size:</b><span>{formatSize(size)} ({size.toLocaleString("en-US")} bytes)</span></div>
+            {item.kind === "folder" && <div><b>Contains:</b><span>{files} files, {folders} folders</span></div>}
+            <div><b>Date modified:</b><span>{item.modified}</span></div>
+          </div>
+        </>
+      })() : (() => {
+        const totalSize = properties.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0)
+        const fileCount = properties.filter(item => item.kind === "file").length
+        const folderCount = properties.filter(item => item.kind === "folder").length
+        const locations = [...new Set(properties.map(entryLocation))]
+        return <>
+          <header><EntryIcon entry={properties[0]} size={28}/>{properties.length} items — Properties</header>
+          <div className="win7-properties-section"><b>General</b>
+            <div><b>Items:</b><span>{properties.length}</span></div>
+            <div><b>Files:</b><span>{fileCount}</span></div>
+            <div><b>Folders:</b><span>{folderCount}</span></div>
+            <div><b>Total size:</b><span>{formatSize(totalSize)} ({totalSize.toLocaleString("en-US")} bytes)</span></div>
+            <div><b>Location:</b><span>{locations.length === 1 ? locations[0] : "Multiple locations"}</span></div>
+          </div>
+        </>
+      })()}
       <p>Changes to text files and uploaded file data are saved in this browser. Browser storage is local to this device.</p><button onClick={()=>setProperties(null)}>OK</button>
     </section></div>}
   </div>
