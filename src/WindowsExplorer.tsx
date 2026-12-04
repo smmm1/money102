@@ -16,7 +16,6 @@ const seed: Entry[] = [
   { id: "downloads", name: "Downloads", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 2000 Web Desktop.\n\nThis is a temporary Phase 3 workspace. Files are not saved permanently." },
 
-This is a temporary Phase 3 workspace. Files are not saved permanently." },
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
   { id: "sample-image", name: "Sample image.jpg", kind: "file", parentId: "pictures", size: 248000, modified: now(), deleted: false },
 ]
