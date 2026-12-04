@@ -81,12 +81,12 @@ test("Windows 7 Explorer can create editable text documents and empty Recycle Bi
 test("Windows 7 text documents support Save As without replacing the original", async () => {
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   const shell = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
-  assert.match(viewer, /onSaveAs\?: \(entry: Entry, content: string, name: string\) => void/);
+  assert.match(viewer, /onSaveAs\?: \(entry: Entry, content: string, name: string\) => boolean/);
   assert.match(viewer, /function saveAs\(\)/);
   assert.match(viewer, /Save As…/);
   assert.match(shell, /onSaveAs=\{/);
   assert.match(shell, /A file with that name already exists in this folder/);
-  assert.match(shell, /setEntries\(current => \[\.\.\.current, copy\]\)/);
+  assert.match(shell, /setEntries\(current => \[\.\.\.current, copy\]\)/);\n  assert.match(shell, /return false;.*return true;/);
 });
 
 test("Windows 7 Explorer search covers all folders, file text and displays result locations", async () => {
