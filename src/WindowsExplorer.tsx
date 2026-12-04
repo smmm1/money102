@@ -407,7 +407,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   }
   function showContextMenu(event: MouseEvent, id: string | null) {
     event.preventDefault()
-    if (id && !selected.includes(id)) setSelected([id])
+    if (id && !selected.includes(id)) { setSelected([id]); setSelectionAnchor(id); setLastSelected(id) }
     setContextMenu({ x: Math.min(event.clientX, window.innerWidth - 190), y: Math.min(event.clientY, window.innerHeight - 250), id })
   }
   useEffect(() => {
@@ -422,18 +422,36 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       if ((event.altKey && event.key === "ArrowUp") || event.key === "Backspace") { event.preventDefault(); goUp() }
       if (event.altKey && event.key === "ArrowLeft") { event.preventDefault(); goBack() }
       if (event.altKey && event.key === "ArrowRight") { event.preventDefault(); goForward() }
-      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && sortedVisible.length && (lastSelected || selected.length)) {
-        const currentIndex = sortedVisible.findIndex(item => item.id === lastSelected)
-        const nextIndex = Math.max(0, Math.min(sortedVisible.length - 1, (currentIndex < 0 ? 0 : currentIndex) + (event.key === "ArrowDown" ? 1 : -1)))
+      const focusedEntryId = target?.closest<HTMLElement>("[data-entry-id]")?.dataset.entryId || null
+      const keyboardCurrentId = lastSelected || focusedEntryId || selected[selected.length - 1] || null
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") && sortedVisible.length) {
+        const currentIndex = sortedVisible.findIndex(item => item.id === keyboardCurrentId)
+        const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? sortedVisible.length - 1 : Math.max(0, Math.min(sortedVisible.length - 1, (currentIndex < 0 ? 0 : currentIndex) + (event.key === "ArrowDown" ? 1 : -1)))
         const nextId = sortedVisible[nextIndex].id
         if (event.shiftKey) {
           const anchorIndex = sortedVisible.findIndex(item => item.id === (selectionAnchor || lastSelected))
           const start = anchorIndex < 0 ? nextIndex : anchorIndex
-          setSelected(sortedVisible.slice(Math.min(start, nextIndex), Math.max(start, nextIndex) + 1).map(item => item.id))
+          const range = sortedVisible.slice(Math.min(start, nextIndex), Math.max(start, nextIndex) + 1).map(item => item.id)
+          setSelected(current => event.ctrlKey || event.metaKey ? [...new Set([...current, ...range])] : range)
         } else if (!event.ctrlKey && !event.metaKey) {
           setSelected([nextId]); setSelectionAnchor(nextId)
         }
-        setLastSelected(nextId); event.preventDefault()
+        setLastSelected(nextId)
+        window.setTimeout(() => explorerBodyRef.current?.querySelector<HTMLElement>(`[data-entry-id="${CSS.escape(nextId)}"]`)?.focus(), 0)
+        event.preventDefault()
+      }
+      if ((event.key === " " || event.code === "Space") && keyboardCurrentId && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault()
+        setSelected(current => current.includes(keyboardCurrentId) ? current.filter(id => id !== keyboardCurrentId) : [...current, keyboardCurrentId])
+        setLastSelected(keyboardCurrentId); setSelectionAnchor(keyboardCurrentId)
+      }
+      if ((event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) && keyboardCurrentId) {
+        event.preventDefault()
+        const row = explorerBodyRef.current?.querySelector<HTMLElement>(`[data-entry-id="${CSS.escape(keyboardCurrentId)}"]`)
+        if (row) {
+          const rect = row.getBoundingClientRect()
+          setContextMenu({ x: Math.min(rect.left, window.innerWidth - 190), y: Math.min(rect.bottom, window.innerHeight - 250), id: keyboardCurrentId })
+        }
       }
       if (event.key === "Enter" && selected.length === 1 && location === "computer") { const targetEntry = sortedVisible.find(item => item.id === selected[0]); if (targetEntry) { event.preventDefault(); activate(targetEntry) } }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") { event.preventDefault(); setSelected(sortedVisible.map(item => item.id)) }
@@ -527,8 +545,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         {marquee && <div className="win7-selection-marquee" style={{ left: marquee.left, top: marquee.top, width: marquee.width, height: marquee.height }} aria-hidden="true" />}
         {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
-          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{query.trim() && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
-          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>{sortHeader("name", "Name")}</th>{query.trim() && <th>Folder</th>}<th>{sortHeader("modified", "Date modified")}</th><th>{sortHeader("type", "Type")}</th><th>{sortHeader("size", "Size")}</th></tr></thead><tbody>{sortedVisible.map(entry=><tr key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} tabIndex={selected.includes(entry.id)?0:-1} aria-selected={selected.includes(entry.id)} onFocus={()=>setLastSelected(entry.id)} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <span>{entry.name}</span>}</td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{sortedVisible.map(entry=><button key={entry.id} data-entry-id={entry.id} draggable={location==="computer"&&!query.trim()} onDragStart={event=>beginInternalDrag(event,entry.id)} onDragOver={event=>{if(entry.kind==="folder"&&location==="computer"&&!query.trim()&&event.dataTransfer.types.includes("application/x-win7-entry-ids")){event.preventDefault();event.dataTransfer.dropEffect="move"}}} onDrop={event=>{if(entry.kind==="folder")dropInternalDrag(event,entry.id)}} className={selected.includes(entry.id)?"is-selected":""} tabIndex={selected.includes(entry.id)?0:-1} aria-selected={selected.includes(entry.id)} onFocus={()=>setLastSelected(entry.id)} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/>{renamingId === entry.id ? <input ref={renameInputRef} className="win7-inline-rename" aria-label="Rename item" value={renameValue} onChange={event=>setRenameValue(event.target.value)} onBlur={commitRename} onClick={event=>event.stopPropagation()} onDoubleClick={event=>event.stopPropagation()} onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter"){event.preventDefault();commitRename()}else if(event.key==="Escape"){event.preventDefault();cancelRename()}}}/> : <small>{entry.name}</small>}{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-status"><div className="win7-explorer-status-selection"><span>{selectedEntries.length ? `${selectedEntries.length} item(s) selected` : `${visible.length} items`}</span>{selectedEntries.length > 1 && <><span>{selectedEntries.filter(item => item.kind === "folder").length} folders</span><span>{selectedEntries.filter(item => item.kind === "file").length} files</span><span>Total size: {formatSize(selectedEntries.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0))}</span></>}{selectedEntries.length === 1 && <span>{selectedEntry?.kind === "folder" ? "File folder" : formatSize(selectedEntry?.size || 0)}</span>}</div><span className="win7-explorer-status-notice">{notice}</span></div>
