@@ -32,6 +32,7 @@ const apps = [
   { id: "documents", title: "Documents", icon: "folder", group: "System" },
   { id: "control", title: "Control Panel", icon: "control", group: "System" },
   { id: "personalization", title: "Personalization", icon: "picture", group: "Control Panel" },
+  { id: "display", title: "Display", icon: "picture", group: "Control Panel" },
   { id: "notepad", title: "Notepad", icon: "notepad", group: "Accessories" },
   { id: "calculator", title: "Calculator", icon: "calculator", group: "Accessories" },
   { id: "paint", title: "Paint", icon: "paint", group: "Accessories" },
@@ -259,8 +260,8 @@ function Windows7Shell() {
           ? <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} />
           : item.id.startsWith("document-")
             ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} />
-            : item.id === "control" || item.id === "personalization"
-              ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : "home"} />
+            : item.id === "control" || item.id === "personalization" || item.id === "display"
+              ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : item.id === "display" ? "display" : "home"} />
               : item.id === "notepad"
                 ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => setNotepad(e.target.value)} placeholder="Start typing..." /></div>
                 : item.id === "calculator"
@@ -274,7 +275,7 @@ function Windows7Shell() {
       {!item.maximized && ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(edge => <div key={edge} className={`win7-resize-handle handle-${edge}`} onPointerDown={event => beginResize(event, item, edge)} />)}
     </section>)}
 
-    {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}><button onClick={() => { setClock(new Date()); setDesktopMenu(null) }}>Refresh</button><button onClick={() => { const next=!desktopIconsVisible; setDesktopIconsVisible(next); try { localStorage.setItem("money102-win7-desktop-icons",String(next)) } catch {} setDesktopMenu(null) }}>{desktopIconsVisible ? "Hide desktop icons" : "Show desktop icons"}</button><div className="win7-context-divider" /><button onClick={() => { openApp("control"); setDesktopMenu(null) }}>Screen resolution</button><button onClick={() => { openApp("personalization"); setDesktopMenu(null) }}>Personalize</button></div>}
+    {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}><button onClick={() => { setClock(new Date()); setDesktopMenu(null) }}>Refresh</button><button onClick={() => { const next=!desktopIconsVisible; setDesktopIconsVisible(next); try { localStorage.setItem("money102-win7-desktop-icons",String(next)) } catch {} setDesktopMenu(null) }}>{desktopIconsVisible ? "Hide desktop icons" : "Show desktop icons"}</button><div className="win7-context-divider" /><button onClick={() => { openApp("display"); setDesktopMenu(null) }}>Screen resolution</button><button onClick={() => { openApp("personalization"); setDesktopMenu(null) }}>Personalize</button></div>}
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar"><Win7Icon kind="user" size={30} /></div><b>Guest</b></div>
       <div className="win7-start-columns">
