@@ -123,7 +123,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     if (sortBy === "name") comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
     else if (sortBy === "modified") comparison = a.modified.localeCompare(b.modified, undefined, { numeric: true })
     else if (sortBy === "type") comparison = (a.kind === "folder" ? "File folder" : a.name.split(".").pop() || "File").localeCompare(b.kind === "folder" ? "File folder" : b.name.split(".").pop() || "File", undefined, { numeric: true, sensitivity: "base" })
-    else comparison = (a.kind === "folder" ? folderBytes(a.id) : a.size) - (b.kind === "folder" ? folderBytes(b.id) : b.size)
+    else if (sortBy === "size") comparison = (a.kind === "folder" ? folderBytes(a.id) : a.size) - (b.kind === "folder" ? folderBytes(b.id) : b.size)
     return sortDirection === "asc" ? comparison : -comparison
   }), [visible, sortBy, sortDirection, entries])
   const ancestors = useMemo(() => {
