@@ -115,7 +115,18 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setSelected([]); setNotice("Selected items and their contents moved to Recycle Bin.")
   }
   function restoreSelected() {
-    const ids = [...new Set(selected.flatMap(subtreeIds))]
+    const restoreIds = selected.flatMap(id => {
+      const collected = subtreeIds(id)
+      let cursor = entries.find(entry => entry.id === id)
+      while (cursor?.parentId) {
+        const parent = entries.find(entry => entry.id === cursor?.parentId)
+        if (!parent?.deleted) break
+        collected.push(...subtreeIds(parent.id))
+        cursor = parent
+      }
+      return collected
+    })
+    const ids = [...new Set(restoreIds)]
     const restoreEntries = entries.filter(entry => ids.includes(entry.id))
     const collision = restoreEntries.some(entry => {
       const parent = entries.find(item => item.id === entry.parentId)
@@ -253,7 +264,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       {contextMenu.id ? <><button onClick={() => { const entry = entries.find(item => item.id === contextMenu.id); if (entry) activate(entry); setContextMenu(null) }}>Open</button>
         <button disabled={location === "recycle"} onClick={() => { copySelected(false); setContextMenu(null) }}>Copy</button><button disabled={location === "recycle"} onClick={() => { copySelected(true); setContextMenu(null) }}>Cut</button>
         <button disabled={location === "recycle"} onClick={() => { renameSelected(); setContextMenu(null) }}>Rename</button>
-        {location === "recycle" ? <button onClick={() => { restoreSelected(); setContextMenu(null) }}>Restore</button> : <><button onClick={() => { deleteSelected(); setContextMenu(null) }}>Delete</button><button onClick={() => { sendToDesktop(); setContextMenu(null) }}>Send to Desktop</button></>}
+        {location === "recycle" ? <><button onClick={() => { restoreSelected(); setContextMenu(null) }}>Restore</button><button onClick={() => { permanentlyDelete(); setContextMenu(null) }}>Delete Permanently</button></> : <><button onClick={() => { deleteSelected(); setContextMenu(null) }}>Delete</button><button onClick={() => { sendToDesktop(); setContextMenu(null) }}>Send to Desktop</button></>}
         <button onClick={() => { const entry = entries.find(item => item.id === contextMenu.id); setProperties(entry || null); setContextMenu(null) }}>Properties</button></>
         : <><button disabled={location === "recycle"} onClick={() => { createFolder(); setContextMenu(null) }}>New Folder</button><button disabled={!clipboard || location === "recycle"} onClick={() => { pasteItems(); setContextMenu(null) }}>Paste</button></>}
     </div>}
