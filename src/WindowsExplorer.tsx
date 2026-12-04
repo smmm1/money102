@@ -35,6 +35,7 @@ function fileIcon(entry: Entry) {
   if (["xls", "xlsx", "csv", "tsv", "doc", "docx", "pdf", "txt", "md", "json"].includes(ext || "")) return "Document-properties.svg"
   return "Document-new.svg"
 }
+// Tango Desktop Project icon artwork is public domain; files are served from Wikimedia Commons. See https://commons.wikimedia.org/wiki/Category:Images_from_the_Tango_project
 const tangoIcon = (name: string) => `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(name)}`
 function EntryIcon({ entry, size = 22 }: { entry: Entry; size?: number }) {
   return <img className="win7-entry-icon" src={tangoIcon(fileIcon(entry))} width={size} height={size} alt="" loading="lazy" />
