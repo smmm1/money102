@@ -46,6 +46,12 @@ function Windows7Shell() {
   const [startQuery, setStartQuery] = useState("")
   const [clock, setClock] = useState(new Date())
   const [showDesktop, setShowDesktop] = useState(false)
+  const [desktopMenu, setDesktopMenu] = useState<{x:number;y:number} | null>(null)
+  const [desktopIconsVisible, setDesktopIconsVisible] = useState(() => localStorage.getItem("money102-win7-desktop-icons") !== "false")
+  const [taskbarProperties, setTaskbarProperties] = useState(false)
+  const [taskbarLocked, setTaskbarLocked] = useState(() => localStorage.getItem("money102-win7-taskbar-locked") !== "false")
+  const [taskbarAutoHide, setTaskbarAutoHide] = useState(() => localStorage.getItem("money102-win7-taskbar-autohide") === "true")
+  const [taskbarSmallIcons, setTaskbarSmallIcons] = useState(() => localStorage.getItem("money102-win7-taskbar-small") === "true")
   const [appearance, setAppearance] = useState<Win7Appearance>(() => {
     const fallback: Win7Appearance = { wallpaper: "default", accent: "blue", glass: 24 }
     try {
@@ -222,7 +228,7 @@ function Windows7Shell() {
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
   const filteredApps = apps.filter(app => (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase()))
 
-  return <main className="win7-desktop" style={{
+  return <main className="win7-desktop" onContextMenu={event => { const target = event.target; if (target instanceof Element && (target === event.currentTarget || target.closest(".win7-desktop-icons"))) { event.preventDefault(); setDesktopMenu({x:event.clientX,y:event.clientY}); setStartOpen(false); setJumpList(null) } }} style={{
     "--win7-glass-blur": String(appearance.glass) + "px",
     "--win7-accent": appearance.accent === "teal" ? "#319b9b" : appearance.accent === "silver" ? "#8498a7" : "#4b9bc3",
     backgroundImage: appearance.wallpaper === "default"
@@ -232,7 +238,7 @@ function Windows7Shell() {
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
   } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="win7-wallpaper-glow" />
-    <div className="win7-desktop-icons">
+    <div className={`win7-desktop-icons ${desktopIconsVisible ? "" : "icons-hidden"}`}>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span><Win7Icon kind="folder" size={38} /></span>Documents</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("recycle") }}><span><Win7Icon kind="recycle" size={38} /></span>Recycle Bin</button>
@@ -298,7 +304,7 @@ function Windows7Shell() {
       <div className="win7-start-search"><span><Win7Icon kind="search" size={17} /></span><input ref={searchRef} value={startQuery} onChange={e => { setStartQuery(e.target.value); setAllPrograms(true) }} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
     </div>}
 
-    <footer className="win7-taskbar" onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
+    <footer className={`win7-taskbar ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
       <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); return app ? <button key={app.id} className={active === app.id ? "selected" : ""} title={app.title} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => { e.preventDefault(); setJumpList(app.id) }} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
       <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => { e.preventDefault(); setJumpList(item.id) }} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
