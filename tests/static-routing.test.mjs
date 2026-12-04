@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
-const desktop = await readFile(new URL("../src/Win2000Desktop.tsx", import.meta.url), "utf8");
+const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
 const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
 const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
@@ -18,12 +18,12 @@ test("the application entry point mounts the desktop shell without a login gate"
 });
 
 test("the Windows 7 desktop contains no NEXUS application or shortcuts", () => {
-  assert.match(auth, /<Win2000Desktop \/>/);
+  assert.match(auth, /<Windows7Desktop \/>/);
   assert.doesNotMatch(auth, /Nexus|nexusContent/i);
   assert.doesNotMatch(desktop, /NEXUS|nexus|nexusContent/i);
-  assert.match(desktop, /My Computer/);
+  assert.match(desktop, /Computer/);
   assert.match(desktop, /Recycle Bin/);
-  assert.match(desktop, /w2k-taskbar/);
+  assert.match(desktop, /win7-taskbar/);
   assert.match(desktop, /WindowsExplorerProvider/);
   assert.match(desktop, /initialLocation={item.id === "recycle" \? "recycle" : "computer"}/);
 });
