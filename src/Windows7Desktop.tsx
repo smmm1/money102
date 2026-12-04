@@ -297,9 +297,10 @@ function Windows7Shell() {
     </div>}
     {jumpList && <div className="win7-jump-list" onClick={e => e.stopPropagation()}>
       {jumpList === "taskbar" ? <>
+        <button onClick={() => { setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:70+index*28,y:35+index*28,width:Math.min(900,window.innerWidth-90-index*28),height:Math.min(600,window.innerHeight-75-index*28)}))); setShowDesktop(false); setJumpList(null) }}>Cascade windows</button>
+        <button onClick={() => { const height=(window.innerHeight-40)/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:0,y:Math.round(index*height),width:window.innerWidth,height:Math.max(240,Math.round(height))}))); setShowDesktop(false); setJumpList(null) }}>Show windows stacked</button>
+        <button onClick={() => { const width=window.innerWidth/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:Math.round(index*width),y:0,width:Math.max(360,Math.round(width)),height:window.innerHeight-40}))); setShowDesktop(false); setJumpList(null) }}>Show windows side by side</button>
         <button onClick={() => { setShowDesktop(true); setJumpList(null) }}>Show the desktop</button>
-        <button onClick={() => { setWindows(current => current.map(item => ({...item,minimized:false,maximized:true,x:0,y:0,width:window.innerWidth,height:window.innerHeight-40}))); setJumpList(null) }}>Show windows stacked</button>
-        <button onClick={() => { setWindows([]); setActive(""); setJumpList(null) }}>Close all windows</button>
       </> : <>
         <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
         <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
