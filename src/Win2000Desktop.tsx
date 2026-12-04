@@ -4,7 +4,9 @@ import "./win2000.css"
 
 type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
 
-function Win2000DesktopShell() {\n  const { entries, desktopShortcuts } = useWindowsExplorerStore()\n  const [shortcutTarget, setShortcutTarget] = useState<string | null>(null)
+function Win2000DesktopShell() {
+  const { entries, desktopShortcuts } = useWindowsExplorerStore()
+  const [shortcutTarget, setShortcutTarget] = useState<string | null>(null)
   const [windows, setWindows] = useState<WindowItem[]>([])
   const [active, setActive] = useState("")
   const [startOpen, setStartOpen] = useState(false)
@@ -101,4 +103,8 @@ function Win2000DesktopShell() {\n  const { entries, desktopShortcuts } = useWin
       <div className="w2k-tray"><span className="w2k-tray-status">🔊</span><span>{timeText}<small>{dateText}</small></span></div>
     </footer>
   </main>
-}\n\nexport default function Win2000Desktop() {\n  return <WindowsExplorerProvider><Win2000DesktopShell /></WindowsExplorerProvider>\n}\n
+}
+
+export default function Win2000Desktop() {
+  return <WindowsExplorerProvider><Win2000DesktopShell /></WindowsExplorerProvider>
+}
