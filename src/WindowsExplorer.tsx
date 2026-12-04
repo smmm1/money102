@@ -97,8 +97,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   }, [initialEntryId])
   const currentFolder = entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted)
   const visible = useMemo(() => {
-    if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase())))
-    if (query.trim()) return entries.filter(entry => !entry.deleted && entry.name.toLowerCase().includes(query.trim().toLowerCase()))
+    if (location === "recycle") return entries.filter(entry => entry.deleted && (!query.trim() || entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase()))))
+    if (query.trim()) return entries.filter(entry => !entry.deleted && (entry.name.toLowerCase().includes(query.trim().toLowerCase()) || (!!entry.content && !entry.content.startsWith("data:") && entry.content.toLowerCase().includes(query.trim().toLowerCase()))))
     return entries.filter(entry => !entry.deleted && entry.parentId === folderId)
   }, [entries, folderId, location, query])
   const ancestors = useMemo(() => {
@@ -313,7 +313,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
         {location === "recycle" && <span className="win7-address-segment"><b>›</b><button onClick={() => navigate(null, "recycle")}>Recycle Bin</button></span>}
         <button className="win7-address-refresh" title="Refresh" onClick={() => { setQuery(""); setSelected([]); setNotice("Folder refreshed.") }}>↻</button>
       </div>
-      <label className="win7-explorer-search"><input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${currentFolder?.name || "Computer"}`} aria-label="Search files and folders" /><span>⌕</span></label>
+      <label className="win7-explorer-search"><input ref={searchRef} value={query} onChange={event => setQuery(event.target.value)} placeholder={`Search ${location === "recycle" ? "Recycle Bin" : "Computer"}`} aria-label="Search files and folders" /><span>⌕</span></label>
       <input ref={uploadRef} type="file" multiple hidden onChange={event => uploadFiles(event.target.files)} />
     </div>
     <div className="win7-command-bar">
@@ -351,8 +351,8 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       <div className="win7-explorer-body" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();uploadFiles(event.dataTransfer.files)}} onContextMenu={event=>{if(event.target===event.currentTarget)showContextMenu(event,null)}}>
         {location === "computer" && !folderId && !query.trim() && <div className="win7-content-heading"><img src={tangoIcon("Computer.svg")} alt="" />Computer</div>}
         {visible.length===0 ? <div className="win7-explorer-empty"><img src={tangoIcon(location==="recycle"?"User-trash.svg":"Folder.svg")} alt="" /><b>{query?"No matching items":location==="recycle"?"Recycle Bin is empty":"This folder is empty"}</b><small>{query?"Try another search term.":"Create a folder or upload files to get started."}</small></div>
-          : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th><th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td><td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
-          : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small></button>)}</div>}
+          : view==="details" ? <table className="win7-file-table"><thead><tr><th>Name</th>{query.trim() && <th>Folder</th>}<th>Date modified</th><th>Type</th><th>Size</th></tr></thead><tbody>{visible.map(entry=><tr key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><td><EntryIcon entry={entry} size={20}/><span>{entry.name}</span></td>{query.trim() && <td>{entryLocation(entry)}</td>}<td>{entry.modified}</td><td>{entry.kind==="folder"?"File folder":"File"}</td><td>{entry.kind==="folder"?formatSize(folderBytes(entry.id)):formatSize(entry.size)}</td></tr>)}</tbody></table>
+          : <div className="win7-file-icons">{visible.map(entry=><button key={entry.id} className={selected.includes(entry.id)?"is-selected":""} onClick={event=>selectEntry(event,entry.id)} onDoubleClick={()=>activate(entry)} onContextMenu={event=>showContextMenu(event,entry.id)}><EntryIcon entry={entry} size={44}/><small>{entry.name}</small>{query.trim() && <small className="win7-search-location">{entryLocation(entry)}</small>}</button>)}</div>}
       </div>
     </div>
     <div className="win7-explorer-status"><span>{selected.length?selected.length+" item(s) selected":visible.length+" items"}</span><span>{notice}</span></div>
