@@ -86,7 +86,12 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [libraryFolders, setLibraryFolders] = useState<Partial<Record<LibraryKind, string[]>>>(() => {
     try { const parsed = JSON.parse(localStorage.getItem("money102-win7-libraries-v1") || "{}"); return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
   })
+  const [libraryNames, setLibraryNames] = useState<Partial<Record<LibraryKind, string>>>(() => {
+    try { const parsed = JSON.parse(localStorage.getItem("money102-win7-library-names-v1") || "{}"); return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
+  })
   const [libraryManagerOpen, setLibraryManagerOpen] = useState(false)
+  const [libraryManagerKind, setLibraryManagerKind] = useState<LibraryKind>("documents")
+  const [libraryNameDraft, setLibraryNameDraft] = useState("")
   const [libraryDraft, setLibraryDraft] = useState<string[]>([])
   const [history, setHistory] = useState<Array<{ location: "computer" | "recycle"; folderId: string | null; libraryFilter: LibraryKind | null }>>([{ location: initialLocation, folderId: null, libraryFilter: null }])
   const [historyIndex, setHistoryIndex] = useState(0)
@@ -123,6 +128,9 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   useEffect(() => {
     try { localStorage.setItem("money102-win7-libraries-v1", JSON.stringify(libraryFolders)) } catch {}
   }, [libraryFolders])
+  useEffect(() => {
+    try { localStorage.setItem("money102-win7-library-names-v1", JSON.stringify(libraryNames)) } catch {}
+  }, [libraryNames])
   useEffect(() => {
     try {
       const saved = localStorage.getItem("money102-win7-nav-sections-v1")
@@ -196,17 +204,21 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     }
     return false
   }
-  function openLibraryManager() {
-    if (!libraryFilter) return
-    setLibraryDraft(libraryFolders[libraryFilter] ? [...libraryFolders[libraryFilter]!] : entries.filter(item => item.kind === "folder" && !item.deleted && item.parentId === null).map(item => item.id))
+  function libraryName(kind: LibraryKind) { return libraryNames[kind]?.trim() || libraryLabels[kind] }
+  function openLibraryManager(kind: LibraryKind | null = libraryFilter, includeFolderId?: string) {
+    const target = kind || "documents"
+    setLibraryManagerKind(target)
+    setLibraryNameDraft(libraryName(target))
+    const existing = libraryFolders[target] || entries.filter(item => item.kind === "folder" && !item.deleted && item.parentId === null).map(item => item.id)
+    setLibraryDraft([...new Set(includeFolderId ? [...existing, includeFolderId] : existing)])
     setLibraryManagerOpen(true)
   }
   function saveLibraryFolders() {
-    if (!libraryFilter) return
     const valid = [...new Set(libraryDraft)].filter(id => entries.some(item => item.id === id && item.kind === "folder" && !item.deleted))
-    setLibraryFolders(current => ({ ...current, [libraryFilter]: valid }))
+    setLibraryFolders(current => ({ ...current, [libraryManagerKind]: valid }))
+    setLibraryNames(current => ({ ...current, [libraryManagerKind]: libraryNameDraft.trim() || libraryLabels[libraryManagerKind] }))
     setLibraryManagerOpen(false)
-    setNotice(`${libraryLabels[libraryFilter]} library folders updated.`)
+    setNotice(`${libraryNameDraft.trim() || libraryLabels[libraryManagerKind]} library updated.`)
   }
   function toggleLibraryFolder(id: string) {
     setLibraryDraft(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
@@ -652,10 +664,10 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
           <button className={`win7-nav-item ${folderId==="pictures"?"is-current":""}`} aria-current={folderId==="pictures"?"page":undefined} onClick={()=>goToKnownFolder("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
         </>)}
         {renderNavSection("Libraries", "libraries", <>
-          <button className={`win7-nav-item ${libraryFilter==="documents"?"is-current":""}`} aria-current={libraryFilter==="documents"?"page":undefined} onClick={()=>navigateLibrary("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />Documents</button>
-          <button className={`win7-nav-item ${libraryFilter==="pictures"?"is-current":""}`} aria-current={libraryFilter==="pictures"?"page":undefined} onClick={()=>navigateLibrary("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />Pictures</button>
-          <button className={`win7-nav-item ${libraryFilter==="music"?"is-current":""}`} aria-current={libraryFilter==="music"?"page":undefined} onClick={()=>navigateLibrary("music")}><img src={tangoIcon("Audio-x-generic.svg")} alt="" />Music</button>
-          <button className={`win7-nav-item ${libraryFilter==="videos"?"is-current":""}`} aria-current={libraryFilter==="videos"?"page":undefined} onClick={()=>navigateLibrary("videos")}><img src={tangoIcon("Video-x-generic.svg")} alt="" />Videos</button>
+          <button className={`win7-nav-item ${libraryFilter==="documents"?"is-current":""}`} aria-current={libraryFilter==="documents"?"page":undefined} onClick={()=>navigateLibrary("documents")}><img src={tangoIcon("Document-properties.svg")} alt="" />{libraryName("documents")}</button>
+          <button className={`win7-nav-item ${libraryFilter==="pictures"?"is-current":""}`} aria-current={libraryFilter==="pictures"?"page":undefined} onClick={()=>navigateLibrary("pictures")}><img src={tangoIcon("Applications-graphics.svg")} alt="" />{libraryName("pictures")}</button>
+          <button className={`win7-nav-item ${libraryFilter==="music"?"is-current":""}`} aria-current={libraryFilter==="music"?"page":undefined} onClick={()=>navigateLibrary("music")}><img src={tangoIcon("Audio-x-generic.svg")} alt="" />{libraryName("music")}</button>
+          <button className={`win7-nav-item ${libraryFilter==="videos"?"is-current":""}`} aria-current={libraryFilter==="videos"?"page":undefined} onClick={()=>navigateLibrary("videos")}><img src={tangoIcon("Video-x-generic.svg")} alt="" />{libraryName("videos")}</button>
         </>)}
         {renderNavSection("Computer", "computer", <>
           <button className={`win7-nav-item ${location==="computer"&&!folderId?"is-current":""}`} aria-current={location==="computer"&&!folderId?"page":undefined} onClick={()=>navigate(null)}><img src={tangoIcon("Computer.svg")} alt="" />Computer</button>
@@ -673,13 +685,13 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       </div>
     </div>
     <div className="win7-explorer-status"><div className="win7-explorer-status-selection"><span>{selectedEntries.length ? `${selectedEntries.length} item(s) selected` : `${visible.length} items`}</span>{selectedEntries.length > 1 && <><span>{selectedEntries.filter(item => item.kind === "folder").length} folders</span><span>{selectedEntries.filter(item => item.kind === "file").length} files</span><span>Total size: {formatSize(selectedEntries.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0))}</span></>}{selectedEntries.length === 1 && <span>{selectedEntry?.kind === "folder" ? "File folder" : formatSize(selectedEntry?.size || 0)}</span>}</div><span className="win7-explorer-status-notice">{notice}</span></div>
-    {libraryManagerOpen && libraryFilter && <div className="win7-properties-backdrop" onClick={() => setLibraryManagerOpen(false)}><section className="win7-properties win7-library-manager" role="dialog" aria-modal="true" aria-labelledby="win7-library-manager-title" onClick={event => event.stopPropagation()}><header id="win7-library-manager-title">Manage {libraryLabels[libraryFilter]} Library</header><p>Choose the folders Windows should include. Files inside selected folders and their subfolders will appear here; the original files are not moved.</p><div className="win7-library-folder-list">{renderLibraryFolderOptions(null)}</div><footer><button type="button" onClick={() => setLibraryManagerOpen(false)}>Cancel</button><button type="button" onClick={saveLibraryFolders}>Save</button></footer></section></div>}
+    {libraryManagerOpen && libraryFilter && <div className="win7-properties-backdrop" onClick={() => setLibraryManagerOpen(false)}><section className="win7-properties win7-library-manager" role="dialog" aria-modal="true" aria-labelledby="win7-library-manager-title" onClick={event => event.stopPropagation()}><header id="win7-library-manager-title">Manage Library</header><label className="win7-library-name-field">Library name<input value={libraryNameDraft} maxLength={40} onChange={event=>setLibraryNameDraft(event.target.value)} /></label><label className="win7-library-name-field">Library type<select value={libraryManagerKind} onChange={event=>{const kind=event.target.value as LibraryKind;setLibraryManagerKind(kind);setLibraryNameDraft(libraryName(kind));setLibraryDraft(libraryFolders[kind] || entries.filter(item=>item.kind==="folder"&&!item.deleted&&item.parentId===null).map(item=>item.id))}}><option value="documents">Documents</option><option value="pictures">Pictures</option><option value="music">Music</option><option value="videos">Videos</option></select></label><p>Choose the folders Windows should include. Files inside selected folders and their subfolders will appear here; the original files are not moved.</p><div className="win7-library-folder-list">{renderLibraryFolderOptions(null)}</div><footer><button type="button" onClick={() => setLibraryManagerOpen(false)}>Cancel</button><button type="button" onClick={saveLibraryFolders}>Save</button></footer></section></div>}
     {contextMenu && <div className="win7-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={event=>event.stopPropagation()}>
       {contextMenu.id ? <><button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);if(entry)activate(entry);setContextMenu(null)}}>Open</button>
         <button disabled={location==="recycle"} onClick={()=>{copySelected(false);setContextMenu(null)}}>Copy</button><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{copySelected(true);setContextMenu(null)}}>Cut</button>
         <button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{renameSelected();setContextMenu(null)}}>Rename</button>
         {location==="recycle"?<><button onClick={()=>{restoreSelected();setContextMenu(null)}}>Restore</button><button onClick={()=>{permanentlyDelete();setContextMenu(null)}}>Delete Permanently</button></>:<><button onClick={()=>{deleteSelected();setContextMenu(null)}}>Delete</button><button onClick={()=>{sendToDesktop();setContextMenu(null)}}>Send to Desktop</button></>}
-        <button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry ? [entry] : null);setContextMenu(null)}}>Properties</button></>
+        {entries.find(item=>item.id===contextMenu.id)?.kind==="folder" && location!=="recycle" && <button onClick={()=>{const id=contextMenu.id;setContextMenu(null);openLibraryManager(null,id || undefined)}}>Include in library…</button>}<button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);setProperties(entry ? [entry] : null);setContextMenu(null)}}>Properties</button></>
         : <><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{createFolder();setContextMenu(null)}}>New Folder</button><button disabled={location==="recycle"||!!libraryFilter} onClick={()=>{createTextFile();setContextMenu(null)}}>New Text Document</button><button disabled={!clipboard||location==="recycle"||!!libraryFilter} onClick={()=>{pasteItems();setContextMenu(null)}}>Paste</button>{location==="recycle" && <button onClick={()=>{emptyRecycleBin();setContextMenu(null)}}>Empty Recycle Bin</button>}</>}
     </div>}
     {properties && <div className="win7-properties-backdrop" onClick={()=>setProperties(null)}><section className="win7-properties" onClick={event=>event.stopPropagation()}>
