@@ -283,5 +283,7 @@ test("Windows 7 Libraries are virtual file-type views with source locations", as
   assert.match(explorer, /\(query\.trim\(\) \|\| libraryFilter\) && <td>\{entryLocation\(entry\)\}<\/td>/);
   assert.match(explorer, /if \(libraryFilter && cut\)/);
   assert.match(explorer, /if \(location !== "computer" \|\| libraryFilter\) return/);
+  assert.match(explorer, /Supported files from across your folders appear here/);
+  assert.match(explorer, /disabled=\{location==="recycle"\|\|!!libraryFilter\}/);
   assert.match(explorer, /navigate\(target\.folderId, target\.location, false, target\.libraryFilter \|\| null\)/);
 });
