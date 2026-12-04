@@ -3,7 +3,7 @@ import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type
 import DocumentViewer from "./DocumentViewer"
 import "./win2000.css"
 
-type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number }
+type WindowItem = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number; width: number; height: number }
 
 function Win2000DesktopShell() {
   const { entries, desktopShortcuts, setOpenDocument } = useWindowsExplorerStore()
@@ -12,7 +12,7 @@ function Win2000DesktopShell() {
   const [active, setActive] = useState("")
   const [startOpen, setStartOpen] = useState(false)
   const [clock, setClock] = useState(new Date())
-  const [drag, setDrag] = useState<{ id: string; px: number; py: number; x: number; y: number } | null>(null)
+  const [pointerAction, setPointerAction] = useState<{ id: string; mode: "move" | "resize"; edge?: string; px: number; py: number; x: number; y: number; width: number; height: number } | null>(null)
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 1000)
@@ -23,7 +23,7 @@ function Win2000DesktopShell() {
     setWindows(current => {
       const existing = current.find(item => item.id === id)
       if (existing) return current.map(item => item.id === id ? { ...item, minimized: false } : item)
-      return [...current, { id, title, icon, minimized: false, maximized: false, x: 110 + current.length * 28, y: 65 + current.length * 24 }]
+      return [...current, { id, title, icon, minimized: false, maximized: false, x: 110 + current.length * 28, y: 65 + current.length * 24, width: 720, height: 500 }]
     })
     setActive(id)
     setStartOpen(false)
@@ -38,16 +38,32 @@ function Win2000DesktopShell() {
     if (active === id) setActive(windows.filter(item => item.id !== id).slice(-1)[0]?.id || "")
   }
 
-  function beginDrag(event: PointerEvent<HTMLElement>, item: WindowItem) {
+  function beginPointer(event: PointerEvent<HTMLElement>, item: WindowItem, mode: "move" | "resize", edge?: string) {
     if (item.maximized || event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
     setActive(item.id)
-    setDrag({ id: item.id, px: event.clientX, py: event.clientY, x: item.x, y: item.y })
+    setPointerAction({ id: item.id, mode, edge, px: event.clientX, py: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height })
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function moveDrag(event: PointerEvent<HTMLElement>) {
-    if (!drag) return
-    patchWindow(drag.id, { x: Math.max(0, drag.x + event.clientX - drag.px), y: Math.max(0, drag.y + event.clientY - drag.py) })
+  function movePointer(event: PointerEvent<HTMLElement>) {
+    if (!pointerAction) return
+    const dx = event.clientX - pointerAction.px
+    const dy = event.clientY - pointerAction.py
+    if (pointerAction.mode === "move") {
+      patchWindow(pointerAction.id, { x: Math.max(0, Math.min(window.innerWidth - 180, pointerAction.x + dx)), y: Math.max(0, Math.min(window.innerHeight - 80, pointerAction.y + dy)) })
+      return
+    }
+    const edge = pointerAction.edge || ""
+    let { x, y, width, height } = pointerAction
+    if (edge.includes("e")) width = Math.max(360, pointerAction.width + dx)
+    if (edge.includes("s")) height = Math.max(240, pointerAction.height + dy)
+    if (edge.includes("w")) { width = Math.max(360, pointerAction.width - dx); x = pointerAction.x + pointerAction.width - width }
+    if (edge.includes("n")) { height = Math.max(240, pointerAction.height - dy); y = pointerAction.y + pointerAction.height - height }
+    width = Math.min(width, window.innerWidth - x)
+    height = Math.min(height, window.innerHeight - 34 - y)
+    patchWindow(pointerAction.id, { x, y, width, height })
   }
 
   useEffect(() => { setOpenDocument(() => (entry: Entry) => openWindow(`document-${entry.id}`, entry.name, "📄")) }, [setOpenDocument])
@@ -55,7 +71,7 @@ function Win2000DesktopShell() {
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "short" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
 
-  return <main className="w2k-desktop" onPointerMove={moveDrag} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)} onClick={() => startOpen && setStartOpen(false)}>
+  return <main className="w2k-desktop" onPointerMove={movePointer} onPointerUp={() => setPointerAction(null)} onPointerCancel={() => setPointerAction(null)} onClick={() => startOpen && setStartOpen(false)}>
     <div className="w2k-desktop-icons">
       <button className="w2k-icon" onDoubleClick={() => { setShortcutTarget(null); openWindow("computer", "My Computer", "🖥️") }} onClick={event => event.stopPropagation()}>
         <span className="w2k-icon-art">🖥️</span><span>My Computer</span>
@@ -72,8 +88,8 @@ function Win2000DesktopShell() {
       })}
     </div>
 
-    {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, zIndex: item.id === active ? 50 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
-      <header className="w2k-titlebar" onPointerDown={event => beginDrag(event, item)}>
+    {windows.filter(item => !item.minimized).map(item => <section key={item.id} className={`w2k-window ${active === item.id ? "is-active" : ""} ${item.maximized ? "is-maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, width: item.width, height: item.height, zIndex: item.id === active ? 50 : 10 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={event => event.stopPropagation()}>
+      <header className="w2k-titlebar" onPointerDown={event => beginPointer(event, item, "move")} onDoubleClick={() => patchWindow(item.id, { maximized: !item.maximized })}>
         <span className="w2k-title-icon">{item.icon}</span><strong>{item.title}</strong>
         <div className="w2k-window-controls">
           <button aria-label="Minimize" onPointerDown={event => event.stopPropagation()} onClick={() => patchWindow(item.id, { minimized: true })}>_</button>
@@ -87,6 +103,7 @@ function Win2000DesktopShell() {
           : <WindowsExplorer key={item.id === "computer" ? `computer-${shortcutTarget || "root"}` : item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} initialEntryId={item.id === "computer" ? shortcutTarget : null} />}
       </div>
       <footer className="w2k-statusbar">{item.id === "about" ? " " : "Windows Explorer"}</footer>
+      {!item.maximized && ["n","s","e","w","ne","nw","se","sw"].map(edge => <div key={edge} className={`w2k-resize-handle handle-${edge}`} onPointerDown={event => beginPointer(event, item, "resize", edge)} />)}
     </section>)}
     {startOpen && <div className="w2k-start-menu" onClick={event => event.stopPropagation()}>
       <div className="w2k-start-banner"><b>Windows</b><span>2000</span></div>
