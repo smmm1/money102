@@ -279,7 +279,7 @@ test("Windows 7 Libraries are virtual file-type views with source locations", as
   }
   assert.match(explorer, /activeLibraryExtensions\.includes\(extension\)/);
   assert.match(explorer, /query\.trim\(\) \? entries\.filter\(entry => !entry\.deleted\)/);
-  assert.ok(explorer.includes('["Computer", "Libraries", libraryLabels[libraryFilter]].join("\\\\")'));
+  assert.ok(explorer.includes('["Computer", "Libraries", libraryName(libraryFilter)].join("\\\\")'));
   assert.match(explorer, /\(query\.trim\(\) \|\| libraryFilter\) && <td>\{entryLocation\(entry\)\}<\/td>/);
   assert.match(explorer, /if \(libraryFilter && cut\)/);
   assert.match(explorer, /if \(location !== "computer" \|\| libraryFilter\) return/);
@@ -296,7 +296,7 @@ test("Windows 7 Libraries can persist custom source folders and browse included 
   assert.match(explorer, /useState<Partial<Record<LibraryKind, string\[\]>>>/);
   assert.match(explorer, /function isInLibrarySource\(entry: Entry\)/);
   assert.match(explorer, /sources\.includes\(parentId\)/);
-  assert.match(explorer, /function openLibraryManager\(\)/);
+  assert.match(explorer, /function openLibraryManager\(kind: LibraryKind \| null = libraryFilter, includeFolderId\?: string\)/);
   assert.match(explorer, /function saveLibraryFolders\(\)/);
   assert.match(explorer, /function renderLibraryFolderOptions\(parentId: string \| null/);
   assert.match(explorer, /Manage library…/);
