@@ -305,3 +305,21 @@ test("Windows 7 Libraries can persist custom source folders and browse included 
   assert.match(css, /win7-library-manager/);
   assert.match(css, /win7-library-folder-list/);
 });
+
+
+test("Windows 7 Libraries support custom names and adding folders from Explorer context menus", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /money102-win7-library-names-v1/);
+  assert.match(explorer, /function libraryName\(kind: LibraryKind\)/);
+  assert.match(explorer, /setLibraryNames\(current =>/);
+  assert.match(explorer, /Library name<input value=\{libraryNameDraft\}/);
+  assert.match(explorer, /Library type<select value=\{libraryManagerKind\}/);
+  assert.match(explorer, /Include in library…/);
+  assert.match(explorer, /openLibraryManager\(null,id \|\| undefined\)/);
+  assert.match(explorer, /libraryName\("documents"\)/);
+  assert.match(explorer, /libraryName\("pictures"\)/);
+  assert.match(explorer, /libraryName\("music"\)/);
+  assert.match(explorer, /libraryName\("videos"\)/);
+  assert.match(css, /win7-library-name-field/);
+});
