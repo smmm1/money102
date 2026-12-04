@@ -727,3 +727,28 @@
  .win7-setting-row{gap:8px;flex-wrap:wrap}
  .win7-system-info{grid-template-columns:115px 1fr}
 }
+
+
+/* Desktop context menu and Taskbar Properties */
+.win7-desktop-icons.icons-hidden{display:none}
+.win7-desktop-context{position:fixed;z-index:270;min-width:195px;padding:4px;border:1px solid #789bb0;border-radius:3px;background:linear-gradient(145deg,#f9fcfff5,#e2edf4f5);box-shadow:0 5px 18px #102b4777;backdrop-filter:blur(14px);display:flex;flex-direction:column}
+.win7-desktop-context button{height:29px;padding:4px 20px;border:1px solid transparent;border-radius:2px;background:transparent;color:#25465c;text-align:left;font:12px "Segoe UI"}
+.win7-desktop-context button:hover{border-color:#a7c8da;background:linear-gradient(#fff,#dceef7)}
+.win7-context-divider{height:1px;margin:4px 7px;background:#c6d5de}
+.win7-taskbar.auto-hide{transform:translateY(calc(100% - 3px));transition:transform .2s ease}
+.win7-taskbar.auto-hide:hover,.win7-taskbar.auto-hide:focus-within{transform:translateY(0)}
+.win7-taskbar.small-icons .win7-start-orb{width:34px;height:34px;margin-top:0}
+.win7-taskbar.small-icons .win7-pinned button{width:34px;height:32px}
+.win7-taskbar.small-icons .win7-pinned button svg{width:20px;height:20px}
+.win7-taskbar.small-icons .win7-task-buttons button{height:31px;min-width:40px;padding:2px 6px}
+.win7-taskbar-properties-backdrop{position:fixed;inset:0;z-index:420;display:grid;place-items:center;padding:15px;background:#0b233b66;backdrop-filter:blur(2px)}
+.win7-taskbar-properties{width:min(440px,100%);overflow:hidden;border:1px solid #6d91a7;border-radius:6px;background:linear-gradient(#f9fcfe,#e4edf3);box-shadow:0 12px 35px #00172f88;color:#294b62;font:12px "Segoe UI"}
+.win7-taskbar-properties>header{height:37px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 13px;border-bottom:1px solid #b5c8d4;background:linear-gradient(#fff,#e4eff5)}
+.win7-taskbar-properties>header button{width:26px;height:22px;border:1px solid #9eacb7;border-radius:3px;background:linear-gradient(#fff,#dbe5eb);color:#385a70;font-size:16px}
+.win7-taskbar-properties-body{display:flex;flex-direction:column;gap:14px;padding:18px}
+.win7-taskbar-properties-body label{display:flex;align-items:center;gap:9px}
+.win7-taskbar-properties-body input{accent-color:#397fa5}
+.win7-taskbar-location{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #cbd8df;border-bottom:1px solid #cbd8df}
+.win7-taskbar-properties-body p{margin:0;color:#758996;font-size:10px}
+.win7-taskbar-properties>footer{display:flex;justify-content:flex-end;gap:7px;padding:10px 14px;border-top:1px solid #c5d3dc;background:#edf3f7}
+.win7-taskbar-properties>footer button{min-width:76px;height:27px;border:1px solid #91adbf;border-radius:3px;background:linear-gradient(#fff,#dcebf3);color:#2d536c}
