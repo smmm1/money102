@@ -90,6 +90,15 @@ test("Windows 7 text documents support Save As without replacing the original", 
   assert.match(shell, /return false;.*return true;/);
 });
 
+test("Windows 7 Explorer navigation tree can expand and collapse nested folders", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /const \[expandedFolders, setExpandedFolders\] = useState<Set<string>>/);
+  assert.match(explorer, /aria-expanded=\{expanded\}/);
+  assert.match(explorer, /Collapse \$\{entry\.name\}/);
+  assert.match(explorer, /\{expanded && renderFolderTree\(entry\.id, depth \+ 1\)\}/);
+  assert.match(explorer, /setExpandedFolders\(current => new Set\(\[\.\.\.current, \.\.\.ancestors\]\)\)/);
+});
+
 test("Windows 7 Explorer supports safe drag and drop moves between folders", async () => {
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   assert.match(explorer, /function moveEntriesToFolder\(ids: string\[\], destinationId: string \| null\)/);
