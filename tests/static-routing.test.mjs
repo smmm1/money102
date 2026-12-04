@@ -29,9 +29,9 @@ test("the Windows 7 desktop contains no NEXUS application or shortcuts", () => {
 });
 
 test("Phase 3 Explorer includes navigation and file-management controls", () => {
-  for (const feature of [/New Folder/, /Upload/, /Copy/, /Cut/, /Paste/, /Rename/, /Restore/, /Properties/, /Search files and folders/, /Recycle Bin/, /w2k-file-table/, /w2k-file-icons/]) assert.match(explorer, feature);
+  for (const feature of [/New Folder/, /Upload/, /Copy/, /Cut/, /Paste/, /Rename/, /Restore/, /Properties/, /Search files and folders/, /Recycle Bin/, /win7-file-table/, /win7-file-icons/]) assert.match(explorer, feature);
   assert.match(explorer, /changes disappear after closing or refreshing/);
-  assert.match(explorer, /temporary session/);
+  assert.match(explorer, /browser session/);
 });
 
 test("the Worker preserves existing auth endpoints but contains no NEXUS story backend", () => {
@@ -49,7 +49,7 @@ test("the static fallback returns unknown paths to the single-page application",
 });
 
 test("Phase 3 Explorer supports context menus, desktop shortcuts, keyboard actions, and safe folder operations", () => {
-  for (const feature of [/onContextMenu/, /w2k-context-menu/, /Send to Desktop/, /desktopShortcuts/, /useWindowsExplorerStore/, /initialEntryId/, /Delete Permanently/, /shiftKey/, /folderBytes/, /subtreeIds/, /Permanently delete the selected items/]) assert.match(explorer + desktop, feature);
+  for (const feature of [/onContextMenu/, /win7-context-menu/, /Send to Desktop/, /desktopShortcuts/, /useWindowsExplorerStore/, /initialEntryId/, /Delete Permanently/, /shiftKey/, /folderBytes/, /subtreeIds/, /Permanently delete the selected items/]) assert.match(explorer + desktop, feature);
   assert.match(desktop, /desktopShortcuts\.map/);
   assert.match(desktop, /WindowsExplorerProvider><Windows7Shell \/><\/WindowsExplorerProvider>/);
   assert.match(explorer, /destination already contains an item with the same name/);
