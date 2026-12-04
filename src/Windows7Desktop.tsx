@@ -1,19 +1,40 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
-import "./win2000.css"
 import "./win7.css"
+
+
+type IconKind = "computer" | "folder" | "control" | "notepad" | "calculator" | "paint" | "sticky" | "recycle" | "document" | "shield" | "network" | "sound" | "programs" | "user" | "picture" | "clock" | "access" | "printer" | "help" | "search"
+function Win7Icon({ kind, size = 32 }: { kind: IconKind; size?: number }) {
+  const common = { width: size, height: size, viewBox: "0 0 48 48", role: "img" as const, "aria-hidden": true as const }
+  if (kind === "computer") return <svg {...common}><defs><linearGradient id="monitor" x2="0" y2="1"><stop stopColor="#f7fdff"/><stop offset=".45" stopColor="#8dc5e7"/><stop offset="1" stopColor="#286a9e"/></linearGradient></defs><rect x="4" y="5" width="40" height="29" rx="3" fill="#647f91" stroke="#e8f7ff" strokeWidth="2"/><rect x="7" y="8" width="34" height="23" rx="1" fill="url(#monitor)"/><path d="M20 35h8l2 6h-12z" fill="#a9bac5" stroke="#536b7a"/><rect x="13" y="41" width="22" height="3" rx="1.5" fill="#647e90"/></svg>
+  if (kind === "folder" || kind === "documents") return <svg {...common}><defs><linearGradient id="folder" x2="0" y2="1"><stop stopColor="#fff5b2"/><stop offset=".35" stopColor="#f5cf54"/><stop offset="1" stopColor="#c88b22"/></linearGradient></defs><path d="M3 12a3 3 0 0 1 3-3h13l5 5h18a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="url(#folder)" stroke="#a66c19" strokeWidth="1.5"/><path d="M4 19h40l-4 18H7z" fill="#ffe78b" opacity=".75"/></svg>
+  if (kind === "recycle") return <svg {...common}><path d="M16 8h16l3 5H13z" fill="#b8c9d2" stroke="#657d89"/><path d="M13 14h22l-2 27H15z" fill="#d8edf5" stroke="#6d96a8" strokeWidth="1.5"/><path d="M19 20l5-3 3 5-3 2-2-3-3 1zm12 3l4 7-5 3-2-3 2-1-2-3zm-12 9h8v4h-8z" fill="#319c73"/></svg>
+  if (kind === "control") return <svg {...common}><path d="M24 3l18 7v12c0 11-7 18-18 23C13 40 6 33 6 22V10z" fill="#d9e9f2" stroke="#547d96" strokeWidth="2"/><path d="M24 7l14 5v10c0 8-5 14-14 18z" fill="#4b9bd0"/><path d="M15 24l6 6 13-14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  if (kind === "notepad" || kind === "document") return <svg {...common}><path d="M10 4h20l9 9v31H10z" fill="#fff" stroke="#6b8799" strokeWidth="1.5"/><path d="M30 4v10h9" fill="#cde7f5" stroke="#6b8799"/><path d="M16 21h17M16 27h17M16 33h17M16 39h13" stroke="#4c92bd" strokeWidth="2"/></svg>
+  if (kind === "calculator") return <svg {...common}><rect x="7" y="3" width="34" height="42" rx="4" fill="#d9e8ef" stroke="#607f91" strokeWidth="2"/><rect x="12" y="8" width="24" height="9" rx="1" fill="#eff9e5" stroke="#8a9f9d"/>{[0,1,2,3].map(row=>[0,1,2].map(col=><rect key={row+"-"+col} x={12+col*9} y={21+row*6} width="6" height="4" rx="1" fill="#7195aa"/>))}</svg>
+  if (kind === "paint") return <svg {...common}><path d="M24 4C12 4 4 12 4 23c0 9 7 16 16 16h4c3 0 4-3 2-5-2-3 0-6 4-6h4c7 0 10-5 8-11C40 9 33 4 24 4z" fill="#f3d47a" stroke="#9c793d" strokeWidth="1.5"/><circle cx="14" cy="18" r="3" fill="#df6557"/><circle cx="23" cy="12" r="3" fill="#69a6d1"/><circle cx="33" cy="17" r="3" fill="#78b56c"/></svg>
+  if (kind === "sticky") return <svg {...common}><path d="M7 5h34v29L29 44H7z" fill="#fff18a" stroke="#c5a94a" strokeWidth="1.5"/><path d="M29 34h12L29 44z" fill="#f1d45e"/><path d="M13 14h22M13 21h19M13 28h14" stroke="#b49c45" strokeWidth="1.5"/></svg>
+  if (kind === "user") return <svg {...common}><circle cx="24" cy="15" r="9" fill="#e4bd8d" stroke="#8b694c"/><path d="M7 43c1-11 7-17 17-17s16 6 17 17z" fill="#5b91b5" stroke="#416c8b" strokeWidth="2"/></svg>
+  if (kind === "network") return <svg {...common}><circle cx="24" cy="24" r="18" fill="#78b8dc" stroke="#39769b" strokeWidth="2"/><path d="M6 24h36M24 6c9 10 9 26 0 36M24 6c-9 10-9 26 0 36M9 14h30M9 34h30" stroke="#eafaff" strokeWidth="2" fill="none"/></svg>
+  if (kind === "sound") return <svg {...common}><path d="M5 19h9l12-10v30L14 29H5z" fill="#75afd0" stroke="#3f708c" strokeWidth="2"/><path d="M31 17q10 7 0 14M35 11q16 13 0 26" fill="none" stroke="#3c8fbd" strokeWidth="3" strokeLinecap="round"/></svg>
+  if (kind === "picture") return <svg {...common}><rect x="4" y="6" width="40" height="36" rx="3" fill="#eaf5fa" stroke="#65899e" strokeWidth="2"/><circle cx="16" cy="17" r="5" fill="#f0c95e"/><path d="M7 37l12-13 8 8 6-7 9 12z" fill="#65a77b" stroke="#4e8b68"/></svg>
+  if (kind === "clock") return <svg {...common}><circle cx="24" cy="24" r="19" fill="#f5fbff" stroke="#64869b" strokeWidth="2"/><path d="M24 10v14l10 6" stroke="#367da7" strokeWidth="3" fill="none" strokeLinecap="round"/></svg>
+  if (kind === "printer") return <svg {...common}><path d="M12 5h24v12H12z" fill="#d9e5ec" stroke="#617e8f"/><rect x="6" y="16" width="36" height="19" rx="3" fill="#8daaba" stroke="#4e6f81"/><path d="M12 29h24v14H12z" fill="#fff" stroke="#617e8f"/><path d="M17 34h14M17 38h14" stroke="#6c99b0"/></svg>
+  if (kind === "shield") return <svg {...common}><path d="M24 3l18 7v12c0 11-7 18-18 23C13 40 6 33 6 22V10z" fill="#e8f5fc" stroke="#547d96" strokeWidth="2"/><path d="M24 7v34c9-5 14-11 14-19V12z" fill="#4a9bca"/><path d="M16 24l6 6 12-14" fill="none" stroke="#fff" strokeWidth="3"/></svg>
+  return <svg {...common}><circle cx="24" cy="24" r="18" fill="#d7ebf5" stroke="#63859a" strokeWidth="2"/><path d="M24 13v13l9 5" fill="none" stroke="#397da4" strokeWidth="3"/></svg>
+}
 
 type Win = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number; width: number; height: number }
 const apps = [
-  { id: "computer", title: "Computer", icon: "🖥️", group: "System" },
-  { id: "documents", title: "Documents", icon: "📁", group: "System" },
-  { id: "control", title: "Control Panel", icon: "⚙️", group: "System" },
-  { id: "notepad", title: "Notepad", icon: "📝", group: "Accessories" },
-  { id: "calculator", title: "Calculator", icon: "🧮", group: "Accessories" },
-  { id: "paint", title: "Paint", icon: "🎨", group: "Accessories" },
-  { id: "sticky", title: "Sticky Notes", icon: "🗒️", group: "Accessories" },
-  { id: "recycle", title: "Recycle Bin", icon: "🗑️", group: "System" },
+  { id: "computer", title: "Computer", icon: "computer", group: "System" },
+  { id: "documents", title: "Documents", icon: "folder", group: "System" },
+  { id: "control", title: "Control Panel", icon: "control", group: "System" },
+  { id: "notepad", title: "Notepad", icon: "notepad", group: "Accessories" },
+  { id: "calculator", title: "Calculator", icon: "calculator", group: "Accessories" },
+  { id: "paint", title: "Paint", icon: "paint", group: "Accessories" },
+  { id: "sticky", title: "Sticky Notes", icon: "sticky", group: "Accessories" },
+  { id: "recycle", title: "Recycle Bin", icon: "recycle", group: "System" },
 ]
 function Windows7Shell() {
   const { entries, desktopShortcuts, setOpenDocument } = useWindowsExplorerStore()
@@ -38,7 +59,7 @@ function Windows7Shell() {
   }, [])
 
   function openApp(id: string) {
-    const app = apps.find(item => item.id === id) || { id, title: id, icon: "📄" }
+    const app = apps.find(item => item.id === id) || { id, title: id, icon: "document" }
     setWindows(current => {
       const old = current.find(item => item.id === id)
       if (old) return current.map(item => item.id === id ? { ...item, minimized: false } : item)
@@ -119,12 +140,12 @@ function Windows7Shell() {
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span>🖥️</span>Computer</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span>📁</span>Documents</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("recycle") }}><span>🗑️</span>Recycle Bin</button>
-      {desktopShortcuts.map(id => { const entry = entries.find(item => item.id === id && !item.deleted); return entry ? <button key={id} onClick={e => e.stopPropagation()} onDoubleClick={() => openApp("computer")}><span>{entry.kind === "folder" ? "📁" : "📄"}</span>{entry.name}</button> : null })}
+      {desktopShortcuts.map(id => { const entry = entries.find(item => item.id === id && !item.deleted); return entry ? <button key={id} onClick={e => e.stopPropagation()} onDoubleClick={() => openApp("computer")}><span>{entry.kind === "folder" ? "folder" : "document"}</span>{entry.name}</button> : null })}
     </div>
 
     {windows.filter(item => !item.minimized && !showDesktop).map(item => <section key={item.id} className={`win7-window ${active === item.id ? "active" : ""} ${item.maximized ? "maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, width: item.width, height: item.height, zIndex: active === item.id ? 60 : 20 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={e => e.stopPropagation()}>
       <header className="win7-titlebar" onPointerDown={e => beginMove(e, item)} onDoubleClick={() => patch(item.id, { maximized: !item.maximized })}>
-        <span className="win7-title-icon">{item.icon}</span><strong>{item.title}</strong>
+        <span className="win7-title-icon"><Win7Icon kind={item.icon as IconKind} size={18} /></span><strong>{item.title}</strong>
         <div className="win7-controls">
           <button aria-label="Minimize" onPointerDown={e => e.stopPropagation()} onClick={() => patch(item.id, { minimized: true })}>—</button>
           <button aria-label={item.maximized ? "Restore" : "Maximize"} onPointerDown={e => e.stopPropagation()} onClick={() => patch(item.id, { maximized: !item.maximized })}>{item.maximized ? "❐" : "□"}</button>
@@ -137,7 +158,7 @@ function Windows7Shell() {
           : item.id.startsWith("document-")
             ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} />
             : item.id === "control"
-              ? <div className="win7-control"><h2>Adjust your computer's settings</h2><div className="win7-control-grid">{[["System and Security","🛡️","Review your computer status"],["Network and Internet","🌐","View network status and tasks"],["Hardware and Sound","🔊","Devices, printers and sound"],["Programs","📦","Manage installed programs"],["User Accounts","👤","Manage your account"],["Appearance and Personalization","🖼️","Change theme and desktop background"],["Clock and Region","🕒","Date, time and language"],["Ease of Access","♿","Accessibility settings"]].map(([title,icon,desc]) => <button key={title} onClick={() => { if (title.startsWith("Appearance")) setStartQuery("Personalization") }}><span>{icon}</span><div><b>{title}</b><small>{desc}</small></div></button>)}</div><p className="win7-muted">Some settings are simulated in this browser environment.</p></div>
+              ? <div className="win7-control"><h2>Adjust your computer's settings</h2><div className="win7-control-grid">{[["System and Security","🛡️","Review your computer status"],["Network and Internet","🌐","View network status and tasks"],["Hardware and Sound","🔊","Devices, printers and sound"],["Programs","📦","Manage installed programs"],["User Accounts","👤","Manage your account"],["Appearance and Personalization","🖼️","Change theme and desktop background"],["Clock and Region","🕒","Date, time and language"],["Ease of Access","♿","Accessibility settings"]].map(([title,icon,desc]) => <button key={title} onClick={() => { if (title.startsWith("Appearance")) setStartQuery("Personalization") }}><span><Win7Icon kind={icon as IconKind} size={28} /></span><div><b>{title}</b><small>{desc}</small></div></button>)}</div><p className="win7-muted">Some settings are simulated in this browser environment.</p></div>
               : item.id === "notepad"
                 ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => setNotepad(e.target.value)} placeholder="Start typing..." /></div>
                 : item.id === "calculator"
@@ -146,21 +167,21 @@ function Windows7Shell() {
                     ? <div className="win7-sticky"><textarea value={notes} onChange={e => setNotes(e.target.value)} /></div>
                     : item.id === "paint"
                       ? <div className="win7-paint"><div className="win7-app-menu">File　 Edit　 View　 Image　 Colors　 Help <span>{["#1d4ed8","#dc2626","#16a34a","#111827","#f59e0b"].map(color => <button key={color} style={{ background: color }} onClick={() => setPaintColor(color)} aria-label={color} />)}<button onClick={() => { const ctx = canvasRef.current?.getContext("2d"); ctx?.clearRect(0,0,canvasRef.current?.width || 0,canvasRef.current?.height || 0) }}>Clear</button></span></div><canvas ref={canvasRef} width={900} height={520} onPointerDown={e => { setPaintDrawing(true); const ctx = canvasRef.current?.getContext("2d"); if (ctx) { const r = e.currentTarget.getBoundingClientRect(); ctx.beginPath(); ctx.moveTo((e.clientX-r.left)*900/r.width,(e.clientY-r.top)*520/r.height) } }} onPointerMove={draw} onPointerUp={() => setPaintDrawing(false)} /></div>
-                      : <div className="win7-about"><span>🪟</span><h2>Windows 7</h2><p>Web Desktop Experience</p><small>Browser-based recreation</small></div>}
+                      : <div className="win7-about"><span><Win7Icon kind="computer" size={64} /></span><h2>Windows 7</h2><p>Web Desktop Experience</p><small>Browser-based recreation</small></div>}
       </div>
     </section>)}
 
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar">👤</div><b>Guest</b></div>
-      <div className="win7-start-columns"><div className="win7-start-programs">{filteredApps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span>{app.icon}</span><div><b>{app.title}</b><small>{app.group}</small></div></button>)}{filteredApps.length === 0 && <p>No programs found</p>}<button className="all-programs" onClick={() => setStartQuery("")}>All Programs　›</button></div><div className="win7-start-links">{["Documents","Pictures","Music","Computer","Control Panel","Devices and Printers","Default Programs","Help and Support"].map((name,i) => <button key={name} onClick={() => openApp(name === "Control Panel" ? "control" : name === "Computer" ? "computer" : "documents")}>{["📁","🖼️","🎵","🖥️","⚙️","🖨️","📦","❔"][i]}　{name}</button>)}<button className="shutdown" onClick={() => setStartOpen(false)}>⏻　Shut down</button></div></div>
-      <div className="win7-start-search"><span>🔍</span><input ref={searchRef} value={startQuery} onChange={e => setStartQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
+      <div className="win7-start-columns"><div className="win7-start-programs">{filteredApps.map(app => <button key={app.id} onClick={() => openApp(app.id)}><span><Win7Icon kind={app.icon as IconKind} size={27} /></span><div><b>{app.title}</b><small>{app.group}</small></div></button>)}{filteredApps.length === 0 && <p>No programs found</p>}<button className="all-programs" onClick={() => setStartQuery("")}>All Programs　›</button></div><div className="win7-start-links">{["Documents","Pictures","Music","Computer","Control Panel","Devices and Printers","Default Programs","Help and Support"].map((name,i) => <button key={name} onClick={() => openApp(name === "Control Panel" ? "control" : name === "Computer" ? "computer" : "documents")}>{["folder","🖼️","🎵","computer","control","🖨️","📦","❔"][i]}　{name}</button>)}<button className="shutdown" onClick={() => setStartOpen(false)}>⏻　Shut down</button></div></div>
+      <div className="win7-start-search"><span><Win7Icon kind="search" size={17} /></span><input ref={searchRef} value={startQuery} onChange={e => setStartQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
     </div>}
 
     <footer className="win7-taskbar" onClick={e => e.stopPropagation()}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => setStartOpen(value => !value)}><span>⊞</span></button>
-      <div className="win7-pinned">{[{id:"computer",icon:"🖥️"},{id:"documents",icon:"📁"},{id:"paint",icon:"🎨"},{id:"notepad",icon:"📝"}].map(app => <button key={app.id} className={active === app.id ? "selected" : ""} title={apps.find(a => a.id === app.id)?.title} onClick={() => openApp(app.id)}>{app.icon}</button>)}</div>
+      <div className="win7-pinned">{[{id:"computer",icon:"computer"},{id:"documents",icon:"folder"},{id:"paint",icon:"paint"},{id:"notepad",icon:"notepad"}].map(app => <button key={app.id} className={active === app.id ? "selected" : ""} title={apps.find(a => a.id === app.id)?.title} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button>)}</div>
       <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}>{item.icon}<span>{item.title}</span></button>)}</div>
-      <div className="win7-tray"><span>▲</span><span>🔊</span><span>🌐</span><div>{timeText}<small>{dateText}</small></div></div>
+      <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
       <button className="win7-show-desktop" title="Show desktop" onClick={() => setShowDesktop(value => !value)} />
     </footer>
   </main>
