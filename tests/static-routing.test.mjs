@@ -72,20 +72,17 @@ test("Phase 5 opens files in document windows and previews supported browser for
   assert.match(viewer, /URL\.revokeObjectURL/);
 });
 
-test("Phase 5 previews Office Open XML and OpenDocument formats locally and keeps legacy formats on fallback", async () => {
+test("Phase 5 previews modern Office and OpenDocument formats with the browser parser", async () => {
   const office = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-  assert.match(viewer, /\["docx", "xlsx", "pptx", "odt", "ods"\]/);
-  assert.match(viewer, /parseOfficePreview\(officeFile, ext\)/);
-  assert.match(viewer, /new File\(\[blob\]/);
-  assert.match(office, /DecompressionStream/);
-  assert.ok(office.includes("word/document.xml"));
-  assert.ok(office.includes("xl/workbook.xml"));
-  assert.ok(office.includes("ppt/presentation.xml"));
-  assert.match(office, /cell\.getAttribute\("r"\)/);
-  assert.match(office, /200 \* 1024 \* 1024/);
-  assert.match(office, /100 \* 1024 \* 1024/);
+  assert.match(viewer, /parseOfficePreview\\(officeFile, ext\\)/);
+  assert.match(viewer, /w2k-document-office-frame/);
+  assert.match(viewer, /sandbox=""/);
+  assert.match(office, /OfficeParser\\.parseOffice/);
+  for (const ext of ["docx", "docm", "xlsx", "xlsm", "pptx", "pptm", "odt", "ods", "odp", "rtf"]) {
+    assert.ok(office.includes('"'+ext+'"'), "missing Office format "+ext);
+  }
+  assert.equal(packageJson.dependencies.officeparser, "8.1.1");
   assert.match(viewer, /Preview not available for this format yet/);
   assert.match(viewer, /Download original/);
-  assert.doesNotMatch(JSON.stringify(packageJson.dependencies), /mammoth|xlsx|pptxgen|office-viewer/i);
 });
