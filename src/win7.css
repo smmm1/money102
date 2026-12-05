@@ -5,6 +5,15 @@
 .win7-desktop-icons button{width:88px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 3px;border:1px solid transparent;border-radius:3px;background:transparent;color:white;text-shadow:1px 1px 3px #102a46;cursor:default;font:12px "Segoe UI",sans-serif}
 .win7-desktop-icons button:hover,.win7-desktop-icons button:focus{background:#d9f3ff45;border-color:#eafaff90;outline:0}
 .win7-desktop-icons button span{font-size:34px;line-height:40px;filter:drop-shadow(0 2px 2px #173c60)}
+.win7-desktop-icons.icon-small button>span{font-size:24px;line-height:29px}
+.win7-desktop-icons.icon-small button>span svg{width:26px!important;height:26px!important}
+.win7-desktop-icons.icon-large button>span{font-size:42px;line-height:48px}
+.win7-desktop-icons.icon-large button>span svg{width:48px!important;height:48px!important}
+.win7-desktop-context{max-height:min(80vh,560px);overflow-y:auto}
+.win7-context-label{padding:3px 9px 2px;color:#718796;font:600 10px "Segoe UI";letter-spacing:.04em;text-transform:uppercase}
+.win7-context-options{display:flex;flex-direction:column}
+.win7-desktop-context button.is-selected{background:linear-gradient(#e9f5fc,#cfe5f2);border-color:#9abbd0;color:#174d70;font-weight:600}
+.win7-desktop-context button:focus-visible{outline:1px dotted #315b7a;outline-offset:-3px}
 .win7-window{position:absolute;display:flex;flex-direction:column;min-width:360px;min-height:240px;overflow:hidden;border:1px solid #47728e;border-radius:7px 7px 3px 3px;background:#f0f4f8eF;box-shadow:0 12px 34px #102b4770,0 0 0 1px #ffffffb0 inset;backdrop-filter:blur(18px) saturate(135%)}
 .win7-window.active{border-color:#7ab9d9;box-shadow:0 14px 38px #102b4780,0 0 0 1px #ffffffc9 inset}
 .win7-window.maximized{inset:0 0 40px!important;width:auto;height:auto;min-width:0;min-height:0;border-radius:0}
