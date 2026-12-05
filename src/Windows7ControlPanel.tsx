@@ -30,6 +30,12 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
   const [page, setPage] = useState<Page>(initialPage)
   const [query, setQuery] = useState("")
   const [displayScale, setDisplayScale] = useState("100%")
+  const [viewportSize, setViewportSize] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  useEffect(() => {
+    const updateViewport = () => setViewportSize({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener("resize", updateViewport)
+    return () => window.removeEventListener("resize", updateViewport)
+  }, [])
   const [brightness, setBrightness] = useState(100)
   const [nightLight, setNightLight] = useState(false)
   const [notifications, setNotifications] = useState(true)
@@ -81,10 +87,11 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
       </div>}
       {page === "display" && <div className="win7-settings-page">
         <h2>Make it easier to read what's on your screen</h2><p>These options affect the presentation of this browser desktop only.</p>
+        <div className="win7-display-resolution"><span>Screen resolution</span><b>{viewportSize.width} × {viewportSize.height}</b><small>Current browser viewport · managed by your device and browser</small></div>
         <label className="win7-setting-row"><span>Display scale</span><select value={displayScale} onChange={event => setDisplayScale(event.target.value)}><option>100%</option><option>110%</option><option>125%</option><option>150%</option></select></label>
         <label className="win7-setting-row"><span>Brightness simulation</span><input type="range" min="70" max="120" value={brightness} onChange={event => setBrightness(Number(event.target.value))}/><b>{brightness}%</b></label>
         <label className="win7-setting-row"><span>Night light simulation</span><input type="checkbox" checked={nightLight} onChange={event => setNightLight(event.target.checked)}/></label>
-        <p className="win7-control-footnote">Display scale: {displayScale}. Brightness and night light are visual simulations and do not change your device settings.</p>
+        <p className="win7-control-footnote">The browser cannot change your physical monitor resolution. The value above reports the current desktop viewport. Display scale: {displayScale}. Brightness and night light are visual simulations and do not change your device settings.</p>
       </div>}
       {page === "system" && <div className="win7-settings-page"><h2>View basic information about your computer</h2><dl className="win7-system-info"><dt>Operating system</dt><dd>Windows 7 Web Desktop</dd><dt>System type</dt><dd>Browser-based virtual desktop</dd><dt>Processor</dt><dd>Provided by the host device</dd><dt>Memory</dt><dd>Managed by the browser</dd><dt>Browser</dt><dd>{navigator.userAgent}</dd></dl><p className="win7-control-footnote">This page describes the simulated desktop, not the physical device or its operating system.</p></div>}
       {page === "network" && <div className="win7-settings-page"><h2>View your network status</h2><div className="win7-network-status"><span>🌐</span><div><b>Browser connection</b><small>{navigator.onLine ? "Connected" : "Offline"}</small></div></div><p>Your browser's network connection is controlled by your device and cannot be switched from this page.</p><button onClick={() => window.location.reload()}>Refresh this page</button></div>}
