@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type CSSProperties } fr
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
 import { storeUploadedFile } from "./WindowsExplorer"
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
 import "./win7.css"
 
@@ -29,6 +30,48 @@ function Win7Icon({ kind, size = 32 }: { kind: IconKind; size?: number }) {
 }
 
 type Win = { id: string; title: string; icon: string; minimized: boolean; maximized: boolean; x: number; y: number; width: number; height: number }
+
+const OFFICE_NEW_FILE = {
+  word: { ext: "docx", source: "sample.docx.b64", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", base: "Document" },
+  excel: { ext: "xlsx", source: "sample.xlsx.b64", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base: "Workbook" },
+  powerpoint: { ext: "pptx", source: "sample.pptx.b64", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", base: "Presentation" },
+} as const
+
+async function createBlankOfficeFile(kind: keyof typeof OFFICE_NEW_FILE, filename: string): Promise<File> {
+  const spec = OFFICE_NEW_FILE[kind]
+  const response = await fetch("/file-test-fixtures/base64/" + spec.source)
+  if (!response.ok) throw new Error("Could not create a new " + kind + " file. Please try again.")
+  const encoded = (await response.text()).trim()
+  const binary = atob(encoded)
+  const source = Uint8Array.from(binary, char => char.charCodeAt(0))
+  const archive = unzipSync(source)
+  const read = (path: string) => archive[path] ? strFromU8(archive[path]) : ""
+  const write = (path: string, xml: string) => { archive[path] = strToU8(xml) }
+
+  if (kind === "word") {
+    const xml = read("word/document.xml")
+    if (!xml) throw new Error("The blank Word template is unavailable.")
+    write("word/document.xml", xml.replace(/(<w:t\b[^>]*>)[\s\S]*?(<\/w:t>)/g, "$1$2").replace(/(<w:instrText\b[^>]*>)[\s\S]*?(<\/w:instrText>)/g, "$1$2"))
+  } else if (kind === "excel") {
+    const sheets = Object.keys(archive).filter(path => /^xl\/worksheets\/sheet\d+\.xml$/.test(path))
+    if (!sheets.length) throw new Error("The blank Excel template is unavailable.")
+    for (const path of sheets) {
+      const xml = read(path)
+      write(path, xml.replace(/<sheetData(?:\s[^>]*)?>[\s\S]*?<\/sheetData>/, "<sheetData></sheetData>"))
+    }
+  } else {
+    const slides = Object.keys(archive).filter(path => /^ppt\/slides\/slide\d+\.xml$/.test(path))
+    if (!slides.length) throw new Error("The blank PowerPoint template is unavailable.")
+    for (const path of slides) {
+      const xml = read(path)
+      write(path, xml.replace(/<a:t(?:\s[^>]*)?>[\s\S]*?<\/a:t>/g, "<a:t></a:t>"))
+    }
+  }
+
+  const packed = zipSync(archive, { level: 6 })
+  return new File([packed], filename, { type: spec.mime, lastModified: Date.now() })
+}
+
 const apps = [
   { id: "computer", title: "Computer", icon: "computer", group: "System" },
   { id: "documents", title: "Documents", icon: "folder", group: "System" },
@@ -97,6 +140,7 @@ function Windows7Shell() {
   const [paintDrawing, setPaintDrawing] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const pendingOfficeTitles = useRef<Record<string, string>>({})
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(new Date()), 1000)
@@ -117,10 +161,17 @@ function Windows7Shell() {
     const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
     const officeExtension = officeExtensions[id]
     if (officeExtension) {
-      const officeEntry = entries.find(entry => entry.id === "office-fixture-entry-" + officeExtension && !entry.deleted)
-      if (officeEntry) { openDocument(officeEntry); setStartOpen(false); setAllPrograms(false); setStartQuery(""); return }
+      void createNewOfficeDocument(id as keyof typeof OFFICE_NEW_FILE)
+      setStartOpen(false)
+      setAllPrograms(false)
+      setStartQuery("")
+      return
     }
-    const app = apps.find(item => item.id === id) || { id, title: id, icon: "document" }
+    const documentId = id.startsWith("document-") ? id.slice(9) : ""
+    const documentEntry = documentId ? entries.find(entry => entry.id === documentId) : undefined
+    const documentExt = documentEntry?.name.split(".").pop()?.toLowerCase()
+    const documentIcon = documentExt === "docx" || documentExt === "doc" ? "word" : documentExt === "xlsx" || documentExt === "xls" ? "excel" : documentExt === "pptx" || documentExt === "ppt" ? "powerpoint" : "document"
+    const app = apps.find(item => item.id === id) || { id, title: documentEntry?.name || pendingOfficeTitles.current[documentId] || id, icon: documentIcon }
     setWindows(current => {
       const old = current.find(item => item.id === id)
       if (old) return current.map(item => item.id === id ? { ...item, minimized: false } : item)
@@ -135,6 +186,28 @@ function Windows7Shell() {
     setJumpList(null)
     setTaskbarHover(null)
     setPowerMenu(false)
+  }
+  async function createNewOfficeDocument(kind: keyof typeof OFFICE_NEW_FILE) {
+    const spec = OFFICE_NEW_FILE[kind]
+    const existingNames = new Set(entries.filter(entry => !entry.deleted && entry.parentId === "documents").map(entry => entry.name.toLocaleLowerCase()))
+    let number = 1
+    let filename = spec.base + " " + number + "." + spec.ext
+    while (existingNames.has(filename.toLocaleLowerCase())) {
+      number++
+      filename = spec.base + " " + number + "." + spec.ext
+    }
+    try {
+      const file = await createBlankOfficeFile(kind, filename)
+      const id = crypto.randomUUID()
+      const storageId = "office-new-" + id
+      await storeUploadedFile(storageId, file)
+      const entry: Entry = { id, name: filename, kind: "file", parentId: "documents", size: file.size, modified: new Date().toLocaleDateString("th-TH"), deleted: false, storageId, file }
+      pendingOfficeTitles.current[id] = filename
+      setEntries(current => [...current, entry])
+      openDocument(entry)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Could not create a new Office file.")
+    }
   }
   function togglePin(id: string) {
     setPinnedApps(current => {
