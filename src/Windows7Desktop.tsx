@@ -584,12 +584,9 @@ function Windows7Shell() {
   function selectDesktopIcon(event: MouseEvent<HTMLButtonElement>, id: string) {
     const orderedIds = ["system:computer", "system:documents", "system:recycle", ...sortedDesktopShortcuts.map(entry => entry.id)]
     if (event.ctrlKey || event.metaKey) {
-      setDesktopSelection(current => {
-        const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id]
-        if (!next.includes(id) && desktopShortcutSelected === id) setDesktopShortcutSelected(next[next.length - 1] || null)
-        else setDesktopShortcutSelected(id)
-        return next
-      })
+      const next = desktopSelection.includes(id) ? desktopSelection.filter(item => item !== id) : [...desktopSelection, id]
+      setDesktopSelection(next)
+      setDesktopShortcutSelected(next.includes(id) ? id : next[next.length - 1] || null)
       return
     }
     if (event.shiftKey && desktopShortcutSelected) {
