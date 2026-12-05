@@ -183,6 +183,7 @@ function Windows7Shell() {
   const [taskbarHover, setTaskbarHover] = useState<string | null>(null)
   const [taskbarPreviewHtml, setTaskbarPreviewHtml] = useState<Record<string, string>>({})
   const [taskbarDraft, setTaskbarDraft] = useState({ locked: taskbarLocked, autoHide: taskbarAutoHide, smallIcons: taskbarSmallIcons, position: taskbarPosition })
+  const taskbarDragRef = useRef<number | null>(null)
   const [jumpList, setJumpList] = useState<string | null>(null)
   const [jumpPosition, setJumpPosition] = useState({x:8,y:8})
   function showJumpList(event: MouseEvent, id: string) { event.preventDefault(); setJumpPosition({x:Math.max(8,Math.min(event.clientX,window.innerWidth-240)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-220))}); setJumpList(id) }
@@ -486,6 +487,27 @@ function Windows7Shell() {
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Could not create a new Office file.")
     }
+  }
+  function beginTaskbarDrag(event: PointerEvent<HTMLDivElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (taskbarLocked || event.button !== 0) return
+    taskbarDragRef.current = event.pointerId
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function finishTaskbarDrag(event: PointerEvent<HTMLElement>) {
+    if (taskbarDragRef.current === null) return
+    const distances = [
+      { position: "left" as const, distance: event.clientX },
+      { position: "right" as const, distance: window.innerWidth - event.clientX },
+      { position: "top" as const, distance: event.clientY },
+      { position: "bottom" as const, distance: window.innerHeight - event.clientY },
+    ]
+    distances.sort((a, b) => a.distance - b.distance)
+    const position = distances[0].position
+    setTaskbarPosition(position)
+    localStorage.setItem("money102-win7-taskbar-position", position)
+    taskbarDragRef.current = null
   }
   function openTaskbarProperties() {
     setTaskbarDraft({ locked: taskbarLocked, autoHide: taskbarAutoHide, smallIcons: taskbarSmallIcons, position: taskbarPosition })
@@ -806,7 +828,7 @@ function Windows7Shell() {
           : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
     backgroundSize: appearance.wallpaper === "custom" ? "cover" : "cover",
     backgroundPosition: "center",
-  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (target instanceof Element && target.closest(".win7-desktop-context")) return; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-context,.win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
+  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishTaskbarDrag(event); finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (target instanceof Element && target.closest(".win7-desktop-context")) return; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-context,.win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {desktopMarquee && desktopMarqueeDidDragRef.current && <div className="win7-desktop-selection-marquee" style={{left:Math.min(desktopMarquee.x1,desktopMarquee.x2),top:Math.min(desktopMarquee.y1,desktopMarquee.y2),width:Math.abs(desktopMarquee.x2-desktopMarquee.x1),height:Math.abs(desktopMarquee.y2-desktopMarquee.y1)}} />}
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
@@ -956,6 +978,7 @@ function Windows7Shell() {
 
     <footer className={`win7-taskbar position-${taskbarPosition} ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
+      <div className="win7-taskbar-grip" title={taskbarLocked ? "Taskbar locked" : "Drag to move taskbar"} aria-label={taskbarLocked ? "Taskbar locked" : "Drag to move taskbar"} onPointerDown={beginTaskbarDrag} />
       <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); const officeApp = id === "word" || id === "excel" || id === "powerpoint"; const running = windows.some(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id)); const selected = active === id || active.startsWith(id + "-") || (officeApp && windows.some(item => item.id === active && item.icon === id)); return app ? <button key={app.id} className={`${selected ? "selected" : ""} ${running ? "running" : ""}`} title={app.title} aria-label={`${app.title}${running ? ", running" : ""}`} aria-pressed={selected} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
       <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} aria-label={`${item.title}${item.minimized ? ", minimized" : active === item.id ? ", active" : ", open"}`} aria-pressed={active === item.id && !item.minimized} className={`${active === item.id && !item.minimized ? "selected" : ""} ${item.minimized ? "minimized" : "running"}`} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => showJumpList(e,item.id)} onClick={() => toggleTaskWindow(item.id)}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
       <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
