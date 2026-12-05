@@ -51,7 +51,9 @@ test("the static fallback returns unknown paths to the single-page application",
 test("Phase 3 Explorer supports context menus, desktop shortcuts, keyboard actions, and safe folder operations", () => {
   for (const feature of [/onContextMenu/, /win7-context-menu/, /Send to Desktop/, /desktopShortcuts/, /useWindowsExplorerStore/, /initialEntryId/, /Delete Permanently/, /shiftKey/, /folderBytes/, /subtreeIds/, /Permanently delete the selected items/]) assert.match(explorer + desktop, feature);
   assert.match(desktop, /sortedDesktopShortcuts\.map/);
-  assert.match(desktop, /WindowsExplorerProvider><Windows7Shell \/><\/WindowsExplorerProvider>/);
+  assert.match(desktop, /WindowsExplorerProvider><Money102ResponsiveShell \/><\/WindowsExplorerProvider>/);
+  assert.match(desktop, /mobileMode \? <MobileDocuments \/> : <Windows7Shell \/>/);
+  assert.match(desktop, /matchMedia\("\(max-width: 760px\)"\)/);
   assert.match(explorer, /destination already contains an item with the same name/);
   assert.match(explorer, /Duplicate names were skipped/);
 });
@@ -86,4 +88,16 @@ test("Phase 5 uses the browser Office engine for legacy, modern and OpenDocument
   for (const ext of ["doc", "dot", "docx", "docm", "dotx", "dotm", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"]) {
     assert.ok(viewer.includes('"'+ext+'"'), "missing Office format "+ext);
   }
+});
+
+
+test("the mobile document hub shares the Windows Explorer store and supports uploads and previews", async () => {
+  const mobile = await readFile(new URL("../src/MobileDocuments.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /import MobileDocuments from "\.\/MobileDocuments"/);
+  assert.match(mobile, /useWindowsExplorerStore\(\)/);
+  assert.match(mobile, /storeUploadedFile\(id, file\)/);
+  assert.match(mobile, /<DocumentViewer key=\{preview\.id\} entry=\{preview\}/);
+  assert.match(mobile, /m102-bottom-nav/);
+  assert.match(mobile, /ค้นหาชื่อเอกสารหรือไฟล์/);
+  assert.match(mobile, /การซิงก์ข้ามอุปกรณ์ต้องเชื่อมระบบจัดเก็บส่วนกลางเพิ่มเติม/);
 });
