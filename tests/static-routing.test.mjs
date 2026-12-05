@@ -78,7 +78,7 @@ test("Phase 5 uses the browser Office engine for legacy, modern and OpenDocument
   assert.match(viewer, /<DocViewer src=\{blob\}/);
   assert.match(viewer, /allowSave=\{false\} allowDownload=\{false\}/);
   assert.equal(packageJson.dependencies["@p10node/office-engine"], "0.19.0");
-  for (const ext of ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf"]) {
+  for (const ext of ["doc", "dot", "docx", "xls", "xlt", "xlsx", "ppt", "pot", "pps", "pptx", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"]) {
     assert.ok(viewer.includes('"'+ext+'"'), "missing Office format "+ext);
   }
 });
