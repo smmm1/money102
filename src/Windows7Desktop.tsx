@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
 import MediaViewerApp from "./MediaViewerApp"
-import { removeUploadedFile, storeUploadedFile } from "./WindowsExplorer"
+import { getUploadedFile, removeUploadedFile, storeUploadedFile } from "./WindowsExplorer"
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
 import Windows7Utilities from "./Windows7Utilities"
@@ -901,6 +901,8 @@ function Windows7Shell() {
       </> : <>
         <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
         <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
+        {apps.some(app => app.id === jumpList) && <button onClick={() => {openApp(jumpList);setJumpList(null)}}>Open a new window</button>}
+        {windows.filter(item => item.id === jumpList || item.id.startsWith(jumpList+"-")).map(item => <button key={item.id} onClick={() => {patch(item.id,{minimized:false});setActive(item.id);setShowDesktop(false);setJumpList(null)}}>Switch to {item.title}</button>)}
         {windows.some(item => item.id === jumpList) && <button onClick={() => { close(jumpList); setJumpList(null) }}>Close window</button>}
         {apps.some(app => app.id === jumpList) && <button onClick={() => togglePin(jumpList)}>{pinnedApps.includes(jumpList) ? "Unpin from taskbar" : "Pin to taskbar"}</button>}
       </>}
