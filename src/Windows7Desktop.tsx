@@ -678,7 +678,11 @@ function Windows7Shell() {
       ? 'url("https://raw.githubusercontent.com/maxik34/Project_7/main/Wallpapers/PNG/Win7-2K%20(Logoless).png")'
       : appearance.wallpaper === "aurora"
         ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
-        : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
+        : appearance.wallpaper === "custom" && appearance.customWallpaper
+          ? `url("${appearance.customWallpaper}")`
+          : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
+    backgroundSize: appearance.wallpaper === "custom" ? "cover" : "cover",
+    backgroundPosition: "center",
   } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {desktopMarquee && desktopMarqueeDidDragRef.current && <div className="win7-desktop-selection-marquee" style={{left:Math.min(desktopMarquee.x1,desktopMarquee.x2),top:Math.min(desktopMarquee.y1,desktopMarquee.y2),width:Math.abs(desktopMarquee.x2-desktopMarquee.x1),height:Math.abs(desktopMarquee.y2-desktopMarquee.y1)}} />}
