@@ -592,3 +592,12 @@ test("Windows 7 desktop context menu can create folders and text documents as de
   assert.match(desktop, /setDesktopShortcuts\(current => current\.includes\(entry\.id\)/);
   assert.match(desktop, />Text Document<\/button>/);
 });
+
+
+test("Windows 7 desktop shortcut Properties opens a details dialog", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /setDesktopPropertiesEntry\(contextEntry\)/);
+  assert.match(desktop, /win7-desktop-properties/);
+  assert.match(desktop, /Date modified:/);
+  assert.match(desktop, /Computer\\\\Documents/);
+});
