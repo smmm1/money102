@@ -1025,3 +1025,8 @@
 .win7-gadget-picker footer{display:flex;justify-content:flex-end;margin-top:12px}
 .win7-gadget-picker footer button{min-width:76px;padding:5px 12px;border:1px solid #8aa9bb;border-radius:3px;background:linear-gradient(#fff,#d9eaf2)}
 @media(max-width:700px){.win7-desktop-gadgets{right:8px;top:8px;transform:scale(.82);transform-origin:top right}.win7-desktop-icons.align-grid{grid-template-rows:repeat(auto-fill,minmax(68px,auto));grid-template-columns:repeat(auto-fill,76px)}}
+
+.win7-display-resolution{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:10px 0;border:1px solid #c4d6e1;border-radius:4px;background:linear-gradient(#f8fcff,#eaf3f8);color:#29495d}
+.win7-display-resolution span{font-size:12px;color:#5b7485}
+.win7-display-resolution b{font:600 20px "Segoe UI";color:#174d70}
+.win7-display-resolution small{font-size:11px;color:#6c8290}
