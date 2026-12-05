@@ -392,7 +392,7 @@ function Windows7Shell() {
       return next
     })
   }
-  function openApp(id: string) {
+  function openApp(id: string, forceNew = false) {
     const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
     const officeExtension = officeExtensions[id]
     if (officeExtension) {
@@ -901,7 +901,7 @@ function Windows7Shell() {
       </> : <>
         <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
         <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
-        {apps.some(app => app.id === jumpList) && <button onClick={() => {openApp(jumpList);setJumpList(null)}}>Open a new window</button>}
+        {apps.some(app => app.id === jumpList) && <button onClick={() => {openApp(jumpList,true);setJumpList(null)}}>Open a new window</button>}
         {windows.filter(item => item.id === jumpList || item.id.startsWith(jumpList+"-")).map(item => <button key={item.id} onClick={() => {patch(item.id,{minimized:false});setActive(item.id);setShowDesktop(false);setJumpList(null)}}>Switch to {item.title}</button>)}
         {windows.some(item => item.id === jumpList) && <button onClick={() => { close(jumpList); setJumpList(null) }}>Close window</button>}
         {apps.some(app => app.id === jumpList) && <button onClick={() => togglePin(jumpList)}>{pinnedApps.includes(jumpList) ? "Unpin from taskbar" : "Pin to taskbar"}</button>}
