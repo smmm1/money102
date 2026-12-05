@@ -51,7 +51,10 @@ async function createBlankOfficeFile(kind: keyof typeof OFFICE_NEW_FILE, filenam
   if (kind === "word") {
     const xml = read("word/document.xml")
     if (!xml) throw new Error("The blank Word template is unavailable.")
-    write("word/document.xml", xml.replace(/(<w:t\b[^>]*>)[\s\S]*?(<\/w:t>)/g, "$1$2").replace(/(<w:instrText\b[^>]*>)[\s\S]*?(<\/w:instrText>)/g, "$1$2"))
+    const body = xml.match(/<w:body(?:\s[^>]*)?>[\s\S]*?<\/w:body>/)?.[0]
+    if (!body) throw new Error("The Word template has no document body.")
+    const section = body.match(/<w:sectPr(?:\s[^>]*)?\/>|<w:sectPr(?:\s[^>]*)?>[\s\S]*?<\/w:sectPr>/)?.[0] || ""
+    write("word/document.xml", xml.replace(body, "<w:body><w:p/>" + section + "</w:body>"))
   } else if (kind === "excel") {
     const sheets = Object.keys(archive).filter(path => /^xl\/worksheets\/sheet\d+\.xml$/.test(path))
     if (!sheets.length) throw new Error("The blank Excel template is unavailable.")
@@ -64,7 +67,8 @@ async function createBlankOfficeFile(kind: keyof typeof OFFICE_NEW_FILE, filenam
     if (!slides.length) throw new Error("The blank PowerPoint template is unavailable.")
     for (const path of slides) {
       const xml = read(path)
-      write(path, xml.replace(/<a:t(?:\s[^>]*)?>[\s\S]*?<\/a:t>/g, "<a:t></a:t>"))
+      const blankTree = '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree>'
+      write(path, xml.replace(/<p:spTree>[\s\S]*?<\/p:spTree>/, blankTree))
     }
   }
 
