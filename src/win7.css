@@ -1289,3 +1289,18 @@
   .win7-desktop[data-taskbar-position="left"] .win7-task-preview{left:48px}
   .win7-desktop[data-taskbar-position="right"] .win7-task-preview{right:48px}
 }
+
+
+/* Actual taskbar window snapshots (Aero Peek-style previews) */
+.win7-preview-card{width:210px;flex:0 0 210px}
+.win7-preview-snapshot{position:relative;width:190px;height:118px;margin:5px auto 7px;overflow:hidden;border:1px solid #8caabd;border-radius:2px;background:linear-gradient(135deg,#e8f3f8,#b9d2e1);box-shadow:inset 0 1px #fff}
+.win7-preview-snapshot>div{position:relative;width:190px;height:118px;overflow:hidden}
+.win7-preview-snapshot .win7-window{box-shadow:0 2px 7px #102c4266}
+.win7-preview-snapshot .win7-window-body{overflow:hidden}
+.win7-preview-fallback{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#35566c;font:11px "Segoe UI",Tahoma,sans-serif}
+.win7-preview-fallback small{color:#71899a}
+.win7-preview-card .win7-preview-activate{width:calc(100% - 10px);margin:0 5px 5px}
+.win7-desktop[data-taskbar-position="left"] .win7-preview-card,
+.win7-desktop[data-taskbar-position="right"] .win7-preview-card{width:210px;flex-basis:210px}
+.win7-desktop[data-taskbar-position="left"] .win7-task-preview,
+.win7-desktop[data-taskbar-position="right"] .win7-task-preview{max-width:min(230px,calc(100vw - 70px))}
