@@ -108,6 +108,7 @@ function Windows7Shell() {
   const [desktopShortcutMenu, setDesktopShortcutMenu] = useState<{x:number;y:number;id:string} | null>(null)
   const [desktopShortcutSelected, setDesktopShortcutSelected] = useState<string | null>(null)
   const [desktopSelection, setDesktopSelection] = useState<string[]>([])
+  const [desktopSelectionAnchor, setDesktopSelectionAnchor] = useState<string | null>(null)
   const [desktopMarquee, setDesktopMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
   const desktopMarqueeDidDragRef = useRef(false)
   const [desktopPropertiesEntry, setDesktopPropertiesEntry] = useState<Entry | null>(null)
@@ -213,7 +214,7 @@ function Windows7Shell() {
             : Math.abs(position.x-current.x) + Math.abs(position.y-current.y)*2
           return score(a.position)-score(b.position)
         })
-        if (candidates[0]) setDesktopShortcutSelected(candidates[0].id)
+        if (candidates[0]) { setDesktopShortcutSelected(candidates[0].id); setDesktopSelection([candidates[0].id]); setDesktopSelectionAnchor(candidates[0].id) }
         return
       }
       if (event.key === "Delete" && (desktopSelection.length || desktopShortcutSelected)) {
@@ -321,6 +322,7 @@ function Windows7Shell() {
     }).map(button => button.dataset.desktopId).filter((id): id is string => !!id)
     setDesktopSelection(selected)
     setDesktopShortcutSelected(selected[selected.length-1] || null)
+    setDesktopSelectionAnchor(selected[0] || null)
   }
   function moveDesktopIcon(event: PointerEvent<HTMLElement>) {
     if (!desktopIconDrag || desktopAutoArrange) return
@@ -428,6 +430,7 @@ function Windows7Shell() {
     setDesktopShortcuts(current => current.filter(shortcut => !ids.has(shortcut)))
     setDesktopShortcutSelected(null)
     setDesktopSelection([])
+    setDesktopSelectionAnchor(null)
     setDesktopShortcutMenu(null)
   }
   function deleteDesktopShortcut(id: string) { deleteDesktopShortcuts([id]) }
@@ -614,10 +617,11 @@ function Windows7Shell() {
       const next = desktopSelection.includes(id) ? desktopSelection.filter(item => item !== id) : [...desktopSelection, id]
       setDesktopSelection(next)
       setDesktopShortcutSelected(next.includes(id) ? id : next[next.length - 1] || null)
+      if (!desktopSelectionAnchor) setDesktopSelectionAnchor(id)
       return
     }
-    if (event.shiftKey && desktopShortcutSelected) {
-      const start = orderedIds.indexOf(desktopShortcutSelected)
+    if (event.shiftKey && (desktopSelectionAnchor || desktopShortcutSelected)) {
+      const start = orderedIds.indexOf(desktopSelectionAnchor || desktopShortcutSelected!)
       const end = orderedIds.indexOf(id)
       if (start >= 0 && end >= 0) setDesktopSelection(orderedIds.slice(Math.min(start,end),Math.max(start,end)+1))
       else setDesktopSelection([id])
@@ -630,7 +634,7 @@ function Windows7Shell() {
   const showShortcutContext = (event: MouseEvent<HTMLElement>, id: string) => {
     event.preventDefault(); event.stopPropagation()
     setDesktopMenu(null)
-    if (!desktopSelection.includes(id)) setDesktopSelection([id])
+    if (!desktopSelection.includes(id)) { setDesktopSelection([id]); setDesktopSelectionAnchor(id) }
     setDesktopShortcutSelected(id)
     setDesktopShortcutMenu({x:Math.max(8,Math.min(event.clientX,window.innerWidth-232)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-340)),id})
   }
@@ -650,7 +654,7 @@ function Windows7Shell() {
       : appearance.wallpaper === "aurora"
         ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
-  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
+  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {desktopMarquee && desktopMarqueeDidDragRef.current && <div className="win7-desktop-selection-marquee" style={{left:Math.min(desktopMarquee.x1,desktopMarquee.x2),top:Math.min(desktopMarquee.y1,desktopMarquee.y2),width:Math.abs(desktopMarquee.x2-desktopMarquee.x1),height:Math.abs(desktopMarquee.y2-desktopMarquee.y1)}} />}
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
