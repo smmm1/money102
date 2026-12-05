@@ -36,10 +36,30 @@ test("real Office and OpenDocument sample fixtures have valid format signatures"
   }
 });
 
-test("the downloadable fixture page exposes every real sample and documents unsupported macro formats", async () => {
+test("OpenDocument template fixtures declare their actual template media types", async () => {
+  const mediaTypes = {
+    "sample.ott": "application/vnd.oasis.opendocument.text-template",
+    "sample.ots": "application/vnd.oasis.opendocument.spreadsheet-template",
+    "sample.otp": "application/vnd.oasis.opendocument.presentation-template",
+  };
+  for (const [name, mediaType] of Object.entries(mediaTypes)) {
+    const bytes = Buffer.from((await readFile(new URL(name + ".b64", fixtures), "utf8")).trim(), "base64");
+    assert.ok(bytes.includes(Buffer.from(mediaType)), name + " must contain its OpenDocument template MIME type");
+    assert.ok(bytes.includes(Buffer.from("content.xml")), name + " must contain content.xml");
+    assert.ok(bytes.includes(Buffer.from("META-INF/manifest.xml")), name + " must contain an ODF manifest");
+  }
+});
+
+test("the downloadable fixture page exposes all Office and OpenDocument sample files", async () => {
   const page = await readFile(new URL("../public/file-test-fixtures.html", import.meta.url), "utf8");
-  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp"]) assert.ok(page.includes('data-file="' + name + '" ') || page.includes('data-file="' + name + '" data-plain="true"'), "fixture page is missing " + name);
-  for (const name of ["sample.fodt", "sample.fods", "sample.fodp"]) {\n    const xml = await readFile(new URL("../public/file-test-fixtures/" + name, import.meta.url), "utf8");\n    assert.match(xml, /<office:document/);\n  }\n  for (const ext of [".docm", ".xlsm", ".xlsb", ".pptm", ".dotm", ".xltm", ".potm", ".ppsx"]) {
+  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp"]) {
+    assert.ok(page.includes('data-file="' + name + '"'), "fixture page is missing " + name);
+  }
+  for (const name of ["sample.fodt", "sample.fods", "sample.fodp"]) {
+    const xml = await readFile(new URL("../public/file-test-fixtures/" + name, import.meta.url), "utf8");
+    assert.match(xml, /<office:document/);
+  }
+  for (const ext of [".docm", ".xlsm", ".xlsb", ".pptm", ".dotm", ".xltm", ".potm", ".ppsx"]) {
     assert.ok(page.includes(ext), "fixture page must disclose unsupported format " + ext);
   }
 });
