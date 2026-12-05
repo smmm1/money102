@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
+import MediaViewerApp from "./MediaViewerApp"
 import { storeUploadedFile } from "./WindowsExplorer"
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
@@ -85,6 +86,7 @@ const apps = [
   { id: "notepad", title: "Notepad", icon: "notepad", group: "Accessories" },
   { id: "calculator", title: "Calculator", icon: "calculator", group: "Accessories" },
   { id: "paint", title: "Paint", icon: "paint", group: "Accessories" },
+  { id: "media-viewer", title: "Media & Photo Viewer", icon: "picture", group: "Accessories" },
   { id: "sticky", title: "Sticky Notes", icon: "sticky", group: "Accessories" },
   { id: "word", title: "Word", icon: "word", group: "Office" },
   { id: "excel", title: "Excel", icon: "excel", group: "Office" },
@@ -428,7 +430,7 @@ function Windows7Shell() {
         </div>
       </header>
       <div className="win7-window-body">
-        {item.id === "computer" || item.id === "documents" || item.id === "recycle"
+        {item.id === "media-viewer" ? <MediaViewerApp entries={entries} onOpen={entry => openDocument(entry)} />\n          : item.id === "computer" || item.id === "documents" || item.id === "recycle"
           ? <WindowsExplorer key={item.id} initialLocation={item.id === "recycle" ? "recycle" : "computer"} />
           : item.id.startsWith("document-")
             ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} onSave={(target, content) => { setEntries(current => current.map(entry => entry.id === target.id ? { ...entry, content, file: undefined, storageId: undefined, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH") } : entry)) }} onSaveAs={(target, content, name) => { const cleanName = name.trim(); if (!cleanName) return false; const collision = entries.some(entry => !entry.deleted && entry.parentId === target.parentId && entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase()); if (collision) { window.alert("A file with that name already exists in this folder."); return false; } const copy: Entry = { id: crypto.randomUUID(), name: cleanName, kind: "file", parentId: target.parentId, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH"), deleted: false, content }; setEntries(current => [...current, copy]); openApp("document-" + copy.id); return true; }} onSaveOffice={async (target, file) => { const storageId = target.storageId || "office-edited-" + target.id; await storeUploadedFile(storageId, file); setEntries(current => current.map(item => item.id === target.id ? { ...item, name: file.name, file, storageId, content: undefined, size: file.size, modified: new Date().toLocaleDateString("th-TH") } : item)); }} />
