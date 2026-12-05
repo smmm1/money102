@@ -415,3 +415,20 @@ test("Windows 7 document reader supports legacy and modern Office plus OpenDocum
   assert.match(normalizer, /embedded VBA macro code is removed/);
   for (const ext of ["doc", "xls", "ppt", "rtf", "odp"]) assert.ok(explorer.includes('"'+ext+'"'), "missing "+ext+" in Documents library");
 });
+
+test("Launching Word, Excel and PowerPoint creates a fresh blank Office file", () => {
+  assert.match(desktop, /const OFFICE_NEW_FILE = \{/);
+  assert.match(desktop, /sample\.docx\.b64/);
+  assert.match(desktop, /sample\.xlsx\.b64/);
+  assert.match(desktop, /sample\.pptx\.b64/);
+  assert.match(desktop, /async function createNewOfficeDocument\(/);
+  assert.match(desktop, /await createBlankOfficeFile\(kind, filename\)/);
+  assert.match(desktop, /parentId: "documents"/);
+  assert.match(desktop, /openDocument\(entry\)/);
+  const launcher = desktop.slice(desktop.indexOf("function openApp"), desktop.indexOf("function togglePin"));
+  assert.match(launcher, /createNewOfficeDocument\(id as keyof typeof OFFICE_NEW_FILE\)/);
+  assert.doesNotMatch(launcher, /office-fixture-entry-/);
+  assert.match(desktop, /<w:body><w:p\/>/);
+  assert.match(desktop, /<sheetData><\/sheetData>/);
+  assert.match(desktop, /const blankTree =/);
+});
