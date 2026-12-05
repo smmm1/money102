@@ -159,7 +159,7 @@ export default {
       if (url.pathname.startsWith("/api/files")) {
         const user = await getAuthenticatedUser(request, env.DB);
         if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
-        return handleCloudFileRequest(request, env, user);
+        return await handleCloudFileRequest(request, env, user);
       }
       return json(request, env, { error: "Not found" }, 404);
     } catch (error) {
