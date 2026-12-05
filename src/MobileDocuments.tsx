@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
 import DocumentViewer from "./DocumentViewer"
+import { listCloudFiles } from "./cloud-files"
 import { getUploadedFile, storeUploadedFile, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import "./mobile-documents.css"
 
@@ -37,7 +38,12 @@ function formatSize(bytes: number) {
 }
 
 function formatDate(value: string) {
-  return value || "ไม่ระบุวันที่"
+  if (!value) return "ไม่ระบุวันที่"
+  if (/^\\d{4}-\\d{2}-\\d{2}T/.test(value)) {
+    const date = new Date(value)
+    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+  }
+  return value
 }
 
 function MobileGlyph({ name }: { name: "home" | "folder" | "clock" | "settings" | "search" | "upload" | "back" | "close" | "more" | "chevron" | "file" | "folder-open" }) {
@@ -68,6 +74,7 @@ export default function MobileDocuments() {
   const [notice, setNotice] = useState("")
   const [uploading, setUploading] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
+  const [cloudStatus, setCloudStatus] = useState<"checking" | "ready" | "offline">("checking")
   const uploadRef = useRef<HTMLInputElement>(null)
 
   const files = useMemo(
@@ -104,6 +111,16 @@ export default function MobileDocuments() {
     [folders, tab, folderId, query]
   )
   const currentFolder = folders.find(entry => entry.id === folderId) || null
+
+  useEffect(() => {
+    let active = true
+    listCloudFiles().then(() => {
+      if (active) setCloudStatus("ready")
+    }).catch(() => {
+      if (active) setCloudStatus("offline")
+    })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!preview?.storageId || preview.file) return
@@ -258,10 +275,10 @@ export default function MobileDocuments() {
 
       {tab === "settings" && <section className="m102-settings">
         <h2>Money102 Mobile</h2>
-        <p>หน้าจอมือถือและ Windows 7 ใช้คลังเอกสารส่วนกลางชุดเดียวกัน</p>
+        <p>มือถือและ Windows 7 ใช้บัญชีเดียวกัน และซิงก์เอกสารผ่านคลังส่วนกลางเมื่อเชื่อมต่อสำเร็จ</p>
         <div><span>จำนวนเอกสาร</span><strong>{files.length.toLocaleString("th-TH")} ไฟล์</strong></div>
-        <div><span>พื้นที่ไฟล์ในเบราว์เซอร์นี้</span><strong>{formatSize(totalBytes)}</strong></div>
-        <p className="m102-settings-note">ไฟล์ที่เพิ่มหลังเข้าสู่ระบบจะซิงก์ไปยังคลังส่วนกลาง ไฟล์เดิมในอุปกรณ์จะทยอยนำเข้าคลังเมื่อระบบเชื่อมต่อสำเร็จ</p><button className="m102-settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("money102-signout"))}>ออกจากระบบ</button>
+        <div><span>พื้นที่ไฟล์ในรายการนี้</span><strong>{formatSize(totalBytes)}</strong></div>\n        <div><span>คลังไฟล์ส่วนกลาง</span><strong>{cloudStatus === "ready" ? "เชื่อมต่อแล้ว" : cloudStatus === "checking" ? "กำลังตรวจสอบ" : "ยังไม่พร้อมใช้งาน"}</strong></div>
+        <p className="m102-settings-note">{cloudStatus === "ready" ? "ไฟล์ที่เพิ่มหรือแก้ไขจะซิงก์ไปยังคลังส่วนกลาง ไฟล์เดิมในอุปกรณ์จะทยอยนำเข้าเมื่อเข้าสู่ระบบ" : "ขณะนี้คลังส่วนกลางยังไม่พร้อมใช้งาน ไฟล์ในเบราว์เซอร์นี้ยังคงอยู่ แต่ยังไม่สามารถซิงก์ไปยังอุปกรณ์อื่นได้"}</p><button className="m102-settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("money102-signout"))}>ออกจากระบบ</button>
       </section>}
 
       {notice && <div className="m102-notice" role="status">{notice}</div>}
