@@ -50,7 +50,7 @@ test("the static fallback returns unknown paths to the single-page application",
 
 test("Phase 3 Explorer supports context menus, desktop shortcuts, keyboard actions, and safe folder operations", () => {
   for (const feature of [/onContextMenu/, /win7-context-menu/, /Send to Desktop/, /desktopShortcuts/, /useWindowsExplorerStore/, /initialEntryId/, /Delete Permanently/, /shiftKey/, /folderBytes/, /subtreeIds/, /Permanently delete the selected items/]) assert.match(explorer + desktop, feature);
-  assert.match(desktop, /desktopShortcuts\.map/);
+  assert.match(desktop, /sortedDesktopShortcuts\.map/);
   assert.match(desktop, /WindowsExplorerProvider><Windows7Shell \/><\/WindowsExplorerProvider>/);
   assert.match(explorer, /destination already contains an item with the same name/);
   assert.match(explorer, /Duplicate names were skipped/);
