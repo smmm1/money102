@@ -40,7 +40,7 @@ const apps = [
   { id: "recycle", title: "Recycle Bin", icon: "recycle", group: "System" },
 ]
 function Windows7Shell() {
-  const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, setOpenDocument } = useWindowsExplorerStore()
+  const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument } = useWindowsExplorerStore()
   const [windows, setWindows] = useState<Win[]>([])
   const [active, setActive] = useState("")
   const [altTabOpen, setAltTabOpen] = useState(false)
@@ -326,7 +326,7 @@ function Windows7Shell() {
         const ext = entry.name.includes(".") ? entry.name.split(".").pop()?.toLowerCase() || "" : ""
         const app = ["doc","dot","docx","docm","dotx","dotm","odt","ott","fodt","rtf"].includes(ext) ? "word" : ["xls","xlt","xlsx","xlsm","xltx","xltm","ods","ots","fods","csv","tsv"].includes(ext) ? "excel" : ["ppt","pot","pps","pptx","pptm","potx","potm","ppsx","ppsm","odp","otp","fodp"].includes(ext) ? "powerpoint" : ext === "pdf" ? "pdf" : "generic"
         const mark = app === "word" ? "W" : app === "excel" ? "X" : app === "powerpoint" ? "P" : app === "pdf" ? "PDF" : entry.kind === "folder" ? "" : ext.slice(0,3).toUpperCase() || "FILE"
-        return <button key={entry.id} className={desktopShortcutSelected === entry.id ? "is-selected" : ""} onClick={e => { e.stopPropagation(); setDesktopShortcutSelected(entry.id); setDesktopShortcutMenu(null) }} onDoubleClick={e => { e.stopPropagation(); if (entry.kind === "file") setOpenDocument(entry); else openApp("documents") }} onContextMenu={e => { e.preventDefault(); e.stopPropagation(); setDesktopShortcutSelected(entry.id); setDesktopShortcutMenu({x:Math.min(e.clientX,window.innerWidth-190),y:Math.min(e.clientY,window.innerHeight-110),id:entry.id}) }}><span>{entry.kind === "folder" ? <Win7Icon kind="folder" size={38} /> : <span className={`win7-desktop-file-badge win7-desktop-file-badge-${app}`}><b>{mark}</b></span>}</span>{entry.name}</button>
+        return <button key={entry.id} className={desktopShortcutSelected === entry.id ? "is-selected" : ""} onClick={e => { e.stopPropagation(); setDesktopShortcutSelected(entry.id); setDesktopShortcutMenu(null) }} onDoubleClick={e => { e.stopPropagation(); if (entry.kind === "file") openDocument(entry); else openApp("documents") }} onContextMenu={e => { e.preventDefault(); e.stopPropagation(); setDesktopShortcutSelected(entry.id); setDesktopShortcutMenu({x:Math.min(e.clientX,window.innerWidth-190),y:Math.min(e.clientY,window.innerHeight-110),id:entry.id}) }}><span>{entry.kind === "folder" ? <Win7Icon kind="folder" size={38} /> : <span className={`win7-desktop-file-badge win7-desktop-file-badge-${app}`}><b>{mark}</b></span>}</span>{entry.name}</button>
       })}
     </div>
 
@@ -360,7 +360,7 @@ function Windows7Shell() {
     </section>)}
 
     {desktopShortcutMenu && <div className="win7-desktop-context win7-shortcut-context" style={{left:desktopShortcutMenu.x,top:desktopShortcutMenu.y}} onClick={event => event.stopPropagation()}>
-      <button onClick={() => { const entry = entries.find(item => item.id === desktopShortcutMenu.id && !item.deleted); if (entry?.kind === "file") setOpenDocument(entry); else openApp("documents"); setDesktopShortcutMenu(null) }}>Open</button>
+      <button onClick={() => { const entry = entries.find(item => item.id === desktopShortcutMenu.id && !item.deleted); if (entry?.kind === "file") openDocument(entry); else openApp("documents"); setDesktopShortcutMenu(null) }}>Open</button>
       <button onClick={() => deleteDesktopShortcut(desktopShortcutMenu.id)}>Delete</button>
       <button onClick={() => removeDesktopShortcut(desktopShortcutMenu.id)}>Remove from desktop</button>
     </div>}
