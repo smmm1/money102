@@ -600,7 +600,7 @@ test("Windows 7 desktop shortcut Properties opens a details dialog", async () =>
   assert.match(desktop, /setDesktopPropertiesEntry\(contextEntry\)/);
   assert.match(desktop, /win7-desktop-properties/);
   assert.match(desktop, /Date modified:/);
-  assert.match(desktop, /Computer\\Documents/);
+  assert.match(desktop, /desktopEntryLocation\(desktopPropertiesEntry\)/);
 });
 
 
