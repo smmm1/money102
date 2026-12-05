@@ -871,6 +871,5 @@
 @media(max-width:520px){.win7-alt-tab-list{gap:6px;padding:12px}.win7-alt-tab-list button{width:86px;min-height:88px;font-size:12px}}
 
 
-/* Office document preview is isolated from the application in a sandboxed frame. */
-.w2k-document-office-frame{display:block;width:100%;height:min(72vh,900px);min-height:420px;border:1px solid #aeb8c4;background:#fff;border-radius:3px}
-.w2k-document-video video{max-width:100%;height:auto;max-height:70vh;object-fit:contain}
+
+.w2k-document-office-engine{width:100%;min-height:420px;height:72vh;overflow:hidden;background:#fff;border:1px solid #aeb8c4;border-radius:3px}
