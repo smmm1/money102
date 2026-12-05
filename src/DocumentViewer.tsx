@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { Entry } from "./WindowsExplorer"
 import { DocViewer } from "@p10node/office-engine"
 import { prepareOfficePreview } from "./office-normalize.js"
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 
 function parseCsv(source: string, delimiter: string): string[][] {
   const rows: string[][] = []
@@ -28,6 +29,27 @@ function downloadBlob(blob: Blob, name: string) {
   const anchor = document.createElement("a")
   anchor.href = url; anchor.download = name; anchor.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function escapeXml(value: string) { return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;") }
+function readTagText(xml: string, tag: string) { return [...xml.matchAll(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "g"))].map(match => match[1].replace(/<[^>]+>/g, "")).join("") }
+async function readBasicOfficeText(blob: Blob, ext: string): Promise<string> {
+  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()))
+  const read = (path: string) => files[path] ? strFromU8(files[path]) : ""
+  if (ext === "docx") { const xml = read("word/document.xml"); if (!xml) throw new Error("DOCX document body not found."); return [...xml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/g)].map(match => [...match[1].matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(part => part[1].replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")).join("")).join("\n") }
+  if (ext === "xlsx") { const sharedXml = read("xl/sharedStrings.xml"); const shared = [...sharedXml.matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map(match => readTagText(match[1], "t")); const sheet = read("xl/worksheets/sheet1.xml"); if (!sheet) throw new Error("First worksheet not found."); return [...sheet.matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)].map(row => [...row[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)].map(cell => { const col = cell[1].match(/\br="([A-Z]+)\d+"/)?.[1] || "A"; const index = [...col].reduce((n,ch) => n*26+ch.charCodeAt(0)-64,0)-1; const type = cell[1].match(/\bt="([^"]+)"/)?.[1]; const raw = type === "s" ? shared[Number(cell[2].match(/<v>(.*?)<\/v>/)?.[1])] || "" : type === "inlineStr" ? readTagText(cell[2],"t") : cell[2].match(/<v>(.*?)<\/v>/)?.[1] || ""; return {index,raw}; }).reduce((arr,item) => { arr[item.index]=item.raw; return arr; }, [] as string[]).join("\t")).join("\n") }
+  if (ext === "pptx") { const slide = read("ppt/slides/slide1.xml"); if (!slide) throw new Error("First slide not found."); return [...slide.matchAll(/<a:p(?:\s[^>]*)?>([\s\S]*?)<\/a:p>/g)].map(match => [...match[1].matchAll(/<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>/g)].map(part => part[1].replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")).join("")).filter(Boolean).join("\n") }
+  throw new Error("Basic editing is available for DOCX, XLSX and PPTX files only.")
+}
+function officeColumnName(index: number) { let name = ""; for (let n = index + 1; n; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + (n - 1) % 26) + name; return name }
+async function writeBasicOfficeFile(blob: Blob, ext: string, content: string): Promise<Blob> {
+  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()))
+  if (ext === "docx") { const body = content.split(/\r?\n/).map(line => "<w:p><w:r><w:t xml:space=\"preserve\">" + escapeXml(line) + "</w:t></w:r></w:p>").join(""); files["word/document.xml"] = strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>') }
+  else if (ext === "xlsx") { const rows = content.split(/\r?\n/).map((line,ri) => "<row r=\"" + (ri+1) + "\">" + line.split("\t").map((value,ci) => '<c r="' + officeColumnName(ci) + (ri+1) + '" t="inlineStr"><is><t xml:space="preserve">' + escapeXml(value) + "</t></is></c>").join("") + "</row>").join(""); files["xl/worksheets/sheet1.xml"] = strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows + "</sheetData></worksheet>") }
+  else if (ext === "pptx") { const paragraphs = content.split(/\r?\n/).map((line,i) => '<a:p><a:r><a:rPr lang="en-US" sz="' + (i===0?3000:1800) + '" /><a:t xml:space="preserve">' + escapeXml(line) + "</a:t></a:r></a:p>").join(""); files["ppt/slides/slide1.xml"] = strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="2" name="Text"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="700000" y="500000"/><a:ext cx="8000000" cy="5000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>' + paragraphs + '</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>') }
+  else throw new Error("Unsupported Office format.")
+  const bytes = zipSync(files, {level:6})
+  return new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer], {type:"application/vnd.openxmlformats-officedocument"})
 }
 function dataUrlBlob(value: string): Blob | null {
   try {
