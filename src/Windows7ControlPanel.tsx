@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 
 export type Win7Appearance = {
-  wallpaper: "default" | "aurora" | "solid"
+  wallpaper: "default" | "aurora" | "solid" | "custom"
+  customWallpaper?: string
   accent: "blue" | "teal" | "silver"
   glass: number
 }
@@ -68,13 +69,25 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
       {page === "appearance" && <div className="win7-settings-page">
         <h2>Personalize the appearance and sounds on your computer</h2>
         <p>Choose a desktop background and adjust the Windows Aero glass appearance.</p>
-        <div className="win7-theme-preview"><div className="win7-theme-preview-screen" style={wallpapers.find(item => item.id === appearance.wallpaper)?.style}><div className="win7-theme-preview-window">Windows 7</div><div className="win7-theme-preview-taskbar" /></div><div><b>Current theme</b><small>{wallpapers.find(item => item.id === appearance.wallpaper)?.title} · Aero</small></div></div>
+        <div className="win7-theme-preview"><div className="win7-theme-preview-screen" style={appearance.wallpaper === "custom" && appearance.customWallpaper ? { backgroundImage: `url(${appearance.customWallpaper})`, backgroundSize: "cover", backgroundPosition: "center" } : wallpapers.find(item => item.id === appearance.wallpaper)?.style}><div className="win7-theme-preview-window">Windows 7</div><div className="win7-theme-preview-taskbar" /></div><div><b>Current theme</b><small>{wallpapers.find(item => item.id === appearance.wallpaper)?.title || (appearance.wallpaper === "custom" ? "Custom picture" : "Windows 7")} · Aero</small></div></div>
         <div className="win7-settings-actions"><button onClick={() => setPage("background")}>Desktop Background</button><button onClick={() => setPage("windowColor")}>Window Color</button><button onClick={() => setPage("display")}>Display Settings</button></div>
         <h3>Installed themes</h3><div className="win7-theme-choices">{wallpapers.map(item => <button key={item.id} className={appearance.wallpaper === item.id ? "selected" : ""} onClick={() => update({ wallpaper: item.id })}><span style={item.style} /><b>{item.title}</b></button>)}</div>
       </div>}
       {page === "background" && <div className="win7-settings-page">
         <h2>Choose your desktop background</h2><p>Select a wallpaper. Your choice is saved automatically on this browser.</p>
-        <div className="win7-wallpaper-choices">{wallpapers.map(item => <button key={item.id} className={appearance.wallpaper === item.id ? "selected" : ""} onClick={() => update({ wallpaper: item.id })}><span style={item.style} /><b>{item.title}</b>{appearance.wallpaper === item.id && <small>Current background</small>}</button>)}</div>
+        <div className="win7-wallpaper-choices">{wallpapers.map(item => <button key={item.id} className={appearance.wallpaper === item.id ? "selected" : ""} onClick={() => update({ wallpaper: item.id })}><span style={item.style} /><b>{item.title}</b>{appearance.wallpaper === item.id && <small>Current background</small>}</button>)}
+          {appearance.wallpaper === "custom" && appearance.customWallpaper && <button className="selected" onClick={() => update({ wallpaper: "custom" })}><span style={{backgroundImage:`url(${appearance.customWallpaper})`,backgroundSize:"cover",backgroundPosition:"center"}}/><b>Custom picture</b><small>Current background</small></button>}
+        </div>
+        <label className="win7-wallpaper-browse">Browse pictures… <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" onChange={event => {
+          const file = event.target.files?.[0]
+          if (!file) return
+          if (file.size > 1500 * 1024) { window.alert("Please choose an image smaller than 1.5 MB so the wallpaper can be saved in this browser."); event.target.value = ""; return }
+          const reader = new FileReader()
+          reader.onload = () => { if (typeof reader.result === "string") update({ wallpaper: "custom", customWallpaper: reader.result }) }
+          reader.onerror = () => window.alert("This picture could not be read.")
+          reader.readAsDataURL(file)
+          event.target.value = ""
+        }} /></label>
         <div className="win7-settings-actions"><button onClick={() => setPage("appearance")}>Back to Personalization</button></div>
       </div>}
       {page === "windowColor" && <div className="win7-settings-page">
