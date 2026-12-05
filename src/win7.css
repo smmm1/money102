@@ -1030,3 +1030,7 @@
 .win7-display-resolution span{font-size:12px;color:#5b7485}
 .win7-display-resolution b{font:600 20px "Segoe UI";color:#174d70}
 .win7-display-resolution small{font-size:11px;color:#6c8290}
+
+.win7-shortcut-context{max-height:min(420px,calc(100vh - 56px));overflow-y:auto;overscroll-behavior:contain}
+.win7-desktop-icons>button:focus-visible{outline:1px dotted #fff;outline-offset:2px;background:#2c83b955}
+.win7-desktop-context [role="menuitem"]{width:100%;text-align:left}
