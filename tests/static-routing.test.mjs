@@ -74,9 +74,12 @@ test("Phase 5 opens files in document windows and previews supported browser for
 
 test("Phase 5 uses the browser Office engine for legacy, modern and OpenDocument files", async () => {
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-  assert.match(viewer, /import \{ DocViewer \} from "@p10node\/office-engine"/);
-  assert.match(viewer, /<DocViewer src=\{officeSource\.blob\}/);
-  assert.match(viewer, /allowSave=\{false\} allowDownload=\{false\}/);
+  const officeSuite = await readFile(new URL("../src/OfficeSuite.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /import OfficeSuite from "\.\/OfficeSuite"/);
+  assert.match(viewer, /<OfficeSuite entry=\{entry\} blob=\{blob\}/);
+  assert.match(officeSuite, /import \{ DocViewer \} from "@p10node\/office-engine"/);
+  assert.match(officeSuite, /<DocViewer[\s\S]*?editable[\s\S]*?allowSave[\s\S]*?onSave=/);
+  assert.match(officeSuite, /onDirtyChange=/);
   assert.equal(packageJson.dependencies["@p10node/office-engine"], "0.19.0");
   assert.equal(packageJson.dependencies.fflate, "0.8.2");
   assert.match(viewer, /prepareOfficePreview\(blob, entry\.name\)/);
