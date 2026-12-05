@@ -167,6 +167,7 @@ async function readUploadedFile(id: string): Promise<File | null> {
     })
   } finally { db.close() }
 }
+export const getUploadedFile = readUploadedFile
 function loadSavedEntries(): Entry[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
