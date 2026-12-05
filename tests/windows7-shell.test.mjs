@@ -515,3 +515,18 @@ test("Windows 7 desktop exposes persistent icon arrangement and grid preferences
   assert.match(css, /\.win7-desktop-icons\.align-grid/);
   assert.match(css, /\.win7-desktop-icons\.free-layout/);
 });
+
+test("Windows 7 desktop supports manual shortcut ordering and desktop clock/calendar gadgets", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /draggable={!desktopAutoArrange}/);
+  assert.match(desktop, /setDesktopShortcuts\(current =>/);
+  assert.match(desktop, /setGadgetPickerOpen\(true\)/);
+  assert.match(desktop, /money102-win7-clock-gadget/);
+  assert.match(desktop, /money102-win7-calendar-gadget/);
+  assert.match(desktop, /Desktop Gadgets/);
+  assert.match(desktop, /win7-gadget-calendar-grid/);
+  assert.match(css, /\.win7-desktop-gadgets/);
+  assert.match(css, /\.win7-gadget-picker/);
+  assert.match(css, /button\.is-dragging/);
+});
