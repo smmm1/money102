@@ -30,7 +30,7 @@ const categories: Array<{ id: Page; title: string; description: string; icon: st
 ]
 
 const wallpapers: Array<{ id: Win7Appearance["wallpaper"]; title: string; style: React.CSSProperties }> = [
-  { id: "default", title: "Windows 7", style: { backgroundImage: "url(https://raw.githubusercontent.com/maxik34/Project_7/main/Wallpapers/PNG/Win7-2K%20(Logoless).png)", backgroundSize: "cover", backgroundPosition: "center" } },
+  { id: "default", title: "Windows 7", style: { backgroundImage: "url(/wallpapers/windows-7-aero.jpg)", backgroundSize: "cover", backgroundPosition: "center" } },
   { id: "aurora", title: "Blue Aurora", style: { backgroundImage: "radial-gradient(ellipse at 50% 50%, #c5f2fa 0%, #56b7df 30%, #17669f 68%, #092d59 100%)" } },
   { id: "solid", title: "Classic Blue", style: { backgroundImage: "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)" } },
 ]

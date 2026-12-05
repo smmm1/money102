@@ -15,16 +15,16 @@ These documents guide the layout, visual hierarchy, Aero-style icon principles, 
 
 ## Wallpaper recreation
 
-The desktop wallpaper currently references the logoless Windows 7 wallpaper recreation:
+The desktop ships a local, optimized copy of the logoless Windows 7 wallpaper recreation so it appears on a fresh visit without depending on a third-party image host:
 
 - **Project_7 — Windows 7 Assets Recreation**, by maxik34: https://github.com/maxik34/Project_7
 - Asset: `Wallpapers/PNG/Win7-2K (Logoless).png`
 - Source: https://raw.githubusercontent.com/maxik34/Project_7/main/Wallpapers/PNG/Win7-2K%20(Logoless).png
 - License stated by the project: **Creative Commons Attribution 4.0 International (CC BY 4.0)**.
 - Attribution: Project_7 / maxik34. The project states that it is an independent recreation, not affiliated with or endorsed by Microsoft.
-
-The wallpaper is loaded from the upstream Project_7 repository rather than copied into this repository.
+- Local asset: `public/wallpapers/windows-7-aero.jpg` (optimized from the upstream PNG).
 
 ## Important distinction
 
 Microsoft documentation is used as a design reference. Microsoft trademarks and proprietary Windows assets remain Microsoft's property. Any additional third-party icon files must have their own license and attribution verified before they are bundled or deployed.
+
