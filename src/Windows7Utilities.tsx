@@ -177,7 +177,7 @@ export default function Windows7Utilities({ appId, entries, setEntries, desktopS
       }
       for (const entry of restored) if (entry.file && entry.storageId) await storeUploadedFile(entry.storageId, entry.file)
       setEntries(current => [...current, ...restored])
-      const importedShortcuts = Array.isArray(manifest.desktopShortcuts) ? manifest.desktopShortcuts.map(id => idMap.get(id)).filter((id): id is string => !!id) : []
+      const importedShortcuts: string[] = Array.isArray(manifest.desktopShortcuts) ? manifest.desktopShortcuts.flatMap(id => { const mapped = idMap.get(id); return mapped ? [mapped] : [] }) : []
       setDesktopShortcuts(current => [...new Set([...current, ...importedShortcuts])])
       logEvent(`Restored ${restored.length} items from ${file.name}; current files were kept.`)
       setNotice(`Restored ${restored.length} items. Existing files were kept; name conflicts were renamed.`)
