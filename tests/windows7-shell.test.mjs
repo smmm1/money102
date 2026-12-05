@@ -530,3 +530,15 @@ test("Windows 7 desktop supports manual shortcut ordering and desktop clock/cale
   assert.match(css, /\.win7-gadget-picker/);
   assert.match(css, /button\.is-dragging/);
 });
+
+test("Windows 7 desktop sorting restores auto-arrange and display reports the live viewport", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const controlPanel = await readFile(new URL("../src/Windows7ControlPanel.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /setDesktopAutoArrange\(true\)/);
+  assert.match(desktop, /money102-win7-auto-arrange/);
+  assert.match(desktop, /onDrop=\{event =>/);
+  assert.match(controlPanel, /window\.innerWidth/);
+  assert.match(controlPanel, /window\.innerHeight/);
+  assert.match(controlPanel, /Screen resolution/);
+  assert.match(controlPanel, /cannot change your physical monitor resolution/);
+});
