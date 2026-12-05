@@ -43,6 +43,8 @@ function Windows7Shell() {
   const { entries, setEntries, desktopShortcuts, setOpenDocument } = useWindowsExplorerStore()
   const [windows, setWindows] = useState<Win[]>([])
   const [active, setActive] = useState("")
+  const [altTabOpen, setAltTabOpen] = useState(false)
+  const [altTabWindowId, setAltTabWindowId] = useState("")
   const [startOpen, setStartOpen] = useState(false)
   const [startQuery, setStartQuery] = useState("")
   const [clock, setClock] = useState(new Date())
@@ -221,17 +223,37 @@ function Windows7Shell() {
         if (id) openApp(id)
         return
       }
-      if (event.ctrlKey && event.altKey && event.key === "Tab" && windows.length > 1) {
+      if (event.altKey && event.key === "Tab" && windows.length > 0) {
         event.preventDefault()
-        const visible = windows.filter(item => !item.minimized)
-        const index = visible.findIndex(item => item.id === active)
-        const next = visible[(index + 1) % visible.length]
-        if (next) { setActive(next.id); patch(next.id, { minimized: false }); setShowDesktop(false) }
+        const currentId = altTabOpen ? altTabWindowId : active
+        const currentIndex = windows.findIndex(item => item.id === currentId)
+        const direction = event.shiftKey ? -1 : 1
+        const nextIndex = currentIndex < 0
+          ? (direction > 0 ? 0 : windows.length - 1)
+          : (currentIndex + direction + windows.length) % windows.length
+        setAltTabWindowId(windows[nextIndex].id)
+        setAltTabOpen(true)
+        return
       }
     }
+    function handleShellKeyUp(event: KeyboardEvent) {
+      if (event.key !== "Alt" || !altTabOpen) return
+      const target = windows.find(item => item.id === altTabWindowId)
+      if (target) {
+        setActive(target.id)
+        patch(target.id, { minimized: false })
+        setShowDesktop(false)
+      }
+      setAltTabOpen(false)
+      setAltTabWindowId("")
+    }
     window.addEventListener("keydown", handleShellKeys)
-    return () => window.removeEventListener("keydown", handleShellKeys)
-  }, [active, startOpen, windows, jumpList, powerMenu, powerState, pinnedApps])
+    window.addEventListener("keyup", handleShellKeyUp)
+    return () => {
+      window.removeEventListener("keydown", handleShellKeys)
+      window.removeEventListener("keyup", handleShellKeyUp)
+    }
+  }, [active, startOpen, windows, jumpList, powerMenu, powerState, pinnedApps, altTabOpen, altTabWindowId])
 
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
@@ -256,6 +278,14 @@ function Windows7Shell() {
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
   } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null) }}>
     <div className="win7-wallpaper-glow" />
+    {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
+      <div className="win7-alt-tab-list">
+        {windows.map(item => <button key={item.id} className={altTabWindowId === item.id ? "selected" : ""} aria-pressed={altTabWindowId === item.id} onClick={() => { setActive(item.id); patch(item.id, { minimized: false }); setShowDesktop(false); setAltTabOpen(false); setAltTabWindowId("") }}>
+          <Win7Icon kind={item.icon as IconKind} size={38} />
+          <span>{item.title}</span>
+        </button>)}
+      </div>
+    </div>}
     <div className={`win7-desktop-icons icon-${desktopIconSize} ${desktopIconsVisible ? "" : "icons-hidden"}`}>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span><Win7Icon kind="folder" size={38} /></span>Documents</button>
