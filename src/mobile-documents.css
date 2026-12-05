@@ -77,3 +77,5 @@
 .m102-preview-body>div{min-height:100%}
 @media(min-width:600px){.m102-mobile-page{padding:30px 28px}.m102-summary{max-width:520px}.m102-upload-button{left:50%;right:auto;transform:translateX(-50%)}}
 @media(prefers-reduced-motion:no-preference){.m102-file-row,.m102-folder-row,.m102-upload-button{transition:background-color .12s ease,opacity .12s ease}}
+
+.m102-settings-logout{margin-top:22px;padding:11px 14px;border:1px solid #e0dcd4;border-radius:6px;background:#fff;color:#6d5140;font-size:12px;text-align:left}
