@@ -1034,3 +1034,8 @@
 .win7-shortcut-context{max-height:min(420px,calc(100vh - 56px));overflow-y:auto;overscroll-behavior:contain}
 .win7-desktop-icons>button:focus-visible{outline:1px dotted #fff;outline-offset:2px;background:#2c83b955}
 .win7-desktop-context [role="menuitem"]{width:100%;text-align:left}
+
+/* Free desktop layout uses real pointer-positioned shortcuts, not a reordered list */
+.win7-desktop-icons.free-layout{display:block;overflow:hidden}
+.win7-desktop-icons.free-layout>button{touch-action:none;user-select:none;cursor:grab}
+.win7-desktop-icons.free-layout>button:active{cursor:grabbing}
