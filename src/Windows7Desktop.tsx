@@ -6,6 +6,7 @@ import MediaViewerApp from "./MediaViewerApp"
 import { removeUploadedFile, storeUploadedFile } from "./WindowsExplorer"
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
+import Windows7Utilities from "./Windows7Utilities"
 import "./win7.css"
 
 
@@ -93,6 +94,20 @@ const apps = [
   { id: "word", title: "Word", icon: "word", group: "Office" },
   { id: "excel", title: "Excel", icon: "excel", group: "Office" },
   { id: "powerpoint", title: "PowerPoint", icon: "powerpoint", group: "Office" },
+  { id: "run", title: "Run…", icon: "search", group: "System Tools" },
+  { id: "cmd", title: "Command Prompt", icon: "programs", group: "System Tools" },
+  { id: "taskmgr", title: "Task Manager", icon: "computer", group: "System Tools" },
+  { id: "action-center", title: "Action Center", icon: "shield", group: "System Tools" },
+  { id: "backup", title: "Backup and Restore", icon: "folder", group: "System Tools" },
+  { id: "system-restore", title: "System Restore", icon: "clock", group: "System Tools" },
+  { id: "update", title: "Windows Update", icon: "shield", group: "System Tools" },
+  { id: "firewall", title: "Windows Firewall", icon: "shield", group: "System Tools" },
+  { id: "device-manager", title: "Device Manager", icon: "computer", group: "Administrative Tools" },
+  { id: "disk-management", title: "Disk Management", icon: "computer", group: "Administrative Tools" },
+  { id: "event-viewer", title: "Event Viewer", icon: "document", group: "Administrative Tools" },
+  { id: "help", title: "Help and Support", icon: "help", group: "System Tools" },
+  { id: "wordpad", title: "WordPad", icon: "notepad", group: "Accessories" },
+  { id: "snipping", title: "Snipping Tool", icon: "paint", group: "Accessories" },
   { id: "recycle", title: "Recycle Bin", icon: "recycle", group: "System" },
 ]
 function Windows7Shell() {
@@ -167,8 +182,8 @@ function Windows7Shell() {
   const [powerMenu, setPowerMenu] = useState(false)
   const [powerState, setPowerState] = useState<"running" | "sleep" | "shutdown">("running")
   const [drag, setDrag] = useState<{ id: string; mode: "move" | "resize"; edges?: string; px: number; py: number; x: number; y: number; width: number; height: number } | null>(null)
-  const [notes, setNotes] = useState("Type your note here...")
-  const [notepad, setNotepad] = useState("")
+  const [notes, setNotes] = useState(() => localStorage.getItem("money102-win7-sticky-notes") || "Type your note here...")
+  const [notepad, setNotepad] = useState(() => localStorage.getItem("money102-win7-notepad") || "")
   const [calc, setCalc] = useState("0")
   const [paintColor, setPaintColor] = useState("#1d4ed8")
   const [paintDrawing, setPaintDrawing] = useState(false)
@@ -753,14 +768,18 @@ function Windows7Shell() {
           : item.id.startsWith("folder-") ? <WindowsExplorer key={item.id} initialEntryId={item.id.slice(7)} />
           : item.id.startsWith("document-")
             ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} onSave={(target, content) => { setEntries(current => current.map(entry => entry.id === target.id ? { ...entry, content, file: undefined, storageId: undefined, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH") } : entry)) }} onSaveAs={(target, content, name) => { const cleanName = name.trim(); if (!cleanName) return false; const collision = entries.some(entry => !entry.deleted && entry.parentId === target.parentId && entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase()); if (collision) { window.alert("A file with that name already exists in this folder."); return false; } const copy: Entry = { id: crypto.randomUUID(), name: cleanName, kind: "file", parentId: target.parentId, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH"), deleted: false, content }; setEntries(current => [...current, copy]); openApp("document-" + copy.id); return true; }} onSaveOffice={async (target, file) => { const storageId = target.storageId || "office-edited-" + target.id; await storeUploadedFile(storageId, file); setEntries(current => current.map(item => item.id === target.id ? { ...item, name: file.name, file, storageId, content: undefined, size: file.size, modified: new Date().toLocaleDateString("th-TH") } : item)); }} />
-            : item.id === "control" || item.id === "personalization" || item.id === "display" || item.id === "system"
+          : item.id === "control" || item.id === "personalization" || item.id === "display" || item.id === "system"
               ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : item.id === "display" ? "display" : item.id === "system" ? "system" : "home"} />
+              : ["run","cmd","taskmgr","action-center","backup","system-restore","update","firewall","device-manager","disk-management","event-viewer","help","snipping"].includes(item.id)
+                ? <Windows7Utilities appId={item.id} entries={entries} setEntries={setEntries} desktopShortcuts={desktopShortcuts} setDesktopShortcuts={setDesktopShortcuts} windows={windows} onLaunch={openApp} onEndTask={close} />
+              : item.id === "wordpad"
+                ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 View　 Insert　 Format　 Help</div><div className="win7-wordpad-ribbon"><button onClick={() => document.execCommand("bold")}>B</button><button onClick={() => document.execCommand("italic")}>I</button><button onClick={() => document.execCommand("underline")}>U</button><select aria-label="Font size" defaultValue="16" onChange={event => { document.execCommand("fontSize", false, "7"); const editor = document.querySelector(".win7-wordpad-content font[size='7']"); if (editor instanceof HTMLElement) editor.style.fontSize = `${event.target.value}px` }}><option value="12">12</option><option value="16">16</option><option value="20">20</option><option value="24">24</option></select></div><div className="win7-wordpad-content" contentEditable suppressContentEditableWarning role="textbox" aria-label="WordPad document" /></div>
               : item.id === "notepad"
-                ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => setNotepad(e.target.value)} placeholder="Start typing..." /></div>
+                ? <div className="win7-editor"><div className="win7-app-menu"><button onClick={() => {const blob=new Blob([notepad],{type:"text/plain"});const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download="Untitled.txt";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}}>Save as…</button>　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => {setNotepad(e.target.value);localStorage.setItem("money102-win7-notepad",e.target.value)}} placeholder="Start typing..." /></div>
                 : item.id === "calculator"
                   ? <div className="win7-calculator"><div className="calc-display">{calc}</div><div className="calc-keys">{["％","CE","C","⌫","7","8","9","÷","4","5","6","×","1","2","3","−","±","0",".","+","="].map(key => <button key={key} onClick={() => setCalc(value => key === "C" || key === "CE" ? "0" : key === "=" ? (() => { try { return String(Function("return (" + value.split("×").join("*").split("÷").join("/") + ")")()) } catch { return "Error" } })() : value === "0" || value === "Error" ? key : value + key)}>{key}</button>)}</div></div>
                   : item.id === "sticky"
-                    ? <div className="win7-sticky"><textarea value={notes} onChange={e => setNotes(e.target.value)} /></div>
+                    ? <div className="win7-sticky"><textarea value={notes} onChange={e => {setNotes(e.target.value);localStorage.setItem("money102-win7-sticky-notes",e.target.value)}} /></div>
                     : item.id === "paint"
                       ? <div className="win7-paint"><div className="win7-app-menu">File　 Edit　 View　 Image　 Colors　 Help <span>{["#1d4ed8","#dc2626","#16a34a","#111827","#f59e0b"].map(color => <button key={color} style={{ background: color }} onClick={() => setPaintColor(color)} aria-label={color} />)}<button onClick={() => { const ctx = canvasRef.current?.getContext("2d"); ctx?.clearRect(0,0,canvasRef.current?.width || 0,canvasRef.current?.height || 0) }}>Clear</button></span></div><canvas ref={canvasRef} width={900} height={520} onPointerDown={e => { setPaintDrawing(true); const ctx = canvasRef.current?.getContext("2d"); if (ctx) { const r = e.currentTarget.getBoundingClientRect(); ctx.beginPath(); ctx.moveTo((e.clientX-r.left)*900/r.width,(e.clientY-r.top)*520/r.height) } }} onPointerMove={draw} onPointerUp={() => setPaintDrawing(false)} /></div>
                       : <div className="win7-about"><span><Win7Icon kind="computer" size={64} /></span><h2>Windows 7</h2><p>Web Desktop Experience</p><small>Browser-based recreation</small></div>}
@@ -844,7 +863,7 @@ function Windows7Shell() {
           </>}
         </div>
         <div className="win7-start-links">
-          {["Documents","Pictures","Music","Computer","Control Panel","Devices and Printers","Default Programs","Help and Support"].map((name,i) => <button key={name} onClick={() => openApp(name === "Control Panel" ? "control" : name === "Computer" ? "computer" : "documents")}><Win7Icon kind={(["folder","picture","sticky","computer","control","printer","programs","help"] as IconKind[])[i]} size={20} />　{name}</button>)}
+          {[{name:"Documents",id:"documents",icon:"folder"},{name:"Pictures",id:"media-viewer",icon:"picture"},{name:"Music",id:"media-viewer",icon:"sticky"},{name:"Computer",id:"computer",icon:"computer"},{name:"Control Panel",id:"control",icon:"control"},{name:"Devices and Printers",id:"device-manager",icon:"printer"},{name:"Default Programs",id:"control",icon:"programs"},{name:"Help and Support",id:"help",icon:"help"}].map(link => <button key={link.name} onClick={() => openApp(link.id)}><Win7Icon kind={link.icon as IconKind} size={20} />　{link.name}</button>)}
           <div className="win7-power-area"><button className="shutdown" onClick={() => setPowerMenu(value => !value)}>⏻　Shut down <span>▾</span></button>
             {powerMenu && <div className="win7-power-menu">
               <button onClick={() => launchPower("sleep")}>Sleep</button>
