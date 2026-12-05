@@ -26,7 +26,15 @@ export async function parseOfficePreview(file: File, ext: string): Promise<Offic
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const ast = await OfficeParser.parseOffice(bytes, { fileType: normalizedExt as never })
+  const fileType = normalizedExt === "docm" || normalizedExt === "dotx" || normalizedExt === "dotm" ? "docx"
+    : normalizedExt === "xlsm" || normalizedExt === "xltx" || normalizedExt === "xltm" ? "xlsx"
+    : normalizedExt === "pptm" || normalizedExt === "potx" || normalizedExt === "potm" || normalizedExt === "ppsx" || normalizedExt === "ppsm" ? "pptx"
+    : normalizedExt === "ott" ? "odt"
+    : normalizedExt === "ots" ? "ods"
+    : normalizedExt === "otp" ? "odp"
+    : normalizedExt === "otg" ? "odg"
+    : normalizedExt
+  const ast = await OfficeParser.parseOffice(bytes, { fileType: fileType as never })
   const [htmlResult, textResult] = await Promise.all([
     ast.to("html"),
     ast.to("text"),
