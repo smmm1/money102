@@ -80,7 +80,7 @@ export default function MobileDocuments() {
   )
   const totalBytes = files.reduce((sum, entry) => sum + entry.size, 0)
   const monthCount = files.filter(entry => entry.modified === new Date().toLocaleDateString("th-TH")).length
-  const recentFiles = [...files].reverse().slice(0, 6)
+  const recentFiles = [...files].sort((a, b) => (Date.parse(b.modified) || 0) - (Date.parse(a.modified) || 0)).slice(0, 6)
   const homeRecentFiles = query.trim() ? recentFiles.filter(entry => entry.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : recentFiles
 
   const visibleFiles = useMemo(() => {
@@ -93,7 +93,7 @@ export default function MobileDocuments() {
       const needle = query.trim().toLocaleLowerCase()
       result = result.filter(entry => entry.name.toLocaleLowerCase().includes(needle))
     }
-    if (tab === "recent") result = [...result].reverse()
+    if (tab === "recent") result = [...result].sort((a, b) => (Date.parse(b.modified) || 0) - (Date.parse(a.modified) || 0))
     return result
   }, [files, tab, folderId, filter, query])
 
@@ -258,10 +258,10 @@ export default function MobileDocuments() {
 
       {tab === "settings" && <section className="m102-settings">
         <h2>Money102 Mobile</h2>
-        <p>หน้าจอมือถือใช้รายการเอกสารชุดเดียวกับ Windows 7 ภายในแอปเดียวกัน</p>
+        <p>หน้าจอมือถือและ Windows 7 ใช้คลังเอกสารส่วนกลางชุดเดียวกัน</p>
         <div><span>จำนวนเอกสาร</span><strong>{files.length.toLocaleString("th-TH")} ไฟล์</strong></div>
         <div><span>พื้นที่ไฟล์ในเบราว์เซอร์นี้</span><strong>{formatSize(totalBytes)}</strong></div>
-        <p className="m102-settings-note">หมายเหตุ: ขณะนี้ไฟล์ยังจัดเก็บในเบราว์เซอร์ของอุปกรณ์นี้ การซิงก์ข้ามอุปกรณ์ต้องเชื่อมระบบจัดเก็บส่วนกลางเพิ่มเติม</p>
+        <p className="m102-settings-note">ไฟล์ที่เพิ่มหลังเข้าสู่ระบบจะซิงก์ไปยังคลังส่วนกลาง ไฟล์เดิมในอุปกรณ์จะทยอยนำเข้าคลังเมื่อระบบเชื่อมต่อสำเร็จ</p><button className="m102-settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("money102-signout"))}>ออกจากระบบ</button>
       </section>}
 
       {notice && <div className="m102-notice" role="status">{notice}</div>}
