@@ -875,3 +875,69 @@
 .w2k-document-office-engine{width:100%;min-height:420px;height:72vh;overflow:hidden;background:#fff;border:1px solid #aeb8c4;border-radius:3px}
 
 .w2k-document-office-warning{margin:0;padding:8px 12px;border-bottom:1px solid #e5c58e;background:#fff8e9;color:#76501d;font-size:12px;line-height:1.45}
+
+
+/* Office-family file identities */
+.win7-file-app-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;border-radius:3px;color:#fff;font:700 10px/1 "Segoe UI",Tahoma,sans-serif;letter-spacing:-.04em;box-shadow:0 1px 2px #17344a33,inset 0 1px #ffffff55}
+.win7-file-app-icon-word{background:linear-gradient(145deg,#3b8ed8,#1856a7);border:1px solid #164e96}
+.win7-file-app-icon-excel{background:linear-gradient(145deg,#36a66d,#147342);border:1px solid #12653a}
+.win7-file-app-icon-powerpoint{background:linear-gradient(145deg,#f28a4b,#c74620);border:1px solid #a63b1c}
+.win7-file-app-icon-pdf{background:linear-gradient(145deg,#ee5b5b,#b51f2a);border:1px solid #9f1e28;font-size:8px}
+.win7-file-app-icon-image{background:linear-gradient(145deg,#8a70c8,#5740a4);border:1px solid #49358e;font-size:7px}
+.win7-file-app-icon-audio{background:linear-gradient(145deg,#2d9eb2,#176477);border:1px solid #155969;font-size:15px}
+.win7-file-app-icon-video{background:linear-gradient(145deg,#596d85,#293f59);border:1px solid #26394f;font-size:13px}
+.win7-file-app-icon-text{background:linear-gradient(145deg,#8296a6,#506576);border:1px solid #475b6b;font-size:7px}
+.win7-file-app-icon-generic{background:linear-gradient(145deg,#84939e,#596a77);border:1px solid #4b5b67;font-size:7px}
+.win7-desktop-file-badge{width:38px;height:42px;display:flex;align-items:center;justify-content:center;position:relative;border:1px solid #ffffffb8;border-radius:3px 7px 3px 3px;background:linear-gradient(145deg,#fff,#dce9f0);box-shadow:0 2px 4px #163b5a88;color:#fff}
+.win7-desktop-file-badge:before{content:"";position:absolute;top:-1px;right:-1px;width:11px;height:11px;background:linear-gradient(225deg,#a9c5d7 0 49%,#fff 50%);border-left:1px solid #9bb4c5;border-bottom:1px solid #9bb4c5;border-radius:0 5px 0 2px}
+.win7-desktop-file-badge b{position:absolute;left:-3px;bottom:3px;min-width:23px;padding:4px 3px;border-radius:2px;font:700 11px "Segoe UI";text-align:center;box-shadow:0 1px 2px #19334c55}
+.win7-desktop-file-badge-word b{background:#2366b5}
+.win7-desktop-file-badge-excel b{background:#16804a}
+.win7-desktop-file-badge-powerpoint b{background:#d65328}
+.win7-desktop-file-badge-pdf b{background:#c62e36;font-size:9px}
+.win7-desktop-file-badge-generic b{background:#627786;font-size:8px}
+.win7-desktop-icons button.is-selected{background:linear-gradient(135deg,#dff7ff55,#8ec9ed48);border-color:#d9f4ff9c;box-shadow:0 0 0 1px #356a8d55 inset}
+
+/* Keep maximized windows exactly above the actual taskbar height */
+.win7-desktop{--win7-taskbar-height:48px}
+.win7-window.maximized{inset:0 0 var(--win7-taskbar-height)!important;width:auto;height:auto;min-width:0;min-height:0;border-radius:0}
+.win7-alt-tab{bottom:var(--win7-taskbar-height,48px)}
+@media(max-width:650px){.win7-desktop{--win7-taskbar-height:40px}}
+
+/* Office-style application chrome around the embedded read-only renderer */
+.win7-window-body:has(.w2k-document-viewer){display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.w2k-document-viewer{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#e9eef4;color:#24384a;font:13px "Segoe UI",Tahoma,sans-serif;user-select:text}
+.w2k-document-toolbar{height:36px;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px;background:#f8fafc;border-bottom:1px solid #d4dce5;color:#40586d}
+.w2k-document-toolbar button{min-height:26px;padding:4px 10px;border:1px solid #aab9c8;border-radius:3px;background:linear-gradient(#fff,#edf2f7);color:#294d6a;font:12px "Segoe UI"}
+.w2k-document-office{height:100%;min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden;background:#f3f6fa;color:#24384a}
+.w2k-office-titlebar{height:42px;min-height:42px;display:flex;align-items:center;gap:10px;padding:4px 12px;background:#fff;border-bottom:1px solid #d9e0e8}
+.w2k-office-titlebar>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.w2k-office-titlebar>div>b{font-size:14px;font-weight:650;color:#263c52}
+.w2k-office-titlebar>div>small{max-width:min(55vw,620px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#728397;font-size:11px}
+.w2k-office-app-mark{width:28px;height:30px;display:grid;place-items:center;border-radius:3px;color:#fff;font-size:17px;font-weight:750;box-shadow:0 1px 2px #0002}
+.w2k-office-app-mark-word{background:#185abd}
+.w2k-office-app-mark-excel{background:#16834a}
+.w2k-office-app-mark-powerpoint{background:#d65328}
+.w2k-office-preview-badge{margin-left:auto;padding:4px 8px;border:1px solid #d4dce5;border-radius:10px;background:#f5f7fa;color:#68798b;font-size:10px;white-space:nowrap}
+.w2k-office-tabs{height:32px;min-height:32px;display:flex;align-items:stretch;gap:2px;padding:0 10px;background:#fff;border-bottom:1px solid #d9e0e8}
+.w2k-office-tabs button{min-width:52px;padding:4px 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:#51657a;font:12px "Segoe UI";cursor:pointer}
+.w2k-office-tabs button:hover{background:#f0f4f8;color:#24445e}
+.w2k-office-tabs button.active{border-bottom-color:#2878c8;color:#1f5e9e;font-weight:650}
+.w2k-office-ribbon{height:76px;min-height:76px;display:flex;align-items:center;gap:12px;padding:7px 13px;background:linear-gradient(#fff,#f7f9fc);border-bottom:1px solid #d4dce5}
+.w2k-office-ribbon-group{height:100%;display:flex;align-items:center;gap:7px}
+.w2k-office-ribbon-group>button{min-width:56px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 8px;border:1px solid transparent;border-radius:3px;background:transparent;color:#35516b;font-size:18px}
+.w2k-office-ribbon-group>button span{font-size:10px;white-space:nowrap}
+.w2k-office-ribbon-group>button:hover{border-color:#c5d7e8;background:#edf5fc}
+.w2k-office-ribbon-group>output{min-width:42px;text-align:center;color:#3e5368;font-size:12px}
+.w2k-office-ribbon-divider{width:1px;height:52px;background:#d8e0e8}
+.w2k-office-ribbon-note{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;color:#536a80}
+.w2k-office-ribbon-note>b{font-size:12px;font-weight:650}
+.w2k-office-ribbon-note>small{max-width:520px;color:#77889a;font-size:10px;line-height:1.4}
+.w2k-office-canvas-scroll{flex:1;min-height:0;overflow:auto;padding:14px;background:#e9eef4}
+.w2k-office-canvas{min-height:100%;margin:0 auto;transform-origin:top center}
+.w2k-office-canvas>div{height:100%;min-height:100%}
+.w2k-office-canvas-message{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:24px;background:#e9eef4;color:#50667b;text-align:center}
+.w2k-office-canvas-message p{margin:0;color:#77889a}
+.w2k-office-canvas-message button{padding:6px 12px;border:1px solid #a9bfd2;border-radius:3px;background:#fff;color:#285a83}
+.w2k-office-status{height:25px;min-height:25px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 12px;border-top:1px solid #d2dbe5;background:#f7f9fb;color:#65788b;font-size:10px}
+@media(max-width:650px){.w2k-office-titlebar{padding:4px 8px}.w2k-office-titlebar>div>small{max-width:42vw}.w2k-office-tabs{padding:0 4px}.w2k-office-tabs button{min-width:0;padding:4px 8px;font-size:11px}.w2k-office-ribbon{height:auto;min-height:68px;padding:5px 7px}.w2k-office-ribbon-note>small{max-width:190px}.w2k-office-canvas-scroll{padding:7px}}
