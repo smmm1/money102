@@ -49,6 +49,14 @@ function Windows7Shell() {
   const [showDesktop, setShowDesktop] = useState(false)
   const [desktopMenu, setDesktopMenu] = useState<{x:number;y:number} | null>(null)
   const [desktopIconsVisible, setDesktopIconsVisible] = useState(() => localStorage.getItem("money102-win7-desktop-icons") !== "false")
+  const [desktopIconSize, setDesktopIconSize] = useState<"small" | "medium" | "large">(() => {
+    const saved = localStorage.getItem("money102-win7-desktop-icon-size")
+    return saved === "small" || saved === "large" ? saved : "medium"
+  })
+  const [desktopSortBy, setDesktopSortBy] = useState<"name" | "size" | "type" | "modified">(() => {
+    const saved = localStorage.getItem("money102-win7-desktop-sort")
+    return saved === "size" || saved === "type" || saved === "modified" ? saved : "name"
+  })
   const [taskbarProperties, setTaskbarProperties] = useState(false)
   const [taskbarLocked, setTaskbarLocked] = useState(() => localStorage.getItem("money102-win7-taskbar-locked") !== "false")
   const [taskbarAutoHide, setTaskbarAutoHide] = useState(() => localStorage.getItem("money102-win7-taskbar-autohide") === "true")
@@ -228,6 +236,15 @@ function Windows7Shell() {
   const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(clock)
   const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
   const filteredApps = apps.filter(app => (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase()))
+  const sortedDesktopShortcuts = desktopShortcuts
+    .map(id => entries.find(item => item.id === id && !item.deleted))
+    .filter((entry): entry is Entry => !!entry)
+    .sort((a, b) => {
+      if (desktopSortBy === "size") return a.size - b.size || a.name.localeCompare(b.name)
+      if (desktopSortBy === "type") return a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)
+      if (desktopSortBy === "modified") return a.modified.localeCompare(b.modified) || a.name.localeCompare(b.name)
+      return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+    })
 
   return <main className="win7-desktop" onContextMenu={event => { const target = event.target; if (target instanceof Element && (target === event.currentTarget || target.closest(".win7-desktop-icons"))) { event.preventDefault(); setDesktopMenu({x:event.clientX,y:event.clientY}); setStartOpen(false); setJumpList(null) } }} style={{
     "--win7-glass-blur": String(appearance.glass) + "px",
@@ -239,11 +256,11 @@ function Windows7Shell() {
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
   } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null) }}>
     <div className="win7-wallpaper-glow" />
-    <div className={`win7-desktop-icons ${desktopIconsVisible ? "" : "icons-hidden"}`}>
+    <div className={`win7-desktop-icons icon-${desktopIconSize} ${desktopIconsVisible ? "" : "icons-hidden"}`}>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span><Win7Icon kind="folder" size={38} /></span>Documents</button>
       <button onDoubleClick={e => { e.stopPropagation(); openApp("recycle") }}><span><Win7Icon kind="recycle" size={38} /></span>Recycle Bin</button>
-      {desktopShortcuts.map(id => { const entry = entries.find(item => item.id === id && !item.deleted); return entry ? <button key={id} onClick={e => e.stopPropagation()} onDoubleClick={() => openApp("computer")}><span>{entry.kind === "folder" ? "folder" : "document"}</span>{entry.name}</button> : null })}
+      {sortedDesktopShortcuts.map(entry => <button key={entry.id} onClick={e => e.stopPropagation()} onDoubleClick={() => openApp("computer")}><span>{entry.kind === "folder" ? "folder" : "document"}</span>{entry.name}</button>)}
     </div>
 
     {windows.filter(item => !item.minimized && !showDesktop).map(item => <section key={item.id} className={`win7-window ${active === item.id ? "active" : ""} ${item.maximized ? "maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, width: item.width, height: item.height, zIndex: active === item.id ? 60 : 20 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={e => e.stopPropagation()}>
@@ -275,7 +292,22 @@ function Windows7Shell() {
       {!item.maximized && ["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(edge => <div key={edge} className={`win7-resize-handle handle-${edge}`} onPointerDown={event => beginResize(event, item, edge)} />)}
     </section>)}
 
-    {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}><button onClick={() => { setClock(new Date()); setDesktopMenu(null) }}>Refresh</button><button onClick={() => { const next=!desktopIconsVisible; setDesktopIconsVisible(next); try { localStorage.setItem("money102-win7-desktop-icons",String(next)) } catch {} setDesktopMenu(null) }}>{desktopIconsVisible ? "Hide desktop icons" : "Show desktop icons"}</button><div className="win7-context-divider" /><button onClick={() => { openApp("display"); setDesktopMenu(null) }}>Screen resolution</button><button onClick={() => { openApp("personalization"); setDesktopMenu(null) }}>Personalize</button></div>}
+    {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}>
+      <button onClick={() => { setClock(new Date()); setDesktopMenu(null) }}>Refresh</button>
+      <div className="win7-context-divider" />
+      <span className="win7-context-label">View</span>
+      <div className="win7-context-options" role="group" aria-label="Desktop icon size">
+        {(["large", "medium", "small"] as const).map(size => <button key={size} className={desktopIconSize === size ? "is-selected" : ""} aria-pressed={desktopIconSize === size} onClick={() => { setDesktopIconSize(size); try { localStorage.setItem("money102-win7-desktop-icon-size", size) } catch {} setDesktopMenu(null) }}>{size[0].toUpperCase() + size.slice(1)} icons</button>)}
+      </div>
+      <div className="win7-context-divider" />
+      <span className="win7-context-label">Sort by</span>
+      {([{id:"name",label:"Name"},{id:"size",label:"Size"},{id:"type",label:"Item type"},{id:"modified",label:"Date modified"}] as const).map(option => <button key={option.id} className={desktopSortBy === option.id ? "is-selected" : ""} aria-pressed={desktopSortBy === option.id} onClick={() => { setDesktopSortBy(option.id); try { localStorage.setItem("money102-win7-desktop-sort", option.id) } catch {} setDesktopMenu(null) }}>{option.label}</button>)}
+      <div className="win7-context-divider" />
+      <button onClick={() => { const next=!desktopIconsVisible; setDesktopIconsVisible(next); try { localStorage.setItem("money102-win7-desktop-icons",String(next)) } catch {} setDesktopMenu(null) }}>{desktopIconsVisible ? "Hide desktop icons" : "Show desktop icons"}</button>
+      <div className="win7-context-divider" />
+      <button onClick={() => { openApp("display"); setDesktopMenu(null) }}>Screen resolution</button>
+      <button onClick={() => { openApp("personalization"); setDesktopMenu(null) }}>Personalize</button>
+    </div>}
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar"><Win7Icon kind="user" size={30} /></div><b>Guest</b></div>
       <div className="win7-start-columns">
