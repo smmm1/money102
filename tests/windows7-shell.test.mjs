@@ -500,3 +500,18 @@ test("Windows 7 Explorer context menus provide media actions, refresh, sorting a
   assert.match(css, /\.win7-file-icons\.is-list/);
   assert.match(css, /\.win7-file-icons\.is-tiles/);
 });
+
+test("Windows 7 desktop exposes persistent icon arrangement and grid preferences", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /money102-win7-auto-arrange/);
+  assert.match(desktop, /money102-win7-align-grid/);
+  assert.match(desktop, /Auto arrange icons/);
+  assert.match(desktop, /Align icons to grid/);
+  assert.match(desktop, /aria-checked={desktopAutoArrange}/);
+  assert.match(desktop, /aria-checked={desktopAlignGrid}/);
+  assert.match(desktop, /if \(!desktopAutoArrange\) return 0/);
+  assert.match(desktop, /window\.innerWidth-200/);
+  assert.match(css, /\.win7-desktop-icons\.align-grid/);
+  assert.match(css, /\.win7-desktop-icons\.free-layout/);
+});
