@@ -554,3 +554,11 @@ test("Windows 7 desktop separates blank-area and item context menus", async () =
   assert.match(desktop, /window\.prompt\("Rename"/);
   assert.match(desktop, /deleteDesktopShortcut\(contextEntry\.id\)/);
 });
+
+test("Windows 7 item context menus close on outside click and remain within the viewport", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /if \(desktopShortcutMenu\) setDesktopShortcutMenu\(null\)/);
+  assert.match(desktop, /type MouseEvent/);
+  assert.match(css, /\.win7-shortcut-context\{max-height:min\(420px,calc\(100vh - 56px\)\);overflow-y:auto/);
+});
