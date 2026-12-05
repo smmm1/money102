@@ -63,7 +63,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
   const video = ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)
   const pdf = ext === "pdf"
   const csv = ["csv", "tsv"].includes(ext)
-  const office = ["docx", "xlsx", "pptx", "odt", "ods"].includes(ext)
+  const office = ["docx", "docm", "dotx", "dotm", "xlsx", "xlsm", "xltx", "xltm", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "ods", "ots", "odp", "otp", "odg", "otg", "rtf"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
   const supported = image || audio || video || pdf || csv || textFile || office
 
@@ -82,7 +82,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
       setOfficeLoading(true)
       const officeFile = new File([blob], entry?.name || "document." + ext, { type: blob.type || "application/octet-stream" })
       parseOfficePreview(officeFile, ext)
-        .then(value => { if (!cancelled) { setOfficePreview(value); if (value.kind === "text") setText(value.text) } })
+        .then(value => { if (!cancelled) { setOfficePreview(value); setText(value.text) } })
         .catch(reason => { if (!cancelled) setError(reason instanceof Error ? reason.message : "Unable to read this Office document.") })
         .finally(() => { if (!cancelled) setOfficeLoading(false) })
     } else setOfficeLoading(false)
@@ -141,15 +141,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
       } catch (reason) { setConversion(reason instanceof Error ? reason.message : "Invalid JSON.") }
       return
     }
-    if (officePreview?.kind === "sheets") {
-      const sheet = officePreview.sheets[0]
-      if (!sheet) { setConversion("No worksheet is available to convert."); return }
-      const output = sheet.rows.map(row => row.map(csvCell).join(",")).join("\r\n")
-      downloadBlob(new Blob(["\uFEFF", output], { type: "text/csv;charset=utf-8" }), entry.name.replace(/\.[^.]+$/, "") + "-" + sheet.name + ".csv")
-      setConversion("Converted the first worksheet to CSV.")
-      return
-    }
-    if (officePreview?.kind === "text" || textFile) {
+    if (officePreview || textFile) {
       downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), entry.name.replace(/\.[^.]+$/, "") + ".txt")
       setConversion("Exported readable text as TXT.")
       return
@@ -169,8 +161,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
       : audio ? <div className="w2k-document-media"><div className="w2k-document-media-icon">♫</div><strong>{entry.name}</strong><audio controls preload="metadata" src={url}>Your browser does not support audio playback.</audio><small>Audio playback uses the formats and codecs supported by this browser.</small></div>
       : video ? <div className="w2k-document-media w2k-document-video"><video controls preload="metadata" src={url}>Your browser does not support video playback.</video><strong>{entry.name}</strong><small>Video playback depends on browser codec support. If it cannot play, download the original file.</small></div>
       : csv ? <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "CSV preview"}</span><button onClick={() => setEditing(value => !value)}>{editing ? "Preview" : "Edit"}</button><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button onClick={convertText}>Export JSON</button></div>{editing ? <textarea aria-label="Edit CSV contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} /> : <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : textLoading ? <p>Loading preview…</p> : !text.trim() ? <p>This file is empty.</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>}</div>
-      : office ? <div className="w2k-document-office">{officeLoading ? <p>Reading {ext.toUpperCase()} document…</p> : error ? <div className="w2k-document-empty"><b>Could not preview this document</b><p>{error}</p><button onClick={download}>Download original</button></div> : !officePreview ? <p>Preparing preview…</p> : officePreview.kind === "text" ? <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>Read-only Office preview · edits export as TXT</span><button onClick={() => setEditing(value => !value)}>{editing ? "Preview" : "Edit text"}</button><button disabled={!editing || !dirty} onClick={saveAsText}>Save as TXT</button><button onClick={convertText}>Export TXT</button></div>{editing ? <textarea aria-label="Edit extracted Office text" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} /> : <pre className="w2k-document-text">{text}</pre>}</div> : <div className="w2k-document-workbook"><div className="w2k-document-toolbar"><span>Workbook preview · original remains unchanged</span><button onClick={convertText}>Export first sheet as CSV</button></div>{officePreview.sheets.map(sheet => <section key={sheet.name}><h3>{sheet.name}</h3>{sheet.rows.length ? <div className="w2k-document-table-wrap"><table className="w2k-document-table"><tbody>{sheet.rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table></div> : <p>This worksheet is empty or has no readable cells.</p>}</section>)}</div>}</div>
-      : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAsText}>Save As TXT…</button>{ext === "json" && <button onClick={convertText}>Export CSV</button>}</div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
+      : office ? <div className="w2k-document-office">{officeLoading ? <p>Reading {ext.toUpperCase()} document…</p> : error ? <div className="w2k-document-empty"><b>Could not preview this document</b><p>{error}</p><button onClick={download}>Download original</button></div> : !officePreview ? <p>Preparing preview…</p> : <><div className="w2k-document-toolbar"><span>Office document preview · original file is unchanged</span><button onClick={convertText}>Export readable text as TXT</button></div><iframe className="w2k-document-office-frame" title={entry.name + " preview"} sandbox="" srcDoc={"<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:;\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>body{font:14px/1.55 Arial,sans-serif;color:#222;padding:20px;overflow-wrap:anywhere}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #bbb;padding:5px 8px}img{max-width:100%;height:auto}pre{white-space:pre-wrap}</style></head><body>" + officePreview.html + "</body></html>"} /></>}</div>
     {conversion && <p className="w2k-document-convert-status" role="status">{conversion}</p>}
   </div>
 }
