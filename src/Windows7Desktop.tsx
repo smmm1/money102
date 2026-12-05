@@ -40,7 +40,7 @@ const apps = [
   { id: "recycle", title: "Recycle Bin", icon: "recycle", group: "System" },
 ]
 function Windows7Shell() {
-  const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument } = useWindowsExplorerStore()
+  const { entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument, setOpenDocument } = useWindowsExplorerStore()
   const [windows, setWindows] = useState<Win[]>([])
   const [active, setActive] = useState("")
   const [altTabOpen, setAltTabOpen] = useState(false)
