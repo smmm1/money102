@@ -37,6 +37,10 @@ small{color:#6b7785;line-height:1.5}
 <article data-file="sample.odt"><span class="ext">.ODT</span><h2>OpenDocument Text</h2><p>เอกสารข้อความจาก LibreOffice / OpenOffice</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.ods"><span class="ext">.ODS</span><h2>OpenDocument Spreadsheet</h2><p>ตารางคำนวณจาก LibreOffice / OpenOffice</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.odp"><span class="ext">.ODP</span><h2>OpenDocument Presentation</h2><p>งานนำเสนอจาก LibreOffice / OpenOffice</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.dot" data-generated="true"><span class="ext">.DOT</span><h2>Word 97–2003 Template Extension</h2><p>Legacy extension detection test</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.xlt" data-generated="true"><span class="ext">.XLT</span><h2>Excel 97–2003 Template Extension</h2><p>Legacy extension detection test</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.pot" data-generated="true"><span class="ext">.POT</span><h2>PowerPoint 97–2003 Template Extension</h2><p>Legacy extension detection test</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.pps" data-generated="true"><span class="ext">.PPS</span><h2>PowerPoint 97–2003 Show Extension</h2><p>Legacy extension detection test</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.docm" data-generated="true"><span class="ext">.DOCM</span><h2>Word Macro-enabled</h2><p>ตัวอย่างแพ็กเกจ Macro แบบจำลอง (มี payload ทดสอบที่ไม่ใช่โค้ด VBA)</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.dotm" data-generated="true"><span class="ext">.DOTM</span><h2>Word Macro Template</h2><p>แม่แบบ Word ที่มีส่วน Macro จำลอง</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.dotx" data-generated="true"><span class="ext">.DOTX</span><h2>Word Template</h2><p>แม่แบบ Word แบบไม่มี Macro</p><button>ดาวน์โหลดไฟล์</button></article>
@@ -59,7 +63,7 @@ small{color:#6b7785;line-height:1.5}
 <h2>ขอบเขตการรองรับที่ต้องทราบ</h2>
 <p class="notice">ชุดนี้ครอบคลุมไฟล์ตัวอย่างจริง 10 ชนิดหลักที่ตัวอ่านรองรับตามเอกสารของไลบรารี ได้แก่ DOC/DOT/DOCX, XLS/XLT/XLSX, PPT/POT/PPS/PPTX, RTF, ODT/OTT/FODT, ODS/OTS/FODS และ ODP/OTP/FODP</p>
 <p><b>ยังไม่รองรับ:</b> Excel Binary Workbook (.xlsb), Excel Add-in (.xlam), PowerPoint Add-in (.ppam), Access (.accdb/.mdb) และไฟล์ Office ที่เข้ารหัสรหัสผ่าน</p>
-<small>ไฟล์ DOC/XLS/PPT/RTF/ODF และ OOXML พื้นฐานมาจากชุดทดสอบสาธารณะของโปรเจกต์ office-engine (MIT) ส่วนไฟล์ Macro/Template สร้างขึ้นเพื่อทดสอบแพ็กเกจ โดย VBA เป็นข้อมูล placeholder ที่ไม่สามารถรันได้ และระบบจะลบทิ้งจากสำเนาที่ใช้ Preview เท่านั้น</small>
+<small>ไฟล์ DOC/XLS/PPT/RTF/ODF และ OOXML พื้นฐานมาจากชุดทดสอบสาธารณะของโปรเจกต์ office-engine (MIT) ส่วนไฟล์ Macro/Template แบบ OOXML สร้างขึ้นเพื่อทดสอบแพ็กเกจ โดย VBA เป็นข้อมูล placeholder ที่ไม่สามารถรันได้ และระบบจะลบทิ้งจากสำเนาที่ใช้ Preview เท่านั้น ส่วน DOT/XLT/POT/PPS ใช้เนื้อหาจากไฟล์ Legacy ตัวอย่างเพื่อทดสอบการตรวจจับนามสกุล ไม่ใช่แม่แบบที่มีรูปแบบเฉพาะ</small>
 </section>
 </main>
 <script>
