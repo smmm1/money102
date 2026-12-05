@@ -383,16 +383,10 @@ test("Windows 7 shell supports the Alt+Tab task switcher and activates on Alt re
 });
 
 
-test("Windows 7 document reader previews modern Office and OpenDocument files", async () => {
+test("Windows 7 document reader supports legacy and modern Office plus OpenDocument", async () => {
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
-  const parser = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
-  assert.match(viewer, /"odt", "ott", "ods", "ots", "odp", "otp"/);
-  assert.match(parser, /OfficeParser\.parseOffice/);
-  assert.match(parser, /"odp"/);
-  assert.match(parser, /"rtf"/);
-  assert.match(explorer, /"odt"/);
-  assert.match(explorer, /"ods"/);
-  assert.match(explorer, /"pptx"/);
-  assert.match(explorer, /"odp"/);
+  assert.match(viewer, /const office = \["doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf"\]/);
+  assert.match(viewer, /DocViewer src=\{blob\}/);
+  for (const ext of ["doc", "xls", "ppt", "rtf", "odp"]) assert.ok(explorer.includes('"'+ext+'"'), "missing "+ext+" in Documents library");
 });
