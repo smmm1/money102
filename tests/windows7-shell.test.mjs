@@ -643,3 +643,17 @@ test("Windows 7 system icon menus expose Computer properties and Recycle Bin emp
   assert.match(controlPanel, /initialPage\?: "home" \| "appearance" \| "display" \| "system"/);
   assert.match(explorer, /export async function removeUploadedFile/);
 });
+
+
+test("Windows 7 desktop gadgets are movable, persist their positions and render an analog clock", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /money102-win7-gadget-positions/);
+  assert.match(desktop, /function beginGadgetDrag\(/);
+  assert.match(desktop, /function moveGadget\(/);
+  assert.match(desktop, /onPointerDown=\{event=>beginGadgetDrag\(event,"clock"\)\}/);
+  assert.match(desktop, /onPointerDown=\{event=>beginGadgetDrag\(event,"calendar"\)\}/);
+  assert.match(desktop, /aria-label="Analog clock"/);
+  assert.match(desktop, /clock\.getSeconds\(\)\*6/);
+  assert.match(css, /\.win7-gadget-drag-handle\{[\s\S]*?cursor:grab/);
+});
