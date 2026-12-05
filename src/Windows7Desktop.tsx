@@ -122,6 +122,10 @@ function Windows7Shell() {
   const desktopIconDidDragRef = useRef(false)
   const desktopIconsRef = useRef<HTMLDivElement>(null)
   const [gadgetPickerOpen, setGadgetPickerOpen] = useState(false)
+  const [gadgetPositions, setGadgetPositions] = useState<Record<string, { x: number; y: number }>>(() => {
+    try { const saved = localStorage.getItem("money102-win7-gadget-positions"); const parsed = saved ? JSON.parse(saved) : {}; return parsed && typeof parsed === "object" ? parsed : {} } catch { return {} }
+  })
+  const [gadgetDrag, setGadgetDrag] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null)
   const [clockGadgetVisible, setClockGadgetVisible] = useState(() => localStorage.getItem("money102-win7-clock-gadget") === "true")
   const [calendarGadgetVisible, setCalendarGadgetVisible] = useState(() => localStorage.getItem("money102-win7-calendar-gadget") === "true")
   const [desktopIconSize, setDesktopIconSize] = useState<"small" | "medium" | "large">(() => {
@@ -172,6 +176,9 @@ function Windows7Shell() {
   useEffect(() => {
     try { localStorage.setItem("money102-win7-icon-positions", JSON.stringify(desktopIconPositions)) } catch {}
   }, [desktopIconPositions])
+  useEffect(() => {
+    try { localStorage.setItem("money102-win7-gadget-positions", JSON.stringify(gadgetPositions)) } catch {}
+  }, [gadgetPositions])
   useEffect(() => {
     function handleDesktopKeys(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
@@ -267,6 +274,24 @@ function Windows7Shell() {
     setDesktopShortcutSelected(id)
     setDesktopShortcutMenu(null)
     event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function beginGadgetDrag(event: PointerEvent<HTMLElement>, id: string) {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const rect = event.currentTarget.closest("section")?.getBoundingClientRect()
+    if (!rect) return
+    setGadgetDrag({ id, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top })
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function moveGadget(event: PointerEvent<HTMLElement>) {
+    if (!gadgetDrag) return
+    const desktop = event.currentTarget.getBoundingClientRect()
+    const width = 172
+    const height = gadgetDrag.id === "clock" ? 205 : 235
+    const x = Math.max(0, Math.min(desktop.width - width, event.clientX - desktop.left - gadgetDrag.offsetX))
+    const y = Math.max(0, Math.min(desktop.height - height - 48, event.clientY - desktop.top - gadgetDrag.offsetY))
+    setGadgetPositions(current => ({ ...current, [gadgetDrag.id]: { x, y } }))
   }
   function moveDesktopIcon(event: PointerEvent<HTMLElement>) {
     if (!desktopIconDrag || desktopAutoArrange) return
@@ -573,7 +598,7 @@ function Windows7Shell() {
       : appearance.wallpaper === "aurora"
         ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
-  } as CSSProperties} onPointerMove={event => { move(event); moveDesktopIcon(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null) }} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
+  } as CSSProperties} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null) }} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
       <div className="win7-alt-tab-list">
@@ -685,7 +710,7 @@ function Windows7Shell() {
       <button onClick={() => { setGadgetPickerOpen(true); setDesktopMenu(null) }}>Gadgets</button>
     </div>}
     {gadgetPickerOpen && <div className="win7-gadget-picker-backdrop" onClick={() => setGadgetPickerOpen(false)}><section className="win7-gadget-picker" role="dialog" aria-modal="true" aria-label="Desktop Gadgets" onClick={event => event.stopPropagation()}><header><b>Desktop Gadgets</b><button aria-label="Close" onClick={() => setGadgetPickerOpen(false)}>×</button></header><p>Add useful mini-apps to your desktop. Gadgets are saved in this browser.</p><label><input type="checkbox" checked={clockGadgetVisible} onChange={event => { setClockGadgetVisible(event.target.checked); localStorage.setItem("money102-win7-clock-gadget", String(event.target.checked)) }} /> Clock</label><label><input type="checkbox" checked={calendarGadgetVisible} onChange={event => { setCalendarGadgetVisible(event.target.checked); localStorage.setItem("money102-win7-calendar-gadget", String(event.target.checked)) }} /> Calendar</label><footer><button onClick={() => setGadgetPickerOpen(false)}>Close</button></footer></section></div>}
-    {(clockGadgetVisible || calendarGadgetVisible) && <aside className="win7-desktop-gadgets" aria-label="Desktop gadgets">{clockGadgetVisible && <section className="win7-gadget-clock"><div className="win7-gadget-face"><span>{new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(clock)}</span></div><b>{new Intl.DateTimeFormat(undefined,{weekday:"long"}).format(clock)}</b><small>{new Intl.DateTimeFormat(undefined,{dateStyle:"medium"}).format(clock)}</small></section>}{calendarGadgetVisible && <section className="win7-gadget-calendar"><b>{new Intl.DateTimeFormat(undefined,{month:"long",year:"numeric"}).format(clock)}</b><div className="win7-gadget-calendar-grid">{["S","M","T","W","T","F","S"].map((day,index)=><span key={day+index} className="weekday">{day}</span>)}{Array.from({length:new Date(clock.getFullYear(),clock.getMonth(),1).getDay()},(_,index)=><span key={"blank-"+index}/>)}{Array.from({length:new Date(clock.getFullYear(),clock.getMonth()+1,0).getDate()},(_,index)=>index+1).map(day=><span key={day} className={day===clock.getDate()?"today":""}>{day}</span>)}</div></section>}</aside>}
+    {(clockGadgetVisible || calendarGadgetVisible) && <aside className="win7-desktop-gadgets" aria-label="Desktop gadgets">{clockGadgetVisible && <section className="win7-gadget-clock" style={{position:"absolute",left:gadgetPositions.clock?.x ?? Math.max(8,window.innerWidth-190),top:gadgetPositions.clock?.y ?? 18}}><div className="win7-gadget-drag-handle" onPointerDown={event=>beginGadgetDrag(event,"clock")}>Clock</div><div className="win7-gadget-face"><svg viewBox="0 0 100 100" role="img" aria-label="Analog clock"><circle cx="50" cy="50" r="47" fill="none" stroke="#7f9baa" strokeWidth="1.5"/>{Array.from({length:12},(_,index)=><line key={index} x1="50" y1="8" x2="50" y2={index%3===0?16:12} stroke="#52778c" strokeWidth={index%3===0?2:1} transform={`rotate(${index*30} 50 50)`}/>)}<line x1="50" y1="50" x2="50" y2="28" stroke="#244b62" strokeWidth="4" strokeLinecap="round" transform={`rotate(${(clock.getHours()%12)*30+clock.getMinutes()*.5} 50 50)`}/><line x1="50" y1="50" x2="50" y2="17" stroke="#367da7" strokeWidth="2.6" strokeLinecap="round" transform={`rotate(${clock.getMinutes()*6} 50 50)`}/><line x1="50" y1="55" x2="50" y2="12" stroke="#d14c45" strokeWidth="1" strokeLinecap="round" transform={`rotate(${clock.getSeconds()*6} 50 50)`}/><circle cx="50" cy="50" r="3" fill="#244b62"/></svg></div><b>{new Intl.DateTimeFormat(undefined,{weekday:"long"}).format(clock)}</b><small>{new Intl.DateTimeFormat(undefined,{dateStyle:"medium"}).format(clock)}</small></section>}{calendarGadgetVisible && <section className="win7-gadget-calendar" style={{position:"absolute",left:gadgetPositions.calendar?.x ?? Math.max(8,window.innerWidth-190),top:gadgetPositions.calendar?.y ?? 220}}><div className="win7-gadget-drag-handle" onPointerDown={event=>beginGadgetDrag(event,"calendar")}>Calendar</div><b>{new Intl.DateTimeFormat(undefined,{month:"long",year:"numeric"}).format(clock)}</b><div className="win7-gadget-calendar-grid">{["S","M","T","W","T","F","S"].map((day,index)=><span key={day+index} className="weekday">{day}</span>)}{Array.from({length:new Date(clock.getFullYear(),clock.getMonth(),1).getDay()},(_,index)=><span key={"blank-"+index}/>)}{Array.from({length:new Date(clock.getFullYear(),clock.getMonth()+1,0).getDate()},(_,index)=>index+1).map(day=><span key={day} className={day===clock.getDate()?"today":""}>{day}</span>)}</div></section>}</aside>}
     {startOpen && <div className="win7-start" onClick={e => e.stopPropagation()}>
       <div className="win7-start-user"><div className="win7-user-avatar"><Win7Icon kind="user" size={30} /></div><b>Guest</b></div>
       <div className="win7-start-columns">
