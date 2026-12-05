@@ -482,7 +482,6 @@ function Windows7Shell() {
         {["mp3","wav","ogg","m4a","mp4","webm","mov","mkv"].includes(contextEntry.name.split(".").pop()?.toLowerCase() || "") && <button role="menuitem" onClick={() => { openDocument(contextEntry); setDesktopShortcutMenu(null) }}>Play</button>}
         <div className="win7-context-divider" /><span className="win7-context-label">Open with</span>
         <button role="menuitem" onClick={() => { openDocument(contextEntry); setDesktopShortcutMenu(null) }}>Default viewer</button>
-        <button role="menuitem" onClick={() => { openApp("notepad"); setDesktopShortcutMenu(null) }}>Notepad</button>
         <div className="win7-context-divider" />
         <button role="menuitem" onClick={() => { const name=window.prompt("Rename",contextEntry.name); if(name?.trim()) setEntries(current=>current.map(item=>item.id===contextEntry.id?{...item,name:name.trim(),modified:new Date().toLocaleDateString("th-TH")}:item)); setDesktopShortcutMenu(null) }}>Rename</button>
         <button role="menuitem" onClick={() => deleteDesktopShortcut(contextEntry.id)}>Delete</button>
@@ -496,7 +495,6 @@ function Windows7Shell() {
       {contextSystemId && <><button role="menuitem" onClick={() => { openApp(contextSystemId==="computer"?"computer":contextSystemId==="recycle"?"recycle":"documents"); setDesktopShortcutMenu(null) }}>Explore</button></>}
       <div className="win7-context-divider" />
       {contextEntry && <button role="menuitem" onClick={() => removeDesktopShortcut(contextEntry.id)}>Remove from desktop</button>}
-      {contextEntry && <button role="menuitem" onClick={() => deleteDesktopShortcut(contextEntry.id)}>Delete permanently</button>}
     </div>}
     {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}>
       <button onClick={() => { setClock(new Date()); setDesktopShortcutSelected(null); setDesktopShortcutMenu(null); setDesktopMenu(null) }}>Refresh</button>
