@@ -205,7 +205,7 @@ function Windows7Shell() {
   }, [])
   useEffect(() => {
     if (!taskbarHover) { setTaskbarPreviewHtml({}); return }
-    const matching = windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover + "-"))
+    const matching = windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover + "-") || ((taskbarHover === "word" || taskbarHover === "excel" || taskbarHover === "powerpoint") && item.icon === taskbarHover))
     const next: Record<string, string> = {}
     for (const item of matching) {
       const source = document.querySelector<HTMLElement>(`[data-window-id="${CSS.escape(item.id)}"]`)
