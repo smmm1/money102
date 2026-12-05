@@ -659,3 +659,16 @@ test("Windows 7 desktop gadgets are movable, persist their positions and render 
   assert.match(css, /\.win7-gadget-drag-handle\{[\s\S]*?cursor:grab/);
   assert.match(css, /\.win7-desktop-gadgets\{position:absolute;inset:0;right:auto;top:0;display:block/);
 });
+
+
+test("Windows 7 desktop supports Ctrl/Shift multi-selection and deleting selected file groups", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /const \[desktopSelection, setDesktopSelection\] = useState<string\[\]>\(\[\]\)/);
+  assert.match(desktop, /function selectDesktopIcon\(/);
+  assert.match(desktop, /event\.ctrlKey \|\| event\.metaKey/);
+  assert.match(desktop, /event\.shiftKey && desktopShortcutSelected/);
+  assert.match(desktop, /event\.key\.toLowerCase\(\) === "a"/);
+  assert.match(desktop, /function deleteDesktopShortcuts\(shortcutIds: string\[\]\)/);
+  assert.match(desktop, /deleteDesktopShortcuts\(desktopSelection\.length \? desktopSelection/);
+  assert.match(desktop, /desktopSelection\.includes\(entry\.id\)/);
+});
