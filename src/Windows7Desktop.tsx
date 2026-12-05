@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type CSSProperties, typ
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
 import MediaViewerApp from "./MediaViewerApp"
-import { storeUploadedFile } from "./WindowsExplorer"
+import { removeUploadedFile, storeUploadedFile } from "./WindowsExplorer"
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
 import "./win7.css"
@@ -79,6 +79,7 @@ async function createBlankOfficeFile(kind: keyof typeof OFFICE_NEW_FILE, filenam
 
 const apps = [
   { id: "computer", title: "Computer", icon: "computer", group: "System" },
+  { id: "system", title: "System", icon: "computer", group: "System" },
   { id: "documents", title: "Documents", icon: "folder", group: "System" },
   { id: "control", title: "Control Panel", icon: "control", group: "System" },
   { id: "personalization", title: "Personalization", icon: "picture", group: "Control Panel" },
@@ -371,6 +372,17 @@ function Windows7Shell() {
     setDesktopShortcutSelected(entry.id)
     setDesktopMenu(null)
   }
+  async function emptyDesktopRecycleBin() {
+    const deleted = entries.filter(entry => entry.deleted)
+    if (!deleted.length) { window.alert("Recycle Bin is already empty."); setDesktopShortcutMenu(null); return }
+    if (!window.confirm("Permanently delete all items in the Recycle Bin? This cannot be undone.")) return
+    const stored = deleted.filter(entry => entry.kind === "file" && entry.storageId)
+    const results = await Promise.allSettled(stored.map(entry => removeUploadedFile(entry.storageId!)))
+    setEntries(current => current.filter(entry => !entry.deleted))
+    setDesktopShortcuts(current => current.filter(id => entries.some(entry => entry.id === id && !entry.deleted)))
+    setDesktopShortcutMenu(null)
+    if (results.some(result => result.status === "rejected")) window.alert("Recycle Bin emptied. Some stored file data could not be cleared.")
+  }
   function removeDesktopShortcut(id: string) {
     setDesktopShortcuts(current => current.filter(shortcut => shortcut !== id))
     setDesktopShortcutSelected(null)
@@ -577,8 +589,8 @@ function Windows7Shell() {
           : item.id.startsWith("folder-") ? <WindowsExplorer key={item.id} initialEntryId={item.id.slice(7)} />
           : item.id.startsWith("document-")
             ? <DocumentViewer entry={entries.find(entry => entry.id === item.id.slice(9)) || null} onSave={(target, content) => { setEntries(current => current.map(entry => entry.id === target.id ? { ...entry, content, file: undefined, storageId: undefined, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH") } : entry)) }} onSaveAs={(target, content, name) => { const cleanName = name.trim(); if (!cleanName) return false; const collision = entries.some(entry => !entry.deleted && entry.parentId === target.parentId && entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase()); if (collision) { window.alert("A file with that name already exists in this folder."); return false; } const copy: Entry = { id: crypto.randomUUID(), name: cleanName, kind: "file", parentId: target.parentId, size: new Blob([content]).size, modified: new Date().toLocaleDateString("th-TH"), deleted: false, content }; setEntries(current => [...current, copy]); openApp("document-" + copy.id); return true; }} onSaveOffice={async (target, file) => { const storageId = target.storageId || "office-edited-" + target.id; await storeUploadedFile(storageId, file); setEntries(current => current.map(item => item.id === target.id ? { ...item, name: file.name, file, storageId, content: undefined, size: file.size, modified: new Date().toLocaleDateString("th-TH") } : item)); }} />
-            : item.id === "control" || item.id === "personalization" || item.id === "display"
-              ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : item.id === "display" ? "display" : "home"} />
+            : item.id === "control" || item.id === "personalization" || item.id === "display" || item.id === "system"
+              ? <Windows7ControlPanel appearance={appearance} onAppearanceChange={next => { setAppearance(next); try { localStorage.setItem("money102-win7-appearance", JSON.stringify(next)) } catch {} }} initialPage={item.id === "personalization" ? "appearance" : item.id === "display" ? "display" : item.id === "system" ? "system" : "home"} />
               : item.id === "notepad"
                 ? <div className="win7-editor"><div className="win7-app-menu">File　 Edit　 Format　 View　 Help</div><textarea value={notepad} onChange={e => setNotepad(e.target.value)} placeholder="Start typing..." /></div>
                 : item.id === "calculator"
@@ -610,7 +622,7 @@ function Windows7Shell() {
         <button role="menuitem" onClick={() => deleteDesktopShortcut(contextEntry.id)}>Delete</button>
       </>}
       {contextEntry && <button role="menuitem" onClick={() => { setDesktopPropertiesEntry(contextEntry); setDesktopShortcutMenu(null) }}>Properties</button>}
-      {contextSystemId && <><button role="menuitem" onClick={() => { openApp(contextSystemId==="computer"?"computer":contextSystemId==="recycle"?"recycle":"documents"); setDesktopShortcutMenu(null) }}>Explore</button></>}
+      {contextSystemId && <><button role="menuitem" onClick={() => { openApp(contextSystemId==="computer"?"computer":contextSystemId==="recycle"?"recycle":"documents"); setDesktopShortcutMenu(null) }}>Explore</button>{contextSystemId === "computer" && <button role="menuitem" onClick={() => { openApp("system"); setDesktopShortcutMenu(null) }}>Properties</button>}{contextSystemId === "recycle" && <button role="menuitem" onClick={() => void emptyDesktopRecycleBin()}>Empty Recycle Bin</button>}</>}
       <div className="win7-context-divider" />
       {contextEntry && <button role="menuitem" onClick={() => removeDesktopShortcut(contextEntry.id)}>Remove from desktop</button>}
     </div>}
