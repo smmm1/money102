@@ -1233,7 +1233,6 @@
 .win7-pinned button.running::after{content:"";position:absolute;left:50%;bottom:1px;width:14px;height:3px;transform:translateX(-50%);border-radius:3px;background:#d9f4ff;box-shadow:0 0 4px #83d8ff}
 .win7-pinned button.selected::after{background:#fff;box-shadow:0 0 6px #b9edff}
 .win7-task-buttons button.minimized{opacity:.78}
-.win7-task-buttons button.minimized::after{content:"";position:absolute}
 .win7-task-buttons button{position:relative}
 .win7-task-buttons button.selected{opacity:1}
 .win7-task-buttons button:focus-visible,.win7-pinned button:focus-visible,.win7-show-desktop:focus-visible{outline:2px solid #fff;outline-offset:1px}
@@ -1289,7 +1288,6 @@
   .win7-desktop[data-taskbar-position="left"] .win7-task-preview{left:48px}
   .win7-desktop[data-taskbar-position="right"] .win7-task-preview{right:48px}
 }
-
 
 /* Actual taskbar window snapshots (Aero Peek-style previews) */
 .win7-preview-card{width:210px;flex:0 0 210px}
