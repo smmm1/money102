@@ -1226,3 +1226,66 @@
 .win7-task-buttons>button{min-width:42px;max-width:190px}
 .win7-task-buttons>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .win7-jump-list{z-index:10000;max-height:calc(100dvh - 16px);overflow:auto}
+
+
+/* Functional taskbar states and all four Windows 7 screen edges */
+.win7-pinned button.running{position:relative}
+.win7-pinned button.running::after{content:"";position:absolute;left:50%;bottom:1px;width:14px;height:3px;transform:translateX(-50%);border-radius:3px;background:#d9f4ff;box-shadow:0 0 4px #83d8ff}
+.win7-pinned button.selected::after{background:#fff;box-shadow:0 0 6px #b9edff}
+.win7-task-buttons button.minimized{opacity:.78}
+.win7-task-buttons button.minimized::after{content:"";position:absolute}
+.win7-task-buttons button{position:relative}
+.win7-task-buttons button.selected{opacity:1}
+.win7-task-buttons button:focus-visible,.win7-pinned button:focus-visible,.win7-show-desktop:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.win7-desktop[data-taskbar-position="top"] .win7-taskbar.position-top{top:0;bottom:auto}
+.win7-desktop[data-taskbar-position="top"] .win7-start{top:48px;bottom:auto;border-radius:0 0 7px 7px}
+.win7-desktop[data-taskbar-position="top"] .win7-task-preview{top:50px;bottom:auto}
+.win7-desktop[data-taskbar-position="left"] .win7-taskbar.position-left,
+.win7-desktop[data-taskbar-position="right"] .win7-taskbar.position-right{
+  top:0;bottom:0;width:54px;height:auto;min-height:0;flex-direction:column;align-items:stretch;
+  justify-content:flex-start;padding:7px 4px;gap:5px;border-top:0;border-right:1px solid #d2f3ff;
+}
+.win7-desktop[data-taskbar-position="right"] .win7-taskbar.position-right{left:auto;right:0;border-right:0;border-left:1px solid #d2f3ff}
+.win7-desktop[data-taskbar-position="left"] .win7-pinned,
+.win7-desktop[data-taskbar-position="right"] .win7-pinned,
+.win7-desktop[data-taskbar-position="left"] .win7-task-buttons,
+.win7-desktop[data-taskbar-position="right"] .win7-task-buttons{width:100%;min-width:0;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+.win7-desktop[data-taskbar-position="left"] .win7-pinned button,
+.win7-desktop[data-taskbar-position="right"] .win7-pinned button,
+.win7-desktop[data-taskbar-position="left"] .win7-task-buttons button,
+.win7-desktop[data-taskbar-position="right"] .win7-task-buttons button{width:44px;min-width:44px;max-width:44px;height:42px;min-height:42px;justify-content:center;padding:3px}
+.win7-desktop[data-taskbar-position="left"] .win7-task-buttons button span,
+.win7-desktop[data-taskbar-position="right"] .win7-task-buttons button span{display:none}
+.win7-desktop[data-taskbar-position="left"] .win7-tray,
+.win7-desktop[data-taskbar-position="right"] .win7-tray{height:auto;flex-direction:column;gap:6px;padding:7px 0;border-left:0;border-top:1px solid #d5f2ff66}
+.win7-desktop[data-taskbar-position="left"] .win7-tray div,
+.win7-desktop[data-taskbar-position="right"] .win7-tray div{min-width:0;font-size:10px}
+.win7-desktop[data-taskbar-position="left"] .win7-show-desktop,
+.win7-desktop[data-taskbar-position="right"] .win7-show-desktop{width:100%;height:14px;min-height:14px;margin:0}
+.win7-desktop[data-taskbar-position="left"] .win7-start{left:54px;right:auto;bottom:6px;top:auto;border-radius:0 7px 7px 0}
+.win7-desktop[data-taskbar-position="right"] .win7-start{left:auto;right:54px;bottom:6px;top:auto;border-radius:7px 0 0 7px}
+.win7-desktop[data-taskbar-position="left"] .win7-task-preview{left:60px;right:auto;top:8px;bottom:auto;max-height:calc(100dvh - 16px);overflow:auto;flex-direction:column}
+.win7-desktop[data-taskbar-position="right"] .win7-task-preview{left:auto;right:60px;top:8px;bottom:auto;max-height:calc(100dvh - 16px);overflow:auto;flex-direction:column}
+.win7-desktop[data-taskbar-position="top"] .win7-taskbar.auto-hide{transform:translateY(calc(-100% + 3px))}
+.win7-desktop[data-taskbar-position="top"] .win7-taskbar.auto-hide:hover,
+.win7-desktop[data-taskbar-position="top"] .win7-taskbar.auto-hide:focus-within{transform:translateY(0)}
+.win7-desktop[data-taskbar-position="left"] .win7-taskbar.auto-hide{transform:translateX(calc(-100% + 3px))}
+.win7-desktop[data-taskbar-position="left"] .win7-taskbar.auto-hide:hover,
+.win7-desktop[data-taskbar-position="left"] .win7-taskbar.auto-hide:focus-within{transform:translateX(0)}
+.win7-desktop[data-taskbar-position="right"] .win7-taskbar.auto-hide{transform:translateX(calc(100% - 3px))}
+.win7-desktop[data-taskbar-position="right"] .win7-taskbar.auto-hide:hover,
+.win7-desktop[data-taskbar-position="right"] .win7-taskbar.auto-hide:focus-within{transform:translateX(0)}
+.win7-taskbar-location{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.win7-taskbar-location select{min-width:120px;padding:5px 8px;border:1px solid #9aafbd;border-radius:3px;background:#fff;color:#294b62;font:12px "Segoe UI",Tahoma,sans-serif}
+@media(max-width:650px){
+  .win7-desktop[data-taskbar-position="left"] .win7-taskbar.position-left,
+  .win7-desktop[data-taskbar-position="right"] .win7-taskbar.position-right{width:44px;padding:5px 2px}
+  .win7-desktop[data-taskbar-position="left"] .win7-pinned button,
+  .win7-desktop[data-taskbar-position="right"] .win7-pinned button,
+  .win7-desktop[data-taskbar-position="left"] .win7-task-buttons button,
+  .win7-desktop[data-taskbar-position="right"] .win7-task-buttons button{width:38px;min-width:38px;max-width:38px}
+  .win7-desktop[data-taskbar-position="left"] .win7-start{left:44px}
+  .win7-desktop[data-taskbar-position="right"] .win7-start{right:44px}
+  .win7-desktop[data-taskbar-position="left"] .win7-task-preview{left:48px}
+  .win7-desktop[data-taskbar-position="right"] .win7-task-preview{right:48px}
+}
