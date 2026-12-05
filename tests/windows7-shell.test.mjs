@@ -383,6 +383,25 @@ test("Windows 7 shell supports the Alt+Tab task switcher and activates on Alt re
 });
 
 
+
+test("Windows 7 Explorer preloads all Office test fixtures into a ready-to-open folder", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const registry = explorer.match(/const OFFICE_FIXTURES = \\[([\\s\\S]*?)\\] as const/);
+  assert.ok(registry, "Office fixture registry must exist in Explorer");
+  const extensions = [...registry[1].matchAll(/\\{ ext: "([a-z0-9]+)"/g)].map(match => match[1]);
+  assert.equal(extensions.length, 31, "all 31 Office samples must be preloaded");
+  assert.equal(new Set(extensions).size, 31, "fixture extensions must be unique");
+  for (const ext of ["doc", "docx", "docm", "dot", "dotx", "dotm", "xls", "xlsx", "xlsm", "xlt", "xltx", "xltm", "ppt", "pptx", "pptm", "pot", "potx", "potm", "pps", "ppsx", "ppsm", "rtf", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp"]) {
+    assert.ok(extensions.includes(ext), "missing bundled fixture ." + ext);
+  }
+  assert.match(explorer, /id: OFFICE_TEST_FOLDER_ID, name: "Office Test Lab"/);
+  assert.match(explorer, /parentId: OFFICE_TEST_FOLDER_ID/);
+  assert.match(explorer, /loadBundledOfficeFixtures\(\)/);
+  assert.match(explorer, /storeUploadedFile\(storageId, file\)/);
+  assert.match(explorer, /money102-win7-office-fixtures-v1/);
+  assert.match(explorer, /setEntries\(current =>/);
+});
+
 test("Windows 7 document reader supports legacy and modern Office plus OpenDocument", async () => {
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
