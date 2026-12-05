@@ -349,3 +349,22 @@ test("Windows Explorer stores uploaded binary files in IndexedDB instead of Loca
   assert.doesNotMatch(explorer.slice(explorer.indexOf("async function uploadFiles"), explorer.indexOf("async function downloadEntry")), /FileReader|readAsDataURL/);
   assert.match(desktop, /file: undefined, storageId: undefined/);
 });
+
+
+test("Windows 7 desktop context menu supports icon sizing and sorting shortcuts", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /money102-win7-desktop-icon-size/);
+  assert.match(desktop, /money102-win7-desktop-sort/);
+  assert.match(desktop, /desktopIconSize === size/);
+  assert.match(desktop, /desktopSortBy === option\.id/);
+  assert.match(desktop, /desktopSortBy === "size"/);
+  assert.match(desktop, /desktopSortBy === "type"/);
+  assert.match(desktop, /desktopSortBy === "modified"/);
+  assert.match(desktop, /sortedDesktopShortcuts\.map\(entry/);
+  assert.match(desktop, /aria-label="Desktop icon size"/);
+  assert.match(css, /win7-desktop-icons\.icon-small/);
+  assert.match(css, /win7-desktop-icons\.icon-large/);
+  assert.match(css, /win7-context-label/);
+  assert.match(css, /win7-desktop-context button\.is-selected/);
+});
