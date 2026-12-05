@@ -46,6 +46,7 @@ test("the Worker preserves existing auth endpoints but contains no NEXUS story b
   assert.doesNotMatch(worker, /\/api\/story\/|story_worlds|story_turns|X-Money102-Guest-ID|getGuestUser|applyStateUpdates/);
   assert.match(worker, /auth_rate_limits/);
   assert.match(worker, /handleCloudFileRequest/);
+  assert.match(worker, /return await handleCloudFileRequest/);
   assert.match(worker, /CREATE TABLE IF NOT EXISTS app_files/);
   assert.match(filesApi, /FILES_BUCKET/);
   assert.match(filesApi, /\/api\/files\/upload/);
