@@ -140,7 +140,7 @@ export async function storeUploadedFile(id: string, file: File): Promise<void> {
     })
   } finally { db.close() }
 }
-async function removeUploadedFile(id: string): Promise<void> {
+export async function removeUploadedFile(id: string): Promise<void> {
   const db = await openUploadedFileDb()
   try {
     await new Promise<void>((resolve, reject) => {
