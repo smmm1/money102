@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, useRef, useState, useEffect, type D
 
 type LibraryKind = "documents" | "pictures" | "music" | "videos"
 const libraryExtensions: Record<LibraryKind, string[]> = {
-  documents: ["txt", "md", "log", "pdf", "doc", "dot", "docx", "odt", "ott", "fodt", "rtf", "xls", "xlt", "xlsx", "ods", "ots", "fods", "ppt", "pot", "pps", "pptx", "odp", "otp", "fodp", "csv", "tsv", "json", "xml", "html", "htm"],
+  documents: ["txt", "md", "log", "pdf", "doc", "dot", "docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp", "csv", "tsv", "json", "xml", "html", "htm"],
   pictures: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"],
   music: ["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac", "wma"],
   videos: ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"]
@@ -120,7 +120,7 @@ function fileIcon(entry: Entry) {
   if (entry.kind === "folder") return "Folder.svg"
   const ext = entry.name.split(".").pop()?.toLowerCase()
   if (["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif"].includes(ext || "")) return "Applications-graphics.svg"
-  if (["xls", "xlt", "xlsx", "ods", "ots", "fods", "ppt", "pot", "pps", "pptx", "odp", "otp", "fodp", "csv", "tsv", "doc", "dot", "docx", "odt", "ott", "fodt", "rtf", "pdf", "txt", "md", "json", "xml", "html", "htm", "log"].includes(ext || "")) return "Document-properties.svg"
+  if (["xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp", "csv", "tsv", "doc", "dot", "docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "pdf", "txt", "md", "json", "xml", "html", "htm", "log"].includes(ext || "")) return "Document-properties.svg"
   return "Document-new.svg"
 }
 // Tango Desktop Project icon artwork is public domain; files are served from Wikimedia Commons. See https://commons.wikimedia.org/wiki/Category:Images_from_the_Tango_project
