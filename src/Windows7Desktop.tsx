@@ -6,10 +6,10 @@ import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPane
 import "./win7.css"
 
 
-type IconKind = "computer" | "folder" | "control" | "notepad" | "calculator" | "paint" | "sticky" | "recycle" | "document" | "shield" | "network" | "sound" | "programs" | "user" | "picture" | "clock" | "access" | "printer" | "help" | "search"
+type IconKind = "computer" | "folder" | "control" | "notepad" | "calculator" | "paint" | "sticky" | "recycle" | "document" | "shield" | "network" | "sound" | "programs" | "user" | "picture" | "clock" | "access" | "printer" | "help" | "search" | "word" | "excel" | "powerpoint"
 function Win7Icon({ kind, size = 32 }: { kind: IconKind; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 48 48", role: "img" as const, "aria-hidden": true as const }
-  if (kind === "computer") return <svg {...common}><defs><linearGradient id="monitor" x2="0" y2="1"><stop stopColor="#f7fdff"/><stop offset=".45" stopColor="#8dc5e7"/><stop offset="1" stopColor="#286a9e"/></linearGradient></defs><rect x="4" y="5" width="40" height="29" rx="3" fill="#647f91" stroke="#e8f7ff" strokeWidth="2"/><rect x="7" y="8" width="34" height="23" rx="1" fill="url(#monitor)"/><path d="M20 35h8l2 6h-12z" fill="#a9bac5" stroke="#536b7a"/><rect x="13" y="41" width="22" height="3" rx="1.5" fill="#647e90"/></svg>
+  if (kind === "word" || kind === "excel" || kind === "powerpoint") { const color = kind === "word" ? "#185abd" : kind === "excel" ? "#16834a" : "#c65327"; const mark = kind === "word" ? "W" : kind === "excel" ? "X" : "P"; return <svg {...common}><rect x="8" y="3" width="29" height="41" rx="3" fill="#fff" stroke="#9aaab8" strokeWidth="1.5"/><path d="M29 3v10h8" fill="#e7eef4" stroke="#9aaab8"/><rect x="3" y="15" width="23" height="22" rx="3" fill={color}/><text x="14.5" y="30" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">{mark}</text><path d="M29 23h5M29 29h5M29 35h5" stroke={color} strokeWidth="1.5"/></svg> }\n  if (kind === "computer") return <svg {...common}><defs><linearGradient id="monitor" x2="0" y2="1"><stop stopColor="#f7fdff"/><stop offset=".45" stopColor="#8dc5e7"/><stop offset="1" stopColor="#286a9e"/></linearGradient></defs><rect x="4" y="5" width="40" height="29" rx="3" fill="#647f91" stroke="#e8f7ff" strokeWidth="2"/><rect x="7" y="8" width="34" height="23" rx="1" fill="url(#monitor)"/><path d="M20 35h8l2 6h-12z" fill="#a9bac5" stroke="#536b7a"/><rect x="13" y="41" width="22" height="3" rx="1.5" fill="#647e90"/></svg>
   if (kind === "folder") return <svg {...common}><defs><linearGradient id="folder" x2="0" y2="1"><stop stopColor="#fff5b2"/><stop offset=".35" stopColor="#f5cf54"/><stop offset="1" stopColor="#c88b22"/></linearGradient></defs><path d="M3 12a3 3 0 0 1 3-3h13l5 5h18a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="url(#folder)" stroke="#a66c19" strokeWidth="1.5"/><path d="M4 19h40l-4 18H7z" fill="#ffe78b" opacity=".75"/></svg>
   if (kind === "recycle") return <svg {...common}><path d="M16 8h16l3 5H13z" fill="#b8c9d2" stroke="#657d89"/><path d="M13 14h22l-2 27H15z" fill="#d8edf5" stroke="#6d96a8" strokeWidth="1.5"/><path d="M19 20l5-3 3 5-3 2-2-3-3 1zm12 3l4 7-5 3-2-3 2-1-2-3zm-12 9h8v4h-8z" fill="#319c73"/></svg>
   if (kind === "control") return <svg {...common}><path d="M24 3l18 7v12c0 11-7 18-18 23C13 40 6 33 6 22V10z" fill="#d9e9f2" stroke="#547d96" strokeWidth="2"/><path d="M24 7l14 5v10c0 8-5 14-14 18z" fill="#4b9bd0"/><path d="M15 24l6 6 13-14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -38,6 +38,9 @@ const apps = [
   { id: "calculator", title: "Calculator", icon: "calculator", group: "Accessories" },
   { id: "paint", title: "Paint", icon: "paint", group: "Accessories" },
   { id: "sticky", title: "Sticky Notes", icon: "sticky", group: "Accessories" },
+  { id: "word", title: "Word", icon: "word", group: "Office" },
+  { id: "excel", title: "Excel", icon: "excel", group: "Office" },
+  { id: "powerpoint", title: "PowerPoint", icon: "powerpoint", group: "Office" },
   { id: "recycle", title: "Recycle Bin", icon: "recycle", group: "System" },
 ]
 function Windows7Shell() {
@@ -110,6 +113,12 @@ function Windows7Shell() {
   }, [desktopShortcutSelected, entries])
 
   function openApp(id: string) {
+    const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
+    const officeExtension = officeExtensions[id]
+    if (officeExtension) {
+      const officeEntry = entries.find(entry => entry.id === "office-fixture-entry-" + officeExtension && !entry.deleted)
+      if (officeEntry) { openDocument(officeEntry); setStartOpen(false); setAllPrograms(false); setStartQuery(""); return }
+    }
     const app = apps.find(item => item.id === id) || { id, title: id, icon: "document" }
     setWindows(current => {
       const old = current.find(item => item.id === id)
