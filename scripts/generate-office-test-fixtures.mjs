@@ -54,7 +54,12 @@ export async function generateOfficeTestFixtures() {
     const fixture = createOfficeTestFixture(extension, cache.get(spec.base));
     await writeFile(resolve(outputDir, "sample." + extension), fixture);
   }
-  return Object.keys(specs).map(extension => "sample." + extension);
+  const legacyAliases = { dot: "sample.doc", xlt: "sample.xls", pot: "sample.ppt", pps: "sample.ppt" };
+  for (const [extension, sourceName] of Object.entries(legacyAliases)) {
+    const encoded = (await readFile(resolve(baseDir, sourceName + ".b64"), "utf8")).trim();
+    await writeFile(resolve(outputDir, "sample." + extension), Buffer.from(encoded, "base64"));
+  }
+  return [...Object.keys(specs).map(extension => "sample." + extension), "sample.dot", "sample.xlt", "sample.pot", "sample.pps"];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
