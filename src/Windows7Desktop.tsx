@@ -345,6 +345,25 @@ function Windows7Shell() {
     setDesktopShortcutSelected(null)
     setDesktopShortcutMenu(null)
   }
+  function createDesktopShortcut(kind: "folder" | "file") {
+    const base = kind === "folder" ? "New Folder" : "New Text Document.txt"
+    const name = window.prompt(kind === "folder" ? "Folder name" : "Text document name", base)
+    if (!name?.trim()) return
+    const cleanName = name.trim()
+    if (entries.some(entry => !entry.deleted && entry.parentId === "documents" && entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase())) {
+      window.alert("An item with that name already exists in Documents.")
+      return
+    }
+    const entry: Entry = {
+      id: crypto.randomUUID(), name: cleanName, kind, parentId: "documents", size: 0,
+      modified: new Date().toLocaleDateString("th-TH"), deleted: false,
+      ...(kind === "file" ? { content: "" } : {})
+    }
+    setEntries(current => [...current, entry])
+    setDesktopShortcuts(current => current.includes(entry.id) ? current : [...current, entry.id])
+    setDesktopShortcutSelected(entry.id)
+    setDesktopMenu(null)
+  }
   function removeDesktopShortcut(id: string) {
     setDesktopShortcuts(current => current.filter(shortcut => shortcut !== id))
     setDesktopShortcutSelected(null)
@@ -585,6 +604,10 @@ function Windows7Shell() {
     </div>}
     {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}>
       <button onClick={() => { setClock(new Date()); setDesktopShortcutSelected(null); setDesktopShortcutMenu(null); setDesktopMenu(null) }}>Refresh</button>
+      <div className="win7-context-divider" />
+      <span className="win7-context-label">New</span>
+      <button onClick={() => createDesktopShortcut("folder")}>Folder</button>
+      <button onClick={() => createDesktopShortcut("file")}>Text Document</button>
       <div className="win7-context-divider" />
       <span className="win7-context-label">View</span>
       <div className="win7-context-options" role="group" aria-label="Desktop icon size">
