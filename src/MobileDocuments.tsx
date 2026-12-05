@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react"
 import DocumentViewer from "./DocumentViewer"
 import { getUploadedFile, storeUploadedFile, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import "./mobile-documents.css"
@@ -81,6 +81,7 @@ export default function MobileDocuments() {
   const totalBytes = files.reduce((sum, entry) => sum + entry.size, 0)
   const monthCount = files.filter(entry => entry.modified === new Date().toLocaleDateString("th-TH")).length
   const recentFiles = [...files].reverse().slice(0, 6)
+  const homeRecentFiles = query.trim() ? recentFiles.filter(entry => entry.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : recentFiles
 
   const visibleFiles = useMemo(() => {
     let result = files
@@ -118,7 +119,7 @@ export default function MobileDocuments() {
     return () => { cancelled = true }
   }, [preview?.id, preview?.storageId, preview?.file, setEntries])
 
-  async function handleUpload(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const selectedFiles = Array.from(event.target.files || [])
     if (!selectedFiles.length) return
     setUploading(true)
@@ -226,7 +227,7 @@ export default function MobileDocuments() {
         </section>
         <div className="m102-section-heading"><h2>รายการล่าสุด</h2><button type="button" onClick={() => switchTab("recent")}>ดูทั้งหมด</button></div>
         <section className="m102-file-list">
-          {recentFiles.length ? recentFiles.map(renderFileRow) : <div className="m102-empty"><MobileGlyph name="file" /><strong>ยังไม่มีเอกสาร</strong><span>อัปโหลดไฟล์แรกของคุณเพื่อเริ่มต้น</span></div>}
+          {homeRecentFiles.length ? homeRecentFiles.map(renderFileRow) : <div className="m102-empty"><MobileGlyph name="file" /><strong>ยังไม่มีเอกสาร</strong><span>อัปโหลดไฟล์แรกของคุณเพื่อเริ่มต้น</span></div>}
         </section>
       </>}
 
