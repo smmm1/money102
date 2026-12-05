@@ -224,6 +224,7 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>(loadSavedEntries)
   const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>(loadSavedShortcuts)
   const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
+  const [cloudReady, setCloudReady] = useState(false)
   const entriesRef = useRef(entries)
   const cloudReadyRef = useRef(false)
   const cloudBaselineRef = useRef<Map<string, Entry>>(new Map())
@@ -313,6 +314,7 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
         })
         cloudBaselineRef.current = new Map(remote.map(item => [item.id, item]))
         cloudReadyRef.current = true
+        setCloudReady(true)
         setEntries([...demo, ...remoteEntries, ...localOnly])
       } catch (error) {
         console.warn("Money102 cloud file sync is not available yet:", error)
@@ -368,10 +370,10 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
       })()
     }, 350)
     return () => window.clearTimeout(timer)
-  }, [entries])
+  }, [entries, cloudReady])
 
   useEffect(() => {
-    if (!cloudReadyRef.current || !getCloudSessionToken()) return
+    if (!cloudReady || !getCloudSessionToken()) return
     let active = true
     const refreshFromCloud = async () => {
       if (document.visibilityState !== "visible") return
@@ -415,7 +417,7 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", onFocus)
       window.clearInterval(interval)
     }
-  }, [])
+  }, [cloudReady])
 
   useEffect(() => {
     let cancelled = false
