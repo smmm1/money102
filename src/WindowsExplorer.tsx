@@ -312,7 +312,7 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
           const cached = current.find(entry => entry.id === item.id)
           return cached?.file ? { ...item, file: cached.file } : item
         })
-        cloudBaselineRef.current = new Map(remote.map(item => [item.id, item]))
+        cloudBaselineRef.current = new Map(remoteEntries.map(item => [item.id, item]))
         cloudReadyRef.current = true
         setCloudReady(true)
         setEntries([...demo, ...remoteEntries, ...localOnly])
@@ -356,7 +356,7 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
               continue
             }
             const metadataChanged = item.name !== previous.name || item.parentId !== previous.parentId || item.deleted !== previous.deleted
-            const contentChanged = item.kind === "file" && (item.size !== previous.size || item.content !== previous.content)
+            const contentChanged = item.kind === "file" && (item.size !== previous.size || item.content !== previous.content || Boolean(item.file && previous.file && item.file !== previous.file))
             if (contentChanged) {
               const file = await fileDataForCloud(item)
               if (file) await replaceCloudFile(item, file)
@@ -436,7 +436,13 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
       }))
       if (cancelled) return
       const byId = new Map(restored.filter((item): item is readonly [string, File] => item[1] instanceof File))
-      if (byId.size) setEntries(current => current.map(entry => byId.has(entry.id) ? { ...entry, file: byId.get(entry.id)! } : entry))
+      if (byId.size) {
+        for (const [id, file] of byId) {
+          const previous = cloudBaselineRef.current.get(id)
+          if (previous) cloudBaselineRef.current.set(id, { ...previous, file })
+        }
+        setEntries(current => current.map(entry => byId.has(entry.id) ? { ...entry, file: byId.get(entry.id)! } : entry))
+      }
     }
     void restoreFiles()
     return () => { cancelled = true }
