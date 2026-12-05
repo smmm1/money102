@@ -44,7 +44,9 @@ const seed: Entry[] = [
   { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 7 Web Desktop.\n\nFiles and folders you create here are saved in this browser. They are stored locally on this device and do not automatically sync to other devices." },
 
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
-  { id: "sample-image", name: "Sample landscape.svg", kind: "file", parentId: "pictures", size: 1800, modified: now(), deleted: false, content: sampleLandscape },\n  { id: "sample-animation", name: "Animated sample.svg", kind: "file", parentId: "pictures", size: 1400, modified: now(), deleted: false, content: sampleAnimated },\n  { id: "sample-pdf", name: "Sample PDF.pdf", kind: "file", parentId: "documents", size: 900, modified: now(), deleted: false, content: samplePdfDataUrl() },
+  { id: "sample-image", name: "Sample landscape.svg", kind: "file", parentId: "pictures", size: 1800, modified: now(), deleted: false, content: sampleLandscape },
+  { id: "sample-animation", name: "Animated sample.svg", kind: "file", parentId: "pictures", size: 1400, modified: now(), deleted: false, content: sampleAnimated },
+  { id: "sample-pdf", name: "Sample PDF.pdf", kind: "file", parentId: "documents", size: 900, modified: now(), deleted: false, content: samplePdfDataUrl() },
 ]
 const STORAGE_KEY = "money102-win7-filesystem-v1"
 const SHORTCUTS_KEY = "money102-win7-shortcuts-v1"
