@@ -562,3 +562,16 @@ test("Windows 7 item context menus close on outside click and remain within the 
   assert.match(desktop, /type MouseEvent/);
   assert.match(css, /\.win7-shortcut-context\{max-height:min\(420px,calc\(100vh - 56px\)\);overflow-y:auto/);
 });
+
+
+test("Windows 7 desktop supports persistent free-position icon dragging and optional grid snapping", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /money102-win7-icon-positions/);
+  assert.match(desktop, /function desktopIconStyle\(/);
+  assert.match(desktop, /function beginDesktopIconDrag\(/);
+  assert.match(desktop, /function moveDesktopIcon\(/);
+  assert.match(desktop, /setDesktopIconPositions\(current => \(\{ \.\.\.current, \[desktopIconDrag\.id\]/);
+  assert.match(desktop, /if \(desktopAlignGrid\)/);
+  assert.match(desktop, /onPointerDown=\{event => beginDesktopIconDrag/);
+  assert.match(desktop, /moveDesktopIcon\(event\)/);
+});
