@@ -692,3 +692,12 @@ test("Windows 7 desktop icon surface spans the desktop so free-positioned icons 
   assert.match(desktop, /const maxX = Math\.max\(0, \(desktopIconsRef\.current\?\.clientWidth \|\| window\.innerWidth - 20\) - 88\)/);
   assert.match(desktop, /event\.currentTarget\.setPointerCapture\(event\.pointerId\)/);
 });
+
+
+test("Windows 7 desktop moves a multi-selected icon group while preserving relative positions", () => {
+  assert.match(desktop, /ids = desktopSelection\.includes\(id\) && desktopSelection\.length > 1 \? desktopSelection : \[id\]/);
+  assert.match(desktop, /origins = Object\.fromEntries\(ids\.map\(selectedId/);
+  assert.match(desktop, /for \(const id of desktopIconDrag\.ids\)/);
+  assert.match(desktop, /const dx = x - primary\.x/);
+  assert.match(desktop, /const dy = y - primary\.y/);
+});
