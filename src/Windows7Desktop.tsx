@@ -561,6 +561,13 @@ function Windows7Shell() {
       setActive(next?.id || "")
     } else activateWindow(id)
   }
+  function clickPinnedApp(id: string) {
+    const officeApp = id === "word" || id === "excel" || id === "powerpoint"
+    const matching = windows.filter(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id))
+    const target = matching.find(item => item.id === active) || matching[matching.length - 1]
+    if (target) toggleTaskWindow(target.id)
+    else openApp(id)
+  }
   function close(id: string) {
     const remaining = windows.filter(item => item.id !== id)
     setWindows(remaining)
@@ -979,7 +986,7 @@ function Windows7Shell() {
     <footer className={`win7-taskbar position-${taskbarPosition} ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
       <div className="win7-taskbar-grip" title={taskbarLocked ? "Taskbar locked" : "Drag to move taskbar"} aria-label={taskbarLocked ? "Taskbar locked" : "Drag to move taskbar"} onPointerDown={beginTaskbarDrag} />
-      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); const officeApp = id === "word" || id === "excel" || id === "powerpoint"; const running = windows.some(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id)); const selected = active === id || active.startsWith(id + "-") || (officeApp && windows.some(item => item.id === active && item.icon === id)); return app ? <button key={app.id} className={`${selected ? "selected" : ""} ${running ? "running" : ""}`} title={app.title} aria-label={`${app.title}${running ? ", running" : ""}`} aria-pressed={selected} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
+      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); const officeApp = id === "word" || id === "excel" || id === "powerpoint"; const running = windows.some(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id)); const selected = active === id || active.startsWith(id + "-") || (officeApp && windows.some(item => item.id === active && item.icon === id)); return app ? <button key={app.id} className={`${selected ? "selected" : ""} ${running ? "running" : ""}`} title={app.title} aria-label={`${app.title}${running ? ", running" : ""}`} aria-pressed={selected} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => clickPinnedApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
       <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} aria-label={`${item.title}${item.minimized ? ", minimized" : active === item.id ? ", active" : ", open"}`} aria-pressed={active === item.id && !item.minimized} className={`${active === item.id && !item.minimized ? "selected" : ""} ${item.minimized ? "minimized" : "running"}`} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => showJumpList(e,item.id)} onClick={() => toggleTaskWindow(item.id)}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
       <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
       <button className="win7-show-desktop" title="Show desktop" onClick={() => setShowDesktop(value => !value)} />
