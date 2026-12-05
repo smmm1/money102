@@ -170,15 +170,54 @@ function Windows7Shell() {
     try { localStorage.setItem("money102-win7-icon-positions", JSON.stringify(desktopIconPositions)) } catch {}
   }, [desktopIconPositions])
   useEffect(() => {
-    function handleDesktopDelete(event: KeyboardEvent) {
+    function handleDesktopKeys(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
-      if (event.key !== "Delete" || !desktopShortcutSelected || (target && ["INPUT", "TEXTAREA"].includes(target.tagName))) return
-      event.preventDefault()
-      deleteDesktopShortcut(desktopShortcutSelected)
+      if (target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable)) return
+      const ids = ["system:computer", "system:documents", "system:recycle", ...desktopShortcuts.filter(id => entries.some(entry => entry.id === id && !entry.deleted))]
+      const selectedIndex = desktopShortcutSelected ? ids.indexOf(desktopShortcutSelected) : -1
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+        if (!desktopIconsVisible || !ids.length) return
+        event.preventDefault()
+        const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1
+        const nextIndex = selectedIndex < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, selectedIndex + delta))
+        setDesktopShortcutSelected(ids[nextIndex])
+        return
+      }
+      if (event.key === "Delete" && desktopShortcutSelected) {
+        event.preventDefault()
+        if (!desktopShortcutSelected.startsWith("system:")) deleteDesktopShortcut(desktopShortcutSelected)
+        return
+      }
+      if (event.key === "F2" && desktopShortcutSelected && !desktopShortcutSelected.startsWith("system:")) {
+        const entry = entries.find(item => item.id === desktopShortcutSelected && !item.deleted)
+        if (!entry) return
+        event.preventDefault()
+        const name = window.prompt(entry.kind === "folder" ? "Rename folder" : "Rename", entry.name)
+        if (name?.trim() && !entries.some(item => item.id !== entry.id && !item.deleted && item.parentId === entry.parentId && item.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase())) {
+          setEntries(current => current.map(item => item.id === entry.id ? { ...item, name: name.trim(), modified: new Date().toLocaleDateString("th-TH") } : item))
+        }
+        return
+      }
+      if (event.key === "Enter" && desktopShortcutSelected) {
+        event.preventDefault()
+        if (desktopShortcutSelected === "system:computer") openApp("computer")
+        else if (desktopShortcutSelected === "system:recycle") openApp("recycle")
+        else if (desktopShortcutSelected === "system:documents") openApp("documents")
+        else {
+          const entry = entries.find(item => item.id === desktopShortcutSelected && !item.deleted)
+          if (entry?.kind === "file") openDocument(entry)
+          else if (entry) openApp("documents")
+        }
+      }
+      if (event.key === "F5") {
+        setDesktopShortcutSelected(null)
+        setDesktopShortcutMenu(null)
+        setDesktopMenu(null)
+      }
     }
-    window.addEventListener("keydown", handleDesktopDelete)
-    return () => window.removeEventListener("keydown", handleDesktopDelete)
-  }, [desktopShortcutSelected, entries])
+    window.addEventListener("keydown", handleDesktopKeys)
+    return () => window.removeEventListener("keydown", handleDesktopKeys)
+  }, [desktopShortcutSelected, desktopShortcuts, desktopIconsVisible, entries, openDocument])
 
   function desktopIconStyle(id: string, index: number): CSSProperties | undefined {
     if (desktopAutoArrange) return undefined
