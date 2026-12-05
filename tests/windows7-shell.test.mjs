@@ -581,3 +581,14 @@ test("Windows 7 desktop supports persistent free-position icon dragging and opti
   assert.match(desktop, /ArrowUp/);
   assert.match(desktop, /event.key === "F5"/);
 });
+
+
+test("Windows 7 desktop context menu can create folders and text documents as desktop shortcuts", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /function createDesktopShortcut\(kind: "folder" \| "file"\)/);
+  assert.match(desktop, /createDesktopShortcut\("folder"\)/);
+  assert.match(desktop, /createDesktopShortcut\("file"\)/);
+  assert.match(desktop, /parentId: "documents"/);
+  assert.match(desktop, /setDesktopShortcuts\(current => current\.includes\(entry\.id\)/);
+  assert.match(desktop, />Text Document<\/button>/);
+});
