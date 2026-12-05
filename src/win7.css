@@ -1055,3 +1055,7 @@
 .win7-desktop-icons.manual-order>button{position:absolute}
 .win7-desktop-icons.manual-order.align-grid>button{touch-action:none}
 .win7-desktop-icons.manual-order.free-layout>button{touch-action:none}
+
+.win7-gadget-drag-handle{height:18px;margin:-5px -5px 7px;display:flex;align-items:center;justify-content:center;border-radius:3px;color:#58798b;font:600 10px "Segoe UI";letter-spacing:.04em;text-transform:uppercase;cursor:grab;user-select:none;touch-action:none}
+.win7-gadget-drag-handle:active{cursor:grabbing}
+.win7-gadget-clock .win7-gadget-face svg{display:block;width:100%;height:100%;overflow:visible}
