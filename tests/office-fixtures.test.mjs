@@ -14,6 +14,9 @@ const expected = {
   "sample.odt": "zip",
   "sample.ods": "zip",
   "sample.odp": "zip",
+  "sample.ott": "zip",
+  "sample.ots": "zip",
+  "sample.otp": "zip",
 };
 
 test("real Office and OpenDocument sample fixtures have valid format signatures", async () => {
@@ -35,8 +38,8 @@ test("real Office and OpenDocument sample fixtures have valid format signatures"
 
 test("the downloadable fixture page exposes every real sample and documents unsupported macro formats", async () => {
   const page = await readFile(new URL("../public/file-test-fixtures.html", import.meta.url), "utf8");
-  for (const name of Object.keys(expected)) assert.ok(page.includes('data-file="' + name + '"'), "fixture page is missing " + name);
-  for (const ext of [".docm", ".xlsm", ".xlsb", ".pptm", ".dotm", ".xltm", ".potm", ".ppsx"]) {
+  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp"]) assert.ok(page.includes('data-file="' + name + '" ') || page.includes('data-file="' + name + '" data-plain="true"'), "fixture page is missing " + name);
+  for (const name of ["sample.fodt", "sample.fods", "sample.fodp"]) {\n    const xml = await readFile(new URL("../public/file-test-fixtures/" + name, import.meta.url), "utf8");\n    assert.match(xml, /<office:document/);\n  }\n  for (const ext of [".docm", ".xlsm", ".xlsb", ".pptm", ".dotm", ".xltm", ".potm", ".ppsx"]) {
     assert.ok(page.includes(ext), "fixture page must disclose unsupported format " + ext);
   }
 });
