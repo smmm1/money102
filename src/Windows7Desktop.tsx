@@ -106,6 +106,7 @@ function Windows7Shell() {
   const [desktopMenu, setDesktopMenu] = useState<{x:number;y:number} | null>(null)
   const [desktopShortcutMenu, setDesktopShortcutMenu] = useState<{x:number;y:number;id:string} | null>(null)
   const [desktopShortcutSelected, setDesktopShortcutSelected] = useState<string | null>(null)
+  const [desktopPropertiesEntry, setDesktopPropertiesEntry] = useState<Entry | null>(null)
   const [desktopIconsVisible, setDesktopIconsVisible] = useState(() => localStorage.getItem("money102-win7-desktop-icons") !== "false")
   const [desktopAutoArrange, setDesktopAutoArrange] = useState(() => localStorage.getItem("money102-win7-auto-arrange") !== "false")
   const [desktopAlignGrid, setDesktopAlignGrid] = useState(() => localStorage.getItem("money102-win7-align-grid") !== "false")
@@ -598,10 +599,23 @@ function Windows7Shell() {
         <button role="menuitem" onClick={() => { const name=window.prompt("Rename folder",contextEntry.name); if(name?.trim()) setEntries(current=>current.map(item=>item.id===contextEntry.id?{...item,name:name.trim(),modified:new Date().toLocaleDateString("th-TH")}:item)); setDesktopShortcutMenu(null) }}>Rename</button>
         <button role="menuitem" onClick={() => deleteDesktopShortcut(contextEntry.id)}>Delete</button>
       </>}
+      {contextEntry && <button role="menuitem" onClick={() => { setDesktopPropertiesEntry(contextEntry); setDesktopShortcutMenu(null) }}>Properties</button>}
       {contextSystemId && <><button role="menuitem" onClick={() => { openApp(contextSystemId==="computer"?"computer":contextSystemId==="recycle"?"recycle":"documents"); setDesktopShortcutMenu(null) }}>Explore</button></>}
       <div className="win7-context-divider" />
       {contextEntry && <button role="menuitem" onClick={() => removeDesktopShortcut(contextEntry.id)}>Remove from desktop</button>}
     </div>}
+    {desktopPropertiesEntry && <div className="win7-properties-backdrop" onClick={() => setDesktopPropertiesEntry(null)}><section className="win7-properties win7-desktop-properties" role="dialog" aria-modal="true" aria-labelledby="win7-desktop-properties-title" onClick={event => event.stopPropagation()}>
+      <header id="win7-desktop-properties-title"><Win7Icon kind={desktopPropertiesEntry.kind === "folder" ? "folder" : "document"} size={25} />{desktopPropertiesEntry.name} — Properties</header>
+      <div className="win7-properties-section"><b>General</b>
+        <div><b>Name:</b><span>{desktopPropertiesEntry.name}</span></div>
+        <div><b>Type:</b><span>{desktopPropertiesEntry.kind === "folder" ? "File folder" : (desktopPropertiesEntry.name.split(".").pop() || "File").toUpperCase() + " File"}</span></div>
+        <div><b>Location:</b><span>Computer\Documents</span></div>
+        <div><b>Size:</b><span>{desktopPropertiesEntry.kind === "folder" ? entries.filter(entry => !entry.deleted && entry.parentId === desktopPropertiesEntry.id).length + " items" : desktopPropertiesEntry.size.toLocaleString("en-US") + " bytes"}</span></div>
+        <div><b>Date modified:</b><span>{desktopPropertiesEntry.modified}</span></div>
+      </div>
+      <p>Changes to this item are saved in this browser workspace.</p>
+      <footer><button onClick={() => setDesktopPropertiesEntry(null)}>OK</button></footer>
+    </section></div>}
     {desktopMenu && <div className="win7-desktop-context" style={{left:desktopMenu.x,top:desktopMenu.y}} onClick={event => event.stopPropagation()}>
       <button onClick={() => { setClock(new Date()); setDesktopShortcutSelected(null); setDesktopShortcutMenu(null); setDesktopMenu(null) }}>Refresh</button>
       <div className="win7-context-divider" />
