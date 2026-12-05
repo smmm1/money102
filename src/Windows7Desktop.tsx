@@ -7,6 +7,7 @@ import { getUploadedFile, removeUploadedFile, storeUploadedFile } from "./Window
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import Windows7ControlPanel, { type Win7Appearance } from "./Windows7ControlPanel"
 import Windows7Utilities from "./Windows7Utilities"
+import MobileDocuments from "./MobileDocuments"
 import "./win7.css"
 
 
@@ -916,5 +917,21 @@ function Windows7Shell() {
     </div>}
   </main>
 }
-export default function Windows7Desktop() { return <WindowsExplorerProvider><Windows7Shell /></WindowsExplorerProvider> }
+function Money102ResponsiveShell() {
+  const [mobileMode, setMobileMode] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches)
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)")
+    const update = () => setMobileMode(media.matches)
+    update()
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+
+  return mobileMode ? <MobileDocuments /> : <Windows7Shell />
+}
+
+export default function Windows7Desktop() {
+  return <WindowsExplorerProvider><Money102ResponsiveShell /></WindowsExplorerProvider>
+}
 
