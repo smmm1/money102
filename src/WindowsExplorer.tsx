@@ -111,6 +111,18 @@ async function storeUploadedFile(id: string, file: File): Promise<void> {
     })
   } finally { db.close() }
 }
+async function removeUploadedFile(id: string): Promise<void> {
+  const db = await openUploadedFileDb()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(FILE_STORE_NAME, "readwrite")
+      transaction.objectStore(FILE_STORE_NAME).delete(id)
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error || new Error("Could not remove the stored file."))
+      transaction.onabort = () => reject(transaction.error || new Error("File removal was interrupted."))
+    })
+  } finally { db.close() }
+}
 async function readUploadedFile(id: string): Promise<File | null> {
   const db = await openUploadedFileDb()
   try {
@@ -430,13 +442,15 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     openDocument(entry)
     setNotice("Text document created.")
   }
-  function emptyRecycleBin() {
+  async function emptyRecycleBin() {
     const deleted = entries.filter(entry => entry.deleted)
     if (!deleted.length) { setNotice("Recycle Bin is already empty."); return }
     if (!window.confirm("Permanently delete all items in the Recycle Bin? This cannot be undone.")) return
+    const stored = deleted.filter(entry => entry.kind === "file" && entry.storageId)
+    const results = await Promise.allSettled(stored.map(entry => removeUploadedFile(entry.storageId!)))
     setEntries(items => items.filter(entry => !entry.deleted))
     setSelected([])
-    setNotice("Recycle Bin emptied.")
+    setNotice(results.some(result => result.status === "rejected") ? "Recycle Bin emptied. Some browser file data could not be cleared." : "Recycle Bin emptied.")
   }
   function startRename(id = selected.length === 1 ? selected[0] : null) {
     if (!id || location === "recycle" || libraryFilter) return
@@ -500,11 +514,14 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     setEntries(items => items.map(entry => ids.includes(entry.id) ? { ...entry, deleted: false, modified: now() } : entry))
     setSelected([]); setNotice("Items restored with their folder structure.")
   }
-  function permanentlyDelete() {
+  async function permanentlyDelete() {
     if (!selected.length || !window.confirm("Permanently delete the selected items and all contents?")) return
     const ids = new Set(selected.flatMap(subtreeIds))
+    const stored = entries.filter(entry => ids.has(entry.id) && entry.kind === "file" && entry.storageId)
+    const results = await Promise.allSettled(stored.map(entry => removeUploadedFile(entry.storageId!)))
     setEntries(items => items.filter(entry => !ids.has(entry.id)))
-    setSelected([]); setNotice("Selected items permanently deleted from this browser.")
+    setSelected([])
+    setNotice(results.some(result => result.status === "rejected") ? "Items deleted. Some browser file data could not be cleared." : "Selected items permanently deleted from this browser.")
   }
   function copySelected(cut = false) {
     if (libraryFilter && cut) { setNotice("Libraries are virtual views. Open the file's original folder to move it."); return }
