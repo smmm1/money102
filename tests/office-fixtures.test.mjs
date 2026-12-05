@@ -28,7 +28,7 @@ test("real Office and OpenDocument sample fixtures have valid format signatures"
       assert.equal(bytes.subarray(0, 4).toString("hex"), "504b0304", name + " must be a real ZIP-based Office/OpenDocument package");
       assert.ok(bytes.includes(Buffer.from("PK\u0005\u0006")), name + " must include a ZIP end-of-central-directory record");
     } else {
-      assert.match(bytes.subarray(0, 32).toString("latin1"), /^\{\\\\rtf/, name + " must be a real RTF document");
+      assert.match(bytes.subarray(0, 32).toString("latin1"), /^\{\\rtf/, name + " must be a real RTF document");
     }
   }
 });
