@@ -1,7 +1,7 @@
 :root{font-family:"Segoe UI",Tahoma,sans-serif}
 .win7-desktop{position:fixed;inset:0;overflow:hidden;color:#18212b;font:13px "Segoe UI",Tahoma,sans-serif;background:radial-gradient(ellipse at 50% 47%,#d8f3fb 0%,#82c4e6 28%,#2778ad 62%,#123e71 100%);user-select:none}
 .win7-wallpaper-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,#ffffff75 0%,transparent 44%),linear-gradient(135deg,#ffffff18,transparent 35%,#052b5830)}
-.win7-desktop-icons{position:absolute;inset:12px auto 48px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.win7-desktop-icons{position:absolute;inset:12px 0 48px 10px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .win7-desktop-icons button{width:88px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:5px 3px;border:1px solid transparent;border-radius:3px;background:transparent;color:white;text-shadow:1px 1px 3px #102a46;cursor:default;font:12px "Segoe UI",sans-serif}
 .win7-desktop-icons button:hover,.win7-desktop-icons button:focus{background:#d9f3ff45;border-color:#eafaff90;outline:0}
 .win7-desktop-icons button span{font-size:34px;line-height:40px;filter:drop-shadow(0 2px 2px #173c60)}
