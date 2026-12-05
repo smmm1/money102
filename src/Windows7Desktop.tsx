@@ -122,7 +122,7 @@ function Windows7Shell() {
       return parsed && typeof parsed === "object" ? parsed : {}
     } catch { return {} }
   })
-  const [desktopIconDrag, setDesktopIconDrag] = useState<{ id: string; offsetX: number; offsetY: number; startX: number; startY: number } | null>(null)
+  const [desktopIconDrag, setDesktopIconDrag] = useState<{ id: string; ids: string[]; origins: Record<string, { x: number; y: number }>; offsetX: number; offsetY: number; startX: number; startY: number } | null>(null)
   const desktopIconDidDragRef = useRef(false)
   const desktopIconsRef = useRef<HTMLDivElement>(null)
   const [gadgetPickerOpen, setGadgetPickerOpen] = useState(false)
@@ -269,13 +269,25 @@ function Windows7Shell() {
     const container = desktopIconsRef.current
     if (!container) return
     const rect = container.getBoundingClientRect()
-    const saved = desktopIconPositions[id]
-    const columns = Math.max(1, Math.floor((window.innerHeight - 100) / (desktopIconSize === "small" ? 72 : desktopIconSize === "large" ? 104 : 88)))
-    const x = saved?.x ?? Math.floor(index / columns) * 92
-    const y = saved?.y ?? (index % columns) * (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)
-    setDesktopIconPositions(current => ({ ...current, [id]: { x, y } }))
+    const orderedIds = ["system:computer", "system:documents", "system:recycle", ...sortedDesktopShortcuts.map(entry => entry.id)]
+    const ids = desktopSelection.includes(id) && desktopSelection.length > 1 ? desktopSelection : [id]
+    const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
+    const rows = Math.max(1, Math.floor((window.innerHeight - 100) / rowHeight))
+    const maxX = Math.max(0, rect.width - 88)
+    const maxY = Math.max(0, rect.height - 82)
+    const origins = Object.fromEntries(ids.map(selectedId => {
+      const selectedIndex = orderedIds.indexOf(selectedId)
+      const saved = desktopIconPositions[selectedId]
+      const x = Math.max(0, Math.min(maxX, saved?.x ?? Math.floor(Math.max(0, selectedIndex) / rows) * 92))
+      const y = Math.max(0, Math.min(maxY, saved?.y ?? (Math.max(0, selectedIndex) % rows) * rowHeight))
+      return [selectedId, { x, y }]
+    }))
+    const origin = origins[id] || { x: 0, y: 0 }
+    setDesktopIconPositions(current => ({ ...current, ...origins }))
+    setDesktopSelection(ids)
+    setDesktopSelectionAnchor(ids[0] || id)
     desktopIconDidDragRef.current = false
-    setDesktopIconDrag({ id, offsetX: event.clientX - rect.left - x, offsetY: event.clientY - rect.top - y, startX: event.clientX, startY: event.clientY })
+    setDesktopIconDrag({ id, ids, origins, offsetX: event.clientX - rect.left - origin.x, offsetY: event.clientY - rect.top - origin.y, startX: event.clientX, startY: event.clientY })
     setDesktopShortcutSelected(id)
     setDesktopShortcutMenu(null)
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -331,14 +343,27 @@ function Windows7Shell() {
     const maxX = Math.max(0, rect.width - 88)
     const maxY = Math.max(0, rect.height - 82)
     if (Math.hypot(event.clientX - desktopIconDrag.startX, event.clientY - desktopIconDrag.startY) > 4) desktopIconDidDragRef.current = true
+    const primary = desktopIconDrag.origins[desktopIconDrag.id]
+    if (!primary) return
     let x = Math.max(0, Math.min(maxX, event.clientX - rect.left - desktopIconDrag.offsetX))
     let y = Math.max(0, Math.min(maxY, event.clientY - rect.top - desktopIconDrag.offsetY))
     if (desktopAlignGrid) {
+      const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
       x = Math.round(x / 92) * 92
-      y = Math.round(y / (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)) * (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)
+      y = Math.round(y / rowHeight) * rowHeight
       x = Math.min(maxX, x); y = Math.min(maxY, y)
     }
-    setDesktopIconPositions(current => ({ ...current, [desktopIconDrag.id]: { x, y } }))
+    const dx = x - primary.x
+    const dy = y - primary.y
+    setDesktopIconPositions(current => {
+      const next = { ...current }
+      for (const id of desktopIconDrag.ids) {
+        const origin = desktopIconDrag.origins[id]
+        if (!origin) continue
+        next[id] = { x: Math.max(0, Math.min(maxX, origin.x + dx)), y: Math.max(0, Math.min(maxY, origin.y + dy)) }
+      }
+      return next
+    })
   }
   function openApp(id: string) {
     const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
