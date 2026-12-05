@@ -96,7 +96,8 @@ export default function MobileDocuments() {
     [entries]
   )
   const totalBytes = files.reduce((sum, entry) => sum + entry.size, 0)
-  const today = new Date(); today.setHours(0, 0, 0, 0)\n  const monthCount = files.filter(entry => { const date = new Date(modifiedTime(entry.modified)); date.setHours(0, 0, 0, 0); return date.getTime() === today.getTime() }).length
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const monthCount = files.filter(entry => { const date = new Date(modifiedTime(entry.modified)); date.setHours(0, 0, 0, 0); return date.getTime() === today.getTime() }).length
   const recentFiles = [...files].sort((a, b) => modifiedTime(b.modified) - modifiedTime(a.modified)).slice(0, 6)
   const homeRecentFiles = query.trim() ? recentFiles.filter(entry => entry.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : recentFiles
 
