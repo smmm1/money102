@@ -988,3 +988,14 @@
 .win7-file-icons.is-tiles button small{text-align:left;max-width:calc(100% - 52px)}
 .win7-context-menu button:focus-visible{outline:1px solid #4389b3;outline-offset:-2px;background:linear-gradient(#e9f7ff,#c9e5f5)}
 @media(max-width:650px){.win7-file-icons.is-tiles{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.win7-file-icons.is-list button{min-height:38px}}
+
+/* Windows 7 desktop icon layout preferences */
+.win7-desktop-icons.align-grid{gap:8px}
+.win7-desktop-icons.free-layout{gap:14px;align-items:flex-start}
+.win7-desktop-icons.free-layout button{margin-inline:3px}
+.win7-desktop-icons.manual-order{--desktop-arrange-mode:manual}
+.win7-desktop-icons.auto-arrange{--desktop-arrange-mode:auto}
+.win7-desktop-icons.icons-hidden{pointer-events:none}
+.win7-desktop-icons.icons-hidden button{display:none}
+.win7-desktop-icons button:focus-visible{outline:1px dotted #f5fbff;background:#d9f3ff55;border-color:#eafaffaa}
+@media(max-height:520px){.win7-desktop-icons{inset-block-end:42px;overflow-y:auto;overflow-x:hidden;max-height:calc(100% - 52px);padding-right:4px}}
