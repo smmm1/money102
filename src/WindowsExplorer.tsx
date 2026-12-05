@@ -173,6 +173,9 @@ const cloudDemoIds = new Set(["readme", "sample-image", "sample-animation", "sam
 function isCloudSyncEntry(entry: Entry) {
   return !cloudDemoIds.has(entry.id) && !entry.id.startsWith("office-fixture-")
 }
+function cloudEntrySignature(entry: Entry) {
+  return JSON.stringify([entry.name, entry.kind, entry.parentId, entry.size, entry.modified, entry.deleted, entry.content || ""])
+}
 function folderDepth(entry: Entry, entries: Entry[]) {
   let depth = 0
   let parentId = entry.parentId
@@ -327,11 +330,11 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
         const baseline = cloudBaselineRef.current
         const current = snapshot.filter(isCloudSyncEntry)
         const currentIds = new Set(current.map(entry => entry.id))
-        for (const [id] of baseline) {
-          if (!currentIds.has(id)) {
-            try { await deleteCloudFile(id); baseline.delete(id) }
-            catch (error) { console.warn("Could not remove cloud file:", id, error) }
-          }
+        const removed = [...baseline.values()].filter(item => !currentIds.has(item.id))
+          .sort((a, b) => (a.kind === "folder" ? 1 : 0) - (b.kind === "folder" ? 1 : 0) || folderDepth(b, [...baseline.values()]) - folderDepth(a, [...baseline.values()]))
+        for (const item of removed) {
+          try { await deleteCloudFile(item.id); baseline.delete(item.id) }
+          catch (error) { console.warn("Could not remove cloud file:", item.id, error) }
         }
         const folders = current.filter(entry => entry.kind === "folder")
           .sort((a, b) => folderDepth(a, current) - folderDepth(b, current))
@@ -366,6 +369,53 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
     }, 350)
     return () => window.clearTimeout(timer)
   }, [entries])
+
+  useEffect(() => {
+    if (!cloudReadyRef.current || !getCloudSessionToken()) return
+    let active = true
+    const refreshFromCloud = async () => {
+      if (document.visibilityState !== "visible") return
+      try {
+        const remote = await listCloudFiles()
+        if (!active) return
+        const current = entriesRef.current
+        const baseline = cloudBaselineRef.current
+        const remoteById = new Map(remote.map(item => [item.id, item]))
+        const demo = current.filter(item => !isCloudSyncEntry(item))
+        const merged: Entry[] = [...demo]
+        for (const item of remote) {
+          const local = current.find(candidate => candidate.id === item.id)
+          const previous = baseline.get(item.id)
+          const localHasPendingChanges = Boolean(local && previous && cloudEntrySignature(local) !== cloudEntrySignature(previous))
+          if (localHasPendingChanges && local) merged.push(local)
+          else merged.push(local?.file && local.size === item.size && local.modified === item.modified ? { ...item, file: local.file } : item)
+        }
+        for (const local of current.filter(item => isCloudSyncEntry(item) && !remoteById.has(item.id))) {
+          const previous = baseline.get(local.id)
+          if (!previous || cloudEntrySignature(local) !== cloudEntrySignature(previous)) merged.push(local)
+        }
+        const nextBaseline = new Map<string, Entry>()
+        for (const item of remote) {
+          const local = current.find(candidate => candidate.id === item.id)
+          const previous = baseline.get(item.id)
+          if (local && previous && cloudEntrySignature(local) !== cloudEntrySignature(previous)) nextBaseline.set(item.id, previous)
+          else nextBaseline.set(item.id, item)
+        }
+        cloudBaselineRef.current = nextBaseline
+        setEntries(merged)
+      } catch (error) {
+        console.warn("Could not refresh Money102 cloud file list:", error)
+      }
+    }
+    const onFocus = () => { void refreshFromCloud() }
+    window.addEventListener("focus", onFocus)
+    const interval = window.setInterval(() => { void refreshFromCloud() }, 30_000)
+    return () => {
+      active = false
+      window.removeEventListener("focus", onFocus)
+      window.clearInterval(interval)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
