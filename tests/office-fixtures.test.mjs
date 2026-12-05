@@ -90,14 +90,14 @@ test("macro-enabled and template Office packages are normalized safely before pr
 
 test("the downloadable fixture page exposes all Office and OpenDocument sample files", async () => {
   const page = await readFile(new URL("../public/file-test-fixtures.html", import.meta.url), "utf8");
-  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp"]) {
+  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp", "sample.docm", "sample.dotm", "sample.dotx", "sample.xlsm", "sample.xltm", "sample.xltx", "sample.pptm", "sample.potm", "sample.ppsm", "sample.potx", "sample.ppsx"]) {
     assert.ok(page.includes('data-file="' + name + '"'), "fixture page is missing " + name);
   }
   for (const name of ["sample.fodt", "sample.fods", "sample.fodp"]) {
     const xml = await readFile(new URL("../public/file-test-fixtures/" + name, import.meta.url), "utf8");
     assert.match(xml, /<office:document/);
   }
-  for (const ext of [".docm", ".xlsm", ".xlsb", ".pptm", ".dotm", ".xltm", ".potm", ".ppsx"]) {
+  for (const ext of [".xlsb", ".xlam", ".ppam"]) {
     assert.ok(page.includes(ext), "fixture page must disclose unsupported format " + ext);
   }
 });
