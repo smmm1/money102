@@ -75,10 +75,12 @@ test("Phase 5 opens files in document windows and previews supported browser for
 test("Phase 5 uses the browser Office engine for legacy, modern and OpenDocument files", async () => {
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(viewer, /import \{ DocViewer \} from "@p10node\/office-engine"/);
-  assert.match(viewer, /<DocViewer src=\{blob\}/);
+  assert.match(viewer, /<DocViewer src=\{officeSource\.blob\}/);
   assert.match(viewer, /allowSave=\{false\} allowDownload=\{false\}/);
   assert.equal(packageJson.dependencies["@p10node/office-engine"], "0.19.0");
-  for (const ext of ["doc", "dot", "docx", "xls", "xlt", "xlsx", "ppt", "pot", "pps", "pptx", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"]) {
+  assert.equal(packageJson.dependencies.fflate, "0.8.2");
+  assert.match(viewer, /prepareOfficePreview\(blob, entry\.name\)/);
+  for (const ext of ["doc", "dot", "docx", "docm", "dotx", "dotm", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"]) {
     assert.ok(viewer.includes('"'+ext+'"'), "missing Office format "+ext);
   }
 });
