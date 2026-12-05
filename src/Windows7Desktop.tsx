@@ -188,12 +188,12 @@ function Windows7Shell() {
       const target = event.target as HTMLElement | null
       if (target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable)) return
       const ids = ["system:computer", "system:documents", "system:recycle", ...desktopShortcuts.filter(id => entries.some(entry => entry.id === id && !entry.deleted))]
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a" && !target?.closest(".win7-window")) { event.preventDefault(); setDesktopSelection(ids); setDesktopShortcutSelected(ids[0] || null); return }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a" && !target?.closest(".win7-window")) { event.preventDefault(); setDesktopSelection(ids); setDesktopShortcutSelected(ids[0] || null); setDesktopSelectionAnchor(ids[0] || null); return }
       const selectedIndex = desktopShortcutSelected ? ids.indexOf(desktopShortcutSelected) : -1
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
         if (!desktopIconsVisible || !ids.length) return
         event.preventDefault()
-        if (selectedIndex < 0) { setDesktopShortcutSelected(ids[0]); return }
+        if (selectedIndex < 0) { setDesktopShortcutSelected(ids[0]); setDesktopSelection([ids[0]]); setDesktopSelectionAnchor(ids[0]); return }
         const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
         const rows = Math.max(1, Math.floor((window.innerHeight - 100) / rowHeight))
         const point = (id: string, index: number) => {
