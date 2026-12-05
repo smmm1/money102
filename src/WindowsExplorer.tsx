@@ -99,7 +99,7 @@ function openUploadedFileDb(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error || new Error("Could not open local file storage."))
   })
 }
-async function storeUploadedFile(id: string, file: File): Promise<void> {
+export async function storeUploadedFile(id: string, file: File): Promise<void> {
   const db = await openUploadedFileDb()
   try {
     await new Promise<void>((resolve, reject) => {
