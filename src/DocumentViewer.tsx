@@ -63,7 +63,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
   const video = ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)
   const pdf = ext === "pdf"
   const csv = ["csv", "tsv"].includes(ext)
-  const office = ["docx", "xlsx", "pptx"].includes(ext)
+  const office = ["docx", "xlsx", "pptx", "odt", "ods"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
   const supported = image || audio || video || pdf || csv || textFile || office
 
