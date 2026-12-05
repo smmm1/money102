@@ -72,10 +72,10 @@ test("Phase 5 opens files in document windows and previews supported browser for
   assert.match(viewer, /URL\.revokeObjectURL/);
 });
 
-test("Phase 5 previews modern Office Open XML formats locally and keeps legacy formats on fallback", async () => {
+test("Phase 5 previews Office Open XML and OpenDocument formats locally and keeps legacy formats on fallback", async () => {
   const office = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-  assert.match(viewer, /\["docx", "xlsx", "pptx"\]/);
+  assert.match(viewer, /\["docx", "xlsx", "pptx", "odt", "ods"\]/);
   assert.match(viewer, /parseOfficePreview\(officeFile, ext\)/);
   assert.match(viewer, /new File\(\[blob\]/);
   assert.match(office, /DecompressionStream/);
