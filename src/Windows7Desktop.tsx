@@ -181,9 +181,28 @@ function Windows7Shell() {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
         if (!desktopIconsVisible || !ids.length) return
         event.preventDefault()
-        const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1
-        const nextIndex = selectedIndex < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, selectedIndex + delta))
-        setDesktopShortcutSelected(ids[nextIndex])
+        if (selectedIndex < 0) { setDesktopShortcutSelected(ids[0]); return }
+        const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
+        const rows = Math.max(1, Math.floor((window.innerHeight - 100) / rowHeight))
+        const point = (id: string, index: number) => {
+          const saved = desktopIconPositions[id]
+          return !desktopAutoArrange && saved ? saved : { x: Math.floor(index / rows) * 92, y: (index % rows) * rowHeight }
+        }
+        const current = point(ids[selectedIndex], selectedIndex)
+        const direction = event.key === "ArrowUp" ? "up" : event.key === "ArrowDown" ? "down" : event.key === "ArrowLeft" ? "left" : "right"
+        const candidates = ids.map((id, index) => ({ id, index, position: point(id, index) })).filter(item => {
+          if (item.index === selectedIndex) return false
+          if (direction === "up") return item.position.y < current.y
+          if (direction === "down") return item.position.y > current.y
+          if (direction === "left") return item.position.x < current.x
+          return item.position.x > current.x
+        }).sort((a, b) => {
+          const score = (position: {x:number;y:number}) => direction === "up" || direction === "down"
+            ? Math.abs(position.y-current.y) + Math.abs(position.x-current.x)*2
+            : Math.abs(position.x-current.x) + Math.abs(position.y-current.y)*2
+          return score(a.position)-score(b.position)
+        })
+        if (candidates[0]) setDesktopShortcutSelected(candidates[0].id)
         return
       }
       if (event.key === "Delete" && desktopShortcutSelected) {
@@ -209,7 +228,7 @@ function Windows7Shell() {
         else {
           const entry = entries.find(item => item.id === desktopShortcutSelected && !item.deleted)
           if (entry?.kind === "file") openDocument(entry)
-          else if (entry) openApp("documents")
+          else if (entry) openApp("folder-" + entry.id)
         }
       }
       if (event.key === "F5") {
@@ -220,14 +239,17 @@ function Windows7Shell() {
     }
     window.addEventListener("keydown", handleDesktopKeys)
     return () => window.removeEventListener("keydown", handleDesktopKeys)
-  }, [desktopShortcutSelected, desktopShortcuts, desktopIconsVisible, entries, openDocument])
+  }, [desktopShortcutSelected, desktopShortcuts, desktopIconsVisible, desktopIconSize, desktopIconPositions, desktopAutoArrange, entries, openDocument])
 
   function desktopIconStyle(id: string, index: number): CSSProperties | undefined {
     if (desktopAutoArrange) return undefined
     const saved = desktopIconPositions[id]
-    const columns = Math.max(1, Math.floor((window.innerHeight - 100) / (desktopIconSize === "small" ? 72 : desktopIconSize === "large" ? 104 : 88)))
-    const x = saved?.x ?? Math.floor(index / columns) * 92
-    const y = saved?.y ?? (index % columns) * (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)
+    const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
+    const rows = Math.max(1, Math.floor((window.innerHeight - 100) / rowHeight))
+    const maxX = Math.max(0, (desktopIconsRef.current?.clientWidth || window.innerWidth - 20) - 88)
+    const maxY = Math.max(0, (desktopIconsRef.current?.clientHeight || window.innerHeight - 60) - 82)
+    const x = Math.max(0, Math.min(maxX, saved?.x ?? Math.floor(index / rows) * 92))
+    const y = Math.max(0, Math.min(maxY, saved?.y ?? (index % rows) * rowHeight))
     return { position: "absolute", left: x, top: y }
   }
   function beginDesktopIconDrag(event: PointerEvent<HTMLButtonElement>, id: string, index: number) {
