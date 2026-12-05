@@ -672,3 +672,15 @@ test("Windows 7 desktop supports Ctrl/Shift multi-selection and deleting selecte
   assert.match(desktop, /deleteDesktopShortcuts\(desktopSelection\.length \? desktopSelection/);
   assert.match(desktop, /desktopSelection\.includes\(entry\.id\)/);
 });
+
+
+test("Windows 7 desktop supports drag-marquee selection of multiple icons", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /function beginDesktopMarquee\(/);
+  assert.match(desktop, /function moveDesktopMarquee\(/);
+  assert.match(desktop, /querySelectorAll<HTMLButtonElement>\("\[data-desktop-id\]"\)/);
+  assert.match(desktop, /setDesktopSelection\(selected\)/);
+  assert.match(desktop, /win7-desktop-selection-marquee/);
+  assert.match(css, /\.win7-desktop-selection-marquee\{position:fixed/);
+});
