@@ -54,6 +54,7 @@ const FILE_DB_NAME = "money102-win7-files-v1"
 const FILE_STORE_NAME = "uploaded-files"
 
 const OFFICE_FIXTURES_KEY = "money102-win7-office-fixtures-v1"
+const MEDIA_FIXTURES_KEY = "money102-win7-media-fixtures-v1"
 const OFFICE_TEST_FOLDER_ID = "office-test-lab"
 const OFFICE_FIXTURES = [
   { ext: "doc", title: "Word 97–2003", source: "base64/sample.doc.b64", base64: true },
@@ -182,6 +183,15 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>(loadSavedShortcuts)
   const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
 
+  useEffect(() => {
+    if (localStorage.getItem(MEDIA_FIXTURES_KEY) === "ready") return
+    const bundled = seed.filter(entry => ["sample-image", "sample-animation", "sample-pdf"].includes(entry.id))
+    setEntries(current => {
+      const existing = new Set(current.map(entry => entry.id))
+      return [...current, ...bundled.filter(entry => !existing.has(entry.id))]
+    })
+    localStorage.setItem(MEDIA_FIXTURES_KEY, "ready")
+  }, [])
   useEffect(() => {
     let cancelled = false
     const installOfficeTestFiles = async () => {
