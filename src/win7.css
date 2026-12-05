@@ -999,3 +999,29 @@
 .win7-desktop-icons.icons-hidden button{display:none}
 .win7-desktop-icons button:focus-visible{outline:1px dotted #f5fbff;background:#d9f3ff55;border-color:#eafaffaa}
 @media(max-height:520px){.win7-desktop-icons{inset-block-end:42px;overflow-y:auto;overflow-x:hidden;max-height:calc(100% - 52px);padding-right:4px}}
+
+/* Desktop shortcut drag-and-drop and Windows 7 gadgets */
+.win7-desktop-icons button[draggable="true"]{cursor:grab;touch-action:pan-y}
+.win7-desktop-icons button.is-dragging{opacity:.42;cursor:grabbing}
+.win7-desktop-icons.align-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,minmax(78px,auto));grid-template-columns:repeat(auto-fill,88px);align-content:start;justify-content:start}
+.win7-desktop-icons.free-layout{display:flex;flex-direction:column;align-items:flex-start}
+.win7-desktop-gadgets{position:absolute;z-index:8;right:18px;top:18px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
+.win7-desktop-gadgets section{pointer-events:auto;width:172px;padding:12px;border:1px solid #ffffff9c;border-radius:5px;background:linear-gradient(145deg,#f4fbffdc,#c8e2f0c9);box-shadow:0 3px 14px #102b4750;color:#173a50;text-shadow:0 1px #fff;backdrop-filter:blur(12px);text-align:center}
+.win7-gadget-clock .win7-gadget-face{width:112px;height:112px;margin:0 auto 8px;border:5px solid #eaf5f8;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#d5e8f0 65%,#9db9c8);box-shadow:0 2px 8px #24445a55;display:grid;place-items:center}
+.win7-gadget-clock .win7-gadget-face span{font:600 22px "Segoe UI";color:#244b62}
+.win7-gadget-clock b,.win7-gadget-clock small{display:block}
+.win7-gadget-calendar{text-align:left!important}
+.win7-gadget-calendar>b{display:block;margin-bottom:8px;text-align:center}
+.win7-gadget-calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px}
+.win7-gadget-calendar-grid span{padding:3px 0;border-radius:3px}
+.win7-gadget-calendar-grid .weekday{font-weight:700;color:#52748a}
+.win7-gadget-calendar-grid .today{background:#3c91bd;color:white;text-shadow:none}
+.win7-gadget-picker-backdrop{position:absolute;z-index:150;inset:0;display:grid;place-items:center;background:#0c233b66}
+.win7-gadget-picker{width:min(360px,calc(100% - 28px));padding:14px;border:1px solid #719bb3;border-radius:7px;background:linear-gradient(#f7fcff,#dcecf5);box-shadow:0 12px 35px #061a2c70;color:#17384c}
+.win7-gadget-picker header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.win7-gadget-picker header button{border:1px solid #91adbd;border-radius:3px;background:linear-gradient(#fff,#d9eaf2);width:25px;height:24px}
+.win7-gadget-picker p{font-size:12px;color:#526c7b}
+.win7-gadget-picker label{display:flex;align-items:center;gap:9px;padding:8px 3px;border-top:1px solid #c5d8e2;font-size:13px}
+.win7-gadget-picker footer{display:flex;justify-content:flex-end;margin-top:12px}
+.win7-gadget-picker footer button{min-width:76px;padding:5px 12px;border:1px solid #8aa9bb;border-radius:3px;background:linear-gradient(#fff,#d9eaf2)}
+@media(max-width:700px){.win7-desktop-gadgets{right:8px;top:8px;transform:scale(.82);transform-origin:top right}.win7-desktop-icons.align-grid{grid-template-rows:repeat(auto-fill,minmax(68px,auto));grid-template-columns:repeat(auto-fill,76px)}}
