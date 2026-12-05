@@ -1302,3 +1302,8 @@
 .win7-desktop[data-taskbar-position="right"] .win7-preview-card{width:210px;flex-basis:210px}
 .win7-desktop[data-taskbar-position="left"] .win7-task-preview,
 .win7-desktop[data-taskbar-position="right"] .win7-task-preview{max-width:min(230px,calc(100vw - 70px))}
+
+
+.win7-taskbar-grip{width:6px;height:31px;flex:0 0 6px;align-self:center;border-left:1px solid #e4f8ff88;border-right:1px solid #072d4b88;background:repeating-linear-gradient(180deg,#eafaff99 0 1px,transparent 1px 3px);cursor:grab;opacity:.75;touch-action:none}
+.win7-taskbar-grip:active{cursor:grabbing;opacity:1}
+.win7-taskbar.position-left .win7-taskbar-grip,.win7-taskbar.position-right .win7-taskbar-grip{width:34px;height:6px;flex:0 0 6px;align-self:center;border:0;border-top:1px solid #e4f8ff88;border-bottom:1px solid #072d4b88;background:repeating-linear-gradient(90deg,#eafaff99 0 1px,transparent 1px 3px)}
