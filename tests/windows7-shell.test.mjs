@@ -667,7 +667,7 @@ test("Windows 7 desktop supports Ctrl/Shift multi-selection and deleting selecte
   assert.match(desktop, /function selectDesktopIcon\(/);
   assert.match(desktop, /desktopSelectionAnchor/);
   assert.match(desktop, /event\.ctrlKey \|\| event\.metaKey/);
-  assert.match(desktop, /event\.shiftKey && desktopShortcutSelected/);
+  assert.match(desktop, /event\.shiftKey && \(desktopSelectionAnchor \|\| desktopShortcutSelected\)/);
   assert.match(desktop, /event\.key\.toLowerCase\(\) === "a"/);
   assert.match(desktop, /function deleteDesktopShortcuts\(shortcutIds: string\[\]\)/);
   assert.match(desktop, /deleteDesktopShortcuts\(desktopSelection\.length \? desktopSelection/);
