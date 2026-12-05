@@ -368,3 +368,17 @@ test("Windows 7 desktop context menu supports icon sizing and sorting shortcuts"
   assert.match(css, /win7-context-label/);
   assert.match(css, /win7-desktop-context button\.is-selected/);
 });
+
+
+test("Windows 7 shell supports the Alt+Tab task switcher and activates on Alt release", async () => {
+  const shell = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(shell, /event\.altKey && event\.key === "Tab"/);
+  assert.match(shell, /event\.shiftKey \? -1 : 1/);
+  assert.match(shell, /function handleShellKeyUp\(event: KeyboardEvent\)/);
+  assert.match(shell, /event\.key !== "Alt" \|\| !altTabOpen/);
+  assert.match(shell, /setActive\(target\.id\)/);
+  assert.match(shell, /win7-alt-tab-list/);
+  assert.match(shell, /aria-label="Switch windows"/);
+  assert.match(css, /\.win7-alt-tab-list button\.selected/);
+});
