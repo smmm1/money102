@@ -178,6 +178,8 @@ function Windows7Shell() {
   })
   const [taskbarHover, setTaskbarHover] = useState<string | null>(null)
   const [jumpList, setJumpList] = useState<string | null>(null)
+  const [jumpPosition, setJumpPosition] = useState({x:8,y:8})
+  function showJumpList(event: MouseEvent, id: string) { event.preventDefault(); setJumpPosition({x:Math.max(8,Math.min(event.clientX,window.innerWidth-240)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-220))}); setJumpList(id) }
   const [allPrograms, setAllPrograms] = useState(false)
   const [powerMenu, setPowerMenu] = useState(false)
   const [powerState, setPowerState] = useState<"running" | "sleep" | "shutdown">("running")
@@ -409,13 +411,14 @@ function Windows7Shell() {
     const documentExt = documentEntry?.name.split(".").pop()?.toLowerCase()
     const documentIcon = documentExt === "docx" || documentExt === "doc" ? "word" : documentExt === "xlsx" || documentExt === "xls" ? "excel" : documentExt === "pptx" || documentExt === "ppt" ? "powerpoint" : "document"
     const app = apps.find(item => item.id === id) || { id, title: documentEntry?.name || folderEntry?.name || pendingOfficeTitles.current[documentId] || id, icon: folderEntry ? "folder" : documentIcon }
+    const instanceId = forceNew ? `${id}-${crypto.randomUUID()}` : id
     setWindows(current => {
       const old = current.find(item => item.id === id)
-      if (old) return current.map(item => item.id === id ? { ...item, minimized: false } : item)
+      if (old && !forceNew) return current.map(item => item.id === id ? { ...item, minimized: false } : item)
       const offset = current.length * 26
-      return [...current, { id, title: app.title, icon: app.icon, minimized: false, maximized: false, x: 105 + offset, y: 54 + offset, width: 820, height: 560 }]
+      return [...current, { id: instanceId, title: app.title, icon: app.icon, minimized: false, maximized: false, x: 105 + offset, y: 54 + offset, width: 820, height: 560 }]
     })
-    setActive(id)
+    setActive(instanceId)
     setStartOpen(false)
     setStartQuery("")
     setAllPrograms(false)
@@ -879,19 +882,19 @@ function Windows7Shell() {
 
     <footer className={`win7-taskbar ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
-      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); return app ? <button key={app.id} className={active === app.id ? "selected" : ""} title={app.title} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => { e.preventDefault(); setJumpList(app.id) }} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
-      <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => { e.preventDefault(); setJumpList(item.id) }} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
+      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); return app ? <button key={app.id} className={active === app.id ? "selected" : ""} title={app.title} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
+      <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => showJumpList(e,item.id)} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
       <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
       <button className="win7-show-desktop" title="Show desktop" onClick={() => setShowDesktop(value => !value)} />
     </footer>
     {taskbarHover && !jumpList && !startOpen && <div className="win7-task-preview" onMouseEnter={() => setTaskbarHover(taskbarHover)} onMouseLeave={() => setTaskbarHover(null)}>
-      {windows.filter(item => item.id === taskbarHover).map(item => <div className="win7-preview-card" key={item.id}>
+      {windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover+"-")).map(item => <div className="win7-preview-card" key={item.id}>
         <div className="win7-preview-title"><Win7Icon kind={item.icon as IconKind} size={17}/><span>{item.title}</span><button aria-label="Close window" onClick={() => { close(item.id); setTaskbarHover(null) }}>×</button></div>
         <div className="win7-preview-content"><Win7Icon kind={item.icon as IconKind} size={34}/><b>{item.title}</b><small>{item.minimized ? "Minimized window" : "Open window"}</small></div>
         <button className="win7-preview-activate" onClick={() => { patch(item.id,{minimized:false}); setActive(item.id); setShowDesktop(false); setTaskbarHover(null) }}>Switch to this window</button>
       </div>)}
     </div>}
-    {jumpList && <div className="win7-jump-list" onClick={e => e.stopPropagation()}>
+    {jumpList && <div className="win7-jump-list" style={{position:"fixed",left:jumpPosition.x,top:jumpPosition.y,bottom:"auto"}} onClick={e => e.stopPropagation()}>
       {jumpList === "taskbar" ? <>
         <button onClick={() => { setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:70+index*28,y:35+index*28,width:Math.min(900,window.innerWidth-90-index*28),height:Math.min(600,window.innerHeight-75-index*28)}))); setShowDesktop(false); setJumpList(null) }}>Cascade windows</button>
         <button onClick={() => { const height=(window.innerHeight-40)/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:0,y:Math.round(index*height),width:window.innerWidth,height:Math.max(240,Math.round(height))}))); setShowDesktop(false); setJumpList(null) }}>Show windows stacked</button>
