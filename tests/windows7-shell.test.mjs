@@ -327,12 +327,11 @@ test("Windows 7 Libraries support custom names and adding folders from Explorer 
 });
 
 
-test("Document viewer previews uploaded audio and video files with native browser players", async () => {
+test("Document viewer keeps uploaded video silent while retaining native playback", async () => {
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   assert.match(viewer, /const audio = \["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac", "wma"\]/);
   assert.match(viewer, /const video = \["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"\]/);
-  assert.match(viewer, /<audio controls preload="metadata" src=\{url\}/);
-  assert.match(viewer, /<video controls preload="metadata" src=\{url\}/);
+  assert.match(viewer, /<video controls muted playsInline preload="metadata" src=\{url\}/);
   assert.match(viewer, /browser codec support/);
   assert.match(viewer, /"svg"\]\.includes\(ext\)/);
 });
