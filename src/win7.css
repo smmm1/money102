@@ -978,3 +978,13 @@
 .w7-media-welcome p{max-width:360px;color:#8191a1;line-height:1.6}
 .w7-media-status{height:24px;min-height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-top:1px solid #d1dbe4;background:#f9fbfd;color:#728397;font-size:10px}
 @media(max-width:640px){.w7-media-layout{grid-template-columns:145px minmax(0,1fr)}.w7-media-toolbar{padding:0 8px}.w7-media-toolbar small{display:none}.w7-media-counts{flex-direction:column}}
+
+/* Explorer view modes: Details, Icons, List and Tiles */
+.win7-file-icons.is-list{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:1px;padding:6px 10px}
+.win7-file-icons.is-list button{width:100%;min-height:34px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:3px 8px;text-align:left}
+.win7-file-icons.is-list button small{text-align:left;max-width:min(520px,calc(100% - 52px))}
+.win7-file-icons.is-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-content:start;gap:7px;padding:10px}
+.win7-file-icons.is-tiles button{width:100%;min-height:62px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:6px 9px;text-align:left}
+.win7-file-icons.is-tiles button small{text-align:left;max-width:calc(100% - 52px)}
+.win7-context-menu button:focus-visible{outline:1px solid #4389b3;outline-offset:-2px;background:linear-gradient(#e9f7ff,#c9e5f5)}
+@media(max-width:650px){.win7-file-icons.is-tiles{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.win7-file-icons.is-list button{min-height:38px}}
