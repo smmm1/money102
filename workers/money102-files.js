@@ -1,17 +1,26 @@
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
-function json(request, env, value, status = 200) {
+function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
   const allowed = new Set([env.APP_ORIGIN, "https://money102.onrender.com", "https://money102-cloudflare.pages.dev", "http://localhost:5173", "http://127.0.0.1:5173"].filter(Boolean));
-  const headers = {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
+  let backupPages = false;
+  try {
+    const parsed = new URL(origin);
+    backupPages = parsed.protocol === "https:" && (parsed.hostname === "back-up-mewkki.pages.dev" || parsed.hostname.endsWith(".back-up-mewkki.pages.dev"));
+  } catch {}
+  const headers = new Headers({
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
-  };
-  if (allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  });
+  if (allowed.has(origin) || backupPages) headers.set("Access-Control-Allow-Origin", origin);
+  return headers;
+}
+function json(request, env, value, status = 200) {
+  const headers = corsHeaders(request, env);
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
   return new Response(JSON.stringify(value), { status, headers });
 }
 
@@ -97,6 +106,7 @@ export async function handleCloudFileRequest(request, env, user) {
     try { form = await request.formData(); } catch { return json(request, env, { error: "ข้อมูลอัปโหลดไม่ถูกต้อง" }, 400); }
     const file = form.get("file");
     if (!(file instanceof File)) return json(request, env, { error: "ไม่พบไฟล์ที่ต้องการอัปโหลด" }, 400);
+    if (!cleanName(file.name)) return json(request, env, { error: "ชื่อไฟล์ไม่ถูกต้อง" }, 400);
     if (file.size > MAX_FILE_BYTES) return json(request, env, { error: "ไฟล์มีขนาดเกิน 50 MB" }, 413);
     const name = cleanName(file.name);
     const parentValue = form.get("parentId");
@@ -125,10 +135,11 @@ export async function handleCloudFileRequest(request, env, user) {
     if (!row || row.kind !== "file" || row.deleted_at || !row.object_key) return json(request, env, { error: "ไม่พบไฟล์" }, 404);
     const object = await bucket.get(row.object_key);
     if (!object) return json(request, env, { error: "ไม่พบเนื้อหาไฟล์ในคลังจัดเก็บ" }, 404);
-    const headers = new Headers();
+    const headers = corsHeaders(request, env);
     headers.set("Content-Type", row.mime_type || "application/octet-stream");
     headers.set("Content-Disposition", contentDisposition(row.name));
     headers.set("Cache-Control", "private, no-store");
+    headers.set("X-Content-Type-Options", "nosniff");
     if (object.size != null) headers.set("Content-Length", String(object.size));
     if (object.httpEtag) headers.set("ETag", object.httpEtag);
     return new Response(object.body, { headers });
@@ -137,10 +148,11 @@ export async function handleCloudFileRequest(request, env, user) {
   if (contentMatch && request.method === "PUT") {
     const row = await rowFor(db, user.id, contentMatch[1]);
     if (!row || row.kind !== "file" || row.deleted_at || !row.object_key) return json(request, env, { error: "ไม่พบไฟล์" }, 404);
-    const length = Number(request.headers.get("Content-Length") || 0);
+    const bytes = await request.arrayBuffer();
+    const length = bytes.byteLength;
     if (length > MAX_FILE_BYTES) return json(request, env, { error: "ไฟล์มีขนาดเกิน 50 MB" }, 413);
     const mimeType = (request.headers.get("Content-Type") || "application/octet-stream").slice(0, 255);
-    await bucket.put(row.object_key, request.body, { httpMetadata: { contentType: mimeType } });
+    await bucket.put(row.object_key, bytes, { httpMetadata: { contentType: mimeType } });
     const now = new Date().toISOString();
     await db.prepare("UPDATE app_files SET size=?,mime_type=?,modified_at=? WHERE id=? AND user_id=?")
       .bind(length, mimeType, now, row.id, user.id).run();
