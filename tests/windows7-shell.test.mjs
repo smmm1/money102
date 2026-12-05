@@ -732,3 +732,9 @@ test("Windows 7 desktop item Properties reports the actual nested parent path", 
   assert.match(desktopSource, /desktopEntryLocation\(desktopPropertiesEntry\)/);
   assert.doesNotMatch(desktopSource, /<b>Location:<\/b><span>Computer\\Documents<\/span>/);
 });
+
+
+test("Windows 7 desktop Recycle Bin icon changes when deleted entries exist", () => {
+  assert.match(desktop, /full=\{entries\.some\(entry => entry\.deleted\)\}/);
+  assert.match(desktop, /full \? "#b5e4f2" : "#d8edf5"/);
+});
