@@ -555,7 +555,7 @@ test("Windows 7 desktop separates blank-area and item context menus", async () =
   assert.match(desktop, /role="menu" aria-label=\{contextEntry/);
   assert.match(desktop, /Open with/);
   assert.match(desktop, /window\.prompt\("Rename"/);
-  assert.match(desktop, /deleteDesktopShortcut\(contextEntry\.id\)/);
+  assert.match(desktop, /deleteDesktopShortcuts\(desktopSelection\.includes\(contextEntry\.id\)/);
 });
 
 test("Windows 7 item context menus close on outside click and remain within the viewport", async () => {
@@ -665,6 +665,7 @@ test("Windows 7 desktop supports Ctrl/Shift multi-selection and deleting selecte
   const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
   assert.match(desktop, /const \[desktopSelection, setDesktopSelection\] = useState<string\[\]>\(\[\]\)/);
   assert.match(desktop, /function selectDesktopIcon\(/);
+  assert.match(desktop, /desktopSelectionAnchor/);
   assert.match(desktop, /event\.ctrlKey \|\| event\.metaKey/);
   assert.match(desktop, /event\.shiftKey && desktopShortcutSelected/);
   assert.match(desktop, /event\.key\.toLowerCase\(\) === "a"/);
