@@ -348,22 +348,22 @@ function Windows7Shell() {
     const maxY = Math.max(0, rect.height - 82)
     const isMoving = Math.hypot(event.clientX - desktopIconDrag.startX, event.clientY - desktopIconDrag.startY) > 4
     if (isMoving) desktopIconDidDragRef.current = true
-    let alignToGrid = desktopAlignGrid
     if (isMoving && desktopAutoArrange) {
       setDesktopAutoArrange(false)
       setDesktopAlignGrid(false)
-      alignToGrid = false
       try { localStorage.setItem("money102-win7-auto-arrange", "false"); localStorage.setItem("money102-win7-align-grid", "false") } catch {}
     }
     const primary = desktopIconDrag.origins[desktopIconDrag.id]
     if (!primary) return
     let x = Math.max(0, Math.min(maxX, event.clientX - rect.left - desktopIconDrag.offsetX))
     let y = Math.max(0, Math.min(maxY, event.clientY - rect.top - desktopIconDrag.offsetY))
-    if (alignToGrid) {
-      const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
-      x = Math.round(x / 92) * 92
-      y = Math.round(y / rowHeight) * rowHeight
-      x = Math.min(maxX, x); y = Math.min(maxY, y)
+    if (desktopAlignGrid) {
+      if (!isMoving || !desktopAutoArrange) {
+        const rowHeight = desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92
+        x = Math.round(x / 92) * 92
+        y = Math.round(y / rowHeight) * rowHeight
+        x = Math.min(maxX, x); y = Math.min(maxY, y)
+      }
     }
     const dx = x - primary.x
     const dy = y - primary.y
