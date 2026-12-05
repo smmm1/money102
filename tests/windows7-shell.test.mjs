@@ -382,3 +382,19 @@ test("Windows 7 shell supports the Alt+Tab task switcher and activates on Alt re
   assert.match(shell, /aria-label="Switch windows"/);
   assert.match(css, /\.win7-alt-tab-list button\.selected/);
 });
+
+
+test("Windows 7 document reader previews OpenDocument text and spreadsheets", async () => {
+  const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
+  const parser = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /"odt", "ods"/);
+  assert.match(parser, /if \(ext === "odt"\)/);
+  assert.match(parser, /content\.xml/);
+  assert.match(parser, /if \(ext === "ods"\)/);
+  assert.match(parser, /number-columns-repeated/);
+  assert.match(parser, /number-rows-repeated/);
+  assert.match(explorer, /"odt"/);
+  assert.match(explorer, /"ods"/);
+  assert.match(explorer, /"pptx"/);
+});
