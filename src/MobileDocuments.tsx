@@ -39,14 +39,13 @@ function formatSize(bytes: number) {
 
 function modifiedTime(value: string) {
   if (!value) return 0
-  const iso = Date.parse(value)
-  if (!Number.isNaN(iso)) return iso
   const thaiDate = value.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/)
   if (thaiDate) {
     const [, day, month, buddhistYear] = thaiDate
     return new Date(Number(buddhistYear) - 543, Number(month) - 1, Number(day)).getTime()
   }
-  return 0
+  const iso = Date.parse(value)
+  return Number.isNaN(iso) ? 0 : iso
 }
 function formatDate(value: string) {
   if (!value) return "ไม่ระบุวันที่"
@@ -251,7 +250,7 @@ export default function MobileDocuments() {
         <section className="m102-summary" aria-label="สรุปพื้นที่จัดเก็บ">
           <div><strong>{files.length.toLocaleString("th-TH")}</strong><span>ไฟล์ทั้งหมด</span></div>
           <div><strong>{formatSize(totalBytes)}</strong><span>พื้นที่ไฟล์</span></div>
-          <div><strong>{monthCount.toLocaleString("th-TH")}</strong><span>เพิ่มวันนี้</span></div>
+          <div><strong>{monthCount.toLocaleString("th-TH")}</strong><span>แก้ไขวันนี้</span></div>
         </section>
         <div className="m102-section-heading"><h2>รายการล่าสุด</h2><button type="button" onClick={() => switchTab("recent")}>ดูทั้งหมด</button></div>
         <section className="m102-file-list">
@@ -286,7 +285,7 @@ export default function MobileDocuments() {
 
       {tab === "settings" && <section className="m102-settings">
         <h2>Money102 Mobile</h2>
-        <p>มือถือและ Windows 7 ใช้บัญชีเดียวกัน และซิงก์เอกสารผ่านคลังส่วนกลางเมื่อเชื่อมต่อสำเร็จ</p>
+        <p>มือถือและ Windows 7 ใช้บัญชีและคลังเอกสารส่วนกลางชุดเดียวกัน</p>
         <div><span>จำนวนเอกสาร</span><strong>{files.length.toLocaleString("th-TH")} ไฟล์</strong></div>
         <div><span>พื้นที่ไฟล์ในรายการนี้</span><strong>{formatSize(totalBytes)}</strong></div>\n        <div><span>คลังไฟล์ส่วนกลาง</span><strong>{cloudStatus === "ready" ? "เชื่อมต่อแล้ว" : cloudStatus === "checking" ? "กำลังตรวจสอบ" : "ยังไม่พร้อมใช้งาน"}</strong></div>
         <p className="m102-settings-note">{cloudStatus === "ready" ? "ไฟล์ที่เพิ่มหรือแก้ไขจะซิงก์ไปยังคลังส่วนกลาง ไฟล์เดิมในอุปกรณ์จะทยอยนำเข้าเมื่อเข้าสู่ระบบ" : "ขณะนี้คลังส่วนกลางยังไม่พร้อมใช้งาน ไฟล์ในเบราว์เซอร์นี้ยังคงอยู่ แต่ยังไม่สามารถซิงก์ไปยังอุปกรณ์อื่นได้"}</p><button className="m102-settings-logout" type="button" onClick={() => window.dispatchEvent(new Event("money102-signout"))}>ออกจากระบบ</button>
