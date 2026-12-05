@@ -685,3 +685,10 @@ test("Windows 7 desktop supports drag-marquee selection of multiple icons", asyn
   assert.match(desktop, /win7-desktop-selection-marquee/);
   assert.match(css, /\.win7-desktop-selection-marquee\{position:fixed/);
 });
+
+
+test("Windows 7 desktop icon surface spans the desktop so free-positioned icons can move horizontally", () => {
+  assert.match(css, /\.win7-desktop-icons\{position:absolute;inset:12px 0 48px 10px/);
+  assert.match(desktop, /const maxX = Math\.max\(0, \(desktopIconsRef\.current\?\.clientWidth \|\| window\.innerWidth - 20\) - 88\)/);
+  assert.match(desktop, /event\.currentTarget\.setPointerCapture\(event\.pointerId\)/);
+});
