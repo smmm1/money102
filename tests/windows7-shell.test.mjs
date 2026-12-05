@@ -32,6 +32,11 @@ test("Windows 7 taskbar supports persistent pins, previews and context actions",
   assert.match(css, /win7-power-screen/);
 });
 
+test("Windows 7 desktop context menu clicks are not captured by the desktop marquee handler", () => {
+  const marqueeHandler = desktop.slice(desktop.indexOf("function beginDesktopMarquee"), desktop.indexOf("function moveDesktopMarquee"));
+  assert.match(marqueeHandler, /target\.closest\("\.win7-desktop-context,/);
+});
+
 test("Windows 7 desktop context menu and taskbar properties are available", () => {
   assert.match(desktop, /Screen resolution/);
   assert.match(desktop, /Personalize/);
