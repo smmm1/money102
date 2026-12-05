@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo, useRef, useState, useEffect, type D
 type LibraryKind = "documents" | "pictures" | "music" | "videos"
 const libraryExtensions: Record<LibraryKind, string[]> = {
   documents: ["txt", "md", "log", "pdf", "doc", "dot", "docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp", "csv", "tsv", "json", "xml", "html", "htm"],
-  pictures: ["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"],
+  pictures: ["png", "apng", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"],
   music: ["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac", "wma"],
   videos: ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"]
 }
@@ -214,7 +214,7 @@ function fileTypeMeta(name: string) {
   if (["xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods", "csv", "tsv"].includes(ext)) return { app: "excel", mark: "X", label: "Microsoft Excel" }
   if (["ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp"].includes(ext)) return { app: "powerpoint", mark: "P", label: "Microsoft PowerPoint" }
   if (ext === "pdf") return { app: "pdf", mark: "PDF", label: "PDF document" }
-  if (["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"].includes(ext)) return { app: "image", mark: "IMG", label: "Image file" }
+  if (["png", "apng", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"].includes(ext)) return { app: "image", mark: "IMG", label: "Image file" }
   if (["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac", "wma"].includes(ext)) return { app: "audio", mark: "♫", label: "Audio file" }
   if (["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)) return { app: "video", mark: "▶", label: "Video file" }
   if (["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)) return { app: "text", mark: "TXT", label: "Text document" }
