@@ -37,10 +37,16 @@ small{color:#6b7785;line-height:1.5}
 <article data-file="sample.odt"><span class="ext">.ODT</span><h2>OpenDocument Text</h2><p>เอกสารข้อความจาก LibreOffice / OpenOffice</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.ods"><span class="ext">.ODS</span><h2>OpenDocument Spreadsheet</h2><p>ตารางคำนวณจาก LibreOffice / OpenOffice</p><button>ดาวน์โหลดไฟล์</button></article>
 <article data-file="sample.odp"><span class="ext">.ODP</span><h2>OpenDocument Presentation</h2><p>งานนำเสนอจาก LibreOffice / OpenOffice</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.ott"><span class="ext">.OTT</span><h2>OpenDocument Text Template</h2><p>ไฟล์แม่แบบเอกสาร</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.ots"><span class="ext">.OTS</span><h2>OpenDocument Spreadsheet Template</h2><p>ไฟล์แม่แบบตารางคำนวณ</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.otp"><span class="ext">.OTP</span><h2>OpenDocument Presentation Template</h2><p>ไฟล์แม่แบบงานนำเสนอ</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.fodt" data-plain="true"><span class="ext">.FODT</span><h2>Flat OpenDocument Text</h2><p>เอกสารข้อความแบบ XML ไฟล์เดียว</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.fods" data-plain="true"><span class="ext">.FODS</span><h2>Flat OpenDocument Spreadsheet</h2><p>ตารางคำนวณแบบ XML ไฟล์เดียว</p><button>ดาวน์โหลดไฟล์</button></article>
+<article data-file="sample.fodp" data-plain="true"><span class="ext">.FODP</span><h2>Flat OpenDocument Presentation</h2><p>งานนำเสนอแบบ XML ไฟล์เดียว</p><button>ดาวน์โหลดไฟล์</button></article>
 </div>
 <section>
 <h2>ขอบเขตการรองรับที่ต้องทราบ</h2>
-<p class="notice">ชุดนี้ครอบคลุมไฟล์ตัวอย่างจริง 10 ชนิดหลักที่ตัวอ่านรองรับตามเอกสารของไลบรารี ได้แก่ DOC/DOCX, XLS/XLSX, PPT/PPTX, RTF, ODT/ODS/ODP รวมถึงนามสกุลเทมเพลตและ Flat OpenDocument ที่ระบุไว้ในรายการรองรับ</p>
+<p class="notice">ชุดนี้ครอบคลุมไฟล์ตัวอย่างจริง 10 ชนิดหลักที่ตัวอ่านรองรับตามเอกสารของไลบรารี ได้แก่ DOC/DOT/DOCX, XLS/XLT/XLSX, PPT/POT/PPS/PPTX, RTF, ODT/OTT/FODT, ODS/OTS/FODS และ ODP/OTP/FODP</p>
 <p><b>ยังไม่รวม / ไม่ควรถือว่ารองรับ:</b> DOCM, DOTX, DOTM, XLSM, XLSB, XLTX, XLTM, PPTM, POTX, POTM, PPSX, PPSM และไฟล์ที่เข้ารหัสรหัสผ่าน จนกว่าจะมี parser และไฟล์ทดสอบยืนยันเฉพาะชนิด</p>
 <small>ไฟล์ตัวอย่างมาจากชุดทดสอบสาธารณะของโปรเจกต์ office-engine (MIT) และนำมาใช้เพื่อทดสอบการอ่านเท่านั้น ไฟล์ต้นฉบับไม่ได้ถูกแก้ไข</small>
 </section>
@@ -51,12 +57,20 @@ document.querySelectorAll("[data-file]").forEach(card=>{
     const name=card.dataset.file,button=card.querySelector("button"),old=button.textContent;
     button.disabled=true;button.textContent="กำลังเตรียมไฟล์…";
     try{
-      const response=await fetch("/file-test-fixtures/base64/"+name+".b64");
-      if(!response.ok)throw new Error("โหลดไฟล์ตัวอย่างไม่สำเร็จ");
-      const encoded=(await response.text()).trim();
-      const binary=atob(encoded),bytes=new Uint8Array(binary.length);
-      for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-      const blob=new Blob([bytes],{type:"application/octet-stream"}),url=URL.createObjectURL(blob);
+      let blob;
+      if(card.dataset.plain==="true"){
+        const response=await fetch("/file-test-fixtures/"+name);
+        if(!response.ok)throw new Error("โหลดไฟล์ตัวอย่างไม่สำเร็จ");
+        blob=await response.blob();
+      }else{
+        const response=await fetch("/file-test-fixtures/base64/"+name+".b64");
+        if(!response.ok)throw new Error("โหลดไฟล์ตัวอย่างไม่สำเร็จ");
+        const encoded=(await response.text()).trim();
+        const binary=atob(encoded),bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+        blob=new Blob([bytes],{type:"application/octet-stream"});
+      }
+      const url=URL.createObjectURL(blob);
       const a=document.createElement("a");a.href=url;a.download=name;a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1500);
       button.textContent="ดาวน์โหลดแล้ว";
