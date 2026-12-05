@@ -88,9 +88,22 @@ export default function DocumentViewer({ entry, onSave, onSaveAs, onSaveOffice }
     if (entry.content !== undefined) return new Blob([entry.content], { type: "text/plain;charset=utf-8" })
     return null
   }, [entry])
-  const url = useMemo(() => blob ? URL.createObjectURL(blob) : "", [blob])
   const ext = entry?.name.split(".").pop()?.toLowerCase() || ""
-  const image = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"].includes(ext)
+  const previewMime: Record<string, string> = {
+    pdf: "application/pdf",
+    png: "image/png", apng: "image/apng", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+    webp: "image/webp", bmp: "image/bmp", avif: "image/avif", svg: "image/svg+xml",
+    mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac",
+    mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/mp4", mpeg: "video/mpeg", mpg: "video/mpeg"
+  }
+  const previewBlob = useMemo(() => {
+    if (!blob) return null
+    const expected = previewMime[ext]
+    if (!expected || (blob.type && blob.type !== "application/octet-stream")) return blob
+    return new Blob([blob], { type: expected })
+  }, [blob, ext])
+  const url = useMemo(() => previewBlob ? URL.createObjectURL(previewBlob) : "", [previewBlob])
+  const image = ["png", "apng", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"].includes(ext)
   const audio = ["mp3", "wav", "ogg", "oga", "m4a", "aac", "flac", "wma"].includes(ext)
   const video = ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)
   const pdf = ext === "pdf"
