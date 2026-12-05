@@ -576,4 +576,8 @@ test("Windows 7 desktop supports persistent free-position icon dragging and opti
   assert.match(desktop, /if \(desktopAlignGrid\)/);
   assert.match(desktop, /onPointerDown=\{event => beginDesktopIconDrag/);
   assert.match(desktop, /moveDesktopIcon\(event\)/);
+  assert.match(desktop, /event.key === "F2"/);
+  assert.match(desktop, /event.key === "Enter"/);
+  assert.match(desktop, /ArrowUp/);
+  assert.match(desktop, /event.key === "F5"/);
 });
