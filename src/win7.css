@@ -948,3 +948,33 @@
 .w2k-office-edit-area>div>small{color:#718397;font-size:10px;text-align:right}
 .w2k-office-edit-area textarea{flex:1;min-height:0;width:100%;resize:none;padding:18px;border:1px solid #c8d3de;border-radius:3px;outline:0;background:#fff;color:#24384a;box-shadow:0 1px 4px #1d3d5515;font:14px/1.65 Consolas,"Liberation Mono",monospace;user-select:text;white-space:pre;tab-size:4}
 .w2k-office-edit-area textarea:focus{border-color:#6ca6d2;box-shadow:0 0 0 2px #9bc9e955}
+
+.w7-media-app{height:100%;min-height:0;display:flex;flex-direction:column;background:#f3f6fa;color:#25384b;font:12px "Segoe UI",Arial,sans-serif}
+.w7-media-toolbar{height:54px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:linear-gradient(#fff,#edf2f7);border-bottom:1px solid #cbd5df}
+.w7-media-toolbar>div{display:flex;align-items:center;gap:10px;min-width:0}
+.w7-media-app-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:5px;background:#477fae;color:#fff;font-size:24px}
+.w7-media-toolbar>div>div{display:flex;flex-direction:column;gap:3px}
+.w7-media-toolbar b{font-size:13px}.w7-media-toolbar small{font-size:10px;color:#718397}
+.w7-media-toolbar>button{padding:6px 11px;border:1px solid #aabccc;border-radius:3px;background:#fff;color:#315c7e;font:11px "Segoe UI";cursor:pointer}
+.w7-media-toolbar>button:disabled{opacity:.45;cursor:default}
+.w7-media-layout{flex:1;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr)}
+.w7-media-sidebar{min-height:0;overflow:auto;padding:10px 8px;background:#f8fafc;border-right:1px solid #d5dee7}
+.w7-media-sidebar-title{padding:4px 7px 9px;color:#48647c;font-weight:700}
+.w7-media-counts{display:flex;justify-content:space-between;gap:8px;padding:7px;margin-bottom:8px;border:1px solid #e0e7ee;border-radius:4px;background:#fff;color:#75869a;font-size:10px}
+.w7-media-counts b{margin-left:4px;color:#315d82}
+.w7-media-sidebar>button{width:100%;display:flex;align-items:center;gap:9px;padding:8px 7px;border:1px solid transparent;border-radius:4px;background:transparent;text-align:left;color:#334b61;cursor:pointer}
+.w7-media-sidebar>button:hover{background:#edf4fa}
+.w7-media-sidebar>button.selected{border-color:#b7d0e5;background:#e2effa}
+.w7-media-sidebar>button>i{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #d3dde6;border-radius:4px;background:#fff;color:#52799b;font-size:10px;font-style:normal;font-weight:700}
+.w7-media-sidebar>button>span{min-width:0;display:flex;flex-direction:column;gap:4px}
+.w7-media-sidebar>button b{overflow:hidden;color:#30485f;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.w7-media-sidebar>button small{color:#8392a2;font-size:9px}
+.w7-media-empty-list{padding:10px;color:#8392a2;font-size:11px;line-height:1.5}
+.w7-media-preview{min-width:0;min-height:0;overflow:hidden;background:#e9eef4}
+.w7-media-preview>.w2k-document-viewer{height:100%;border:0}
+.w7-media-welcome{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;color:#62788e}
+.w7-media-welcome>span{font-size:52px;color:#7da3c3}
+.w7-media-welcome h2{margin:12px 0 5px;font-size:17px;font-weight:600}
+.w7-media-welcome p{max-width:360px;color:#8191a1;line-height:1.6}
+.w7-media-status{height:24px;min-height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-top:1px solid #d1dbe4;background:#f9fbfd;color:#728397;font-size:10px}
+@media(max-width:640px){.w7-media-layout{grid-template-columns:145px minmax(0,1fr)}.w7-media-toolbar{padding:0 8px}.w7-media-toolbar small{display:none}.w7-media-counts{flex-direction:column}}
