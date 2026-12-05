@@ -483,3 +483,20 @@ test("Windows 7 media test library includes animated GIF and playable MP4 exampl
   assert.match(viewer, /mp4: "video\/mp4"/);
   assert.match(app, /mediaTypes/);
 });
+
+test("Windows 7 Explorer context menus provide media actions, refresh, sorting and additional view modes", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(explorer, /"details" \| "icons" \| "list" \| "tiles"/);
+  assert.match(explorer, /setView\("list"\)/);
+  assert.match(explorer, /setView\("tiles"\)/);
+  assert.match(explorer, /setSortBy\("modified"\)/);
+  assert.match(explorer, /setSortBy\("size"\)/);
+  assert.match(explorer, /setNotice\("Opening " \+ entry\.name \+ " in the media player\."/);
+  assert.match(explorer, /setNotice\("Previewing " \+ entry\.name/);
+  assert.match(explorer, />▶ Play<\/button>/);
+  assert.match(explorer, />Preview<\/button>/);
+  assert.match(explorer, />Refresh<\/button>/);
+  assert.match(css, /\.win7-file-icons\.is-list/);
+  assert.match(css, /\.win7-file-icons\.is-tiles/);
+});
