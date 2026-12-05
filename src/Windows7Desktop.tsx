@@ -73,7 +73,7 @@ async function createBlankOfficeFile(kind: keyof typeof OFFICE_NEW_FILE, filenam
   }
 
   const packed = zipSync(archive, { level: 6 })
-  return new File([packed], filename, { type: spec.mime, lastModified: Date.now() })
+  return new File([packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength) as ArrayBuffer], filename, { type: spec.mime, lastModified: Date.now() })
 }
 
 const apps = [
