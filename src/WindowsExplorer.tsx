@@ -16,6 +16,27 @@ type ExplorerContextValue = {
 }
 const ExplorerStore = createContext<ExplorerContextValue | null>(null)
 const now = () => new Date().toLocaleDateString("th-TH")
+function samplePdfDataUrl() {
+  const stream = "BT /F1 24 Tf 72 720 Td (Windows 7 PDF Viewer Sample) Tj /F1 13 Tf 0 -38 Td (This file opens inside the simulated desktop.) Tj 0 -24 Td (Use the browser PDF controls to zoom and navigate.) Tj ET"
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length " + stream.length + " >>\\nstream\\n" + stream + "\\nendstream"
+  ]
+  let pdf = "%PDF-1.4\\n"
+  const offsets = [0]
+  for (let i = 0; i < objects.length; i++) { offsets.push(pdf.length); pdf += (i + 1) + " 0 obj\\n" + objects[i] + "\\nendobj\\n" }
+  const xref = pdf.length
+  pdf += "xref\\n0 " + (objects.length + 1) + "\\n0000000000 65535 f \\n"
+  for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10, "0") + " 00000 n \\n"
+  pdf += "trailer\\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\\nstartxref\\n" + xref + "\\n%%EOF"
+  return "data:application/pdf;base64," + btoa(pdf)
+}
+function svgDataUrl(svg: string) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) }
+const sampleLandscape = svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8ec5ed"/><stop offset="1" stop-color="#e9f5fb"/></linearGradient></defs><rect width="960" height="600" fill="url(#sky)"/><circle cx="760" cy="130" r="58" fill="#ffd36d"/><path d="M0 430 220 190 420 430 590 250 960 500V600H0Z" fill="#789c91"/><path d="m220 190 78 94-75-24-54 30zM590 250l75 94-77-30-52 32z" fill="#f4f7f3"/><path d="M0 470q180-70 360 0t360 0 240 0v130H0Z" fill="#477f65"/><text x="48" y="540" font-family="Arial" font-size="26" fill="white">Sample landscape · Windows Photo Viewer</text></svg>')
+const sampleAnimated = svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420"><rect width="720" height="420" rx="24" fill="#eaf4fb"/><circle cx="360" cy="205" r="105" fill="#f8c85c"/><circle cx="320" cy="180" r="12" fill="#27364b"/><circle cx="400" cy="180" r="12" fill="#27364b"/><path d="M320 235q40 42 80 0" fill="none" stroke="#27364b" stroke-width="9" stroke-linecap="round"/><circle cx="360" cy="205" r="145" fill="none" stroke="#77a9d4" stroke-width="12" stroke-dasharray="36 24"><animateTransform attributeName="transform" type="rotate" from="0 360 205" to="360 360 205" dur="8s" repeatCount="indefinite"/></circle><text x="360" y="385" text-anchor="middle" font-family="Arial" font-size="24" fill="#35516b">Animated SVG sample</text></svg>')
 const seed: Entry[] = [
   { id: "documents", name: "My Documents", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "pictures", name: "My Pictures", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
@@ -23,7 +44,7 @@ const seed: Entry[] = [
   { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 7 Web Desktop.\n\nFiles and folders you create here are saved in this browser. They are stored locally on this device and do not automatically sync to other devices." },
 
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
-  { id: "sample-image", name: "Sample image.jpg", kind: "file", parentId: "pictures", size: 248000, modified: now(), deleted: false },
+  { id: "sample-image", name: "Sample landscape.svg", kind: "file", parentId: "pictures", size: 1800, modified: now(), deleted: false, content: sampleLandscape },\n  { id: "sample-animation", name: "Animated sample.svg", kind: "file", parentId: "pictures", size: 1400, modified: now(), deleted: false, content: sampleAnimated },\n  { id: "sample-pdf", name: "Sample PDF.pdf", kind: "file", parentId: "documents", size: 900, modified: now(), deleted: false, content: samplePdfDataUrl() },
 ]
 const STORAGE_KEY = "money102-win7-filesystem-v1"
 const SHORTCUTS_KEY = "money102-win7-shortcuts-v1"
