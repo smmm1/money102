@@ -8,12 +8,17 @@ const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta
 const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
 const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
+const filesApi = await readFile(new URL("../workers/money102-files.js", import.meta.url), "utf8");
+const cloudClient = await readFile(new URL("../src/cloud-files.ts", import.meta.url), "utf8");
 const fallback = await readFile(new URL("../public/404.html", import.meta.url), "utf8");
 
-test("the application entry point mounts the desktop shell without a login gate", () => {
+test("the application entry point requires the existing authenticated Money102 account", () => {
   assert.match(app, /import CloudAuth from ["']\.\/CloudAuth["']/);
   assert.match(app, /return <CloudAuth \/>/);
-  assert.doesNotMatch(auth, /\/api\/auth\/signin|\/api\/auth\/me|เข้าสู่ระบบ/);
+  assert.match(auth, /signInToCloud/);
+  assert.match(auth, /validateCloudSession/);
+  assert.match(auth, /เข้าสู่ระบบ/);
+  assert.match(auth, /CLOUD_SESSION_KEY/);
   assert.doesNotMatch(app, /DayTogether|Savings|Health|SplitBill/);
 });
 
@@ -40,6 +45,15 @@ test("the Worker preserves existing auth endpoints but contains no NEXUS story b
   assert.match(worker, /\/api\/auth\/logout/);
   assert.doesNotMatch(worker, /\/api\/story\/|story_worlds|story_turns|X-Money102-Guest-ID|getGuestUser|applyStateUpdates/);
   assert.match(worker, /auth_rate_limits/);
+  assert.match(worker, /handleCloudFileRequest/);
+  assert.match(worker, /CREATE TABLE IF NOT EXISTS app_files/);
+  assert.match(filesApi, /FILES_BUCKET/);
+  assert.match(filesApi, /\/api\/files\/upload/);
+  assert.match(filesApi, /\/content/);
+  assert.match(filesApi, /user_id=\?/);
+  assert.match(filesApi, /50 \* 1024 \* 1024/);
+  assert.match(cloudClient, /Authorization/);
+  assert.match(cloudClient, /listCloudFiles/);
   assert.doesNotMatch(worker, /DayTogether|\/api\/state|\/api\/simulator|auth\/account|auth\/password|user_app_data|SUPABASE/);
 });
 
@@ -99,5 +113,9 @@ test("the mobile document hub shares the Windows Explorer store and supports upl
   assert.match(mobile, /<DocumentViewer key=\{preview\.id\} entry=\{preview\}/);
   assert.match(mobile, /m102-bottom-nav/);
   assert.match(mobile, /ค้นหาชื่อเอกสารหรือไฟล์/);
-  assert.match(mobile, /การซิงก์ข้ามอุปกรณ์ต้องเชื่อมระบบจัดเก็บส่วนกลางเพิ่มเติม/);
+  assert.match(mobile, /คลังเอกสารส่วนกลางชุดเดียวกัน/);
+  assert.match(mobile, /money102-signout/);
+  assert.match(explorer, /listCloudFiles/);
+  assert.match(explorer, /uploadCloudFile/);
+  assert.match(explorer, /downloadCloudFile/);
 });
