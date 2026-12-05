@@ -61,7 +61,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
   const video = ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)
   const pdf = ext === "pdf"
   const csv = ["csv", "tsv"].includes(ext)
-  const office = ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf"].includes(ext)
+  const office = ["doc", "dot", "docx", "xls", "xlt", "xlsx", "ppt", "pot", "pps", "pptx", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
   const supported = image || audio || video || pdf || csv || textFile || office
 
@@ -152,7 +152,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
       : audio ? <div className="w2k-document-media"><div className="w2k-document-media-icon">♫</div><strong>{entry.name}</strong><audio controls preload="metadata" src={url}>Your browser does not support audio playback.</audio><small>Audio playback uses the formats and codecs supported by this browser.</small></div>
       : video ? <div className="w2k-document-media w2k-document-video"><video controls muted playsInline preload="metadata" src={url}>Your browser does not support video playback.</video><strong>{entry.name}</strong><small>Video playback depends on browser codec support. If it cannot play, download the original file.</small></div>
       : csv ? <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "CSV preview"}</span><button onClick={() => setEditing(value => !value)}>{editing ? "Preview" : "Edit"}</button><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button onClick={convertText}>Export JSON</button></div>{editing ? <textarea aria-label="Edit CSV contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} /> : <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : textLoading ? <p>Loading preview…</p> : !text.trim() ? <p>This file is empty.</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>}</div>
-      : office ? <div className="w2k-document-office-engine"><DocViewer src={blob} style={{ height: "72vh", minHeight: 420 }} allowSave={false} allowDownload={false} fileMenu={false} /></div>
+      : office ? <div className="w2k-document-office-engine"><DocViewer src={blob} name={entry.name} style={{ height: "72vh", minHeight: 420 }} allowSave={false} allowDownload={false} fileMenu={false} /></div>
       : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAsText}>Save As TXT…</button>{ext === "json" && <button onClick={convertText}>Export CSV</button>}</div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
     {conversion && <p className="w2k-document-convert-status" role="status">{conversion}</p>}
   </div>
