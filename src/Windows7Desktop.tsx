@@ -110,6 +110,15 @@ function Windows7Shell() {
   const [desktopAutoArrange, setDesktopAutoArrange] = useState(() => localStorage.getItem("money102-win7-auto-arrange") !== "false")
   const [desktopAlignGrid, setDesktopAlignGrid] = useState(() => localStorage.getItem("money102-win7-align-grid") !== "false")
   const [desktopDraggingId, setDesktopDraggingId] = useState<string | null>(null)
+  const [desktopIconPositions, setDesktopIconPositions] = useState<Record<string, { x: number; y: number }>>(() => {
+    try {
+      const saved = localStorage.getItem("money102-win7-icon-positions")
+      const parsed = saved ? JSON.parse(saved) : {}
+      return parsed && typeof parsed === "object" ? parsed : {}
+    } catch { return {} }
+  })
+  const [desktopIconDrag, setDesktopIconDrag] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null)
+  const desktopIconsRef = useRef<HTMLDivElement>(null)
   const [gadgetPickerOpen, setGadgetPickerOpen] = useState(false)
   const [clockGadgetVisible, setClockGadgetVisible] = useState(() => localStorage.getItem("money102-win7-clock-gadget") === "true")
   const [calendarGadgetVisible, setCalendarGadgetVisible] = useState(() => localStorage.getItem("money102-win7-calendar-gadget") === "true")
@@ -159,6 +168,9 @@ function Windows7Shell() {
     return () => window.clearInterval(timer)
   }, [])
   useEffect(() => {
+    try { localStorage.setItem("money102-win7-icon-positions", JSON.stringify(desktopIconPositions)) } catch {}
+  }, [desktopIconPositions])
+  useEffect(() => {
     function handleDesktopDelete(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null
       if (event.key !== "Delete" || !desktopShortcutSelected || (target && ["INPUT", "TEXTAREA"].includes(target.tagName))) return
@@ -169,6 +181,43 @@ function Windows7Shell() {
     return () => window.removeEventListener("keydown", handleDesktopDelete)
   }, [desktopShortcutSelected, entries])
 
+  function desktopIconStyle(id: string, index: number): CSSProperties | undefined {
+    if (desktopAutoArrange) return undefined
+    const saved = desktopIconPositions[id]
+    const columns = Math.max(1, Math.floor((window.innerHeight - 100) / (desktopIconSize === "small" ? 72 : desktopIconSize === "large" ? 104 : 88)))
+    const x = saved?.x ?? Math.floor(index / columns) * 92
+    const y = saved?.y ?? (index % columns) * (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)
+    return { position: "absolute", left: x, top: y }
+  }
+  function beginDesktopIconDrag(event: PointerEvent<HTMLButtonElement>, id: string, index: number) {
+    if (desktopAutoArrange || event.button !== 0) return
+    const container = desktopIconsRef.current
+    if (!container) return
+    const rect = container.getBoundingClientRect()
+    const saved = desktopIconPositions[id]
+    const columns = Math.max(1, Math.floor((window.innerHeight - 100) / (desktopIconSize === "small" ? 72 : desktopIconSize === "large" ? 104 : 88)))
+    const x = saved?.x ?? Math.floor(index / columns) * 92
+    const y = saved?.y ?? (index % columns) * (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)
+    setDesktopIconPositions(current => ({ ...current, [id]: { x, y } }))
+    setDesktopIconDrag({ id, offsetX: event.clientX - rect.left - x, offsetY: event.clientY - rect.top - y })
+    setDesktopShortcutSelected(id)
+    setDesktopShortcutMenu(null)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function moveDesktopIcon(event: PointerEvent<HTMLElement>) {
+    if (!desktopIconDrag || desktopAutoArrange) return
+    const rect = desktopIconsRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const maxX = Math.max(0, rect.width - 88)
+    const maxY = Math.max(0, rect.height - 82)
+    let x = Math.max(0, Math.min(maxX, event.clientX - rect.left - desktopIconDrag.offsetX))
+    let y = Math.max(0, Math.min(maxY, event.clientY - rect.top - desktopIconDrag.offsetY))
+    if (desktopAlignGrid) {
+      x = Math.round(x / 92) * 92
+      y = Math.round(y / (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)) * (desktopIconSize === "small" ? 76 : desktopIconSize === "large" ? 108 : 92)
+    }
+    setDesktopIconPositions(current => ({ ...current, [desktopIconDrag.id]: { x, y } }))
+  }
   function openApp(id: string) {
     const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
     const officeExtension = officeExtensions[id]
@@ -423,7 +472,7 @@ function Windows7Shell() {
       : appearance.wallpaper === "aurora"
         ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
-  } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
+  } as CSSProperties} onPointerMove={event => { move(event); moveDesktopIcon(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null) }} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
       <div className="win7-alt-tab-list">
@@ -433,15 +482,15 @@ function Windows7Shell() {
         </button>)}
       </div>
     </div>}
-    <div className={`win7-desktop-icons icon-${desktopIconSize} ${desktopIconsVisible ? "" : "icons-hidden"} ${desktopAlignGrid ? "align-grid" : "free-layout"} ${desktopAutoArrange ? "auto-arrange" : "manual-order"}`}>
-      <button onContextMenu={event => showShortcutContext(event,"system:computer")} onClick={event => {event.stopPropagation();setDesktopShortcutSelected("system:computer");setDesktopShortcutMenu(null)}} onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
-      <button onContextMenu={event => showShortcutContext(event,"system:documents")} onClick={event => {event.stopPropagation();setDesktopShortcutSelected("system:documents");setDesktopShortcutMenu(null)}} onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span><Win7Icon kind="folder" size={38} /></span>Documents</button>
-      <button onContextMenu={event => showShortcutContext(event,"system:recycle")} onClick={event => {event.stopPropagation();setDesktopShortcutSelected("system:recycle");setDesktopShortcutMenu(null)}} onDoubleClick={e => { e.stopPropagation(); openApp("recycle") }}><span><Win7Icon kind="recycle" size={38} /></span>Recycle Bin</button>
+    <div ref={desktopIconsRef} className={`win7-desktop-icons icon-${desktopIconSize} ${desktopIconsVisible ? "" : "icons-hidden"} ${desktopAlignGrid ? "align-grid" : "free-layout"} ${desktopAutoArrange ? "auto-arrange" : "manual-order"}`}>
+      <button style={desktopIconStyle("system:computer",0)} onPointerDown={event => beginDesktopIconDrag(event,"system:computer",0)} onContextMenu={event => showShortcutContext(event,"system:computer")} onClick={event => {event.stopPropagation();setDesktopShortcutSelected("system:computer");setDesktopShortcutMenu(null)}} onDoubleClick={e => { e.stopPropagation(); openApp("computer") }}><span><Win7Icon kind="computer" size={38} /></span>Computer</button>
+      <button style={desktopIconStyle("system:documents",1)} onPointerDown={event => beginDesktopIconDrag(event,"system:documents",1)} onContextMenu={event => showShortcutContext(event,"system:documents")} onClick={event => {event.stopPropagation();setDesktopShortcutSelected("system:documents");setDesktopShortcutMenu(null)}} onDoubleClick={e => { e.stopPropagation(); openApp("documents") }}><span><Win7Icon kind="folder" size={38} /></span>Documents</button>
+      <button style={desktopIconStyle("system:recycle",2)} onPointerDown={event => beginDesktopIconDrag(event,"system:recycle",2)} onContextMenu={event => showShortcutContext(event,"system:recycle")} onClick={event => {event.stopPropagation();setDesktopShortcutSelected("system:recycle");setDesktopShortcutMenu(null)}} onDoubleClick={e => { e.stopPropagation(); openApp("recycle") }}><span><Win7Icon kind="recycle" size={38} /></span>Recycle Bin</button>
       {sortedDesktopShortcuts.map(entry => {
         const ext = entry.name.includes(".") ? entry.name.split(".").pop()?.toLowerCase() || "" : ""
         const app = ["doc","dot","docx","docm","dotx","dotm","odt","ott","fodt","rtf"].includes(ext) ? "word" : ["xls","xlt","xlsx","xlsm","xltx","xltm","ods","ots","fods","csv","tsv"].includes(ext) ? "excel" : ["ppt","pot","pps","pptx","pptm","potx","potm","ppsx","ppsm","odp","otp","fodp"].includes(ext) ? "powerpoint" : ext === "pdf" ? "pdf" : "generic"
         const mark = app === "word" ? "W" : app === "excel" ? "X" : app === "powerpoint" ? "P" : app === "pdf" ? "PDF" : entry.kind === "folder" ? "" : ext.slice(0,3).toUpperCase() || "FILE"
-        return <button key={entry.id} draggable={!desktopAutoArrange} onDragStart={event => { if (desktopAutoArrange) { event.preventDefault(); return }; setDesktopDraggingId(entry.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", entry.id) }} onDragOver={event => { if (!desktopAutoArrange && desktopDraggingId && desktopDraggingId !== entry.id) { event.preventDefault(); event.dataTransfer.dropEffect = "move" } }} onDrop={event => { event.preventDefault(); const sourceId = desktopDraggingId || event.dataTransfer.getData("text/plain"); if (!desktopAutoArrange && sourceId && sourceId !== entry.id) { setDesktopShortcuts(current => { const next = [...current]; const from = next.indexOf(sourceId); const to = next.indexOf(entry.id); if (from < 0 || to < 0) return current; next.splice(from, 1); next.splice(to, 0, sourceId); return next }); setDesktopSortBy("name") }; setDesktopDraggingId(null) }} onDragEnd={() => setDesktopDraggingId(null)} className={`${desktopShortcutSelected === entry.id ? "is-selected" : ""} ${desktopDraggingId === entry.id ? "is-dragging" : ""}`} onClick={e => { e.stopPropagation(); setDesktopShortcutSelected(entry.id); setDesktopShortcutMenu(null) }} onDoubleClick={e => { e.stopPropagation(); if (entry.kind === "file") openDocument(entry); else openApp("documents") }} onContextMenu={e => showShortcutContext(e, entry.id)} title={entry.name} aria-label={entry.name}><span>{entry.kind === "folder" ? <Win7Icon kind="folder" size={38} /> : <span className={`win7-desktop-file-badge win7-desktop-file-badge-${app}`}><b>{mark}</b></span>}</span>{entry.name}</button>
+        return <button key={entry.id} style={desktopIconStyle(entry.id,sortedDesktopShortcuts.findIndex(item=>item.id===entry.id)+3)} onPointerDown={event=>beginDesktopIconDrag(event,entry.id,sortedDesktopShortcuts.findIndex(item=>item.id===entry.id)+3)} className={desktopShortcutSelected === entry.id ? "is-selected" : ""} onClick={e => { e.stopPropagation(); setDesktopShortcutSelected(entry.id); setDesktopShortcutMenu(null) }} onDoubleClick={e => { e.stopPropagation(); if (entry.kind === "file") openDocument(entry); else openApp("documents") }} onContextMenu={e => showShortcutContext(e, entry.id)} title={entry.name} aria-label={entry.name}><span>{entry.kind === "folder" ? <Win7Icon kind="folder" size={38} /> : <span className={`win7-desktop-file-badge win7-desktop-file-badge-${app}`}><b>{mark}</b></span>}</span>{entry.name}</button>
       })}
     </div>
 
@@ -505,7 +554,7 @@ function Windows7Shell() {
       </div>
       <div className="win7-context-divider" />
       <button role="menuitemcheckbox" aria-checked={desktopAutoArrange} onClick={() => { const next = !desktopAutoArrange; setDesktopAutoArrange(next); try { localStorage.setItem("money102-win7-auto-arrange", String(next)) } catch {} setDesktopMenu(null) }}>{desktopAutoArrange ? "✓ " : ""}Auto arrange icons</button>
-      <button role="menuitemcheckbox" aria-checked={desktopAlignGrid} onClick={() => { const next = !desktopAlignGrid; setDesktopAlignGrid(next); try { localStorage.setItem("money102-win7-align-grid", String(next)) } catch {} setDesktopMenu(null) }}>{desktopAlignGrid ? "✓ " : ""}Align icons to grid</button>
+      <button role="menuitemcheckbox" aria-checked={desktopAlignGrid} onClick={() => { const next = !desktopAlignGrid; setDesktopAlignGrid(next); try { localStorage.setItem("money102-win7-align-grid", String(next)) } catch {}; if (next) setDesktopIconPositions(current => Object.fromEntries(Object.entries(current).map(([id,pos]) => [id,{x:Math.round(pos.x/92)*92,y:Math.round(pos.y/92)*92}]))); setDesktopMenu(null) }}>{desktopAlignGrid ? "✓ " : ""}Align icons to grid</button>
       <div className="win7-context-divider" />
       <span className="win7-context-label">Sort by</span>
       {([{id:"name",label:"Name"},{id:"size",label:"Size"},{id:"type",label:"Item type"},{id:"modified",label:"Date modified"}] as const).map(option => <button key={option.id} className={desktopSortBy === option.id ? "is-selected" : ""} aria-pressed={desktopSortBy === option.id} onClick={() => { setDesktopSortBy(option.id); setDesktopAutoArrange(true); try { localStorage.setItem("money102-win7-desktop-sort", option.id); localStorage.setItem("money102-win7-auto-arrange", "true") } catch {} setDesktopMenu(null) }}>{option.label}</button>)}
