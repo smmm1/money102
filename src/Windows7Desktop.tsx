@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type PointerEvent, type CSSProperties, type MouseEvent } from "react"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
 import DocumentViewer from "./DocumentViewer"
 import MediaViewerApp from "./MediaViewerApp"
@@ -402,7 +402,7 @@ function Windows7Shell() {
 
   const contextEntry = desktopShortcutMenu ? entries.find(entry => entry.id === desktopShortcutMenu.id && !entry.deleted) : undefined
   const contextSystemId = desktopShortcutMenu?.id.startsWith("system:") ? desktopShortcutMenu.id.slice(7) : null
-  const showShortcutContext = (event: React.MouseEvent<HTMLElement>, id: string) => {
+  const showShortcutContext = (event: MouseEvent<HTMLElement>, id: string) => {
     event.preventDefault(); event.stopPropagation()
     setDesktopMenu(null); setDesktopShortcutSelected(id)
     setDesktopShortcutMenu({x:Math.max(8,Math.min(event.clientX,window.innerWidth-232)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-340)),id})
@@ -423,7 +423,7 @@ function Windows7Shell() {
       : appearance.wallpaper === "aurora"
         ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
         : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
-  } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null) }}>
+  } as CSSProperties} onPointerMove={event => { move(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={finishMove} onPointerCancel={() => setDrag(null)} onClick={() => { if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
       <div className="win7-alt-tab-list">
