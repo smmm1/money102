@@ -45,9 +45,9 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
     window.addEventListener("resize", updateViewport)
     return () => window.removeEventListener("resize", updateViewport)
   }, [])
-  const [brightness, setBrightness] = useState(100)
-  const [nightLight, setNightLight] = useState(false)
-  const [notifications, setNotifications] = useState(true)
+  const [brightness, setBrightness] = useState(() => Number(localStorage.getItem("money102-win7-brightness") || 100))
+  const [nightLight, setNightLight] = useState(() => localStorage.getItem("money102-win7-night-light") === "true")
+  const [notifications, setNotifications] = useState(() => localStorage.getItem("money102-win7-notifications") !== "false")
   const update = (patch: Partial<Win7Appearance>) => onAppearanceChange({ ...appearance, ...patch })
   const visibleCategories = categories.filter(item => !query || (item.title + " " + item.description + " " + item.links.map(link => link.label).join(" ")).toLowerCase().includes(query.toLowerCase()))
   const title = page === "home" ? "Adjust your computer's settings" : ({
@@ -111,8 +111,8 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
         <h2>Make it easier to read what's on your screen</h2><p>These options affect the presentation of this browser desktop only.</p>
         <div className="win7-display-resolution"><span>Screen resolution</span><b>{viewportSize.width} × {viewportSize.height}</b><small>Current browser viewport · managed by your device and browser</small></div>
         <label className="win7-setting-row"><span>Display scale</span><select value={displayScale} onChange={event => setDisplayScale(event.target.value)}><option>100%</option><option>110%</option><option>125%</option><option>150%</option></select></label>
-        <label className="win7-setting-row"><span>Brightness simulation</span><input type="range" min="70" max="120" value={brightness} onChange={event => setBrightness(Number(event.target.value))}/><b>{brightness}%</b></label>
-        <label className="win7-setting-row"><span>Night light simulation</span><input type="checkbox" checked={nightLight} onChange={event => setNightLight(event.target.checked)}/></label>
+        <label className="win7-setting-row"><span>Brightness simulation</span><input type="range" min="70" max="120" value={brightness} onChange={event => { const value=Number(event.target.value);setBrightness(value);localStorage.setItem("money102-win7-brightness",String(value)) }}/><b>{brightness}%</b></label>
+        <label className="win7-setting-row"><span>Night light simulation</span><input type="checkbox" checked={nightLight} onChange={event => {setNightLight(event.target.checked);localStorage.setItem("money102-win7-night-light",String(event.target.checked))}}/></label>
         <p className="win7-control-footnote">The browser cannot change your physical monitor resolution. The value above reports the current desktop viewport. Display scale: {displayScale}. Brightness and night light are visual simulations and do not change your device settings.</p>
       </div>}
       {page === "system" && <div className="win7-settings-page"><h2>View basic information about your computer</h2><dl className="win7-system-info"><dt>Operating system</dt><dd>Windows 7 Web Desktop</dd><dt>System type</dt><dd>Browser-based virtual desktop</dd><dt>Processor</dt><dd>Provided by the host device</dd><dt>Memory</dt><dd>Managed by the browser</dd><dt>Browser</dt><dd>{navigator.userAgent}</dd></dl><p className="win7-control-footnote">This page describes the simulated desktop, not the physical device or its operating system.</p></div>}
@@ -120,7 +120,7 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
       {page === "programs" && <div className="win7-settings-page"><h2>Default programs</h2><p>Choose how this desktop opens its built-in file types.</p><div className="win7-program-list">{["Text documents — Notepad","Images — Windows Photo Viewer","Folders — Windows Explorer","PDF files — Document Viewer"].map(item => <div key={item}>{item}<span>Built-in</span></div>)}</div></div>}
       {page === "accounts" && <div className="win7-settings-page"><h2>Manage your account</h2><div className="win7-network-status"><span>👤</span><div><b>Guest</b><small>Local desktop profile</small></div></div><p>This is the profile name shown inside the Windows 7 simulation. It does not modify your Money102 login.</p></div>}
       {page === "clock" && <div className="win7-settings-page"><h2>Set the date and time</h2><p>The clock follows your device's local time zone.</p><div className="win7-network-status"><span>🕒</span><div><b>{new Intl.DateTimeFormat("en-US",{dateStyle:"full"}).format(new Date())}</b><small>{new Intl.DateTimeFormat("en-US",{timeStyle:"long"}).format(new Date())}</small></div></div></div>}
-      {page === "access" && <div className="win7-settings-page"><h2>Optimize visual display</h2><label className="win7-setting-row"><span>Show desktop notifications</span><input type="checkbox" checked={notifications} onChange={event => setNotifications(event.target.checked)}/></label><p>{notifications ? "Notifications are enabled in this panel." : "Notifications are hidden in this panel."} This setting is local to the current panel.</p></div>}
+      {page === "access" && <div className="win7-settings-page"><h2>Optimize visual display</h2><label className="win7-setting-row"><span>Show desktop notifications</span><input type="checkbox" checked={notifications} onChange={event => {setNotifications(event.target.checked);localStorage.setItem("money102-win7-notifications",String(event.target.checked))}}/></label><p>{notifications ? "Notifications are enabled in this panel." : "Notifications are hidden in this panel."} This setting is local to this browser desktop.</p></div>}
     </div>
   </div>
 }
