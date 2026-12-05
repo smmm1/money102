@@ -450,3 +450,23 @@ test("Windows 7 document viewer previews PDF, still images, animated images and 
   assert.match(explorer, /pictures: \[.*"apng".*\]/);
   assert.match(viewer, /function download\(\)/);
 });
+
+test("Windows 7 includes a working media viewer app and bundled PDF/image samples", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/MediaViewerApp.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /function samplePdfDataUrl\(\)/);
+  assert.match(explorer, /Sample PDF\.pdf/);
+  assert.match(explorer, /Sample landscape\.svg/);
+  assert.match(explorer, /Animated sample\.svg/);
+  assert.match(desktop, /id: "media-viewer", title: "Media & Photo Viewer"/);
+  assert.match(desktop, /<MediaViewerApp entries=\{entries\}/);
+  assert.match(app, /Windows Media & Photo Viewer/);
+  assert.match(app, /mediaTypes/);
+  assert.match(app, /<DocumentViewer key=\{selected.id\} entry=\{selected\}/);
+  assert.match(viewer, /imageZoom/);
+  assert.match(viewer, /imageRotation/);
+  assert.match(viewer, /w2k-document-pdf/);
+  assert.match(viewer, /<img src=\{url\}/);
+});
