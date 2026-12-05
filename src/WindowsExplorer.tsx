@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type DragEvent, type FormEvent, type MouseEvent, type ReactNode, type SetStateAction } from "react"
+import { createCloudFolder, deleteCloudFile, downloadCloudFile, getCloudSessionToken, listCloudFiles, replaceCloudFile, updateCloudFile, uploadCloudFile } from "./cloud-files"
 
 type LibraryKind = "documents" | "pictures" | "music" | "videos"
 const libraryExtensions: Record<LibraryKind, string[]> = {
@@ -8,7 +9,7 @@ const libraryExtensions: Record<LibraryKind, string[]> = {
   videos: ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"]
 }
 const libraryLabels: Record<LibraryKind, string> = { documents: "Documents", pictures: "Pictures", music: "Music", videos: "Videos" }
-export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; storageId?: string; file?: File }
+export type Entry = { id: string; name: string; kind: "folder" | "file"; parentId: string | null; size: number; modified: string; deleted: boolean; content?: string; storageId?: string; file?: File; mimeType?: string }
 type ExplorerContextValue = {
   entries: Entry[]; setEntries: Dispatch<SetStateAction<Entry[]>>
   desktopShortcuts: string[]; setDesktopShortcuts: Dispatch<SetStateAction<string[]>>
@@ -168,6 +169,38 @@ async function readUploadedFile(id: string): Promise<File | null> {
   } finally { db.close() }
 }
 export const getUploadedFile = readUploadedFile
+const cloudDemoIds = new Set(["readme", "sample-image", "sample-animation", "sample-pdf", "sample-gif", "sample-video", "office-test-lab"])
+function isCloudSyncEntry(entry: Entry) {
+  return !cloudDemoIds.has(entry.id) && !entry.id.startsWith("office-fixture-")
+}
+function folderDepth(entry: Entry, entries: Entry[]) {
+  let depth = 0
+  let parentId = entry.parentId
+  const seen = new Set<string>()
+  while (parentId && !seen.has(parentId)) {
+    seen.add(parentId)
+    const parent = entries.find(item => item.id === parentId && item.kind === "folder")
+    if (!parent) break
+    depth++
+    parentId = parent.parentId
+  }
+  return depth
+}
+async function fileDataForCloud(entry: Entry): Promise<File | null> {
+  if (entry.content !== undefined) {
+    if (entry.content.startsWith("data:")) {
+      const blob = await fetch(entry.content).then(response => response.blob())
+      return new File([blob], entry.name, { type: blob.type || entry.mimeType || "application/octet-stream" })
+    }
+    return new File([entry.content], entry.name, { type: entry.mimeType || "text/plain" })
+  }
+  if (entry.file) return new File([entry.file], entry.name, { type: entry.file.type, lastModified: entry.file.lastModified })
+  if (entry.storageId) {
+    const local = await readUploadedFile(entry.storageId)
+    if (local) return new File([local], entry.name, { type: local.type, lastModified: local.lastModified })
+  }
+  return null
+}
 function loadSavedEntries(): Entry[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -188,6 +221,10 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>(loadSavedEntries)
   const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>(loadSavedShortcuts)
   const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
+  const entriesRef = useRef(entries)
+  const cloudReadyRef = useRef(false)
+  const cloudBaselineRef = useRef<Map<string, Entry>>(new Map())
+  entriesRef.current = entries
 
   useEffect(() => {
     if (localStorage.getItem(MEDIA_FIXTURES_KEY) === "ready") return
@@ -204,6 +241,7 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
     })
     localStorage.setItem(MEDIA_FIXTURES_KEY, "ready")
   }, [])
+
   useEffect(() => {
     let cancelled = false
     const installOfficeTestFiles = async () => {
@@ -223,17 +261,126 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
     void installOfficeTestFiles()
     return () => { cancelled = true }
   }, [])
+
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.map(({ file, ...entry }) => entry))) } catch {}
   }, [entries])
+
+  useEffect(() => {
+    if (!getCloudSessionToken()) return
+    let cancelled = false
+    const bootstrapCloudFiles = async () => {
+      try {
+        let remote = await listCloudFiles()
+        if (cancelled) return
+        const remoteIds = new Set(remote.map(entry => entry.id))
+        const local = entriesRef.current.filter(isCloudSyncEntry)
+        const folders = local.filter(entry => entry.kind === "folder" && !remoteIds.has(entry.id))
+          .sort((a, b) => folderDepth(a, local) - folderDepth(b, local))
+        for (const folder of folders) {
+          if (cancelled) return
+          try {
+            await createCloudFolder(folder)
+            remoteIds.add(folder.id)
+          } catch (error) {
+            console.warn("Could not sync folder to Money102 cloud:", folder.name, error)
+          }
+        }
+        const files = local.filter(entry => entry.kind === "file" && !remoteIds.has(entry.id))
+        for (const item of files) {
+          if (cancelled) return
+          try {
+            const file = await fileDataForCloud(item)
+            if (!file) continue
+            await uploadCloudFile(item, file)
+            remoteIds.add(item.id)
+            if (item.deleted) await updateCloudFile(item)
+          } catch (error) {
+            console.warn("Could not sync file to Money102 cloud:", item.name, error)
+          }
+        }
+        remote = await listCloudFiles()
+        if (cancelled) return
+        const current = entriesRef.current
+        const demo = current.filter(entry => !isCloudSyncEntry(entry))
+        const localOnly = current.filter(entry => isCloudSyncEntry(entry) && !remote.some(item => item.id === entry.id))
+        const remoteEntries = remote.map(item => {
+          const cached = current.find(entry => entry.id === item.id)
+          return cached?.file ? { ...item, file: cached.file } : item
+        })
+        cloudBaselineRef.current = new Map(remote.map(item => [item.id, item]))
+        cloudReadyRef.current = true
+        setEntries([...demo, ...remoteEntries, ...localOnly])
+      } catch (error) {
+        console.warn("Money102 cloud file sync is not available yet:", error)
+      }
+    }
+    void bootstrapCloudFiles()
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    if (!cloudReadyRef.current || !getCloudSessionToken()) return
+    const snapshot = entries
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const baseline = cloudBaselineRef.current
+        const current = snapshot.filter(isCloudSyncEntry)
+        const currentIds = new Set(current.map(entry => entry.id))
+        for (const [id] of baseline) {
+          if (!currentIds.has(id)) {
+            try { await deleteCloudFile(id); baseline.delete(id) }
+            catch (error) { console.warn("Could not remove cloud file:", id, error) }
+          }
+        }
+        const folders = current.filter(entry => entry.kind === "folder")
+          .sort((a, b) => folderDepth(a, current) - folderDepth(b, current))
+        const files = current.filter(entry => entry.kind === "file")
+        for (const item of [...folders, ...files]) {
+          const previous = baseline.get(item.id)
+          try {
+            if (!previous) {
+              if (item.kind === "folder") await createCloudFolder(item)
+              else {
+                const file = await fileDataForCloud(item)
+                if (!file) continue
+                await uploadCloudFile(item, file)
+              }
+              baseline.set(item.id, { ...item })
+              if (item.deleted) await updateCloudFile(item)
+              continue
+            }
+            const metadataChanged = item.name !== previous.name || item.parentId !== previous.parentId || item.deleted !== previous.deleted
+            const contentChanged = item.kind === "file" && (item.size !== previous.size || item.content !== previous.content)
+            if (contentChanged) {
+              const file = await fileDataForCloud(item)
+              if (file) await replaceCloudFile(item, file)
+            }
+            if (metadataChanged) await updateCloudFile(item)
+            if (metadataChanged || contentChanged) baseline.set(item.id, { ...item })
+          } catch (error) {
+            console.warn("Could not sync Money102 file change:", item.name, error)
+          }
+        }
+      })()
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [entries])
+
   useEffect(() => {
     let cancelled = false
     const restoreFiles = async () => {
       const missing = entries.filter(entry => entry.kind === "file" && entry.storageId && !entry.file)
       if (!missing.length) return
       const restored = await Promise.all(missing.map(async entry => {
-        try { return [entry.id, await readUploadedFile(entry.storageId!)] as const }
-        catch { return [entry.id, null] as const }
+        try {
+          let file = await readUploadedFile(entry.storageId!)
+          if (!file && getCloudSessionToken()) {
+            file = await downloadCloudFile(entry.id, entry.name)
+            await storeUploadedFile(entry.storageId!, file)
+          }
+          return [entry.id, file] as const
+        } catch { return [entry.id, null] as const }
       }))
       if (cancelled) return
       const byId = new Map(restored.filter((item): item is readonly [string, File] => item[1] instanceof File))
@@ -242,9 +389,11 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
     void restoreFiles()
     return () => { cancelled = true }
   }, [entries])
+
   useEffect(() => {
     try { localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(desktopShortcuts)) } catch {}
   }, [desktopShortcuts])
+
   return <ExplorerStore.Provider value={{ entries, setEntries, desktopShortcuts, setDesktopShortcuts, openDocument, setOpenDocument }}>{children}</ExplorerStore.Provider>
 }
 export function useWindowsExplorerStore() {
