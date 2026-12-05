@@ -601,3 +601,31 @@ test("Windows 7 desktop shortcut Properties opens a details dialog", async () =>
   assert.match(desktop, /Date modified:/);
   assert.match(desktop, /Computer\\Documents/);
 });
+
+
+test("Windows 7 desktop has distinct automatic-flow and manual-position layout modes", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(desktop, /desktopIconDidDragRef/);
+  assert.match(desktop, /startX: event\.clientX, startY: event\.clientY/);
+  assert.match(desktop, /Math\.hypot\(event\.clientX - desktopIconDrag\.startX/);
+  assert.match(css, /\.win7-desktop-icons\.auto-arrange\{[\s\S]*?grid-auto-flow:column/);
+  assert.match(css, /\.win7-desktop-icons\.manual-order\{[\s\S]*?width:calc\(100% - 20px\)/);
+  assert.match(css, /\.win7-desktop-icons\.manual-order>button\{position:absolute\}/);
+});
+
+test("Windows 7 desktop folders open directly in their own Explorer window", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /openApp\("folder-" \+ entry\.id\)/);
+  assert.match(desktop, /item\.id\.startsWith\("folder-"\) \? <WindowsExplorer key=\{item\.id\} initialEntryId=\{item\.id\.slice\(7\)\}/);
+  assert.match(explorer, /if \(!initialEntryId\) return/);
+  assert.match(explorer, /setFolderId\(target\.kind === "folder" \? target\.id : target\.parentId\)/);
+});
+
+test("Windows 7 desktop Date modified sorting compares actual date values", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /const modifiedTime = \(value: string\)/);
+  assert.match(desktop, /rawYear > 2400 \? rawYear - 543 : rawYear/);
+  assert.match(desktop, /modifiedTime\(b\.modified\) - modifiedTime\(a\.modified\)/);
+});
