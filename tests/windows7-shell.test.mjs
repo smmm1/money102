@@ -480,6 +480,6 @@ test("Windows 7 media test library includes animated GIF and playable MP4 exampl
   assert.match(explorer, /Animated GIF sample\.gif/);
   assert.match(explorer, /Sample video\.mp4/);
   assert.match(viewer, /"gif"/);
-  assert.match(viewer, /"mp4": "video\/mp4"/);
+  assert.match(viewer, /mp4: "video\/mp4"/);
   assert.match(app, /mediaTypes/);
 });
