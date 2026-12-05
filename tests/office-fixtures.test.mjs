@@ -47,9 +47,10 @@ test("OpenDocument template fixtures declare their actual template media types",
   };
   for (const [name, mediaType] of Object.entries(mediaTypes)) {
     const bytes = Buffer.from((await readFile(new URL(name + ".b64", fixtures), "utf8")).trim(), "base64");
-    assert.ok(bytes.includes(Buffer.from(mediaType)), name + " must contain its OpenDocument template MIME type");
-    assert.ok(bytes.includes(Buffer.from("content.xml")), name + " must contain content.xml");
-    assert.ok(bytes.includes(Buffer.from("META-INF/manifest.xml")), name + " must contain an ODF manifest");
+    const archive = unzipSync(bytes);
+    assert.equal(new TextDecoder().decode(archive.mimetype), mediaType, name + " must declare its actual template MIME type first in the archive");
+    assert.ok(archive["content.xml"], name + " must contain content.xml");
+    assert.ok(archive["META-INF/manifest.xml"], name + " must contain an ODF manifest");
   }
 });
 
