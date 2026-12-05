@@ -1,3 +1,5 @@
+import { handleCloudFileRequest } from "./money102-files.js";
+
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const PASSWORD_ITERATIONS = 100_000;
 
@@ -10,8 +12,8 @@ function corsHeaders(request, env) {
     isBackupPagesOrigin = parsedOrigin.protocol === "https:" && (parsedOrigin.hostname === "back-up-mewkki.pages.dev" || parsedOrigin.hostname.endsWith(".back-up-mewkki.pages.dev"));
   } catch { /* invalid Origin */ }
   const headers = {
-    "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -31,6 +33,8 @@ async function ensureSchema(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS app_sessions (token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions(user_id)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (bucket_key TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL CHECK(attempts>0))").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS app_files (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,parent_id TEXT,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('file','folder')),mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',size INTEGER NOT NULL DEFAULT 0,object_key TEXT,created_at TEXT NOT NULL,modified_at TEXT NOT NULL,deleted_at TEXT)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_files_user_parent ON app_files(user_id,parent_id,deleted_at)").run();
 }
 
 function toBase64Url(bytes) {
@@ -151,6 +155,11 @@ export default {
           }
         }
         return json(request, env, { ok: true });
+      }
+      if (url.pathname.startsWith("/api/files")) {
+        const user = await getAuthenticatedUser(request, env.DB);
+        if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
+        return handleCloudFileRequest(request, env, user);
       }
       return json(request, env, { error: "Not found" }, 404);
     } catch (error) {
