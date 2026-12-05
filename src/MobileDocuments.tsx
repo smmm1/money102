@@ -39,7 +39,7 @@ function formatSize(bytes: number) {
 
 function modifiedTime(value: string) {
   if (!value) return 0
-  const thaiDate = value.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/)
+  const thaiDate = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
   if (thaiDate) {
     const [, day, month, buddhistYear] = thaiDate
     return new Date(Number(buddhistYear) - 543, Number(month) - 1, Number(day)).getTime()
@@ -49,7 +49,7 @@ function modifiedTime(value: string) {
 }
 function formatDate(value: string) {
   if (!value) return "ไม่ระบุวันที่"
-  if (/^\\d{4}-\\d{2}-\\d{2}T/.test(value)) {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
     const date = new Date(value)
     if (!Number.isNaN(date.getTime())) return date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
   }
