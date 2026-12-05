@@ -656,4 +656,5 @@ test("Windows 7 desktop gadgets are movable, persist their positions and render 
   assert.match(desktop, /aria-label="Analog clock"/);
   assert.match(desktop, /clock\.getSeconds\(\)\*6/);
   assert.match(css, /\.win7-gadget-drag-handle\{[\s\S]*?cursor:grab/);
+  assert.match(css, /\.win7-desktop-gadgets\{position:absolute;inset:0;right:auto;top:0;display:block/);
 });
