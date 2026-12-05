@@ -37,6 +37,17 @@ function formatSize(bytes: number) {
   return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB"
 }
 
+function modifiedTime(value: string) {
+  if (!value) return 0
+  const iso = Date.parse(value)
+  if (!Number.isNaN(iso)) return iso
+  const thaiDate = value.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/)
+  if (thaiDate) {
+    const [, day, month, buddhistYear] = thaiDate
+    return new Date(Number(buddhistYear) - 543, Number(month) - 1, Number(day)).getTime()
+  }
+  return 0
+}
 function formatDate(value: string) {
   if (!value) return "ไม่ระบุวันที่"
   if (/^\\d{4}-\\d{2}-\\d{2}T/.test(value)) {
@@ -86,8 +97,8 @@ export default function MobileDocuments() {
     [entries]
   )
   const totalBytes = files.reduce((sum, entry) => sum + entry.size, 0)
-  const monthCount = files.filter(entry => entry.modified === new Date().toLocaleDateString("th-TH")).length
-  const recentFiles = [...files].sort((a, b) => (Date.parse(b.modified) || 0) - (Date.parse(a.modified) || 0)).slice(0, 6)
+  const today = new Date(); today.setHours(0, 0, 0, 0)\n  const monthCount = files.filter(entry => { const date = new Date(modifiedTime(entry.modified)); date.setHours(0, 0, 0, 0); return date.getTime() === today.getTime() }).length
+  const recentFiles = [...files].sort((a, b) => modifiedTime(b.modified) - modifiedTime(a.modified)).slice(0, 6)
   const homeRecentFiles = query.trim() ? recentFiles.filter(entry => entry.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : recentFiles
 
   const visibleFiles = useMemo(() => {
@@ -100,7 +111,7 @@ export default function MobileDocuments() {
       const needle = query.trim().toLocaleLowerCase()
       result = result.filter(entry => entry.name.toLocaleLowerCase().includes(needle))
     }
-    if (tab === "recent") result = [...result].sort((a, b) => (Date.parse(b.modified) || 0) - (Date.parse(a.modified) || 0))
+    if (tab === "recent") result = [...result].sort((a, b) => modifiedTime(b.modified) - modifiedTime(a.modified))
     return result
   }, [files, tab, folderId, filter, query])
 
