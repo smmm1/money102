@@ -629,3 +629,17 @@ test("Windows 7 desktop Date modified sorting compares actual date values", asyn
   assert.match(desktop, /rawYear > 2400 \? rawYear - 543 : rawYear/);
   assert.match(desktop, /modifiedTime\(b\.modified\) - modifiedTime\(a\.modified\)/);
 });
+
+
+test("Windows 7 system icon menus expose Computer properties and Recycle Bin empty action", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const controlPanel = await readFile(new URL("../src/Windows7ControlPanel.tsx", import.meta.url), "utf8");
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /contextSystemId === "computer".*openApp\("system"\)/);
+  assert.match(desktop, /contextSystemId === "recycle".*Empty Recycle Bin/);
+  assert.match(desktop, /async function emptyDesktopRecycleBin\(\)/);
+  assert.match(desktop, /removeUploadedFile\(entry\.storageId!/);
+  assert.match(desktop, /item\.id === "system" \? "system"/);
+  assert.match(controlPanel, /initialPage\?: "home" \| "appearance" \| "display" \| "system"/);
+  assert.match(explorer, /export async function removeUploadedFile/);
+});
