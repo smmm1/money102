@@ -708,3 +708,17 @@ test("Align to grid uses the selected icon size and clamps positions to the desk
   assert.match(desktop, /Math\.round\(pos\.y\/rowHeight\)\*rowHeight/);
   assert.match(desktop, /Math\.min\(maxY,Math\.round\(pos\.y\/rowHeight\)\*rowHeight\)/);
 });
+
+
+test("Windows 7 Personalization can preview, load and persist a custom desktop wallpaper", async () => {
+  const controlPanel = await readFile(new URL("../src/Windows7ControlPanel.tsx", import.meta.url), "utf8");
+  const desktopSource = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  const cssSource = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
+  assert.match(controlPanel, /wallpaper: "default" \| "aurora" \| "solid" \| "custom"/);
+  assert.match(controlPanel, /accept="image\/png,image\/jpeg,image\/webp,image\/gif,image\/bmp"/);
+  assert.match(controlPanel, /file\.size > 1500 \* 1024/);
+  assert.match(controlPanel, /reader\.readAsDataURL\(file\)/);
+  assert.match(controlPanel, /customWallpaper: reader\.result/);
+  assert.match(desktopSource, /appearance\.wallpaper === "custom" && appearance\.customWallpaper/);
+  assert.match(cssSource, /\.win7-wallpaper-browse\{/);
+});
