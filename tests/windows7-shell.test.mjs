@@ -432,3 +432,21 @@ test("Launching Word, Excel and PowerPoint creates a fresh blank Office file", (
   assert.match(desktop, /<sheetData><\/sheetData>/);
   assert.match(desktop, /const blankTree =/);
 });
+
+
+test("Windows 7 document viewer previews PDF, still images, animated images and browser-playable media without requiring download", async () => {
+  const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /previewMime: Record<string, string>/);
+  assert.match(viewer, /pdf: "application\\/pdf"/);
+  assert.match(viewer, /new Blob\\(\\[blob\\], \\{ type: expected \\}\\)/);
+  assert.match(viewer, /<iframe className="w2k-document-pdf" src=\\{url\\}/);
+  assert.match(viewer, /<img src=\\{url\\} alt=\\{entry.name\\}/);
+  assert.match(viewer, /<video controls muted playsInline preload="metadata" src=\\{url\\}/);
+  assert.match(viewer, /"gif"/);
+  assert.match(viewer, /"webp"/);
+  assert.match(viewer, /"avif"/);
+  assert.match(viewer, /"apng"/);
+  assert.match(explorer, /pictures: \\[.*"apng".*\\]/);
+  assert.match(viewer, /function download\\(\\)/);
+});
