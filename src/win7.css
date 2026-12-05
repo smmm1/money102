@@ -1151,3 +1151,59 @@
 .win7-wallpaper-browse:hover{background:linear-gradient(#fff,#c9e5f4)}
 .win7-wallpaper-browse input{max-width:180px;font:11px "Segoe UI"}
 
+/* Shared Windows 7 Aero controls for every application hosted in the desktop. */
+.win7-window-body{color:#1b2731}
+.win7-window-body button,.win7-window-body select,.win7-window-body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){font-family:"Segoe UI",Tahoma,sans-serif}
+.win7-window-body button:not(.win7-desktop-icon){min-height:24px;padding:3px 10px;border:1px solid #9aabb5;border-radius:3px;background:linear-gradient(#fff 0%,#f8fbfd 45%,#e4edf2 100%);color:#20394a;box-shadow:inset 0 1px #ffffffa8,0 1px 1px #435b681f;cursor:default}
+.win7-window-body button:not(.win7-desktop-icon):hover:not(:disabled){border-color:#5c9bc0;background:linear-gradient(#fff,#d7edf8);box-shadow:0 0 3px #7ac5e8,inset 0 1px #fff}
+.win7-window-body button:not(.win7-desktop-icon):active:not(:disabled){background:linear-gradient(#d4e8f2,#f5fbfe);box-shadow:inset 0 1px 3px #68879955}
+.win7-window-body button:disabled{opacity:.55;cursor:default}
+.win7-window-body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.win7-window-body select,.win7-window-body textarea{border:1px solid #9baeb9;border-radius:2px;background:#fff;color:#1a2832;box-shadow:inset 0 1px 2px #30465318;font:13px "Segoe UI",Tahoma,sans-serif}
+.win7-window-body input:focus,.win7-window-body select:focus,.win7-window-body textarea:focus{outline:1px solid #5ca6d1;box-shadow:0 0 4px #6fc5ee}
+.win7-app-menu{height:28px;min-height:28px;display:flex;align-items:center;gap:2px;padding:0 7px;background:linear-gradient(#fff,#edf3f7);border-bottom:1px solid #c4d3dc;color:#29495e;font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-app-menu button{min-height:23px!important;padding:2px 9px!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.win7-app-menu button:hover{border-color:#a7c6d8!important;background:linear-gradient(#fff,#d6ebf6)!important}
+.win7-utility-page h2,.win7-control-content h2{color:#2878a7;font-weight:400;letter-spacing:-.2px}
+.win7-utility-table{border-collapse:collapse;background:#fff}
+.win7-utility-table th{background:linear-gradient(#f7fbfd,#e5eef3);color:#36576c;font-weight:600}
+.win7-utility-table td,.win7-utility-table th{border-bottom:1px solid #dce5ea;padding:6px 8px}
+.win7-utility-row,.win7-device-row,.win7-action-status,.win7-firewall-profile{border-color:#d4e0e7!important}
+.win7-utility-tabs button.selected{background:linear-gradient(#d9edf8,#b7d9ea)!important;border-color:#79a9c2!important}
+.w7-media-app{font-family:"Segoe UI",Tahoma,sans-serif!important;background:#f3f7fa!important;color:#263b49!important}
+.w7-media-toolbar,.w7-media-status{background:linear-gradient(#fff,#e9f1f6)!important;border-color:#b9ccd8!important}
+.w7-media-sidebar{background:linear-gradient(90deg,#f7fbfd,#eaf2f6)!important;border-color:#c4d5de!important}
+.w7-media-sidebar button.selected{background:linear-gradient(#eaf8ff,#c9e5f4)!important;border-color:#91bfd5!important}
+.w2k-office-suite{font-family:"Segoe UI",Tahoma,sans-serif!important;background:#edf3f7!important;color:#263b49!important}
+.w2k-office-suite-titlebar,.w2k-office-suite-status{background:linear-gradient(#fff,#eaf2f6)!important;border-color:#c2d1da!important}
+.w2k-office-suite-workspace{background:#e9f0f5!important}
+.win7-wordpad-ribbon{display:flex;align-items:center;gap:5px;padding:5px 8px;background:linear-gradient(#f8fbfd,#e8f0f5);border-bottom:1px solid #bdcdd7}
+.win7-wordpad-content{flex:1;min-height:0;overflow:auto;padding:24px 32px;background:#fff}
+.win7-snipping-preview img{max-width:100%;border:1px solid #a8bac5}
+.win7-start{font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.25;color:#19374b}
+.win7-start *{box-sizing:border-box;letter-spacing:normal;word-break:normal;overflow-wrap:normal}
+.win7-start-columns{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(145px,.92fr);height:min(390px,calc(100dvh - 150px));min-height:250px;overflow:hidden}
+.win7-start-programs,.win7-start-links{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.win7-start-programs>button:not(.all-programs){width:100%;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;line-height:1.2}
+.win7-start-programs>button>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.win7-start-programs>button b,.win7-start-programs>button small,.win7-start-links button{font:12px "Segoe UI",Tahoma,sans-serif;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win7-start-programs>button small{font-size:10px;color:#718796}
+.win7-start-links{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.win7-start-links>button{width:100%;min-width:0;display:flex;align-items:center;padding:4px 6px;text-align:left}
+.win7-start-links .win7-power-area{margin-top:auto;padding-top:7px}
+.win7-start-search{display:flex;align-items:center;gap:7px;padding:2px 7px}
+.win7-start-search input{flex:1;min-width:0;height:25px;padding:3px 7px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-explorer{font-family:"Segoe UI",Tahoma,sans-serif;color:#263a48;background:#fff}
+.win7-explorer-navigation{background:linear-gradient(#fbfdff 0%,#edf4f8 48%,#dce8ef 100%);border-color:#afc1cc;box-shadow:inset 0 1px #fff}
+.win7-command-bar{background:linear-gradient(#fff,#e9f1f6);border-color:#c2d1da}
+.win7-command-bar button{font-family:"Segoe UI",Tahoma,sans-serif}
+.win7-explorer-workspace{background:#fff}
+.win7-explorer-sidebar{background:linear-gradient(90deg,#f7fbfd,#eaf2f6);border-color:#cbd9e1}
+.win7-explorer-sidebar button{font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-file-table{font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-file-table tbody tr:hover{background:#edf7fc}
+.win7-file-table tbody tr.is-selected{background:linear-gradient(#dff3ff,#c7e7f7);outline:1px solid #8fc4df}
+.win7-file-icons button{font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-explorer-status{background:linear-gradient(#f8fbfd,#eaf1f5);border-color:#c7d5dd;color:#536e7f;font:11px "Segoe UI",Tahoma,sans-serif}
+.win7-jump-list{min-width:210px;padding:4px;background:linear-gradient(#fbfdff,#edf4f8);border:1px solid #7f9db0;border-radius:4px;box-shadow:0 4px 14px #102a3c66;color:#20394a;font:12px "Segoe UI",Tahoma,sans-serif}
+.win7-jump-list button{width:100%;height:auto;min-height:28px;padding:5px 10px;text-align:left;font:12px "Segoe UI",Tahoma,sans-serif;white-space:nowrap}
+
