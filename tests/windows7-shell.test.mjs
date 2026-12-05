@@ -409,7 +409,9 @@ test("Windows 7 document reader supports legacy and modern Office plus OpenDocum
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   const normalizer = await readFile(new URL("../src/office-normalize.js", import.meta.url), "utf8");
   assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"\]/);
-  assert.match(viewer, /DocViewer src=\{officeSource\.blob\}/);
+  const officeSuite = await readFile(new URL("../src/OfficeSuite.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /<OfficeSuite entry=\{entry\} blob=\{blob\}/);
+  assert.match(officeSuite, /<DocViewer[\s\S]*?editable[\s\S]*?allowSave/);
   assert.match(normalizer, /embedded VBA macro code is removed/);
   for (const ext of ["doc", "xls", "ppt", "rtf", "odp"]) assert.ok(explorer.includes('"'+ext+'"'), "missing "+ext+" in Documents library");
 });
