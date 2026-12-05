@@ -585,7 +585,7 @@ function Windows7Shell() {
   return <main className="win7-desktop" onContextMenu={event => {
     const target = event.target
     if (!(target instanceof Element)) return
-    if (target.closest(".win7-desktop-context,.win7-gadget-picker,.win7-window,.win7-taskbar,.win7-start")) return
+    if (target.closest(".win7-desktop-context,.win7-gadget-picker,.win7-gadget-picker-backdrop,.win7-desktop-gadgets,.win7-window,.win7-properties-backdrop,.win7-taskbar,.win7-start,.win7-alt-tab")) return
     if (target.closest(".win7-desktop-icons button")) return
     event.preventDefault(); setDesktopShortcutMenu(null); setDesktopShortcutSelected(null)
     setDesktopMenu({x:Math.max(8,Math.min(event.clientX,window.innerWidth-250)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-360))})
