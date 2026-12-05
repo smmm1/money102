@@ -57,9 +57,13 @@ function dataUrlBlob(value: string): Blob | null {
   try {
     const [header, payload] = value.split(",", 2)
     const mime = header.match(/^data:([^;]+)/)?.[1] || "application/octet-stream"
-    const binary = atob(payload)
-    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
-    return new Blob([bytes], { type: mime })
+    if (/;base64/i.test(header)) {
+      const binary = atob(payload)
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+      return new Blob([bytes], { type: mime })
+    }
+    const decoded = decodeURIComponent(payload)
+    return new Blob([new TextEncoder().encode(decoded)], { type: mime })
   } catch { return null }
 }
 
