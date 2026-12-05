@@ -1,17 +1,17 @@
 import { unzipSync, zipSync } from "fflate";
 
 const NORMALIZED_EXTENSIONS = {
-  docm: ["docx", "application/vnd.ms-word.document.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"],
-  dotm: ["docx", "application/vnd.ms-word.template.macroEnabledTemplate.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"],
-  dotx: ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"],
-  xlsm: ["xlsx", "application/vnd.ms-excel.sheet.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"],
-  xltm: ["xlsx", "application/vnd.ms-excel.template.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"],
-  xltx: ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"],
-  pptm: ["pptx", "application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"],
-  potm: ["pptx", "application/vnd.ms-powerpoint.template.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"],
-  ppsm: ["pptx", "application/vnd.ms-powerpoint.slideshow.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"],
-  potx: ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.template.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"],
-  ppsx: ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.slideshow.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"],
+  docm: ["docx", "application/vnd.ms-word.document.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", true],
+  dotm: ["docx", "application/vnd.ms-word.template.macroEnabledTemplate.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", true],
+  dotx: ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", false],
+  xlsm: ["xlsx", "application/vnd.ms-excel.sheet.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml", true],
+  xltm: ["xlsx", "application/vnd.ms-excel.template.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml", true],
+  xltx: ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml", false],
+  pptm: ["pptx", "application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml", true],
+  potm: ["pptx", "application/vnd.ms-powerpoint.template.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml", true],
+  ppsm: ["pptx", "application/vnd.ms-powerpoint.slideshow.macroEnabled.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml", true],
+  potx: ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.template.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml", false],
+  ppsx: ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.slideshow.main+xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml", false],
 };
 
 const decoder = new TextDecoder();
@@ -25,7 +25,7 @@ export async function prepareOfficePreview(blob, filename) {
   const mapping = NORMALIZED_EXTENSIONS[ext];
   if (!mapping) return { blob, name: filename, warning: "" };
 
-  const [targetExtension, sourceContentType, targetContentType] = mapping;
+  const [targetExtension, sourceContentType, targetContentType, hasMacro] = mapping;
   const archive = unzipSync(new Uint8Array(await blob.arrayBuffer()));
   const contentTypesBytes = archive["[Content_Types].xml"];
   if (!contentTypesBytes) throw new Error("This Office package is missing [Content_Types].xml and cannot be previewed safely.");
@@ -56,6 +56,6 @@ export async function prepareOfficePreview(blob, filename) {
   return {
     blob: new Blob([normalized], { type: "application/vnd.openxmlformats-officedocument" }),
     name: normalizedName,
-    warning: "Preview copy only: embedded VBA macro code is removed and never executed. Your original file is kept unchanged.",
+    warning: hasMacro ? "Preview copy only: embedded VBA macro code is removed and never executed. Your original file is kept unchanged." : "Office template preview is converted in memory. Your original file is kept unchanged.",
   };
 }
