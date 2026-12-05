@@ -511,7 +511,7 @@ test("Windows 7 desktop exposes persistent icon arrangement and grid preferences
   assert.match(desktop, /aria-checked={desktopAutoArrange}/);
   assert.match(desktop, /aria-checked={desktopAlignGrid}/);
   assert.match(desktop, /if \(!desktopAutoArrange\) return 0/);
-  assert.match(desktop, /window\.innerWidth-200/);
+  assert.match(desktop, /desktopIconStyle\(id: string, index: number\)/);
   assert.match(css, /\.win7-desktop-icons\.align-grid/);
   assert.match(css, /\.win7-desktop-icons\.free-layout/);
 });
@@ -519,8 +519,10 @@ test("Windows 7 desktop exposes persistent icon arrangement and grid preferences
 test("Windows 7 desktop supports manual shortcut ordering and desktop clock/calendar gadgets", async () => {
   const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
   const css = await readFile(new URL("../src/win7.css", import.meta.url), "utf8");
-  assert.match(desktop, /draggable={!desktopAutoArrange}/);
-  assert.match(desktop, /setDesktopShortcuts\(current =>/);
+  assert.match(desktop, /beginDesktopIconDrag\(/);
+  assert.match(desktop, /moveDesktopIcon\(/);
+  assert.match(desktop, /setDesktopIconPositions\(current =>/);
+  assert.match(desktop, /money102-win7-icon-positions/);
   assert.match(desktop, /setGadgetPickerOpen\(true\)/);
   assert.match(desktop, /money102-win7-clock-gadget/);
   assert.match(desktop, /money102-win7-calendar-gadget/);
@@ -528,7 +530,7 @@ test("Windows 7 desktop supports manual shortcut ordering and desktop clock/cale
   assert.match(desktop, /win7-gadget-calendar-grid/);
   assert.match(css, /\.win7-desktop-gadgets/);
   assert.match(css, /\.win7-gadget-picker/);
-  assert.match(css, /button\.is-dragging/);
+  assert.match(css, /\.win7-desktop-icons\.free-layout>button\{touch-action:none/);
 });
 
 test("Windows 7 desktop sorting restores auto-arrange and display reports the live viewport", async () => {
@@ -536,7 +538,7 @@ test("Windows 7 desktop sorting restores auto-arrange and display reports the li
   const controlPanel = await readFile(new URL("../src/Windows7ControlPanel.tsx", import.meta.url), "utf8");
   assert.match(desktop, /setDesktopAutoArrange\(true\)/);
   assert.match(desktop, /money102-win7-auto-arrange/);
-  assert.match(desktop, /onDrop=\{event =>/);
+  assert.match(desktop, /onPointerDown=\{event=>beginDesktopIconDrag/);
   assert.match(controlPanel, /window\.innerWidth/);
   assert.match(controlPanel, /window\.innerHeight/);
   assert.match(controlPanel, /Screen resolution/);
