@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 export type Win7Appearance = {
   wallpaper: "default" | "aurora" | "solid"
