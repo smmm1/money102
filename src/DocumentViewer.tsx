@@ -61,7 +61,7 @@ function dataUrlBlob(value: string): Blob | null {
   } catch { return null }
 }
 
-export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => boolean }) {
+export default function DocumentViewer({ entry, onSave, onSaveAs, onSaveOffice }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => boolean; onSaveOffice?: (entry: Entry, file: File) => Promise<void> }) {
   const [text, setText] = useState("")
   const [dirty, setDirty] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -74,6 +74,10 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
   const [officeError, setOfficeError] = useState("")
   const [officeTab, setOfficeTab] = useState("Home")
   const [officeZoom, setOfficeZoom] = useState(100)
+  const [officeText, setOfficeText] = useState("")
+  const [officeEdit, setOfficeEdit] = useState(false)
+  const [officeDirty, setOfficeDirty] = useState(false)
+  const [officeSaveState, setOfficeSaveState] = useState("")
 
   const blob = useMemo(() => {
     if (!entry || entry.kind !== "file") return null
@@ -93,6 +97,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
   const officeKind = ["xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods"].includes(ext) ? "excel" : ["ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp"].includes(ext) ? "powerpoint" : "word"
   const officeName = officeKind === "excel" ? "Excel" : officeKind === "powerpoint" ? "PowerPoint" : "Word"
   const officeMark = officeKind === "excel" ? "X" : officeKind === "powerpoint" ? "P" : "W"
+  const basicOffice = ["docx", "xlsx", "pptx"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
   const supported = image || audio || video || pdf || csv || textFile || office
 
@@ -110,6 +115,14 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
 
     return () => { cancelled = true }
   }, [blob, csv, textFile])
+
+  useEffect(() => {
+    let cancelled = false
+    setOfficeText(""); setOfficeEdit(false); setOfficeDirty(false); setOfficeSaveState("")
+    if (!blob || !basicOffice) return
+    readBasicOfficeText(blob, ext).then(value => { if (!cancelled) setOfficeText(value) }).catch(reason => { if (!cancelled) setOfficeSaveState(reason instanceof Error ? reason.message : "Unable to open the basic editor.") })
+    return () => { cancelled = true }
+  }, [blob, ext, basicOffice])
 
   useEffect(() => {
     let cancelled = false
@@ -203,11 +216,13 @@ export default function DocumentViewer({ entry, onSave, onSaveAs }: { entry: Ent
         <header className="w2k-office-titlebar"><span className={`w2k-office-app-mark w2k-office-app-mark-${officeKind}`}>{officeMark}</span><div><b>{officeName}</b><small>{entry.name}</small></div><span className="w2k-office-preview-badge">Preview mode</span></header>
         <nav className="w2k-office-tabs" aria-label={officeName + " ribbon tabs"}>{["File", "Home", "Insert", "Layout", "Review", "View"].map(tab => <button type="button" key={tab} className={officeTab === tab ? "active" : ""} onClick={() => setOfficeTab(tab)}>{tab}</button>)}</nav>
         <div className="w2k-office-ribbon">
-          {officeTab === "Home" || officeTab === "File" ? <><div className="w2k-office-ribbon-group"><button type="button" onClick={download}>↓<span>Download original</span></button><button type="button" onClick={() => window.print()}>▣<span>Print</span></button></div><div className="w2k-office-ribbon-divider" /><div className="w2k-office-ribbon-group w2k-office-ribbon-note"><b>Read-only preview</b><small>Editing and saving Office formats are not available in this viewer.</small></div></>
+          {officeTab === "Home" || officeTab === "File" ? <><div className="w2k-office-ribbon-group"><button type="button" onClick={download}>↓<span>Download original</span></button><button type="button" onClick={() => window.print()}>▣<span>Print</span></button>{basicOffice && <button type="button" onClick={() => setOfficeEdit(value => !value)}>✎<span>{officeEdit ? "Preview" : "Edit"}</span></button>}{basicOffice && <button type="button" disabled={!officeDirty || !onSaveOffice} onClick={async () => { if (!entry || !onSaveOffice) return; setOfficeSaveState("Saving…"); try { const output = await writeBasicOfficeFile(blob!, ext, officeText); const file = new File([output], entry.name, { type: output.type, lastModified: Date.now() }); await onSaveOffice(entry, file); setOfficeDirty(false); setOfficeSaveState("Saved to this computer") } catch (reason) { setOfficeSaveState(reason instanceof Error ? reason.message : "Save failed") } }}>💾<span>Save</span></button>}</div><div className="w2k-office-ribbon-divider" /><div className="w2k-office-ribbon-group w2k-office-ribbon-note"><b>{basicOffice ? "Basic editing" : "Read-only preview"}</b><small>{basicOffice ? "Edit text and save a simplified Office file." : "Editing is not available for this format in the basic editor."}</small></div></>
           : officeTab === "View" ? <><div className="w2k-office-ribbon-group"><button type="button" onClick={() => setOfficeZoom(value => Math.max(50, value - 10))}>−<span>Zoom out</span></button><output>{officeZoom}%</output><button type="button" onClick={() => setOfficeZoom(value => Math.min(150, value + 10))}>＋<span>Zoom in</span></button><button type="button" onClick={() => setOfficeZoom(100)}>↺<span>Reset</span></button></div><div className="w2k-office-ribbon-divider" /><div className="w2k-office-ribbon-note"><b>Document view</b><small>Adjust the preview size without changing the original file.</small></div></>
-          : <div className="w2k-office-ribbon-note"><b>{officeTab}</b><small>This command group is unavailable in read-only preview mode. Download the original to edit it in a compatible Office application.</small></div>}
+          : <div className="w2k-office-ribbon-note"><b>{officeTab}</b><small>{officeTab === "Insert" && basicOffice ? "New lines create paragraphs/slides; tabs separate spreadsheet columns." : "The lightweight editor supports text content only, not advanced layout or formatting."}</small></div>}
         </div>
-        {officeLoading ? <div className="w2k-office-canvas-message">Preparing {ext.toUpperCase()} preview…</div> : officeError ? <div className="w2k-office-canvas-message"><b>Could not preview this Office file</b><p>{officeError}</p><button onClick={download}>Download original</button></div> : officeSource ? <>{officeSource.warning && <p className="w2k-document-office-warning" role="status">{officeSource.warning}</p>}<div className="w2k-office-canvas-scroll"><div className="w2k-office-canvas" style={{ transform: `scale(${officeZoom / 100})`, transformOrigin: "top center", width: `${10000 / officeZoom}%` }}><DocViewer src={officeSource.blob} name={officeSource.name} style={{ height: "100%", minHeight: 0, width: "100%" }} allowSave={false} allowDownload={false} fileMenu={false} /></div></div></> : <div className="w2k-office-canvas-message">Preparing document preview…</div>}
+        {officeSaveState && <p className="w2k-document-office-warning" role="status">{officeSaveState}</p>}
+        {officeEdit && basicOffice ? <div className="w2k-office-edit-area"><div><b>{officeName} content</b><small>{officeKind === "excel" ? "One row per line · separate columns with Tab" : officeKind === "powerpoint" ? "One text block per line" : "One paragraph per line"}</small></div><textarea aria-label={officeName + " document content"} value={officeText} onChange={event => { setOfficeText(event.target.value); setOfficeDirty(true); setOfficeSaveState("Unsaved changes") }} /></div>
+        : officeLoading ? <div className="w2k-office-canvas-message">Preparing {ext.toUpperCase()} preview…</div> : officeError ? <div className="w2k-office-canvas-message"><b>Could not preview this Office file</b><p>{officeError}</p><button onClick={download}>Download original</button></div> : officeSource ? <>{officeSource.warning && <p className="w2k-document-office-warning" role="status">{officeSource.warning}</p>}<div className="w2k-office-canvas-scroll"><div className="w2k-office-canvas" style={{ transform: \`scale(\${officeZoom / 100})\`, transformOrigin: "top center", width: \`\${10000 / officeZoom}%\` }}><DocViewer src={officeSource.blob} name={officeSource.name} style={{ height: "100%", minHeight: 0, width: "100%" }} allowSave={false} allowDownload={false} fileMenu={false} /></div></div> : <div className="w2k-office-canvas-message">Preparing document preview…</div>}
         <footer className="w2k-office-status"><span>{officeName} · {ext.toUpperCase()} · Original file is unchanged</span><span>{officeZoom}%</span></footer>
       </div>
       : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAsText}>Save As TXT…</button>{ext === "json" && <button onClick={convertText}>Export CSV</button>}</div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
