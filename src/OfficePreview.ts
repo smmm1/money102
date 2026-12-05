@@ -129,6 +129,47 @@ export async function parseOfficePreview(file: File, ext: string): Promise<Offic
     })
     return { kind: "sheets", title: file.name, sheets }
   }
+
+  if (ext === "odt") {
+    const content = xmlDoc(files, "content.xml")
+    const body = descendants(content, "text").find(node => node.localName === "text")
+    if (!body) throw new Error("This OpenDocument text file has no readable document body.")
+    const blocks: string[] = []
+    const readParagraph = (node: Element) => (node.textContent || "").replace(/\\u00a0/g, " ").trim()
+    for (const child of Array.from(body.children)) {
+      if (child.localName === "p" || child.localName === "h") {
+        const value = readParagraph(child)
+        if (value) blocks.push(value)
+      } else if (child.localName === "table") {
+        for (const row of descendants(child, "table-row")) {
+          const cells = Array.from(row.children).filter(cell => cell.localName === "table-cell" || cell.localName === "covered-table-cell")
+          const values = cells.map(cell => descendants(cell, "p").map(readParagraph).filter(Boolean).join(" "))
+          blocks.push(values.join("  |  "))
+        }
+      }
+    }
+    return { kind: "text", title: file.name, text: blocks.join("\\n\\n") || "This OpenDocument text file contains no readable text." }
+  }
+  if (ext === "ods") {
+    const content = xmlDoc(files, "content.xml")
+    const tables = descendants(content, "table").filter(node => node.localName === "table")
+    const sheets = tables.map((table, sheetIndex) => {
+      const rows: string[][] = []
+      for (const row of Array.from(table.children).filter(node => node.localName === "table-row")) {
+        if (rows.length >= 10000) break
+        const values: string[] = []
+        for (const cell of Array.from(row.children).filter(node => node.localName === "table-cell" || node.localName === "covered-table-cell")) {
+          const value = descendants(cell, "p").map(paragraph => paragraph.textContent || "").join("\\n")
+          const repeated = Math.max(1, Math.min(1000, Number(cell.getAttribute("table:number-columns-repeated") || "1") || 1))
+          for (let i = 0; i < repeated && values.length < 16384; i++) values.push(value)
+        }
+        const repeatedRows = Math.max(1, Math.min(1000, Number(row.getAttribute("table:number-rows-repeated") || "1") || 1))
+        for (let i = 0; i < repeatedRows && rows.length < 10000; i++) rows.push([...values])
+      }
+      return { name: table.getAttribute("table:name") || "Sheet " + (sheetIndex + 1), rows }
+    })
+    return { kind: "sheets", title: file.name, sheets }
+  }
   if (ext === "pptx") {
     const presentation = xmlDoc(files, "ppt/presentation.xml")
     const rels = xmlDoc(files, "ppt/_rels/presentation.xml.rels")
