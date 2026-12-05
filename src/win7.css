@@ -870,6 +870,76 @@
 .win7-alt-tab-list button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:520px){.win7-alt-tab-list{gap:6px;padding:12px}.win7-alt-tab-list button{width:86px;min-height:88px;font-size:12px}}
 
+/* Five genuinely distinct clock and calendar gadget layouts */
+.win7-gadget-style-row{justify-content:space-between!important}
+.win7-gadget-style-row span{color:#385a70;font-size:12px}
+.win7-gadget-style-row select{max-width:150px;padding:4px 6px;border:1px solid #9db5c4;border-radius:3px;background:#fff;color:#294b62;font:12px "Segoe UI"}
+.win7-gadget-clock>strong{display:block;margin:10px 0 5px;font:600 27px/1.2 "Segoe UI",Tahoma,sans-serif;letter-spacing:.03em}
+.win7-gadget-clock.gadget-clock-digital>strong{font-variant-numeric:tabular-nums}
+.win7-gadget-clock.gadget-clock-minimal{width:150px!important;padding:10px!important}
+.win7-gadget-clock.gadget-clock-minimal>strong{font-size:35px;font-weight:300;letter-spacing:-.04em}
+.win7-gadget-clock.gadget-clock-neon{background:linear-gradient(145deg,#10152a,#25204b)!important;border-color:#8c6dff!important;color:#8be9fd!important;text-shadow:0 0 9px #64dfff!important}
+.win7-gadget-clock.gadget-clock-neon>strong{font:600 25px/1.3 Consolas,monospace;text-shadow:0 0 7px #5ee7ff,0 0 18px #5c69ff}
+.win7-gadget-clock.gadget-clock-neon .win7-gadget-drag-handle{color:#b7a9ff}
+.win7-flip-clock{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px auto 10px;font:700 28px/1 Consolas,monospace}
+.win7-flip-clock span{padding:8px 6px;border-radius:4px;background:linear-gradient(#243342 0 48%,#111a24 49%);color:#fff;box-shadow:0 2px 5px #14202b66}
+.win7-flip-clock i{font-style:normal;color:#536a78}
+.win7-gadget-calendar.gadget-calendar-agenda{width:190px}
+.win7-gadget-agenda{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.win7-gadget-agenda>div{display:flex;justify-content:space-between;padding:6px 8px;border-radius:4px;background:#ffffff80;color:#33546a}
+.win7-gadget-agenda>div.today{background:var(--win7-accent,#3c91bd);color:#fff}
+.win7-gadget-calendar.gadget-calendar-compact{width:148px;padding:9px}
+.win7-gadget-compact-date{display:grid;grid-template-columns:1fr;justify-items:center;padding:3px 0}
+.win7-gadget-compact-date strong{font:300 58px/.95 "Segoe UI";color:var(--win7-accent,#3c91bd)}
+.win7-gadget-compact-date span{font-size:14px;font-weight:600}
+.win7-gadget-compact-date small{margin-top:3px}
+.win7-gadget-calendar.gadget-calendar-cards{width:200px}
+.win7-gadget-day-cards{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.win7-gadget-day-cards span{display:grid;place-items:center;aspect-ratio:1;border-radius:5px;background:#ffffffa8;color:#355a70;font-size:10px}
+.win7-gadget-day-cards span.today{background:var(--win7-accent,#3c91bd);color:#fff}
+.win7-gadget-calendar.gadget-calendar-year{width:200px}
+.win7-gadget-year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:9px}
+.win7-gadget-year-grid span{padding:7px 2px;border:1px solid #a9c4d2;border-radius:4px;background:#ffffffa8;color:#355a70;font-size:10px}
+.win7-gadget-year-grid span.current{border-color:var(--win7-accent,#3c91bd);background:var(--win7-accent,#3c91bd);color:#fff}
+
+/* System-wide appearance presets. These variables are consumed by the desktop,
+   application windows, Explorer, Control Panel, context menus and dialogs. */
+.win7-desktop{--theme-panel:#f3f7fa;--theme-panel-raised:#e2ebf1;--theme-window:#f3f7fa;--theme-text:#203747;--theme-muted:#5e7482;--theme-border:#a6bbc8;--theme-title:#d8eff8;--theme-taskbar:#102e48;--theme-hover:#c8e7f5;--theme-control:#fff}
+.win7-desktop[data-theme="classic"]{--theme-panel:#d4d0c8;--theme-panel-raised:#e9e7e1;--theme-window:#d4d0c8;--theme-text:#171717;--theme-muted:#515151;--theme-border:#808080;--theme-title:#183e85;--theme-taskbar:#c4c0b8;--theme-hover:#c7d7ed;--theme-control:#fff}
+.win7-desktop[data-theme="midnight"]{--theme-panel:#202a36;--theme-panel-raised:#2d3a49;--theme-window:#202a36;--theme-text:#edf4fa;--theme-muted:#b3c3cf;--theme-border:#526477;--theme-title:#263b52;--theme-taskbar:#0c1420;--theme-hover:#354b62;--theme-control:#17212d}
+.win7-desktop[data-theme="rose"]{--theme-panel:#fff2f7;--theme-panel-raised:#f8dce8;--theme-window:#fff2f7;--theme-text:#4c263b;--theme-muted:#81576e;--theme-border:#d9a9c0;--theme-title:#f4c7dc;--theme-taskbar:#602f4f;--theme-hover:#f3d5e3;--theme-control:#fff9fc}
+.win7-desktop[data-theme="forest"]{--theme-panel:#f0f7f0;--theme-panel-raised:#dcebdc;--theme-window:#f0f7f0;--theme-text:#264438;--theme-muted:#5e796b;--theme-border:#a6c1ad;--theme-title:#c8e2cf;--theme-taskbar:#244b3d;--theme-hover:#d6ebdc;--theme-control:#fbfffb}
+.win7-desktop[data-theme="midnight"] .win7-window,.win7-desktop[data-theme="midnight"] .win7-start,.win7-desktop[data-theme="midnight"] .win7-gadget-picker,.win7-desktop[data-theme="midnight"] .win7-properties,.win7-desktop[data-theme="midnight"] .win7-desktop-context,.win7-desktop[data-theme="midnight"] .win7-taskbar-properties,.win7-desktop[data-theme="midnight"] .win7-jump-list,.win7-desktop[data-theme="midnight"] .win7-task-preview{color:var(--theme-text)!important;background:var(--theme-window)!important;border-color:var(--theme-border)!important}
+.win7-desktop[data-theme="midnight"] .win7-control-panel,.win7-desktop[data-theme="midnight"] .win7-control-content,.win7-desktop[data-theme="midnight"] .win7-settings-page,.win7-desktop[data-theme="midnight"] .win7-control-grid,.win7-desktop[data-theme="midnight"] .win7-control-category,.win7-desktop[data-theme="midnight"] .win7-control-category-main,.win7-desktop[data-theme="midnight"] .win7-theme-preview,.win7-desktop[data-theme="midnight"] .win7-system-info,.win7-desktop[data-theme="midnight"] .win7-network-status,.win7-desktop[data-theme="midnight"] .win7-program-list{color:var(--theme-text)!important;background:var(--theme-panel)!important;border-color:var(--theme-border)!important}
+.win7-desktop[data-theme="midnight"] .win7-window-body,.win7-desktop[data-theme="midnight"] .win7-explorer,.win7-desktop[data-theme="midnight"] .win7-explorer-body,.win7-desktop[data-theme="midnight"] .win7-navigation-pane,.win7-desktop[data-theme="midnight"] .win7-system-info dd,.win7-desktop[data-theme="midnight"] .win7-control-category small{color:var(--theme-text)!important;background:var(--theme-control)!important}
+.win7-desktop[data-theme="midnight"] .win7-explorer-navigation,.win7-desktop[data-theme="midnight"] .win7-command-bar,.win7-desktop[data-theme="midnight"] .win7-explorer-status,.win7-desktop[data-theme="midnight"] .win7-control-toolbar,.win7-desktop[data-theme="midnight"] .win7-control-category-main,.win7-desktop[data-theme="midnight"] .win7-system-info dt{color:var(--theme-text)!important;background:var(--theme-panel-raised)!important;border-color:var(--theme-border)!important}
+.win7-desktop[data-theme="midnight"] .win7-explorer button,.win7-desktop[data-theme="midnight"] .win7-control-panel button,.win7-desktop[data-theme="midnight"] .win7-start button,.win7-desktop[data-theme="midnight"] .win7-properties button,.win7-desktop[data-theme="midnight"] .win7-gadget-picker button{color:var(--theme-text)!important}
+.win7-desktop[data-theme="midnight"] .win7-explorer input,.win7-desktop[data-theme="midnight"] .win7-explorer select,.win7-desktop[data-theme="midnight"] .win7-control-panel input,.win7-desktop[data-theme="midnight"] .win7-control-panel select,.win7-desktop[data-theme="midnight"] .win7-gadget-picker select,.win7-desktop[data-theme="midnight"] .win7-create-item-dialog input{color:var(--theme-text)!important;background:#101923!important;border-color:var(--theme-border)!important}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-window,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-start,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-gadget-picker,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-properties,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-desktop-context{color:var(--theme-text)!important;background:var(--theme-panel)!important;border-color:var(--theme-border)!important}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-titlebar{color:var(--theme-text)!important;background:var(--theme-title)!important;border-color:var(--theme-border)!important;text-shadow:none}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-taskbar{background:var(--theme-taskbar)!important;border-color:var(--theme-border)!important}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-window-body,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer-body,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-control-panel{color:var(--theme-text);background:var(--theme-control)}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer-navigation,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-command-bar,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer-status,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-control-toolbar{color:var(--theme-text);background:var(--theme-panel-raised);border-color:var(--theme-border)}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-start button,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-control-panel button,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer button,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-properties button{color:var(--theme-text)}
+.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer input,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-explorer select,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-control-panel input,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-control-panel select,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-gadget-picker select,.win7-desktop:is([data-theme="classic"],[data-theme="rose"],[data-theme="forest"]) .win7-create-item-dialog input{color:var(--theme-text);background:var(--theme-control);border-color:var(--theme-border)}
+.win7-desktop[data-theme="classic"] .win7-taskbar{background:var(--theme-taskbar)!important}
+.win7-system-theme-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:10px 0 18px}
+.win7-system-theme-choices button{display:flex;flex-direction:column;gap:5px;padding:7px;border:1px solid #c5d4dd;border-radius:4px;background:linear-gradient(#fff,#edf4f8);color:#34576e;text-align:left;cursor:pointer}
+.win7-system-theme-choices button.selected{border-color:var(--win7-accent,#4b9bc3);box-shadow:0 0 0 2px color-mix(in srgb,var(--win7-accent,#4b9bc3) 25%,transparent)}
+.win7-system-theme-choices button>span{height:52px;border:1px solid #8ca7b7;border-radius:3px}
+.win7-system-theme-choices button>b{font-size:11px;font-weight:600}
+.win7-system-theme-choices button>small{color:#6d8492;font-size:10px}
+.win7-create-item-dialog{width:min(410px,calc(100% - 24px))}
+.win7-create-item-dialog form{display:flex;flex-direction:column;gap:10px}
+.win7-create-item-dialog header{display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.win7-create-item-dialog header button{width:26px;height:24px;padding:0;border:1px solid #9db5c4;border-radius:3px;background:linear-gradient(#fff,#e4edf2);color:#34576e;font-size:17px;line-height:1}
+.win7-create-item-dialog p{margin:0;color:#587080}
+.win7-create-item-dialog label{font-weight:600}
+.win7-create-item-dialog input{min-height:32px;padding:5px 8px;border:1px solid #8ea8b8;border-radius:3px;background:#fff;color:#203d50;font:13px "Segoe UI"}
+.win7-create-item-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:5px}
+.win7-create-item-dialog footer button{min-width:78px;padding:5px 12px;border:1px solid #8aa9bb;border-radius:3px;background:linear-gradient(#fff,#d9eaf2);color:#294b62}
+@media(max-width:650px){.win7-system-theme-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 
 
 .w2k-document-office-engine{width:100%;min-height:420px;height:72vh;overflow:hidden;background:#fff;border:1px solid #aeb8c4;border-radius:3px}
@@ -1068,3 +1138,4 @@
 .win7-wallpaper-browse{display:inline-flex;align-items:center;gap:9px;width:max-content;max-width:100%;padding:7px 12px;border:1px solid #89aabd;border-radius:3px;background:linear-gradient(#fff,#dcebf3);color:#254a61;font:12px "Segoe UI";cursor:pointer}
 .win7-wallpaper-browse:hover{background:linear-gradient(#fff,#c9e5f4)}
 .win7-wallpaper-browse input{max-width:180px;font:11px "Segoe UI"}
+

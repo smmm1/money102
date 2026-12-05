@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react"
 
 export type Win7Appearance = {
+  theme: "aero" | "classic" | "midnight" | "rose" | "forest"
   wallpaper: "default" | "aurora" | "solid" | "custom"
   customWallpaper?: string
   accent: "blue" | "teal" | "silver"
   glass: number
 }
 
-const defaults: Win7Appearance = { wallpaper: "default", accent: "blue", glass: 24 }
+const defaults: Win7Appearance = { theme: "aero", wallpaper: "default", accent: "blue", glass: 24 }
+const themes: Array<{ id: Win7Appearance["theme"]; title: string; description: string; color: string }> = [
+  { id: "aero", title: "Windows Aero", description: "Sky blue glass", color: "linear-gradient(135deg,#5ab4e5,#163e78)" },
+  { id: "classic", title: "Classic", description: "Silver and blue", color: "linear-gradient(135deg,#f0f0f0 50%,#143f91 50%)" },
+  { id: "midnight", title: "Midnight", description: "Dark graphite", color: "linear-gradient(135deg,#293746,#080e18)" },
+  { id: "rose", title: "Rose", description: "Warm pink", color: "linear-gradient(135deg,#ffd6e5,#9b4773)" },
+  { id: "forest", title: "Forest", description: "Calm green", color: "linear-gradient(135deg,#c3e9c7,#28654e)" },
+]
 type Page = "home" | "appearance" | "background" | "windowColor" | "display" | "system" | "network" | "programs" | "accounts" | "clock" | "access"
 
 const categories: Array<{ id: Page; title: string; description: string; icon: string; links: Array<{ label: string; page: Page }> }> = [
@@ -68,8 +76,9 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
       </>}
       {page === "appearance" && <div className="win7-settings-page">
         <h2>Personalize the appearance and sounds on your computer</h2>
-        <p>Choose a desktop background and adjust the Windows Aero glass appearance.</p>
-        <div className="win7-theme-preview"><div className="win7-theme-preview-screen" style={appearance.wallpaper === "custom" && appearance.customWallpaper ? { backgroundImage: `url(${appearance.customWallpaper})`, backgroundSize: "cover", backgroundPosition: "center" } : wallpapers.find(item => item.id === appearance.wallpaper)?.style}><div className="win7-theme-preview-window">Windows 7</div><div className="win7-theme-preview-taskbar" /></div><div><b>Current theme</b><small>{wallpapers.find(item => item.id === appearance.wallpaper)?.title || (appearance.wallpaper === "custom" ? "Custom picture" : "Windows 7")} · Aero</small></div></div>
+        <p>Choose a theme for windows, menus, the taskbar, Explorer and Control Panel.</p>
+        <div className="win7-theme-preview"><div className={`win7-theme-preview-screen theme-preview-${appearance.theme}`} style={appearance.wallpaper === "custom" && appearance.customWallpaper ? { backgroundImage: `url(${appearance.customWallpaper})`, backgroundSize: "cover", backgroundPosition: "center" } : wallpapers.find(item => item.id === appearance.wallpaper)?.style}><div className="win7-theme-preview-window">Windows 7</div><div className="win7-theme-preview-taskbar" /></div><div><b>Current theme</b><small>{themes.find(item => item.id === appearance.theme)?.title || "Windows Aero"}</small></div></div>
+        <h3>System themes</h3><div className="win7-system-theme-choices">{themes.map(item => <button key={item.id} className={appearance.theme === item.id ? "selected" : ""} aria-pressed={appearance.theme === item.id} onClick={() => update({ theme: item.id })}><span style={{ background: item.color }} /><b>{item.title}</b><small>{item.description}</small></button>)}</div>
         <div className="win7-settings-actions"><button onClick={() => setPage("background")}>Desktop Background</button><button onClick={() => setPage("windowColor")}>Window Color</button><button onClick={() => setPage("display")}>Display Settings</button></div>
         <h3>Installed themes</h3><div className="win7-theme-choices">{wallpapers.map(item => <button key={item.id} className={appearance.wallpaper === item.id ? "selected" : ""} onClick={() => update({ wallpaper: item.id })}><span style={item.style} /><b>{item.title}</b></button>)}</div>
       </div>}
@@ -115,3 +124,4 @@ export default function Windows7ControlPanel({ appearance, onAppearanceChange, i
     </div>
   </div>
 }
+

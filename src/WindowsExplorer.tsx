@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type DragEvent, type MouseEvent, type ReactNode, type SetStateAction } from "react"
+import { createContext, useContext, useMemo, useRef, useState, useEffect, type Dispatch, type DragEvent, type FormEvent, type MouseEvent, type ReactNode, type SetStateAction } from "react"
 
 type LibraryKind = "documents" | "pictures" | "music" | "videos"
 const libraryExtensions: Record<LibraryKind, string[]> = {
@@ -290,6 +290,10 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     try { const parsed = JSON.parse(localStorage.getItem("money102-win7-library-names-v1") || "{}"); return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {} } catch { return {} }
   })
   const [libraryManagerOpen, setLibraryManagerOpen] = useState(false)
+  const [createItemKind, setCreateItemKind] = useState<"folder" | "text" | null>(null)
+  const [createItemName, setCreateItemName] = useState("")
+  const [createItemError, setCreateItemError] = useState("")
+  const createItemInputRef = useRef<HTMLInputElement>(null)
   const [libraryManagerKind, setLibraryManagerKind] = useState<LibraryKind>("documents")
   const [libraryNameDraft, setLibraryNameDraft] = useState("")
   const [libraryDraft, setLibraryDraft] = useState<string[]>([])
@@ -325,6 +329,11 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   const [notice, setNotice] = useState("Files and folders are saved in this browser. Large uploads may exceed browser storage limits.")
   const uploadRef = useRef<HTMLInputElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!createItemKind) return
+    createItemInputRef.current?.focus()
+    createItemInputRef.current?.select()
+  }, [createItemKind])
   useEffect(() => {
     try { localStorage.setItem("money102-win7-libraries-v1", JSON.stringify(libraryFolders)) } catch {}
   }, [libraryFolders])
@@ -467,24 +476,36 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
   }
   function createFolder() {
     if (location !== "computer" || libraryFilter) return
-    const value = window.prompt("Folder name")
-    if (!value?.trim()) return
-    const name = value.trim()
-    if (nameExists(name, folderId)) { setNotice("An item with that name already exists in this folder."); return }
-    setEntries(items => [...items, { id: crypto.randomUUID(), name, kind: "folder", parentId: folderId, size: 0, modified: now(), deleted: false }])
-    setNotice("Folder created.")
+    setCreateItemError("")
+    setCreateItemName("")
+    setCreateItemKind("folder")
   }
   function createTextFile() {
     if (location !== "computer" || libraryFilter) return
-    const value = window.prompt("New text document name", "New Text Document.txt")
-    if (!value?.trim()) return
-    const name = value.trim().toLowerCase().endsWith(".txt") ? value.trim() : value.trim() + ".txt"
-    if (nameExists(name, folderId)) { setNotice("An item with that name already exists in this folder."); return }
-    const entry: Entry = { id: crypto.randomUUID(), name, kind: "file", parentId: folderId, size: 0, modified: now(), deleted: false, content: "" }
-    setEntries(items => [...items, entry])
-    setSelected([entry.id])
-    openDocument(entry)
-    setNotice("Text document created.")
+    setCreateItemError("")
+    setCreateItemName("New Text Document.txt")
+    setCreateItemKind("text")
+  }
+  function commitCreateItem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!createItemKind) return
+    const rawName = createItemName.trim()
+    if (!rawName) return
+    const name = createItemKind === "text" && !rawName.toLowerCase().endsWith(".txt") ? rawName + ".txt" : rawName
+    if (/[<>:"/\\|?*]/.test(name) || /\.$/.test(name)) { setCreateItemError('Names cannot contain \\< > : " / \\ | ? * or end with a period.'); return }
+    if (nameExists(name, folderId)) { setCreateItemError("An item with that name already exists in this folder."); return }
+    const id = crypto.randomUUID()
+    if (createItemKind === "folder") {
+      setEntries(items => [...items, { id, name, kind: "folder", parentId: folderId, size: 0, modified: now(), deleted: false }])
+      setNotice("Folder created.")
+    } else {
+      const entry: Entry = { id, name, kind: "file", parentId: folderId, size: 0, modified: now(), deleted: false, content: "" }
+      setEntries(items => [...items, entry])
+      setSelected([entry.id])
+      openDocument(entry)
+      setNotice("Text document created.")
+    }
+    setCreateItemKind(null)
   }
   async function emptyRecycleBin() {
     const deleted = entries.filter(entry => entry.deleted)
@@ -896,6 +917,7 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
       </div>
     </div>
     <div className="win7-explorer-status"><div className="win7-explorer-status-selection"><span>{selectedEntries.length ? `${selectedEntries.length} item(s) selected` : `${visible.length} items`}</span>{selectedEntries.length > 1 && <><span>{selectedEntries.filter(item => item.kind === "folder").length} folders</span><span>{selectedEntries.filter(item => item.kind === "file").length} files</span><span>Total size: {formatSize(selectedEntries.reduce((sum, item) => sum + (item.kind === "folder" ? folderBytes(item.id) : item.size), 0))}</span></>}{selectedEntries.length === 1 && <span>{selectedEntry?.kind === "folder" ? "File folder" : formatSize(selectedEntry?.size || 0)}</span>}</div><span className="win7-explorer-status-notice">{notice}</span></div>
+    {createItemKind && <div className="win7-properties-backdrop" onClick={() => setCreateItemKind(null)}><section className="win7-properties win7-create-item-dialog" role="dialog" aria-modal="true" aria-labelledby="win7-create-item-title" onClick={event => event.stopPropagation()}><form onSubmit={commitCreateItem}><header id="win7-create-item-title">{createItemKind === "folder" ? "Create a new folder" : "Create a text document"}<button type="button" aria-label="Close" onClick={() => setCreateItemKind(null)}>×</button></header><p>{createItemKind === "folder" ? "Type a name for the new folder." : "Type a name for the new text document."}</p><label htmlFor="win7-create-item-name">Name</label><input ref={createItemInputRef} id="win7-create-item-name" aria-describedby={createItemError ? "win7-create-item-error" : undefined} value={createItemName} maxLength={120} onChange={event => { setCreateItemName(event.target.value); setCreateItemError("") }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setCreateItemKind(null) } }} required />{createItemError && <p id="win7-create-item-error" role="alert">{createItemError}</p>}<footer><button type="button" onClick={() => setCreateItemKind(null)}>Cancel</button><button type="submit" disabled={!createItemName.trim()}>Create</button></footer></form></section></div>}
     {libraryManagerOpen && <div className="win7-properties-backdrop" onClick={() => setLibraryManagerOpen(false)}><section className="win7-properties win7-library-manager" role="dialog" aria-modal="true" aria-labelledby="win7-library-manager-title" onClick={event => event.stopPropagation()}><header id="win7-library-manager-title">Manage Library</header><label className="win7-library-name-field">Library name<input value={libraryNameDraft} maxLength={40} onChange={event=>setLibraryNameDraft(event.target.value)} /></label><label className="win7-library-name-field">Library type<select value={libraryManagerKind} onChange={event=>{const kind=event.target.value as LibraryKind;setLibraryManagerKind(kind);setLibraryNameDraft(libraryName(kind));setLibraryDraft(libraryFolders[kind] || entries.filter(item=>item.kind==="folder"&&!item.deleted&&item.parentId===null).map(item=>item.id))}}><option value="documents">Documents</option><option value="pictures">Pictures</option><option value="music">Music</option><option value="videos">Videos</option></select></label><p>Choose the folders Windows should include. Files inside selected folders and their subfolders will appear here; the original files are not moved.</p><div className="win7-library-folder-list">{renderLibraryFolderOptions(null)}</div><footer><button type="button" onClick={() => setLibraryManagerOpen(false)}>Cancel</button><button type="button" onClick={saveLibraryFolders}>Save</button></footer></section></div>}
     {contextMenu && <div className="win7-context-menu" style={{left:contextMenu.x,top:contextMenu.y}} onClick={event=>event.stopPropagation()}>
       {contextMenu.id ? <><button onClick={()=>{const entry=entries.find(item=>item.id===contextMenu.id);if(entry)activate(entry);setContextMenu(null)}}>Open</button>{(() => { const entry = entries.find(item => item.id === contextMenu.id); if (!entry || entry.kind !== "file") return null; const app = fileTypeMeta(entry.name).app; if (app === "audio" || app === "video") return <button onClick={() => { openDocument(entry); setNotice("Opening " + entry.name + " in the media player."); setContextMenu(null) }}>▶ Play</button>; if (app === "image" || app === "pdf") return <button onClick={() => { openDocument(entry); setNotice("Previewing " + entry.name + "."); setContextMenu(null) }}>Preview</button>; return null })()}
@@ -944,3 +966,4 @@ export default function WindowsExplorer({ initialLocation = "computer", initialE
     </section></div>}
   </div>
 }
+
