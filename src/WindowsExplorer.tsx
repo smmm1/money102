@@ -187,8 +187,14 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
     if (localStorage.getItem(MEDIA_FIXTURES_KEY) === "ready") return
     const bundled = seed.filter(entry => ["sample-image", "sample-animation", "sample-pdf"].includes(entry.id))
     setEntries(current => {
-      const existing = new Set(current.map(entry => entry.id))
-      return [...current, ...bundled.filter(entry => !existing.has(entry.id))]
+      const bundledById = new Map(bundled.map(entry => [entry.id, entry]))
+      const merged = current.map(entry => {
+        const sample = bundledById.get(entry.id)
+        if (!sample) return entry
+        bundledById.delete(entry.id)
+        return entry.content || entry.file ? entry : sample
+      })
+      return [...merged, ...bundledById.values()]
     })
     localStorage.setItem(MEDIA_FIXTURES_KEY, "ready")
   }, [])
