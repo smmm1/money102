@@ -313,7 +313,7 @@ function Windows7Shell() {
   function beginDesktopMarquee(event: PointerEvent<HTMLElement>) {
     if (event.button !== 0) return
     const target = event.target
-    if (target instanceof Element && target.closest(".win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) return
+    if (target instanceof Element && target.closest(".win7-desktop-context,.win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) return
     event.preventDefault()
     desktopMarqueeDidDragRef.current = false
     setDesktopMarquee({ x1: event.clientX, y1: event.clientY, x2: event.clientX, y2: event.clientY })
