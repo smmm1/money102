@@ -308,10 +308,12 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
         const current = entriesRef.current
         const demo = current.filter(entry => !isCloudSyncEntry(entry))
         const localOnly = current.filter(entry => isCloudSyncEntry(entry) && !remote.some(item => item.id === entry.id))
-        const remoteEntries = remote.map(item => {
+        const remoteEntries = await Promise.all(remote.map(async item => {
           const cached = current.find(entry => entry.id === item.id)
-          return cached?.file ? { ...item, file: cached.file } : item
-        })
+          if (cached?.file && cached.size === item.size && cached.modified === item.modified) return { ...item, file: cached.file }
+          if (cached?.file && cached.storageId) await removeUploadedFile(cached.storageId).catch(() => undefined)
+          return item
+        }))
         cloudBaselineRef.current = new Map(remoteEntries.map(item => [item.id, item]))
         cloudReadyRef.current = true
         setCloudReady(true)
@@ -390,11 +392,16 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
           const previous = baseline.get(item.id)
           const localHasPendingChanges = Boolean(local && previous && cloudEntrySignature(local) !== cloudEntrySignature(previous))
           if (localHasPendingChanges && local) merged.push(local)
-          else merged.push(local?.file && local.size === item.size && local.modified === item.modified ? { ...item, file: local.file } : item)
+          else if (local?.file && local.size === item.size && local.modified === item.modified) merged.push({ ...item, file: local.file })
+          else {
+            if (local?.storageId) await removeUploadedFile(local.storageId).catch(() => undefined)
+            merged.push(item)
+          }
         }
         for (const local of current.filter(item => isCloudSyncEntry(item) && !remoteById.has(item.id))) {
           const previous = baseline.get(local.id)
           if (!previous || cloudEntrySignature(local) !== cloudEntrySignature(previous)) merged.push(local)
+          else if (local.storageId) await removeUploadedFile(local.storageId).catch(() => undefined)
         }
         const nextBaseline = new Map<string, Entry>()
         for (const item of remote) {
