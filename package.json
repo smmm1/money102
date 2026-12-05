@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --check workers/money102-api.js && node --test tests/*.test.mjs && tsc --noEmit && node scripts/generate-office-test-fixtures.mjs && vite build && node scripts/verify-static-routing.mjs",
+    "build": "node --check workers/money102-api.js && node --check workers/money102-files.js && node --test tests/*.test.mjs && tsc --noEmit && node scripts/generate-office-test-fixtures.mjs && vite build && node scripts/verify-static-routing.mjs",
     "preview": "vite preview",
     "format": "oxfmt",
     "test": "node --test tests/*.test.mjs",
