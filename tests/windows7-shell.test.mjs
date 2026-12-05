@@ -470,3 +470,16 @@ test("Windows 7 includes a working media viewer app and bundled PDF/image sample
   assert.match(viewer, /w2k-document-pdf/);
   assert.match(viewer, /<img src=\{url\}/);
 });
+
+test("Windows 7 media test library includes animated GIF and playable MP4 examples", async () => {
+  const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
+  const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/MediaViewerApp.tsx", import.meta.url), "utf8");
+  assert.match(explorer, /data:image\/gif;base64,/);
+  assert.match(explorer, /data:video\/mp4;base64,/);
+  assert.match(explorer, /Animated GIF sample\.gif/);
+  assert.match(explorer, /Sample video\.mp4/);
+  assert.match(viewer, /"gif"/);
+  assert.match(viewer, /"mp4": "video\/mp4"/);
+  assert.match(app, /mediaTypes/);
+});
