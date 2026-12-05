@@ -447,6 +447,20 @@ function Windows7Shell() {
     visit(id)
     return ids
   }
+  function desktopEntryLocation(entry: Entry) {
+    const segments: string[] = []
+    let parentId = entry.parentId
+    const visited = new Set<string>()
+    while (parentId && !visited.has(parentId)) {
+      visited.add(parentId)
+      if (parentId === "documents") { segments.unshift("Documents"); break }
+      const parent = entries.find(item => item.id === parentId && !item.deleted)
+      if (!parent) break
+      segments.unshift(parent.name)
+      parentId = parent.parentId
+    }
+    return "Computer\\" + (segments.join("\\") || "Documents")
+  }
   function deleteDesktopShortcuts(shortcutIds: string[]) {
     const validIds = shortcutIds.filter(id => !id.startsWith("system:") && entries.some(entry => entry.id === id && !entry.deleted))
     const ids = new Set(validIds.flatMap(id => [...desktopSubtreeIds(id)]))
@@ -764,7 +778,7 @@ function Windows7Shell() {
       <div className="win7-properties-section"><b>General</b>
         <div><b>Name:</b><span>{desktopPropertiesEntry.name}</span></div>
         <div><b>Type:</b><span>{desktopPropertiesEntry.kind === "folder" ? "File folder" : (desktopPropertiesEntry.name.split(".").pop() || "File").toUpperCase() + " File"}</span></div>
-        <div><b>Location:</b><span>Computer\Documents</span></div>
+        <div><b>Location:</b><span>{desktopEntryLocation(desktopPropertiesEntry)}</span></div>
         <div><b>Size:</b><span>{desktopPropertiesEntry.kind === "folder" ? entries.filter(entry => !entry.deleted && entry.parentId === desktopPropertiesEntry.id).length + " items" : desktopPropertiesEntry.size.toLocaleString("en-US") + " bytes"}</span></div>
         <div><b>Date modified:</b><span>{desktopPropertiesEntry.modified}</span></div>
       </div>
