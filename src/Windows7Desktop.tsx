@@ -162,6 +162,10 @@ function Windows7Shell() {
   const [taskbarLocked, setTaskbarLocked] = useState(() => localStorage.getItem("money102-win7-taskbar-locked") !== "false")
   const [taskbarAutoHide, setTaskbarAutoHide] = useState(() => localStorage.getItem("money102-win7-taskbar-autohide") === "true")
   const [taskbarSmallIcons, setTaskbarSmallIcons] = useState(() => localStorage.getItem("money102-win7-taskbar-small") === "true")
+  const [taskbarPosition, setTaskbarPosition] = useState<"bottom" | "top" | "left" | "right">(() => {
+    const saved = localStorage.getItem("money102-win7-taskbar-position")
+    return saved === "top" || saved === "left" || saved === "right" ? saved : "bottom"
+  })
   const [appearance, setAppearance] = useState<Win7Appearance>(() => {
     const fallback: Win7Appearance = { theme: "aero", wallpaper: "default", accent: "blue", glass: 24 }
     try {
@@ -177,6 +181,9 @@ function Windows7Shell() {
     } catch { return ["computer", "documents", "paint", "notepad"] }
   })
   const [taskbarHover, setTaskbarHover] = useState<string | null>(null)
+  const [taskbarPreviewHtml, setTaskbarPreviewHtml] = useState<Record<string, string>>({})
+  const [taskbarDraft, setTaskbarDraft] = useState({ locked: taskbarLocked, autoHide: taskbarAutoHide, smallIcons: taskbarSmallIcons, position: taskbarPosition })
+  const taskbarDragRef = useRef<number | null>(null)
   const [jumpList, setJumpList] = useState<string | null>(null)
   const [jumpPosition, setJumpPosition] = useState({x:8,y:8})
   function showJumpList(event: MouseEvent, id: string) { event.preventDefault(); setJumpPosition({x:Math.max(8,Math.min(event.clientX,window.innerWidth-240)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-220))}); setJumpList(id) }
@@ -197,6 +204,32 @@ function Windows7Shell() {
     const timer = window.setInterval(() => setClock(new Date()), 1000)
     return () => window.clearInterval(timer)
   }, [])
+  useEffect(() => {
+    if (!taskbarHover) { setTaskbarPreviewHtml({}); return }
+    const matching = windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover + "-") || ((taskbarHover === "word" || taskbarHover === "excel" || taskbarHover === "powerpoint") && item.icon === taskbarHover))
+    const next: Record<string, string> = {}
+    for (const item of matching) {
+      const source = document.querySelector<HTMLElement>(`[data-window-id="${CSS.escape(item.id)}"]`)
+      if (!source) continue
+      const rect = source.getBoundingClientRect()
+      if (!rect.width || !rect.height) continue
+      const clone = source.cloneNode(true) as HTMLElement
+      clone.removeAttribute("data-window-id")
+      clone.classList.remove("active", "maximized")
+      clone.style.position = "absolute"
+      clone.style.left = "0"
+      clone.style.top = "0"
+      clone.style.width = `${rect.width}px`
+      clone.style.height = `${rect.height}px`
+      clone.style.transform = `scale(${190 / rect.width})`
+      clone.style.transformOrigin = "top left"
+      clone.style.pointerEvents = "none"
+      clone.style.zIndex = "1"
+      clone.querySelectorAll<HTMLElement>("button,input,textarea,select,[contenteditable=true]").forEach(control => control.setAttribute("tabindex", "-1"))
+      next[item.id] = clone.outerHTML
+    }
+    setTaskbarPreviewHtml(next)
+  }, [taskbarHover, windows, showDesktop])
   useEffect(() => {
     try { localStorage.setItem("money102-win7-icon-positions", JSON.stringify(desktopIconPositions)) } catch {}
   }, [desktopIconPositions])
@@ -398,7 +431,9 @@ function Windows7Shell() {
     const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
     const officeExtension = officeExtensions[id]
     if (officeExtension) {
-      void createNewOfficeDocument(id as keyof typeof OFFICE_NEW_FILE)
+      const existingOffice = !forceNew ? [...windows].reverse().find(item => item.icon === id) : undefined
+      if (existingOffice) activateWindow(existingOffice.id)
+      else void createNewOfficeDocument(id as keyof typeof OFFICE_NEW_FILE)
       setStartOpen(false)
       setAllPrograms(false)
       setStartQuery("")
@@ -411,14 +446,18 @@ function Windows7Shell() {
     const documentExt = documentEntry?.name.split(".").pop()?.toLowerCase()
     const documentIcon = documentExt === "docx" || documentExt === "doc" ? "word" : documentExt === "xlsx" || documentExt === "xls" ? "excel" : documentExt === "pptx" || documentExt === "ppt" ? "powerpoint" : "document"
     const app = apps.find(item => item.id === id) || { id, title: documentEntry?.name || folderEntry?.name || pendingOfficeTitles.current[documentId] || id, icon: folderEntry ? "folder" : documentIcon }
-    const instanceId = forceNew ? `${id}-${crypto.randomUUID()}` : id
-    setWindows(current => {
-      const old = current.find(item => item.id === id)
-      if (old && !forceNew) return current.map(item => item.id === id ? { ...item, minimized: false } : item)
-      const offset = current.length * 26
-      return [...current, { id: instanceId, title: app.title, icon: app.icon, minimized: false, maximized: false, x: 105 + offset, y: 54 + offset, width: 820, height: 560 }]
-    })
-    setActive(instanceId)
+    const existing = !forceNew ? [...windows].reverse().find(item => item.id === id || item.id.startsWith(id + "-")) : undefined
+    if (existing) {
+      setWindows(current => current.map(item => item.id === existing.id ? { ...item, minimized: false } : item))
+      setActive(existing.id)
+    } else {
+      const instanceId = forceNew ? `${id}-${crypto.randomUUID()}` : id
+      setWindows(current => {
+        const offset = current.length * 26
+        return [...current, { id: instanceId, title: app.title, icon: app.icon, minimized: false, maximized: false, x: 105 + offset, y: 54 + offset, width: 820, height: 560 }]
+      })
+      setActive(instanceId)
+    }
     setStartOpen(false)
     setStartQuery("")
     setAllPrograms(false)
@@ -449,6 +488,42 @@ function Windows7Shell() {
       window.alert(error instanceof Error ? error.message : "Could not create a new Office file.")
     }
   }
+  function beginTaskbarDrag(event: PointerEvent<HTMLDivElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (taskbarLocked || event.button !== 0) return
+    taskbarDragRef.current = event.pointerId
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function finishTaskbarDrag(event: PointerEvent<HTMLElement>) {
+    if (taskbarDragRef.current === null) return
+    const distances = [
+      { position: "left" as const, distance: event.clientX },
+      { position: "right" as const, distance: window.innerWidth - event.clientX },
+      { position: "top" as const, distance: event.clientY },
+      { position: "bottom" as const, distance: window.innerHeight - event.clientY },
+    ]
+    distances.sort((a, b) => a.distance - b.distance)
+    const position = distances[0].position
+    setTaskbarPosition(position)
+    localStorage.setItem("money102-win7-taskbar-position", position)
+    taskbarDragRef.current = null
+  }
+  function openTaskbarProperties() {
+    setTaskbarDraft({ locked: taskbarLocked, autoHide: taskbarAutoHide, smallIcons: taskbarSmallIcons, position: taskbarPosition })
+    setTaskbarProperties(true)
+  }
+  function applyTaskbarProperties() {
+    setTaskbarLocked(taskbarDraft.locked)
+    setTaskbarAutoHide(taskbarDraft.autoHide)
+    setTaskbarSmallIcons(taskbarDraft.smallIcons)
+    setTaskbarPosition(taskbarDraft.position)
+    localStorage.setItem("money102-win7-taskbar-locked", String(taskbarDraft.locked))
+    localStorage.setItem("money102-win7-taskbar-autohide", String(taskbarDraft.autoHide))
+    localStorage.setItem("money102-win7-taskbar-small", String(taskbarDraft.smallIcons))
+    localStorage.setItem("money102-win7-taskbar-position", taskbarDraft.position)
+    setTaskbarProperties(false)
+  }
   function togglePin(id: string) {
     setPinnedApps(current => {
       const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id]
@@ -470,7 +545,35 @@ function Windows7Shell() {
     }
   }
   function patch(id: string, values: Partial<Win>) { setWindows(current => current.map(item => item.id === id ? { ...item, ...values } : item)) }
-  function close(id: string) { setWindows(current => current.filter(item => item.id !== id)); if (active === id) setActive(windows.filter(item => item.id !== id).slice(-1)[0]?.id || "") }
+  function activateWindow(id: string) {
+    setWindows(current => current.map(item => item.id === id ? { ...item, minimized: false } : item))
+    setActive(id)
+    setShowDesktop(false)
+    setTaskbarHover(null)
+    setJumpList(null)
+  }
+  function toggleTaskWindow(id: string) {
+    const target = windows.find(item => item.id === id)
+    if (!target) return
+    if (active === id && !target.minimized && !showDesktop) {
+      const next = [...windows].reverse().find(item => item.id !== id && !item.minimized)
+      patch(id, { minimized: true })
+      setActive(next?.id || "")
+    } else activateWindow(id)
+  }
+  function clickPinnedApp(id: string) {
+    const officeApp = id === "word" || id === "excel" || id === "powerpoint"
+    const matching = windows.filter(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id))
+    const target = matching.find(item => item.id === active) || matching[matching.length - 1]
+    if (target) toggleTaskWindow(target.id)
+    else openApp(id)
+  }
+  function close(id: string) {
+    const remaining = windows.filter(item => item.id !== id)
+    setWindows(remaining)
+    if (active === id) setActive([...remaining].reverse().find(item => !item.minimized)?.id || "")
+    setTaskbarHover(null)
+  }
   function desktopSubtreeIds(id: string): Set<string> {
     const ids = new Set<string>([id])
     const visit = (parentId: string) => entries.filter(entry => entry.parentId === parentId).forEach(entry => { if (!ids.has(entry.id)) { ids.add(entry.id); if (entry.kind === "folder") visit(entry.id) } })
@@ -604,7 +707,7 @@ function Windows7Shell() {
     ctx.beginPath()
     ctx.moveTo((event.clientX - rect.left) * (canvas.width / rect.width), (event.clientY - rect.top) * (canvas.height / rect.height))
   }
-  useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument])
+  useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument, windows, entries])
   useEffect(() => {
     function handleShellKeys(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -712,7 +815,7 @@ function Windows7Shell() {
     setDesktopShortcutSelected(id)
     setDesktopShortcutMenu({x:Math.max(8,Math.min(event.clientX,window.innerWidth-232)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-340)),id})
   }
-  return <main className="win7-desktop" data-theme={appearance.theme || "aero"} onContextMenu={event => {
+  return <main className="win7-desktop" data-theme={appearance.theme || "aero"} data-taskbar-position={taskbarPosition} onContextMenu={event => {
     const target = event.target
     if (!(target instanceof Element)) return
     if (target.closest(".win7-desktop-context,.win7-gadget-picker,.win7-gadget-picker-backdrop,.win7-desktop-gadgets,.win7-window,.win7-properties-backdrop,.win7-taskbar,.win7-start,.win7-alt-tab")) return
@@ -732,7 +835,7 @@ function Windows7Shell() {
           : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
     backgroundSize: appearance.wallpaper === "custom" ? "cover" : "cover",
     backgroundPosition: "center",
-  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (target instanceof Element && target.closest(".win7-desktop-context")) return; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-context,.win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
+  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishTaskbarDrag(event); finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { taskbarDragRef.current = null; setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (target instanceof Element && target.closest(".win7-desktop-context")) return; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-context,.win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {desktopMarquee && desktopMarqueeDidDragRef.current && <div className="win7-desktop-selection-marquee" style={{left:Math.min(desktopMarquee.x1,desktopMarquee.x2),top:Math.min(desktopMarquee.y1,desktopMarquee.y2),width:Math.abs(desktopMarquee.x2-desktopMarquee.x1),height:Math.abs(desktopMarquee.y2-desktopMarquee.y1)}} />}
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
@@ -755,7 +858,7 @@ function Windows7Shell() {
       })}
     </div>
 
-    {windows.filter(item => !item.minimized && !showDesktop).map(item => <section key={item.id} className={`win7-window ${active === item.id ? "active" : ""} ${item.maximized ? "maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, width: item.width, height: item.height, zIndex: active === item.id ? 60 : 20 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={e => e.stopPropagation()}>
+    {windows.filter(item => !item.minimized && !showDesktop).map(item => <section key={item.id} data-window-id={item.id} className={`win7-window ${active === item.id ? "active" : ""} ${item.maximized ? "maximized" : ""}`} style={item.maximized ? undefined : { left: item.x, top: item.y, width: item.width, height: item.height, zIndex: active === item.id ? 60 : 20 + windows.findIndex(w => w.id === item.id) }} onPointerDown={() => setActive(item.id)} onClick={e => e.stopPropagation()}>
       <header className="win7-titlebar" onPointerDown={e => beginMove(e, item)} onDoubleClick={() => patch(item.id, { maximized: !item.maximized })}>
         <span className="win7-title-icon"><Win7Icon kind={item.icon as IconKind} size={18} /></span><strong>{item.title}</strong>
         <div className="win7-controls">
@@ -880,18 +983,19 @@ function Windows7Shell() {
       <div className="win7-start-search"><span><Win7Icon kind="search" size={17} /></span><input ref={searchRef} value={startQuery} onChange={e => { setStartQuery(e.target.value); setAllPrograms(true) }} onKeyDown={e => { if (e.key === "Enter" && filteredApps[0]) openApp(filteredApps[0].id) }} placeholder="Search programs and files" autoFocus /></div>
     </div>}
 
-    <footer className={`win7-taskbar ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
+    <footer className={`win7-taskbar position-${taskbarPosition} ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
-      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); return app ? <button key={app.id} className={active === app.id ? "selected" : ""} title={app.title} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
-      <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} className={active === item.id && !item.minimized ? "selected" : ""} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => showJumpList(e,item.id)} onClick={() => { if (active === item.id && !item.minimized) patch(item.id, { minimized: true }); else { patch(item.id, { minimized: false }); setActive(item.id); setShowDesktop(false) } }}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
+      <div className="win7-taskbar-grip" title={taskbarLocked ? "Taskbar locked" : "Drag to move taskbar"} aria-label={taskbarLocked ? "Taskbar locked" : "Drag to move taskbar"} onPointerDown={beginTaskbarDrag} />
+      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); const officeApp = id === "word" || id === "excel" || id === "powerpoint"; const running = windows.some(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id)); const selected = active === id || active.startsWith(id + "-") || (officeApp && windows.some(item => item.id === active && item.icon === id)); return app ? <button key={app.id} className={`${selected ? "selected" : ""} ${running ? "running" : ""}`} title={app.title} aria-label={`${app.title}${running ? ", running" : ""}`} aria-pressed={selected} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => clickPinnedApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
+      <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} aria-label={`${item.title}${item.minimized ? ", minimized" : active === item.id ? ", active" : ", open"}`} aria-pressed={active === item.id && !item.minimized} className={`${active === item.id && !item.minimized ? "selected" : ""} ${item.minimized ? "minimized" : "running"}`} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => showJumpList(e,item.id)} onClick={() => toggleTaskWindow(item.id)}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
       <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
       <button className="win7-show-desktop" title="Show desktop" onClick={() => setShowDesktop(value => !value)} />
     </footer>
     {taskbarHover && !jumpList && !startOpen && <div className="win7-task-preview" onMouseEnter={() => setTaskbarHover(taskbarHover)} onMouseLeave={() => setTaskbarHover(null)}>
-      {windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover+"-")).map(item => <div className="win7-preview-card" key={item.id}>
+      {windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover + "-") || ((taskbarHover === "word" || taskbarHover === "excel" || taskbarHover === "powerpoint") && item.icon === taskbarHover)).map(item => <div className="win7-preview-card" key={item.id}>
         <div className="win7-preview-title"><Win7Icon kind={item.icon as IconKind} size={17}/><span>{item.title}</span><button aria-label="Close window" onClick={() => { close(item.id); setTaskbarHover(null) }}>×</button></div>
-        <div className="win7-preview-content"><Win7Icon kind={item.icon as IconKind} size={34}/><b>{item.title}</b><small>{item.minimized ? "Minimized window" : "Open window"}</small></div>
-        <button className="win7-preview-activate" onClick={() => { patch(item.id,{minimized:false}); setActive(item.id); setShowDesktop(false); setTaskbarHover(null) }}>Switch to this window</button>
+        <div className="win7-preview-snapshot" aria-label={`Preview of ${item.title}`}><div dangerouslySetInnerHTML={{ __html: taskbarPreviewHtml[item.id] || "" }} />{!taskbarPreviewHtml[item.id] && <div className="win7-preview-fallback"><Win7Icon kind={item.icon as IconKind} size={34}/><b>{item.title}</b><small>{item.minimized ? "Minimized window" : "Open window"}</small></div>}</div>
+        <button className="win7-preview-activate" onClick={() => activateWindow(item.id)}>Switch to this window</button>
       </div>)}
     </div>}
     {jumpList && <div className="win7-jump-list" style={{position:"fixed",left:jumpPosition.x,top:jumpPosition.y,bottom:"auto"}} onClick={e => e.stopPropagation()}>
@@ -900,17 +1004,17 @@ function Windows7Shell() {
         <button onClick={() => { const height=(window.innerHeight-40)/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:0,y:Math.round(index*height),width:window.innerWidth,height:Math.max(240,Math.round(height))}))); setShowDesktop(false); setJumpList(null) }}>Show windows stacked</button>
         <button onClick={() => { const width=window.innerWidth/Math.max(1,windows.length); setWindows(current => current.map((item,index) => ({...item,minimized:false,maximized:false,x:Math.round(index*width),y:0,width:Math.max(360,Math.round(width)),height:window.innerHeight-40}))); setShowDesktop(false); setJumpList(null) }}>Show windows side by side</button>
         <button onClick={() => { setShowDesktop(true); setJumpList(null) }}>Show the desktop</button>
-        <button onClick={() => { setTaskbarProperties(true); setJumpList(null) }}>Taskbar properties</button>
+        <button onClick={() => { openTaskbarProperties(); setJumpList(null) }}>Taskbar properties</button>
       </> : <>
         <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
         <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
         {apps.some(app => app.id === jumpList) && <button onClick={() => {openApp(jumpList,true);setJumpList(null)}}>Open a new window</button>}
-        {windows.filter(item => item.id === jumpList || item.id.startsWith(jumpList+"-")).map(item => <button key={item.id} onClick={() => {patch(item.id,{minimized:false});setActive(item.id);setShowDesktop(false);setJumpList(null)}}>Switch to {item.title}</button>)}
+        {windows.filter(item => item.id === jumpList || item.id.startsWith(jumpList + "-") || ((jumpList === "word" || jumpList === "excel" || jumpList === "powerpoint") && item.icon === jumpList)).map(item => <button key={item.id} onClick={() => {patch(item.id,{minimized:false});setActive(item.id);setShowDesktop(false);setJumpList(null)}}>Switch to {item.title}</button>)}
         {windows.some(item => item.id === jumpList) && <button onClick={() => { close(jumpList); setJumpList(null) }}>Close window</button>}
         {apps.some(app => app.id === jumpList) && <button onClick={() => togglePin(jumpList)}>{pinnedApps.includes(jumpList) ? "Unpin from taskbar" : "Pin to taskbar"}</button>}
       </>}
     </div>}
-    {taskbarProperties && <div className="win7-taskbar-properties-backdrop" onClick={() => setTaskbarProperties(false)}><section className="win7-taskbar-properties" onClick={event => event.stopPropagation()}><header><b>Taskbar and Start Menu Properties</b><button aria-label="Close" onClick={() => setTaskbarProperties(false)}>×</button></header><div className="win7-taskbar-properties-body"><label><input type="checkbox" checked={taskbarLocked} onChange={event => {setTaskbarLocked(event.target.checked);localStorage.setItem("money102-win7-taskbar-locked",String(event.target.checked))}}/> Lock the taskbar</label><label><input type="checkbox" checked={taskbarAutoHide} onChange={event => {setTaskbarAutoHide(event.target.checked);localStorage.setItem("money102-win7-taskbar-autohide",String(event.target.checked))}}/> Auto-hide the taskbar</label><label><input type="checkbox" checked={taskbarSmallIcons} onChange={event => {setTaskbarSmallIcons(event.target.checked);localStorage.setItem("money102-win7-taskbar-small",String(event.target.checked))}}/> Use small icons</label><div className="win7-taskbar-location"><span>Taskbar location on screen</span><b>Bottom</b></div><p>Taskbar preferences are saved in this browser.</p></div><footer><button onClick={() => setTaskbarProperties(false)}>OK</button><button onClick={() => setTaskbarProperties(false)}>Cancel</button></footer></section></div>}
+    {taskbarProperties && <div className="win7-taskbar-properties-backdrop" onClick={() => setTaskbarProperties(false)}><section className="win7-taskbar-properties" onClick={event => event.stopPropagation()}><header><b>Taskbar and Start Menu Properties</b><button aria-label="Close" onClick={() => setTaskbarProperties(false)}>×</button></header><div className="win7-taskbar-properties-body"><label><input type="checkbox" checked={taskbarDraft.locked} onChange={event => setTaskbarDraft(current => ({ ...current, locked: event.target.checked }))}/> Lock the taskbar</label><label><input type="checkbox" checked={taskbarDraft.autoHide} onChange={event => setTaskbarDraft(current => ({ ...current, autoHide: event.target.checked }))}/> Auto-hide the taskbar</label><label><input type="checkbox" checked={taskbarDraft.smallIcons} onChange={event => setTaskbarDraft(current => ({ ...current, smallIcons: event.target.checked }))}/> Use small icons</label><label className="win7-taskbar-location"><span>Taskbar location on screen</span><select value={taskbarDraft.position} onChange={event => setTaskbarDraft(current => ({ ...current, position: event.target.value as "bottom" | "top" | "left" | "right" }))}><option value="bottom">Bottom</option><option value="top">Top</option><option value="left">Left</option><option value="right">Right</option></select></label><p>Taskbar preferences are saved in this browser.</p></div><footer><button onClick={applyTaskbarProperties}>OK</button><button onClick={() => setTaskbarProperties(false)}>Cancel</button></footer></section></div>}
     {powerState !== "running" && <div className="win7-power-screen">
       <div className="win7-power-screen-card"><Win7Icon kind="computer" size={58}/><h2>{powerState === "sleep" ? "Sleeping" : "Shutting down"}</h2><p>{powerState === "sleep" ? "This desktop is in sleep mode." : "It is now safe to close this browser tab."}</p><button onClick={() => setPowerState("running")}>Resume Windows</button></div>
     </div>}
