@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 21495)
-Total output lines: 896
-
 import { useEffect, useRef, useState, type PointerEvent, type CSSProperties, type MouseEvent } from "react"
 import { createPortal } from "react-dom"
 import WindowsExplorer, { WindowsExplorerProvider, useWindowsExplorerStore, type Entry } from "./WindowsExplorer"
@@ -498,7 +495,226 @@ function Windows7Shell() {
       return
     }
     const entry: Entry = {
-      id: crypto.randomUUID(), name: cleanName, kind, parentId: "documents…3495 tokens truncated…; if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
+      id: crypto.randomUUID(), name: cleanName, kind, parentId: "documents", size: 0,
+      modified: new Date().toLocaleDateString("th-TH"), deleted: false,
+      ...(kind === "file" ? { content: "" } : {})
+    }
+    setEntries(current => [...current, entry])
+    setDesktopShortcuts(current => current.includes(entry.id) ? current : [...current, entry.id])
+    setDesktopShortcutSelected(entry.id)
+    setDesktopMenu(null)
+  }
+  async function emptyDesktopRecycleBin() {
+    const deleted = entries.filter(entry => entry.deleted)
+    if (!deleted.length) { window.alert("Recycle Bin is already empty."); setDesktopShortcutMenu(null); return }
+    if (!window.confirm("Permanently delete all items in the Recycle Bin? This cannot be undone.")) return
+    const stored = deleted.filter(entry => entry.kind === "file" && entry.storageId)
+    const results = await Promise.allSettled(stored.map(entry => removeUploadedFile(entry.storageId!)))
+    setEntries(current => current.filter(entry => !entry.deleted))
+    setDesktopShortcuts(current => current.filter(id => entries.some(entry => entry.id === id && !entry.deleted)))
+    setDesktopShortcutMenu(null)
+    if (results.some(result => result.status === "rejected")) window.alert("Recycle Bin emptied. Some stored file data could not be cleared.")
+  }
+  function removeDesktopShortcut(id: string) {
+    setDesktopShortcuts(current => current.filter(shortcut => shortcut !== id))
+    setDesktopShortcutSelected(null)
+    setDesktopShortcutMenu(null)
+  }
+  function beginMove(event: PointerEvent<HTMLElement>, item: Win) {
+    if (item.maximized || event.button !== 0) return
+    event.preventDefault()
+    setActive(item.id)
+    setDrag({ id: item.id, mode: "move", px: event.clientX, py: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height })
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function beginResize(event: PointerEvent<HTMLElement>, item: Win, edges: string) {
+    if (item.maximized || event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    setActive(item.id)
+    setDrag({ id: item.id, mode: "resize", edges, px: event.clientX, py: event.clientY, x: item.x, y: item.y, width: item.width, height: item.height })
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  function move(event: PointerEvent<HTMLElement>) {
+    if (!drag) return
+    const dx = event.clientX - drag.px
+    const dy = event.clientY - drag.py
+    if (drag.mode === "move") {
+      patch(drag.id, { x: Math.max(-40, Math.min(window.innerWidth - 160, drag.x + dx)), y: Math.max(0, Math.min(window.innerHeight - 90, drag.y + dy)) })
+      return
+    }
+    const edges = drag.edges || ""
+    let { x, y, width, height } = drag
+    if (edges.includes("e")) width = Math.max(360, drag.width + dx)
+    if (edges.includes("s")) height = Math.max(240, drag.height + dy)
+    if (edges.includes("w")) { width = Math.max(360, drag.width - dx); x = drag.x + drag.width - width }
+    if (edges.includes("n")) { height = Math.max(240, drag.height - dy); y = drag.y + drag.height - height }
+    x = Math.max(0, Math.min(x, window.innerWidth - 180))
+    y = Math.max(0, Math.min(y, window.innerHeight - 80))
+    width = Math.min(width, window.innerWidth - x)
+    height = Math.min(height, window.innerHeight - 40 - y)
+    patch(drag.id, { x, y, width: Math.max(360, width), height: Math.max(240, height) })
+  }
+  function finishMove(event: PointerEvent<HTMLElement>) {
+    if (!drag) return
+    if (drag.mode === "move") {
+      const edge = 18
+      const x = event.clientX
+      const y = event.clientY
+      if (y <= edge) {
+        patch(drag.id, { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight - 40, maximized: true })
+      } else if (x <= edge) {
+        patch(drag.id, { x: 0, y: 0, width: Math.floor(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+      } else if (x >= window.innerWidth - edge) {
+        patch(drag.id, { x: Math.floor(window.innerWidth / 2), y: 0, width: Math.ceil(window.innerWidth / 2), height: window.innerHeight - 40, maximized: false })
+      }
+    }
+    setDrag(null)
+  }
+
+  function draw(event: PointerEvent<HTMLCanvasElement>) {
+    if (!paintDrawing) return
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext("2d")
+    if (!canvas || !ctx) return
+    const rect = canvas.getBoundingClientRect()
+    ctx.lineWidth = 3
+    ctx.lineCap = "round"
+    ctx.strokeStyle = paintColor
+    ctx.lineTo((event.clientX - rect.left) * (canvas.width / rect.width), (event.clientY - rect.top) * (canvas.height / rect.height))
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo((event.clientX - rect.left) * (canvas.width / rect.width), (event.clientY - rect.top) * (canvas.height / rect.height))
+  }
+  useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument])
+  useEffect(() => {
+    function handleShellKeys(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        if (jumpList) { setJumpList(null); return }
+        if (powerMenu) { setPowerMenu(false); return }
+        if (startOpen) { setStartOpen(false); setAllPrograms(false); return }
+      }
+      if (event.key === "Meta" || (event.key === "Escape" && powerState !== "running")) return
+      if (event.key === "F4" && event.altKey && active) { event.preventDefault(); close(active); return }
+      if (event.key === "t" && event.metaKey) {
+        event.preventDefault()
+        setTaskbarHover(windows.find(item => !item.minimized)?.id || null)
+        return
+      }
+      if (event.metaKey && /^[1-9]$/.test(event.key)) {
+        event.preventDefault()
+        const index = Number(event.key) - 1
+        const id = pinnedApps[index]
+        if (id) openApp(id)
+        return
+      }
+      if (event.altKey && event.key === "Tab" && windows.length > 0) {
+        event.preventDefault()
+        const currentId = altTabOpen ? altTabWindowId : active
+        const currentIndex = windows.findIndex(item => item.id === currentId)
+        const direction = event.shiftKey ? -1 : 1
+        const nextIndex = currentIndex < 0
+          ? (direction > 0 ? 0 : windows.length - 1)
+          : (currentIndex + direction + windows.length) % windows.length
+        setAltTabWindowId(windows[nextIndex].id)
+        setAltTabOpen(true)
+        return
+      }
+    }
+    function handleShellKeyUp(event: KeyboardEvent) {
+      if (event.key !== "Alt" || !altTabOpen) return
+      const target = windows.find(item => item.id === altTabWindowId)
+      if (target) {
+        setActive(target.id)
+        patch(target.id, { minimized: false })
+        setShowDesktop(false)
+      }
+      setAltTabOpen(false)
+      setAltTabWindowId("")
+    }
+    window.addEventListener("keydown", handleShellKeys)
+    window.addEventListener("keyup", handleShellKeyUp)
+    return () => {
+      window.removeEventListener("keydown", handleShellKeys)
+      window.removeEventListener("keyup", handleShellKeyUp)
+    }
+  }, [active, startOpen, windows, jumpList, powerMenu, powerState, pinnedApps, altTabOpen, altTabWindowId])
+
+  const dateText = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(clock)
+  const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(clock)
+  const calendarFirstWeekday = new Date(clock.getFullYear(), clock.getMonth(), 1).getDay()
+  const calendarDayCount = new Date(clock.getFullYear(), clock.getMonth() + 1, 0).getDate()
+  const calendarUpcoming = Array.from({ length: 5 }, (_, index) => new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + index))
+  const calendarMonthTitle = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(clock)
+  const calendarMonthGrid = <div className="win7-gadget-calendar-grid">{["S", "M", "T", "W", "T", "F", "S"].map((day, index) => <span key={day + index} className="weekday">{day}</span>)}{Array.from({ length: calendarFirstWeekday }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: calendarDayCount }, (_, index) => index + 1).map(day => <span key={day} className={day === clock.getDate() ? "today" : ""}>{day}</span>)}</div>
+  const filteredApps = apps.filter(app => (app.title + " " + app.group).toLowerCase().includes(startQuery.toLowerCase()))
+  const sortedDesktopShortcuts = desktopShortcuts
+    .map(id => entries.find(item => item.id === id && !item.deleted))
+    .filter((entry): entry is Entry => !!entry)
+    .sort((a, b) => {
+      if (!desktopAutoArrange) return 0
+      if (desktopSortBy === "size") return b.size - a.size || a.name.localeCompare(b.name)
+      if (desktopSortBy === "type") {
+        const typeOf = (entry: Entry) => entry.kind === "folder" ? "folder" : entry.name.split(".").pop()?.toLowerCase() || "file"
+        return typeOf(a).localeCompare(typeOf(b)) || a.name.localeCompare(b.name)
+      }
+      if (desktopSortBy === "modified") {
+        const modifiedTime = (value: string) => { const parts = value.split(/[/.\\-]/).map(Number); if (parts.length >= 3 && parts.every(Number.isFinite)) { const [day, month, rawYear] = parts; return new Date(rawYear > 2400 ? rawYear - 543 : rawYear, month - 1, day).getTime() } return Date.parse(value) || 0 }
+        return modifiedTime(b.modified) - modifiedTime(a.modified) || a.name.localeCompare(b.name)
+      }
+      return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })
+    })
+
+  const contextEntry = desktopShortcutMenu ? entries.find(entry => entry.id === desktopShortcutMenu.id && !entry.deleted) : undefined
+  const contextSystemId = desktopShortcutMenu?.id.startsWith("system:") ? desktopShortcutMenu.id.slice(7) : null
+  function selectDesktopIcon(event: MouseEvent<HTMLButtonElement>, id: string) {
+    const orderedIds = ["system:computer", "system:documents", "system:recycle", ...sortedDesktopShortcuts.map(entry => entry.id)]
+    if (event.ctrlKey || event.metaKey) {
+      const next = desktopSelection.includes(id) ? desktopSelection.filter(item => item !== id) : [...desktopSelection, id]
+      setDesktopSelection(next)
+      setDesktopShortcutSelected(next.includes(id) ? id : next[next.length - 1] || null)
+      if (!desktopSelectionAnchor) setDesktopSelectionAnchor(id)
+      return
+    }
+    if (event.shiftKey && (desktopSelectionAnchor || desktopShortcutSelected)) {
+      const start = orderedIds.indexOf(desktopSelectionAnchor || desktopShortcutSelected!)
+      const end = orderedIds.indexOf(id)
+      if (start >= 0 && end >= 0) setDesktopSelection(orderedIds.slice(Math.min(start,end),Math.max(start,end)+1))
+      else setDesktopSelection([id])
+      setDesktopShortcutSelected(id)
+      return
+    }
+    setDesktopSelection([id])
+    setDesktopShortcutSelected(id)
+  }
+  const showShortcutContext = (event: MouseEvent<HTMLElement>, id: string) => {
+    event.preventDefault(); event.stopPropagation()
+    setDesktopMenu(null)
+    if (!desktopSelection.includes(id)) { setDesktopSelection([id]); setDesktopSelectionAnchor(id) }
+    setDesktopShortcutSelected(id)
+    setDesktopShortcutMenu({x:Math.max(8,Math.min(event.clientX,window.innerWidth-232)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-340)),id})
+  }
+  return <main className="win7-desktop" data-theme={appearance.theme || "aero"} onContextMenu={event => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest(".win7-desktop-context,.win7-gadget-picker,.win7-gadget-picker-backdrop,.win7-desktop-gadgets,.win7-window,.win7-properties-backdrop,.win7-taskbar,.win7-start,.win7-alt-tab")) return
+    if (target.closest(".win7-desktop-icons button")) return
+    event.preventDefault(); setDesktopShortcutMenu(null); setDesktopShortcutSelected(null)
+    setDesktopMenu({x:Math.max(8,Math.min(event.clientX,window.innerWidth-250)),y:Math.max(8,Math.min(event.clientY,window.innerHeight-360))})
+    setStartOpen(false); setJumpList(null)
+  }} style={{
+    "--win7-glass-blur": String(appearance.glass) + "px",
+    "--win7-accent": appearance.accent === "teal" ? "#319b9b" : appearance.accent === "silver" ? "#8498a7" : "#4b9bc3",
+    backgroundImage: appearance.wallpaper === "default"
+      ? 'url("/wallpapers/windows-7-aero.jpg")'
+      : appearance.wallpaper === "aurora"
+        ? "radial-gradient(ellipse at 50% 50%,#c5f2fa 0%,#56b7df 30%,#17669f 68%,#092d59 100%)"
+        : appearance.wallpaper === "custom" && appearance.customWallpaper
+          ? `url("${appearance.customWallpaper}")`
+          : "linear-gradient(135deg,#174c7a,#287eaf 52%,#0b315f)",
+    backgroundSize: appearance.wallpaper === "custom" ? "cover" : "cover",
+    backgroundPosition: "center",
+  } as CSSProperties} onPointerDown={beginDesktopMarquee} onPointerMove={event => { move(event); moveDesktopIcon(event); moveGadget(event); moveDesktopMarquee(event); const target = event.target; if (taskbarHover && target instanceof Element && !target.closest(".win7-pinned,.win7-task-buttons,.win7-task-preview")) setTaskbarHover(null) }} onPointerUp={event => { finishMove(event); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onPointerCancel={() => { setDrag(null); setDesktopIconDrag(null); setGadgetDrag(null); setDesktopMarquee(null) }} onClick={event => { const target = event.target; if (target instanceof Element && target.closest(".win7-desktop-context")) return; if (desktopMarqueeDidDragRef.current) desktopMarqueeDidDragRef.current = false; else if (!(target instanceof Element) || !target.closest(".win7-desktop-context,.win7-desktop-icons button,.win7-window,.win7-taskbar,.win7-start,.win7-desktop-gadgets,.win7-gadget-picker")) { setDesktopSelection([]); setDesktopShortcutSelected(null); setDesktopSelectionAnchor(null) }; if (startOpen) setStartOpen(false); if (desktopMenu) setDesktopMenu(null); if (desktopShortcutMenu) setDesktopShortcutMenu(null) }}>
     <div className="win7-wallpaper-glow" />
     {desktopMarquee && desktopMarqueeDidDragRef.current && <div className="win7-desktop-selection-marquee" style={{left:Math.min(desktopMarquee.x1,desktopMarquee.x2),top:Math.min(desktopMarquee.y1,desktopMarquee.y2),width:Math.abs(desktopMarquee.x2-desktopMarquee.x1),height:Math.abs(desktopMarquee.y2-desktopMarquee.y1)}} />}
     {altTabOpen && <div className="win7-alt-tab" role="dialog" aria-label="Switch windows" onClick={event => event.stopPropagation()}>
