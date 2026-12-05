@@ -390,7 +390,7 @@ test("Windows 7 Explorer preloads all Office test fixtures into a ready-to-open 
   const registryEnd = explorer.indexOf("] as const", registryStart);
   assert.ok(registryStart >= 0 && registryEnd > registryStart, "Office fixture registry must exist in Explorer");
   const registry = explorer.slice(registryStart, registryEnd);
-  const extensions = [...registry.matchAll(/\\{ ext: "([a-z0-9]+)"/g)].map(match => match[1]);
+  const extensions = registry.split('{ ext: "').slice(1).map(part => part.split('"')[0]);
   assert.equal(extensions.length, 31, "all 31 Office samples must be preloaded");
   assert.equal(new Set(extensions).size, 31, "fixture extensions must be unique");
   for (const ext of ["doc", "docx", "docm", "dot", "dotx", "dotm", "xls", "xlsx", "xlsm", "xlt", "xltx", "xltm", "ppt", "pptx", "pptm", "pot", "potx", "potm", "pps", "ppsx", "ppsm", "rtf", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp"]) {
