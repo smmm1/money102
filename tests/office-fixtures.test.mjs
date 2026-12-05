@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { unzipSync } from "fflate";
+import { createOfficeTestFixture } from "../scripts/generate-office-test-fixtures.mjs";
+import { prepareOfficePreview } from "../src/office-normalize.js";
 
 const fixtures = new URL("../public/file-test-fixtures/base64/", import.meta.url);
 const expected = {
@@ -47,6 +50,41 @@ test("OpenDocument template fixtures declare their actual template media types",
     assert.ok(bytes.includes(Buffer.from(mediaType)), name + " must contain its OpenDocument template MIME type");
     assert.ok(bytes.includes(Buffer.from("content.xml")), name + " must contain content.xml");
     assert.ok(bytes.includes(Buffer.from("META-INF/manifest.xml")), name + " must contain an ODF manifest");
+  }
+});
+
+test("macro-enabled and template Office packages are normalized safely before preview", async () => {
+  const mappings = {
+    docm: ["sample.docx", "docx", true],
+    dotm: ["sample.docx", "docx", true],
+    dotx: ["sample.docx", "docx", false],
+    xlsm: ["sample.xlsx", "xlsx", true],
+    xltm: ["sample.xlsx", "xlsx", true],
+    xltx: ["sample.xlsx", "xlsx", false],
+    pptm: ["sample.pptx", "pptx", true],
+    potm: ["sample.pptx", "pptx", true],
+    ppsm: ["sample.pptx", "pptx", true],
+    potx: ["sample.pptx", "pptx", false],
+    ppsx: ["sample.pptx", "pptx", false],
+  };
+  const baseCache = new Map();
+  for (const [extension, [baseName, normalizedExtension, hasMacro]] of Object.entries(mappings)) {
+    if (!baseCache.has(baseName)) {
+      const encoded = (await readFile(new URL(baseName + ".b64", fixtures), "utf8")).trim();
+      baseCache.set(baseName, new Uint8Array(Buffer.from(encoded, "base64")));
+    }
+    const original = createOfficeTestFixture(extension, baseCache.get(baseName));
+    const result = await prepareOfficePreview(new Blob([original]), "sample." + extension);
+    assert.equal(result.name, "sample." + normalizedExtension, extension + " should route to its standard OOXML reader");
+    assert.ok(result.warning.includes(hasMacro ? "macro code is removed" : "template preview"), extension + " should explain the preview conversion");
+    const normalized = unzipSync(new Uint8Array(await result.blob.arrayBuffer()));
+    assert.ok(normalized["[Content_Types].xml"], extension + " must remain a valid OOXML package");
+    assert.equal(normalized["word/vbaProject.bin"] || normalized["xl/vbaProject.bin"] || normalized["ppt/vbaProject.bin"], undefined, extension + " must not pass VBA bytes to the viewer");
+    const contentTypes = new TextDecoder().decode(normalized["[Content_Types].xml"]);
+    assert.doesNotMatch(contentTypes, /macroEnabled|vbaProject/i, extension + " preview must have no macro package declarations");
+    for (const [path, bytes] of Object.entries(normalized)) {
+      if (path.endsWith(".rels")) assert.doesNotMatch(new TextDecoder().decode(bytes), /vbaProject/i, extension + " preview must remove VBA relationships");
+    }
   }
 });
 
