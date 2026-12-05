@@ -90,7 +90,7 @@ test("macro-enabled and template Office packages are normalized safely before pr
 
 test("the downloadable fixture page exposes all Office and OpenDocument sample files", async () => {
   const page = await readFile(new URL("../public/file-test-fixtures.html", import.meta.url), "utf8");
-  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp", "sample.docm", "sample.dotm", "sample.dotx", "sample.xlsm", "sample.xltm", "sample.xltx", "sample.pptm", "sample.potm", "sample.ppsm", "sample.potx", "sample.ppsx"]) {
+  for (const name of [...Object.keys(expected), "sample.fodt", "sample.fods", "sample.fodp", "sample.dot", "sample.xlt", "sample.pot", "sample.pps", "sample.docm", "sample.dotm", "sample.dotx", "sample.xlsm", "sample.xltm", "sample.xltx", "sample.pptm", "sample.potm", "sample.ppsm", "sample.potx", "sample.ppsx"]) {
     assert.ok(page.includes('data-file="' + name + '"'), "fixture page is missing " + name);
   }
   for (const name of ["sample.fodt", "sample.fods", "sample.fodp"]) {
