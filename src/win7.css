@@ -1207,3 +1207,22 @@
 .win7-jump-list{min-width:210px;padding:4px;background:linear-gradient(#fbfdff,#edf4f8);border:1px solid #7f9db0;border-radius:4px;box-shadow:0 4px 14px #102a3c66;color:#20394a;font:12px "Segoe UI",Tahoma,sans-serif}
 .win7-jump-list button{width:100%;height:auto;min-height:28px;padding:5px 10px;text-align:left;font:12px "Segoe UI",Tahoma,sans-serif;white-space:nowrap}
 
+
+.win7-start{width:min(500px,calc(100vw - 12px));font:12px/1.25 "Segoe UI",Tahoma,sans-serif;letter-spacing:normal}
+.win7-start-columns{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(158px,.82fr)!important;height:min(410px,calc(100dvh - 148px));min-height:230px!important;max-height:calc(100dvh - 148px);overflow:hidden;padding:6px 0!important}
+.win7-start-programs,.win7-start-links{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.win7-start-programs{padding:0 7px 0 2px!important;border-right:1px solid #a9bfcd}
+.win7-start-programs>button:not(.all-programs){box-sizing:border-box;width:100%;min-width:0;height:42px;min-height:42px;flex:0 0 42px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;padding:4px 7px;text-align:left;white-space:normal}
+.win7-start-programs>button>span{width:30px;min-width:30px;height:30px;display:grid;place-items:center;flex:none}
+.win7-start-programs>button>div{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;overflow:hidden}
+.win7-start-programs>button b,.win7-start-programs>button small{display:block;max-width:100%;font:12px/16px "Segoe UI",Tahoma,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win7-start-programs>button small{font-size:10px;line-height:13px;color:#71818d}
+.win7-start-links{padding:5px 2px 0 8px!important;gap:1px!important}
+.win7-start-links>button{box-sizing:border-box;width:100%;min-width:0;height:31px;min-height:31px;flex:0 0 31px;display:flex;align-items:center;gap:6px;padding:4px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win7-start-links .win7-power-area{margin-top:auto}
+.win7-start-section-label{flex:none;line-height:20px}
+.win7-start-search{flex:none}
+.win7-task-buttons{min-width:0}
+.win7-task-buttons>button{min-width:42px;max-width:190px}
+.win7-task-buttons>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win7-jump-list{z-index:10000;max-height:calc(100dvh - 16px);overflow:auto}
