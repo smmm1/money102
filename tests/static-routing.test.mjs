@@ -75,10 +75,10 @@ test("Phase 5 opens files in document windows and previews supported browser for
 test("Phase 5 previews modern Office and OpenDocument formats with the browser parser", async () => {
   const office = await readFile(new URL("../src/OfficePreview.ts", import.meta.url), "utf8");
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-  assert.match(viewer, /parseOfficePreview\\(officeFile, ext\\)/);
+  assert.match(viewer, /parseOfficePreview\(officeFile, ext\)/);
   assert.match(viewer, /w2k-document-office-frame/);
   assert.match(viewer, /sandbox=""/);
-  assert.match(office, /OfficeParser\\.parseOffice/);
+  assert.match(office, /OfficeParser\.parseOffice/);
   for (const ext of ["docx", "docm", "xlsx", "xlsm", "pptx", "pptm", "odt", "ods", "odp", "rtf"]) {
     assert.ok(office.includes('"'+ext+'"'), "missing Office format "+ext);
   }
