@@ -29,6 +29,65 @@ const STORAGE_KEY = "money102-win7-filesystem-v1"
 const SHORTCUTS_KEY = "money102-win7-shortcuts-v1"
 const FILE_DB_NAME = "money102-win7-files-v1"
 const FILE_STORE_NAME = "uploaded-files"
+
+const OFFICE_FIXTURES_KEY = "money102-win7-office-fixtures-v1"
+const OFFICE_TEST_FOLDER_ID = "office-test-lab"
+const OFFICE_FIXTURES = [
+  { ext: "doc", title: "Word 97–2003", source: "base64/sample.doc.b64", base64: true },
+  { ext: "docx", title: "Word Open XML", source: "base64/sample.docx.b64", base64: true },
+  { ext: "xls", title: "Excel 97–2003", source: "base64/sample.xls.b64", base64: true },
+  { ext: "xlsx", title: "Excel Open XML", source: "base64/sample.xlsx.b64", base64: true },
+  { ext: "ppt", title: "PowerPoint 97–2003", source: "base64/sample.ppt.b64", base64: true },
+  { ext: "pptx", title: "PowerPoint Open XML", source: "base64/sample.pptx.b64", base64: true },
+  { ext: "rtf", title: "Rich Text Format", source: "base64/sample.rtf.b64", base64: true },
+  { ext: "odt", title: "OpenDocument Text", source: "base64/sample.odt.b64", base64: true },
+  { ext: "ods", title: "OpenDocument Spreadsheet", source: "base64/sample.ods.b64", base64: true },
+  { ext: "odp", title: "OpenDocument Presentation", source: "base64/sample.odp.b64", base64: true },
+  { ext: "ott", title: "OpenDocument Text Template", source: "base64/sample.ott.b64", base64: true },
+  { ext: "ots", title: "OpenDocument Spreadsheet Template", source: "base64/sample.ots.b64", base64: true },
+  { ext: "otp", title: "OpenDocument Presentation Template", source: "base64/sample.otp.b64", base64: true },
+  { ext: "fodt", title: "Flat OpenDocument Text", source: "sample.fodt" },
+  { ext: "fods", title: "Flat OpenDocument Spreadsheet", source: "sample.fods" },
+  { ext: "fodp", title: "Flat OpenDocument Presentation", source: "sample.fodp" },
+  { ext: "docm", title: "Word Macro-enabled (safe sample)", source: "generated/sample.docm", generated: true },
+  { ext: "dotm", title: "Word Macro Template (safe sample)", source: "generated/sample.dotm", generated: true },
+  { ext: "dotx", title: "Word Template", source: "generated/sample.dotx", generated: true },
+  { ext: "xlsm", title: "Excel Macro-enabled (safe sample)", source: "generated/sample.xlsm", generated: true },
+  { ext: "xltm", title: "Excel Macro Template (safe sample)", source: "generated/sample.xltm", generated: true },
+  { ext: "xltx", title: "Excel Template", source: "generated/sample.xltx", generated: true },
+  { ext: "pptm", title: "PowerPoint Macro-enabled (safe sample)", source: "generated/sample.pptm", generated: true },
+  { ext: "potm", title: "PowerPoint Macro Template (safe sample)", source: "generated/sample.potm", generated: true },
+  { ext: "ppsm", title: "PowerPoint Macro Show (safe sample)", source: "generated/sample.ppsm", generated: true },
+  { ext: "potx", title: "PowerPoint Template", source: "generated/sample.potx", generated: true },
+  { ext: "ppsx", title: "PowerPoint Slide Show", source: "generated/sample.ppsx", generated: true },
+  { ext: "dot", title: "Word 97–2003 Template extension test", source: "generated/sample.dot", generated: true },
+  { ext: "xlt", title: "Excel 97–2003 Template extension test", source: "generated/sample.xlt", generated: true },
+  { ext: "pot", title: "PowerPoint 97–2003 Template extension test", source: "generated/sample.pot", generated: true },
+  { ext: "pps", title: "PowerPoint 97–2003 Slide Show extension test", source: "generated/sample.pps", generated: true },
+] as const
+
+async function loadBundledOfficeFixtures(): Promise<Entry[]> {
+  const folder: Entry = { id: OFFICE_TEST_FOLDER_ID, name: "Office Test Lab", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false }
+  const files = await Promise.all(OFFICE_FIXTURES.map(async (fixture): Promise<Entry> => {
+    const response = await fetch("/file-test-fixtures/" + fixture.source)
+    if (!response.ok) throw new Error("Could not load bundled Office fixture: " + fixture.ext.toUpperCase())
+    let blob: Blob
+    if ("base64" in fixture && fixture.base64) {
+      const encoded = (await response.text()).trim()
+      const binary = atob(encoded)
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+      blob = new Blob([bytes], { type: "application/octet-stream" })
+    } else {
+      blob = await response.blob()
+    }
+    const name = "Sample " + fixture.ext.toUpperCase() + " — " + fixture.title + "." + fixture.ext
+    const storageId = "office-fixture-" + fixture.ext
+    const file = new File([blob], name, { type: blob.type || "application/octet-stream" })
+    await storeUploadedFile(storageId, file)
+    return { id: "office-fixture-entry-" + fixture.ext, name, kind: "file", parentId: OFFICE_TEST_FOLDER_ID, size: file.size, modified: now(), deleted: false, storageId }
+  }))
+  return [folder, ...files]
+}
 function openUploadedFileDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") { reject(new Error("This browser does not support IndexedDB storage.")); return }
@@ -87,6 +146,26 @@ export function WindowsExplorerProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>(loadSavedEntries)
   const [desktopShortcuts, setDesktopShortcuts] = useState<string[]>(loadSavedShortcuts)
   const [openDocument, setOpenDocument] = useState<(entry: Entry) => void>(() => () => {})
+
+  useEffect(() => {
+    let cancelled = false
+    const installOfficeTestFiles = async () => {
+      try {
+        if (localStorage.getItem(OFFICE_FIXTURES_KEY) === "ready") return
+        const bundled = await loadBundledOfficeFixtures()
+        if (cancelled) return
+        setEntries(current => {
+          const existing = new Set(current.map(entry => entry.id))
+          return [...current, ...bundled.filter(entry => !existing.has(entry.id))]
+        })
+        localStorage.setItem(OFFICE_FIXTURES_KEY, "ready")
+      } catch (error) {
+        console.warn("Windows 7 Office test files could not be installed yet; will retry on next load.", error)
+      }
+    }
+    void installOfficeTestFiles()
+    return () => { cancelled = true }
+  }, [])
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.map(({ file, ...entry }) => entry))) } catch {}
   }, [entries])
