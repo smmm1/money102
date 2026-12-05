@@ -573,7 +573,7 @@ test("Windows 7 desktop supports persistent free-position icon dragging and opti
   assert.match(desktop, /function desktopIconStyle\(/);
   assert.match(desktop, /function beginDesktopIconDrag\(/);
   assert.match(desktop, /function moveDesktopIcon\(/);
-  assert.match(desktop, /setDesktopIconPositions\(current => \(\{ \.\.\.current, \[desktopIconDrag\.id\]/);
+  assert.match(desktop, /for \(const id of desktopIconDrag\.ids\)/);
   assert.match(desktop, /if \(desktopAlignGrid\)/);
   assert.match(desktop, /onPointerDown=\{event => beginDesktopIconDrag/);
   assert.match(desktop, /moveDesktopIcon\(event\)/);
@@ -700,4 +700,11 @@ test("Windows 7 desktop moves a multi-selected icon group while preserving relat
   assert.match(desktop, /for \(const id of desktopIconDrag\.ids\)/);
   assert.match(desktop, /const dx = x - primary\.x/);
   assert.match(desktop, /const dy = y - primary\.y/);
+});
+
+
+test("Align to grid uses the selected icon size and clamps positions to the desktop surface", () => {
+  assert.match(desktop, /const rowHeight = desktopIconSize === "small" \? 76 : desktopIconSize === "large" \? 108 : 92/);
+  assert.match(desktop, /Math\.round\(pos\.y\/rowHeight\)\*rowHeight/);
+  assert.match(desktop, /Math\.min\(maxY,Math\.round\(pos\.y\/rowHeight\)\*rowHeight\)/);
 });
