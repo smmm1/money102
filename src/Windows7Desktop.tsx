@@ -430,7 +430,9 @@ function Windows7Shell() {
     const officeExtensions: Record<string, string> = { word: "docx", excel: "xlsx", powerpoint: "pptx" }
     const officeExtension = officeExtensions[id]
     if (officeExtension) {
-      void createNewOfficeDocument(id as keyof typeof OFFICE_NEW_FILE)
+      const existingOffice = !forceNew ? [...windows].reverse().find(item => item.icon === id) : undefined
+      if (existingOffice) activateWindow(existingOffice.id)
+      else void createNewOfficeDocument(id as keyof typeof OFFICE_NEW_FILE)
       setStartOpen(false)
       setAllPrograms(false)
       setStartQuery("")
@@ -676,7 +678,7 @@ function Windows7Shell() {
     ctx.beginPath()
     ctx.moveTo((event.clientX - rect.left) * (canvas.width / rect.width), (event.clientY - rect.top) * (canvas.height / rect.height))
   }
-  useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument])
+  useEffect(() => { setOpenDocument(() => (entry: Entry) => openApp("document-" + entry.id)) }, [setOpenDocument, windows, entries])
   useEffect(() => {
     function handleShellKeys(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -954,13 +956,13 @@ function Windows7Shell() {
 
     <footer className={`win7-taskbar position-${taskbarPosition} ${taskbarAutoHide ? "auto-hide" : ""} ${taskbarSmallIcons ? "small-icons" : ""}`} onClick={e => e.stopPropagation()} onContextMenu={e => { if (e.target === e.currentTarget) { e.preventDefault(); setJumpList("taskbar") } }}>
       <button className={`win7-start-orb ${startOpen ? "pressed" : ""}`} aria-label="Start" onClick={() => { setStartOpen(value => !value); setAllPrograms(false); setPowerMenu(false) }}><span>⊞</span></button>
-      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); const running = windows.some(item => item.id === id || item.id.startsWith(id + "-")); const selected = active === id || active.startsWith(id + "-"); return app ? <button key={app.id} className={`${selected ? "selected" : ""} ${running ? "running" : ""}`} title={app.title} aria-label={`${app.title}${running ? ", running" : ""}`} aria-pressed={selected} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
+      <div className="win7-pinned">{pinnedApps.map(id => { const app = apps.find(item => item.id === id); const officeApp = id === "word" || id === "excel" || id === "powerpoint"; const running = windows.some(item => item.id === id || item.id.startsWith(id + "-") || (officeApp && item.icon === id)); const selected = active === id || active.startsWith(id + "-") || (officeApp && windows.some(item => item.id === active && item.icon === id)); return app ? <button key={app.id} className={`${selected ? "selected" : ""} ${running ? "running" : ""}`} title={app.title} aria-label={`${app.title}${running ? ", running" : ""}`} aria-pressed={selected} onMouseEnter={() => setTaskbarHover(app.id)} onContextMenu={e => showJumpList(e,app.id)} onClick={() => openApp(app.id)}><Win7Icon kind={app.icon as IconKind} size={25} /></button> : null })}</div>
       <div className="win7-task-buttons">{windows.map(item => <button key={item.id} title={item.title} aria-label={`${item.title}${item.minimized ? ", minimized" : active === item.id ? ", active" : ", open"}`} aria-pressed={active === item.id && !item.minimized} className={`${active === item.id && !item.minimized ? "selected" : ""} ${item.minimized ? "minimized" : "running"}`} onMouseEnter={() => setTaskbarHover(item.id)} onContextMenu={e => showJumpList(e,item.id)} onClick={() => toggleTaskWindow(item.id)}><Win7Icon kind={item.icon as IconKind} size={21} /><span>{item.title}</span></button>)}</div>
       <div className="win7-tray"><span>⌃</span><span><Win7Icon kind="sound" size={17} /></span><span><Win7Icon kind="network" size={17} /></span><div>{timeText}<small>{dateText}</small></div></div>
       <button className="win7-show-desktop" title="Show desktop" onClick={() => setShowDesktop(value => !value)} />
     </footer>
     {taskbarHover && !jumpList && !startOpen && <div className="win7-task-preview" onMouseEnter={() => setTaskbarHover(taskbarHover)} onMouseLeave={() => setTaskbarHover(null)}>
-      {windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover+"-")).map(item => <div className="win7-preview-card" key={item.id}>
+      {windows.filter(item => item.id === taskbarHover || item.id.startsWith(taskbarHover + "-") || ((taskbarHover === "word" || taskbarHover === "excel" || taskbarHover === "powerpoint") && item.icon === taskbarHover)).map(item => <div className="win7-preview-card" key={item.id}>
         <div className="win7-preview-title"><Win7Icon kind={item.icon as IconKind} size={17}/><span>{item.title}</span><button aria-label="Close window" onClick={() => { close(item.id); setTaskbarHover(null) }}>×</button></div>
         <div className="win7-preview-snapshot" aria-label={`Preview of ${item.title}`}><div dangerouslySetInnerHTML={{ __html: taskbarPreviewHtml[item.id] || "" }} />{!taskbarPreviewHtml[item.id] && <div className="win7-preview-fallback"><Win7Icon kind={item.icon as IconKind} size={34}/><b>{item.title}</b><small>{item.minimized ? "Minimized window" : "Open window"}</small></div>}</div>
         <button className="win7-preview-activate" onClick={() => activateWindow(item.id)}>Switch to this window</button>
@@ -977,7 +979,7 @@ function Windows7Shell() {
         <div className="win7-jump-heading">{apps.find(app => app.id === jumpList)?.title || windows.find(item => item.id === jumpList)?.title || jumpList}</div>
         <button onClick={() => { openApp(jumpList); setJumpList(null) }}>Open</button>
         {apps.some(app => app.id === jumpList) && <button onClick={() => {openApp(jumpList,true);setJumpList(null)}}>Open a new window</button>}
-        {windows.filter(item => item.id === jumpList || item.id.startsWith(jumpList+"-")).map(item => <button key={item.id} onClick={() => {patch(item.id,{minimized:false});setActive(item.id);setShowDesktop(false);setJumpList(null)}}>Switch to {item.title}</button>)}
+        {windows.filter(item => item.id === jumpList || item.id.startsWith(jumpList + "-") || ((jumpList === "word" || jumpList === "excel" || jumpList === "powerpoint") && item.icon === jumpList)).map(item => <button key={item.id} onClick={() => {patch(item.id,{minimized:false});setActive(item.id);setShowDesktop(false);setJumpList(null)}}>Switch to {item.title}</button>)}
         {windows.some(item => item.id === jumpList) && <button onClick={() => { close(jumpList); setJumpList(null) }}>Close window</button>}
         {apps.some(app => app.id === jumpList) && <button onClick={() => togglePin(jumpList)}>{pinnedApps.includes(jumpList) ? "Unpin from taskbar" : "Pin to taskbar"}</button>}
       </>}
