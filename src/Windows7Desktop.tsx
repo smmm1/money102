@@ -717,13 +717,13 @@ function Windows7Shell() {
         <button role="menuitem" onClick={() => { openDocument(contextEntry); setDesktopShortcutMenu(null) }}>Default viewer</button>
         <div className="win7-context-divider" />
         <button role="menuitem" onClick={() => { const name=window.prompt("Rename",contextEntry.name); if(name?.trim()) setEntries(current=>current.map(item=>item.id===contextEntry.id?{...item,name:name.trim(),modified:new Date().toLocaleDateString("th-TH")}:item)); setDesktopShortcutMenu(null) }}>Rename</button>
-        <button role="menuitem" onClick={() => deleteDesktopShortcut(contextEntry.id)}>Delete</button>
+        <button role="menuitem" onClick={() => deleteDesktopShortcuts(desktopSelection.includes(contextEntry.id) && desktopSelection.length > 1 ? desktopSelection : [contextEntry.id])}>Delete</button>
       </>}
       {contextEntry?.kind === "folder" && <>
         <button role="menuitem" onClick={() => { openApp("folder-" + contextEntry.id); setDesktopShortcutMenu(null) }}>Open folder</button>
         <div className="win7-context-divider" />
         <button role="menuitem" onClick={() => { const name=window.prompt("Rename folder",contextEntry.name); if(name?.trim()) setEntries(current=>current.map(item=>item.id===contextEntry.id?{...item,name:name.trim(),modified:new Date().toLocaleDateString("th-TH")}:item)); setDesktopShortcutMenu(null) }}>Rename</button>
-        <button role="menuitem" onClick={() => deleteDesktopShortcut(contextEntry.id)}>Delete</button>
+        <button role="menuitem" onClick={() => deleteDesktopShortcuts(desktopSelection.includes(contextEntry.id) && desktopSelection.length > 1 ? desktopSelection : [contextEntry.id])}>Delete</button>
       </>}
       {contextEntry && <button role="menuitem" onClick={() => { setDesktopPropertiesEntry(contextEntry); setDesktopShortcutMenu(null) }}>Properties</button>}
       {contextSystemId && <><button role="menuitem" onClick={() => { openApp(contextSystemId==="computer"?"computer":contextSystemId==="recycle"?"recycle":"documents"); setDesktopShortcutMenu(null) }}>Explore</button>{contextSystemId === "computer" && <button role="menuitem" onClick={() => { openApp("system"); setDesktopShortcutMenu(null) }}>Properties</button>}{contextSystemId === "recycle" && <button role="menuitem" onClick={() => void emptyDesktopRecycleBin()}>Empty Recycle Bin</button>}</>}
