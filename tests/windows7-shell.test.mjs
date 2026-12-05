@@ -722,3 +722,13 @@ test("Windows 7 Personalization can preview, load and persist a custom desktop w
   assert.match(desktopSource, /appearance\.wallpaper === "custom" && appearance\.customWallpaper/);
   assert.match(cssSource, /\.win7-wallpaper-browse\{/);
 });
+
+
+test("Windows 7 desktop item Properties reports the actual nested parent path", () => {
+  const desktopSource = desktop;
+  assert.match(desktopSource, /function desktopEntryLocation\(entry: Entry\)/);
+  assert.match(desktopSource, /if \(parentId === "documents"\) \{ segments\.unshift\("Documents"\); break \}/);
+  assert.match(desktopSource, /segments\.unshift\(parent\.name\)/);
+  assert.match(desktopSource, /desktopEntryLocation\(desktopPropertiesEntry\)/);
+  assert.doesNotMatch(desktopSource, /<b>Location:<\/b><span>Computer\\Documents<\/span>/);
+});
