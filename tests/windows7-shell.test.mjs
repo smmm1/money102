@@ -542,3 +542,15 @@ test("Windows 7 desktop sorting restores auto-arrange and display reports the li
   assert.match(controlPanel, /Screen resolution/);
   assert.match(controlPanel, /cannot change your physical monitor resolution/);
 });
+
+test("Windows 7 desktop separates blank-area and item context menus", async () => {
+  const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
+  assert.match(desktop, /target\.closest\("\.win7-desktop-icons button"\)/);
+  assert.match(desktop, /setDesktopShortcutMenu\(null\); setDesktopShortcutSelected\(null\)/);
+  assert.match(desktop, /showShortcutContext\(e, entry\.id\)/);
+  assert.match(desktop, /showShortcutContext\(event,"system:computer"\)/);
+  assert.match(desktop, /role="menu" aria-label=\{contextEntry/);
+  assert.match(desktop, /Open with/);
+  assert.match(desktop, /window\.prompt\("Rename"/);
+  assert.match(desktop, /deleteDesktopShortcut\(contextEntry\.id\)/);
+});
