@@ -4,12 +4,13 @@ import type { Entry } from "./WindowsExplorer"
 
 type OfficeKind = "word" | "excel" | "powerpoint"
 
-export default function OfficeSuite({ entry, blob, officeKind, officeName, officeMark, onSaveOffice }: {
+export default function OfficeSuite({ entry, blob, officeKind, officeName, officeMark, readOnly = false, onSaveOffice }: {
   entry: Entry
   blob: Blob
   officeKind: OfficeKind
   officeName: string
   officeMark: string
+  readOnly?: boolean
   onSaveOffice?: (entry: Entry, file: File) => Promise<void>
 }) {
   const [dirty, setDirty] = useState(false)
@@ -48,14 +49,14 @@ export default function OfficeSuite({ entry, blob, officeKind, officeName, offic
       <DocViewer
         src={blob}
         name={entry.name}
-        editable
-        allowEdit
-        allowSave
+        editable={!readOnly}
+        allowEdit={!readOnly}
+        allowSave={!readOnly}
         allowDownload
         allowOpen
         fileMenu
         theme="light"
-        onDirtyChange={value => { setDirty(value); if (value) setStatus("Editing") }}
+        onDirtyChange={value => { if (!readOnly) { setDirty(value); if (value) setStatus("Editing") } }}
         onSave={(savedBlob, savedName) => { void saveOfficeFile(savedBlob, savedName) }}
         onError={error => setStatus(error instanceof Error ? error.message : "Document could not be opened")}
       />
