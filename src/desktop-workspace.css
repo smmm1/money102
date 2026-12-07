@@ -144,3 +144,41 @@
 .w2k-office-suite-reader .w2k-office-suite-titlebar,.w2k-office-suite-reader .w2k-office-suite-status{display:none}
 .w2k-office-suite-reader .w2k-office-suite-workspace{background:#edf0f2;padding:18px;box-sizing:border-box;overflow:auto}
 .w2k-office-suite-reader .w2k-office-suite-workspace>.de-root{max-width:1100px;margin:0 auto;background:#fff;box-shadow:0 2px 12px #18212b0d}
+
+
+/* Keep the view toggles grouped with the close button, never over the filename. */
+.pc-workspace .pc-preview-sheet>header>.pc-preview-actions{
+  min-width:0!important;flex:none!important;display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:flex-end!important;gap:8px!important;margin-left:0!important;
+}
+.pc-workspace .pc-preview-actions .pc-preview-modes{
+  flex:none!important;display:flex!important;align-items:center!important;gap:3px!important;
+  padding:3px!important;border:1px solid #e1e5e9!important;border-radius:8px!important;background:#f5f6f7!important;
+}
+.pc-workspace .pc-preview-actions .pc-preview-modes button{
+  width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;
+  padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:6px!important;
+  background:transparent!important;color:#69747c!important;font-size:17px!important;line-height:1!important;
+}
+.pc-workspace .pc-preview-actions .pc-preview-modes button.active{
+  background:#fff!important;color:#c66d37!important;box-shadow:0 1px 4px #17212b20!important;
+}
+.pc-workspace .pc-preview-actions .pc-preview-modes button:hover:not(.active){background:#e9ecee!important}
+.pc-workspace .pc-preview-actions .pc-mode-icon{display:block;transform-origin:center}
+.pc-workspace .pc-preview-actions .pc-preview-modes button.active .pc-mode-icon{animation:pc-mode-switch-in .34s cubic-bezier(.2,.8,.2,1) both}
+.pc-workspace .pc-preview-actions .mw-preview-close{margin-left:0!important}
+@keyframes pc-mode-switch-in{
+  0%{opacity:.45;transform:rotate(-18deg) scale(.72)}
+  65%{opacity:1;transform:rotate(5deg) scale(1.14)}
+  100%{opacity:1;transform:rotate(0) scale(1)}
+}
+@media(max-width:700px){
+  .pc-workspace .pc-preview-sheet>header{flex-wrap:nowrap!important;gap:10px!important}
+  .pc-workspace .pc-preview-file-title{flex:1 1 0!important;flex-basis:0!important}
+  .pc-workspace .pc-preview-actions{order:0!important}
+  .pc-workspace .pc-preview-actions .pc-preview-modes{width:auto!important}
+  .pc-workspace .pc-preview-actions .pc-preview-modes button{flex:none!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .pc-workspace .pc-preview-actions .pc-preview-modes button.active .pc-mode-icon{animation:none!important}
+}
