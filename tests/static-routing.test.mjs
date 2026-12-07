@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
 const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
 const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
@@ -23,6 +24,8 @@ test("the application uses one responsive workspace instead of a simulated opera
   assert.match(auth, /<WindowsExplorerProvider>/);
   assert.match(auth, /<MobileWorkspace \/>/);
   assert.doesNotMatch(auth, /Windows7Desktop|Windows7SystemPanels|matchMedia/);
+  assert.doesNotMatch(html, /Windows 7|Aero|Desktop Simulator/);
+  assert.doesNotMatch(explorer, /Windows 7 PDF Viewer Sample|Welcome to Windows 7 Web Desktop|Windows Photo Viewer/);
   assert.doesNotMatch(auth, /Nexus|nexusContent/i);
   assert.doesNotMatch(desktop, /NEXUS|nexus|nexusContent/i);
   assert.match(desktop, /Computer/);
