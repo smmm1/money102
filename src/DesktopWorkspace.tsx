@@ -47,13 +47,13 @@ export default function DesktopWorkspace(){
   const [kind,setKind]=useState<Kind>("all")
   const [sort,setSort]=useState<"modified"|"name"|"size">("modified")
   const [selectedId,setSelectedId]=useState<string|null>(null)
+  const [opened,setOpened]=useState<Entry|null>(null)
   const [notice,setNotice]=useState("")
   const [busy,setBusy]=useState(false)
   const uploadRef=useRef<HTMLInputElement>(null)
 
   const active=useMemo(()=>entries.filter(e=>!e.deleted),[entries])
   const files=active.filter(e=>e.kind==="file")
-  const selected=entries.find(e=>e.id===selectedId&&!e.deleted&&e.kind==="file")||null
   const currentFolder=folderId?active.find(e=>e.id===folderId&&e.kind==="folder")||null:null
   const crumbs=useMemo(()=>{
     const chain:Entry[]=[];let cursor=currentFolder
@@ -85,14 +85,16 @@ export default function DesktopWorkspace(){
   },[entries,area,folderId,kind,query,sort])
 
   useEffect(()=>{
-    if(selectedId&&!selected)setSelectedId(null)
-  },[selectedId,selected])
+    if(selectedId&&!entries.some(e=>e.id===selectedId&&!e.deleted))setSelectedId(null)
+    if(opened&&!entries.some(e=>e.id===opened.id&&!e.deleted))setOpened(null)
+  },[selectedId,opened,entries])
 
   async function selectEntry(entry:Entry){
     if(entry.kind==="folder"){setFolderId(entry.id);setArea("all");setKind("all");setQuery("");return}
     setSelectedId(entry.id)
+    setOpened(entry)
     if(!entry.file&&entry.storageId){
-      try{const file=await getUploadedFile(entry.storageId);if(file)setEntries(current=>current.map(e=>e.id===entry.id?{...e,file}:e))}
+      try{const file=await getUploadedFile(entry.storageId);if(file){setEntries(current=>current.map(e=>e.id===entry.id?{...e,file}:e));setOpened(current=>current?.id===entry.id?{...current,file}:current)}}
       catch{setNotice("เปิดไฟล์จากพื้นที่จัดเก็บในอุปกรณ์ไม่สำเร็จ")}
     }
   }
@@ -139,10 +141,12 @@ export default function DesktopWorkspace(){
   }
   function saveText(entry:Entry,content:string){
     setEntries(current=>current.map(e=>e.id===entry.id?{...e,content,modified:new Date().toISOString()}:e))
+    setOpened(current=>current?.id===entry.id?{...current,content}:current)
   }
   async function saveOffice(entry:Entry,file:File){
     await storeUploadedFile(entry.storageId||entry.id,file)
     setEntries(current=>current.map(e=>e.id===entry.id?{...e,file,size:file.size,modified:new Date().toISOString()}:e))
+    setOpened(current=>current?.id===entry.id?{...current,file,size:file.size}:current)
   }
   const title=area==="overview"?"ภาพรวม":area==="all"?(currentFolder?.name||"ไฟล์ทั้งหมด"):area==="recent"?"เปิดล่าสุด":area==="media"?"รูปภาพและสื่อ":"ถังขยะ"
   const nav=(id:Area)=>{setArea(id);setFolderId(null);setKind("all");setQuery("")}
