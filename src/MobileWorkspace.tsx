@@ -257,8 +257,8 @@ export default function MobileWorkspace() {
       </div>}
       <label className="mw-search"><span>⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="ค้นหาชื่อไฟล์หรือโฟลเดอร์…" /><kbd>ค้นหา</kbd></label>
       {section === "files" && <><div className="mw-library-summary"><b>{allFiles.length.toLocaleString("th-TH")} ไฟล์ในคลังทั้งหมด</b><span>รวมทุกโฟลเดอร์ · แยกตามนามสกุล</span></div><div className="mw-filter-strip">
-        <button className={!extensionFilter?"active":""} onClick={() => setExtensionFilter("")}>ทุกไฟล์ <b>{allFiles.length}</b></button>
-        {extensionCounts.map(([ext,count]) => <button key={ext} className={extensionFilter===ext?"active":""} onClick={() => setExtensionFilter(ext)}>{ext === "(ไม่มีนามสกุล)" ? "ไม่มีนามสกุล" : "."+ext} <b>{count}</b></button>)}
+        <button className={!extensionFilter?"active":""} onClick={() => {setFolderId(null);setExtensionFilter("")}}>ทุกไฟล์ <b>{allFiles.length}</b></button>
+        {extensionCounts.map(([ext,count]) => <button key={ext} className={extensionFilter===ext?"active":""} onClick={() => {setFolderId(null);setExtensionFilter(ext)}}>{ext === "(ไม่มีนามสกุล)" ? "ไม่มีนามสกุล" : "."+ext} <b>{count}</b></button>)}
       </div></>}
       {section === "trash" && <p className="mw-helper">รายการที่ลบจะอยู่ในถังขยะจนกว่าจะถูกลบถาวรจากระบบเดิม</p>}
       <div className="mw-list-toolbar">
