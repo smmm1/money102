@@ -199,9 +199,13 @@ export default function DesktopWorkspace(){
       </div>
     </main>
 
-    <aside className="pc-preview">
-      {selected?<><div className="pc-preview-head"><div><small>FILE PREVIEW</small><b title={selected.name}>{selected.name}</b></div><button onClick={()=>setSelectedId(null)} aria-label="ปิดตัวอย่าง">×</button></div><div className="pc-preview-meta"><span>{extOf(selected.name).toUpperCase()||"FILE"}</span><span>{formatBytes(selected.size)}</span><span>{dateText(selected.modified)}</span></div><div className="pc-preview-viewer"><DocumentViewer key={selected.id} entry={selected} onSave={saveText} onSaveOffice={saveOffice}/></div><div className="pc-preview-footer"><button onClick={()=>rename(selected)}>เปลี่ยนชื่อ</button><button onClick={()=>trash(selected)}>ย้ายไปถังขยะ</button></div></>:<div className="pc-preview-empty"><div className="pc-preview-empty-icon">▧</div><b>ตัวอย่างไฟล์</b><p>เลือกไฟล์จากรายการเพื่อดูเนื้อหา รูปภาพ วิดีโอ หรือเอกสารได้ที่นี่</p><span>PREVIEW PANEL</span></div>}
-    </aside>
+    {opened&&<div className="mw-preview-backdrop pc-preview-backdrop" role="dialog" aria-modal="true" aria-label={"ตัวอย่าง "+opened.name} onClick={()=>setOpened(null)}>
+      <section className="mw-preview-sheet pc-preview-sheet" onClick={event=>event.stopPropagation()}>
+        <header><div><b>{opened.name}</b><small>{kindOf(opened.name)} · {formatBytes(opened.size)}</small></div><button className="mw-preview-close" onClick={()=>setOpened(null)} aria-label="ปิดตัวอย่าง">×</button></header>
+        <div className="mw-preview-content"><DocumentViewer key={opened.id} entry={opened} onSave={saveText} onSaveOffice={saveOffice}/></div>
+        <button className="mw-preview-floating-back" onClick={()=>setOpened(null)} aria-label="กลับไปยังรายการไฟล์"><span aria-hidden="true">←</span> กลับไปยังไฟล์</button>
+      </section>
+    </div>}
     <input ref={uploadRef} type="file" multiple hidden onChange={e=>void upload(e.target.files)}/>
     {notice&&<div className="pc-notice" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
   </div>
