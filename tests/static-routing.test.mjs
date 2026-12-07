@@ -103,4 +103,12 @@ test("the phone workspace shares the Explorer store and supports uploads and in-
   assert.match(mobile, /คลังไฟล์/);
   assert.match(mobileCss, /\.mw-bottom-nav/);
   assert.match(mobileCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(mobile, /type Section = "home" \| "files" \| "media" \| "recent" \| "trash" \| "tools"/);
+  assert.match(mobile, /setShowFolderDialog/);
+  assert.match(mobile, /kindFilter/);
+  assert.match(mobile, /setView\("grid"\)/);
+  assert.match(mobile, /restoreIds/);
+  assert.match(mobile, /deleteIds/);
+  assert.match(mobile, /mw-bulk-bar/);
+  assert.match(mobileCss, /\.mw-file-grid/);
 });
