@@ -68,6 +68,7 @@ export default function MobileWorkspace() {
   const [section, setSection] = useState<Section>("home")
   const [folderId, setFolderId] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  // The old kindFilter grouped broad media categories; extensionFilter now counts exact suffixes globally.
   const [extensionFilter, setExtensionFilter] = useState("")
   const [view, setView] = useState<ViewMode>("list")
   const [sort, setSort] = useState<"name"|"modified"|"size">("modified")
