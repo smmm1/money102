@@ -17,7 +17,7 @@ type ExplorerContextValue = {
 const ExplorerStore = createContext<ExplorerContextValue | null>(null)
 const now = () => new Date().toLocaleDateString("th-TH")
 function samplePdfDataUrl() {
-  const stream = "BT /F1 24 Tf 72 720 Td (Windows 7 PDF Viewer Sample) Tj /F1 13 Tf 0 -38 Td (This file opens inside the simulated desktop.) Tj 0 -24 Td (Use the browser PDF controls to zoom and navigate.) Tj ET"
+  const stream = "BT /F1 24 Tf 72 720 Td (Windows 7 PDF Viewer Sample) Tj /F1 13 Tf 0 -38 Td (This sample PDF opens in the document preview.) Tj 0 -24 Td (Use the browser PDF controls to zoom and navigate.) Tj ET"
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -44,7 +44,7 @@ const seed: Entry[] = [
   { id: "documents", name: "My Documents", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "pictures", name: "My Pictures", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
   { id: "downloads", name: "Downloads", kind: "folder", parentId: null, size: 0, modified: now(), deleted: false },
-  { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to Windows 7 Web Desktop.\n\nFiles and folders you create here are saved in this browser. They are stored locally on this device and do not automatically sync to other devices." },
+  { id: "readme", name: "Welcome.txt", kind: "file", parentId: "documents", size: 126, modified: now(), deleted: false, content: "Welcome to your Money102 file workspace.\n\nFiles and folders you create here are saved in this browser. They are stored locally on this device and do not automatically sync to other devices." },
 
   { id: "notes", name: "Notes", kind: "folder", parentId: "documents", size: 0, modified: now(), deleted: false },
   { id: "sample-image", name: "Sample landscape.svg", kind: "file", parentId: "pictures", size: 1800, modified: now(), deleted: false, content: sampleLandscape },
