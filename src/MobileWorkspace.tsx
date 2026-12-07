@@ -7,7 +7,7 @@ type Section = "home" | "files" | "media" | "recent" | "trash" | "tools"
 type ViewMode = "list" | "grid"
 type MediaKind = "all" | "image" | "video" | "audio" | "document" | "other"
 
-const groups: Record<MediaKind, string[]> = {
+const groups: Record<Exclude<MediaKind, "all">, string[]> = {
   image: ["png","apng","jpg","jpeg","gif","webp","bmp","avif","svg","tif","tiff"],
   video: ["mp4","webm","mov","m4v","mpeg","mpg","avi","mkv"],
   audio: ["mp3","wav","ogg","oga","m4a","aac","flac","wma"],
