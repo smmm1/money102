@@ -17,7 +17,7 @@ type ExplorerContextValue = {
 const ExplorerStore = createContext<ExplorerContextValue | null>(null)
 const now = () => new Date().toLocaleDateString("th-TH")
 function samplePdfDataUrl() {
-  const stream = "BT /F1 24 Tf 72 720 Td (Windows 7 PDF Viewer Sample) Tj /F1 13 Tf 0 -38 Td (This sample PDF opens in the document preview.) Tj 0 -24 Td (Use the browser PDF controls to zoom and navigate.) Tj ET"
+  const stream = "BT /F1 24 Tf 72 720 Td (Money102 PDF Sample) Tj /F1 13 Tf 0 -38 Td (This sample PDF opens in the document preview.) Tj 0 -24 Td (Use the browser PDF controls to zoom and navigate.) Tj ET"
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
