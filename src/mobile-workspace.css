@@ -39,3 +39,15 @@
 .mw-breadcrumb .mw-folder-back span{font-size:17px;line-height:1}
 .mw-breadcrumb>button:not(.mw-folder-back){flex:0 0 auto}
 .mw-breadcrumb>span{flex:0 0 auto}
+
+/* Global extension inventory and one-hand preview exit */
+.mw-library-summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 2px 0;color:#52616c}
+.mw-library-summary b{font-size:11px;font-weight:600}
+.mw-library-summary span{font-size:9px;color:#929ba3}
+.mw-filter-strip button b{margin-left:4px;font-size:9px;color:#a0a9b0;font-weight:600}
+.mw-filter-strip button.active b{color:#d87536}
+.mw-preview-sheet{position:relative;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+.mw-preview-content{padding-bottom:12px}
+.mw-preview-sheet>header .mw-preview-close{width:34px;height:34px;flex:0 0 auto;border:0;border-radius:50%;background:#f1f3f5;color:#66737e;font-size:23px;line-height:1}
+.mw-preview-floating-back{position:absolute;z-index:3;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;min-width:154px;height:46px;padding:0 20px;border:0;border-radius:24px;background:#e9823c;color:#fff;box-shadow:0 5px 18px #17212b30;font:600 12px Prompt,system-ui;white-space:nowrap}
+.mw-preview-floating-back span{font-size:19px;line-height:1}
