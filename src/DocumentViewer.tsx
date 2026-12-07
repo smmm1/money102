@@ -67,7 +67,7 @@ function dataUrlBlob(value: string): Blob | null {
   } catch { return null }
 }
 
-export default function DocumentViewer({ entry, onSave, onSaveAs, onSaveOffice }: { entry: Entry | null; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => boolean; onSaveOffice?: (entry: Entry, file: File) => Promise<void> }) {
+export default function DocumentViewer({ entry, readOnly = true, onSave, onSaveAs, onSaveOffice }: { entry: Entry | null; readOnly?: boolean; onSave?: (entry: Entry, content: string) => void; onSaveAs?: (entry: Entry, content: string, name: string) => boolean; onSaveOffice?: (entry: Entry, file: File) => Promise<void> }) {
   const [text, setText] = useState("")
   const [dirty, setDirty] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -125,7 +125,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs, onSaveOffice }
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   useEffect(() => {
     let cancelled = false
-    setText(""); setDirty(false); setEditing(false); setError("")
+    setText(""); setDirty(false); setEditing(!readOnly); setError("")
     if (blob && (csv || textFile)) {
       setTextLoading(true)
       blob.text()
@@ -135,7 +135,7 @@ export default function DocumentViewer({ entry, onSave, onSaveAs, onSaveOffice }
     } else setTextLoading(false)
 
     return () => { cancelled = true }
-  }, [blob, csv, textFile])
+  }, [blob, csv, textFile, readOnly])
 
   useEffect(() => {
     let cancelled = false
@@ -233,8 +233,8 @@ export default function DocumentViewer({ entry, onSave, onSaveAs, onSaveOffice }
       : audio ? <div className="w2k-document-media"><div className="w2k-document-media-icon">♫</div><strong>{entry.name}</strong><audio controls preload="metadata" src={url}>Your browser does not support audio playback.</audio><small>Audio playback uses the formats and codecs supported by this browser.</small></div>
       : video ? <div className="w2k-document-media w2k-document-video"><video controls muted playsInline preload="metadata" src={url}>Your browser does not support video playback.</video><strong>{entry.name}</strong><small>Video playback depends on browser codec support. If it cannot play, download the original file.</small></div>
       : csv ? <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "CSV preview"}</span><button onClick={() => setEditing(value => !value)}>{editing ? "Preview" : "Edit"}</button><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button onClick={convertText}>Export JSON</button></div>{editing ? <textarea aria-label="Edit CSV contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} /> : <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : textLoading ? <p>Loading preview…</p> : !text.trim() ? <p>This file is empty.</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>}</div>
-      : office ? <OfficeSuite entry={entry} blob={blob} officeKind={officeKind} officeName={officeName} officeMark={officeMark} onSaveOffice={onSaveOffice} />
-      : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAsText}>Save As TXT…</button>{ext === "json" && <button onClick={convertText}>Export CSV</button>}</div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
+      : office ? <OfficeSuite entry={entry} blob={blob} readOnly={readOnly} officeKind={officeKind} officeName={officeName} officeMark={officeMark} onSaveOffice={onSaveOffice} />
+      : {readOnly ? <div className="w2k-document-reader-page"><article>{textLoading ? "กำลังอ่านไฟล์…" : error || text || "ไฟล์นี้ไม่มีข้อความ"}</article></div> : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAsText}>Save As TXT…</button>{ext === "json" && <button onClick={convertText}>Export CSV</button>}</div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}}
     {conversion && <p className="w2k-document-convert-status" role="status">{conversion}</p>}
   </div>
 }
