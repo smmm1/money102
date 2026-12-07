@@ -68,7 +68,7 @@ export default function MobileWorkspace() {
   const [section, setSection] = useState<Section>("home")
   const [folderId, setFolderId] = useState<string | null>(null)
   const [query, setQuery] = useState("")
-  const [kindFilter, setKindFilter] = useState<MediaKind>("all")
+  const [extensionFilter, setExtensionFilter] = useState("")
   const [view, setView] = useState<ViewMode>("list")
   const [sort, setSort] = useState<"name"|"modified"|"size">("modified")
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -83,6 +83,14 @@ export default function MobileWorkspace() {
   const allFiles = active.filter(entry => entry.kind === "file")
   const mediaFiles = allFiles.filter(entry => ["image","video","audio"].includes(kindOf(entry.name)))
   const pdfFiles = allFiles.filter(entry => extension(entry.name) === "pdf")
+  const extensionCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const file of allFiles) {
+      const ext = extension(file.name) || "(ไม่มีนามสกุล)"
+      counts.set(ext, (counts.get(ext) || 0) + 1)
+    }
+    return [...counts.entries()].sort((a,b) => a[0].localeCompare(b[0], "en"))
+  }, [allFiles])
   const currentFolder = folderId ? entries.find(entry => entry.id === folderId && entry.kind === "folder" && !entry.deleted) || null : null
   const breadcrumbs = useMemo(() => {
     const chain: Entry[] = []
@@ -100,12 +108,12 @@ export default function MobileWorkspace() {
       if (entry.deleted) return false
       if (section === "recent") return entry.kind === "file"
       if (section === "media") return entry.kind === "file" && ["image","video","audio"].includes(kindOf(entry.name))
-      if (section === "files") return entry.parentId === folderId
+      if (section === "files") return folderId ? entry.parentId === folderId : entry.kind === "folder" ? entry.parentId === null : true
       return false
     })
     if (section === "recent") result.sort((a,b) => Date.parse(b.modified) - Date.parse(a.modified))
     else if (section !== "trash" && section !== "files") result.sort((a,b) => Date.parse(b.modified) - Date.parse(a.modified))
-    if (section === "files" && kindFilter !== "all") result = result.filter(entry => entry.kind === "file" && kindOf(entry.name) === kindFilter)
+    if (section === "files" && extensionFilter) result = result.filter(entry => entry.kind === "file" && (extension(entry.name) || "(ไม่มีนามสกุล)") === extensionFilter)
     if (query.trim()) result = result.filter(entry => entry.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
     result.sort((a,b) => {
       if (section === "trash") return a.name.localeCompare(b.name, "th")
@@ -115,7 +123,7 @@ export default function MobileWorkspace() {
       return Date.parse(b.modified) - Date.parse(a.modified)
     })
     return result
-  }, [entries, section, folderId, kindFilter, query, sort])
+  }, [entries, section, folderId, extensionFilter, query, sort])
 
   async function upload(filesToUpload: FileList | null) {
     if (!filesToUpload?.length) return
@@ -129,7 +137,7 @@ export default function MobileWorkspace() {
         setEntries(current => [entry, ...current.filter(item => item.id !== id)])
         added++
       }
-      setSection("files"); setKindFilter("all")
+      setSection("files"); setExtensionFilter("")
       setNotice("เพิ่มไฟล์ " + added + " รายการแล้ว")
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "เพิ่มไฟล์ไม่สำเร็จ")
@@ -215,7 +223,7 @@ export default function MobileWorkspace() {
         <div className="mw-storage-meta"><span>{active.filter(item => item.kind === "folder").length} โฟลเดอร์</span><span>{formatSize(allFiles.reduce((sum,item)=>sum+item.size,0))} รวม</span></div>
       </div>
       <div className="mw-stat-grid">
-        <button onClick={() => {setSection("files");setFolderId(null);setKindFilter("all")}}><span className="mw-stat-icon">▤</span><strong>{allFiles.length}</strong><small>ไฟล์ทั้งหมด</small></button>
+        <button onClick={() => {setSection("files");setFolderId(null);setExtensionFilter("")}}><span className="mw-stat-icon">▤</span><strong>{allFiles.length}</strong><small>ไฟล์ทั้งหมด</small></button>
         <button onClick={() => setSection("media")}><span className="mw-stat-icon">▧</span><strong>{mediaFiles.length}</strong><small>รูปและสื่อ</small></button>
         <button onClick={() => setSection("files")}><span className="mw-stat-icon">PDF</span><strong>{pdfFiles.length}</strong><small>เอกสาร PDF</small></button>
       </div>
@@ -248,9 +256,10 @@ export default function MobileWorkspace() {
         {breadcrumbs.map(item => <span key={item.id}> / <button onClick={() => {setFolderId(item.id);setSelectedIds([]);setQuery("")}}>{item.name}</button></span>)}
       </div>}
       <label className="mw-search"><span>⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="ค้นหาชื่อไฟล์หรือโฟลเดอร์…" /><kbd>ค้นหา</kbd></label>
-      {section === "files" && <div className="mw-filter-strip">
-        {(["all","document","image","video","audio","other"] as MediaKind[]).map(kind => <button key={kind} className={kindFilter===kind?"active":""} onClick={() => setKindFilter(kind)}>{labelOf(kind)}</button>)}
-      </div>}
+      {section === "files" && <><div className="mw-library-summary"><b>{allFiles.length.toLocaleString("th-TH")} ไฟล์ในคลังทั้งหมด</b><span>รวมทุกโฟลเดอร์ · แยกตามนามสกุล</span></div><div className="mw-filter-strip">
+        <button className={!extensionFilter?"active":""} onClick={() => {setFolderId(null);setExtensionFilter("")}}>ทุกไฟล์ <b>{allFiles.length}</b></button>
+        {extensionCounts.map(([ext,count]) => <button key={ext} className={extensionFilter===ext?"active":""} onClick={() => {setFolderId(null);setExtensionFilter(ext)}}>{ext === "(ไม่มีนามสกุล)" ? "ไม่มีนามสกุล" : "."+ext} <b>{count}</b></button>)}
+      </div></>}
       {section === "trash" && <p className="mw-helper">รายการที่ลบจะอยู่ในถังขยะจนกว่าจะถูกลบถาวรจากระบบเดิม</p>}
       <div className="mw-list-toolbar">
         <span>{visible.length} รายการ</span>
@@ -293,8 +302,9 @@ export default function MobileWorkspace() {
 
     {opened && <div className="mw-preview-backdrop" role="dialog" aria-modal="true" aria-label={"ตัวอย่าง " + opened.name}>
       <section className="mw-preview-sheet">
-        <header><button className="mw-preview-back" onClick={() => setOpened(null)} aria-label="กลับไปยังรายการไฟล์"><span aria-hidden="true">←</span> กลับ</button><div><b>{opened.name}</b><small>{fileLabel(opened.name)} · {formatSize(opened.size)}</small></div></header>
+        <header><div><b>{opened.name}</b><small>{fileLabel(opened.name)} · {formatSize(opened.size)}</small></div><button className="mw-preview-close" onClick={() => setOpened(null)} aria-label="ปิดตัวอย่าง">×</button></header>
         <div className="mw-preview-content"><DocumentViewer key={opened.id} entry={opened} onSave={saveText} onSaveOffice={async (entry,file) => {await storeUploadedFile(entry.storageId||entry.id,file);setEntries(current=>current.map(item=>item.id===entry.id?{...item,file,size:file.size,modified:new Date().toISOString()}:item));setOpened(current=>current?.id===entry.id?{...current,file,size:file.size}:current)}} /></div>
+        <button className="mw-preview-floating-back" onClick={() => setOpened(null)} aria-label="กลับไปยังรายการไฟล์"><span aria-hidden="true">←</span> กลับไปยังไฟล์</button>
       </section>
     </div>}
   </main>
