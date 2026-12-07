@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const auth = await readFile(new URL("../src/CloudAuth.tsx", import.meta.url), "utf8");
 const desktop = await readFile(new URL("../src/Windows7Desktop.tsx", import.meta.url), "utf8");
 const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
@@ -19,10 +20,12 @@ test("the application entry point mounts the desktop shell without a login gate"
   assert.doesNotMatch(app, /DayTogether|Savings|Health|SplitBill/);
 });
 
-test("the Windows 7 desktop contains no NEXUS application or shortcuts", () => {
-  assert.match(auth, /<Windows7Desktop standalone=\{false\} \/>/);
+test("the application uses one responsive workspace instead of a simulated operating-system shell", () => {
   assert.match(auth, /<WindowsExplorerProvider>/);
-  assert.match(auth, /isMobile \? <MobileWorkspace \/>/);
+  assert.match(auth, /<MobileWorkspace \/>/);
+  assert.doesNotMatch(auth, /Windows7Desktop|Windows7SystemPanels|matchMedia/);
+  assert.doesNotMatch(html, /Windows 7|Aero|Desktop Simulator/);
+  assert.doesNotMatch(explorer, /Windows 7 PDF Viewer Sample|Welcome to Windows 7 Web Desktop|Windows Photo Viewer/);
   assert.doesNotMatch(auth, /Nexus|nexusContent/i);
   assert.doesNotMatch(desktop, /NEXUS|nexus|nexusContent/i);
   assert.match(desktop, /Computer/);
@@ -93,8 +96,10 @@ test("Phase 5 uses the browser Office engine for legacy, modern and OpenDocument
 });
 
 
-test("the phone workspace shares the Explorer store and supports uploads and in-app previews", () => {
-  assert.match(auth, /matchMedia\("\(max-width: 700px\)"\)/);
+test("the responsive workspace shares the Explorer store and supports uploads and in-app previews", () => {
+  assert.doesNotMatch(auth, /matchMedia/);
+  assert.match(mobileCss, /@media \(min-width: 900px\)/);
+  assert.match(mobileCss, /grid-template-columns: 248px minmax\(0, 1fr\)/);
   assert.match(mobile, /useWindowsExplorerStore/);
   assert.match(mobile, /storeUploadedFile/);
   assert.match(mobile, /getUploadedFile/);
