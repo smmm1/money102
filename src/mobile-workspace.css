@@ -252,3 +252,72 @@
   .mw-file-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mw-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* Desktop file browser: compact list + persistent right-side preview. */
+@media (min-width: 1200px) {
+  .mobile-workspace.has-preview .mw-page-heading,
+  .mobile-workspace.has-preview .mw-library,
+  .mobile-workspace.has-preview .mw-home {
+    width: calc(100vw - 248px - 42vw);
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 38px;
+    padding-right: 22px;
+  }
+  .mobile-workspace.has-preview .mw-page-heading { padding-top: 22px; padding-bottom: 14px; }
+  .mobile-workspace.has-preview .mw-library { padding-bottom: 24px; }
+  .mw-preview-backdrop {
+    position: fixed;
+    z-index: 24;
+    top: 68px;
+    left: calc(100vw - 42vw);
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+    background: #fff;
+    border-left: 1px solid #e3e8eb;
+    pointer-events: none;
+  }
+  .mw-preview-sheet {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    border-radius: 0;
+    padding: 0 0 12px;
+    box-shadow: none;
+    pointer-events: auto;
+  }
+  .mw-preview-sheet > header {
+    min-height: 62px;
+    padding: 10px 18px;
+    background: #fff;
+  }
+  .mw-preview-sheet > header b { font-size: 13px; }
+  .mw-preview-sheet > header small { font-size: 10px; }
+  .mw-preview-content { padding: 12px 16px 16px; }
+  .mw-preview-floating-back { display: none; }
+  .mw-preview-close { cursor: pointer; }
+  .mw-file-row { min-height: 54px; border-radius: 8px; }
+  .mw-file-main { gap: 10px; padding: 6px 10px; }
+  .mw-file-row .mw-thumbnail { width: 40px; height: 40px; flex-basis: 40px; }
+  .mw-file-info b { font-size: 11px; }
+  .mw-file-info small { font-size: 9px; }
+  .mw-file-row.previewed { border-color: #e9823c; background: #fff8f2; box-shadow: inset 3px 0 #e9823c; }
+  .mw-file-row.previewed .mw-file-chevron { color: #d87536; }
+  .mw-grid-item.previewed { border-color: #e9823c; background: #fff8f2; box-shadow: 0 0 0 1px #e9823c; }
+  .mw-filter-strip { gap: 5px; padding: 8px 0 4px; }
+  .mw-filter-strip button { padding: 6px 9px; font-size: 10px; }
+  .mw-list-toolbar { margin: 10px 2px 8px; }
+}
+@media (min-width: 1200px) and (max-width: 1450px) {
+  .mobile-workspace.has-preview .mw-page-heading,
+  .mobile-workspace.has-preview .mw-library,
+  .mobile-workspace.has-preview .mw-home { padding-left: 26px; padding-right: 16px; }
+}
