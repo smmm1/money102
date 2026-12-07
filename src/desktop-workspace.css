@@ -127,7 +127,7 @@
 .pc-preview-file-title{display:flex;flex-direction:column;min-width:0;flex:1}
 .pc-preview-file-title b,.pc-preview-file-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc-preview-modes{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid #e1e5e9;border-radius:9px;background:#f5f6f7}
-.pc-preview-modes button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border:0;border-radius:6px;background:transparent;color:#5e6873;font:600 12px inherit;cursor:pointer;white-space:nowrap}
+.pc-preview-modes button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border:0;border-radius:6px;background:transparent;color:#5e6873;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .pc-preview-modes button.active{background:#fff;color:#202a33;box-shadow:0 1px 3px #17212b1c}
 .pc-preview-modes button:focus-visible{outline:2px solid #d97736;outline-offset:2px}
 .w2k-document-reader-page{height:100%;overflow:auto;background:#edf0f2;padding:28px;box-sizing:border-box}
@@ -140,3 +140,7 @@
  .w2k-document-reader-page{padding:10px}
  .w2k-document-reader-page article{padding:22px 18px}
 }
+
+.w2k-office-suite-reader .w2k-office-suite-titlebar,.w2k-office-suite-reader .w2k-office-suite-status{display:none}
+.w2k-office-suite-reader .w2k-office-suite-workspace{background:#edf0f2;padding:18px;box-sizing:border-box;overflow:auto}
+.w2k-office-suite-reader .w2k-office-suite-workspace>.de-root{max-width:1100px;margin:0 auto;background:#fff;box-shadow:0 2px 12px #18212b0d}
