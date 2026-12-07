@@ -39,7 +39,7 @@ export default function OfficeSuite({ entry, blob, officeKind, officeName, offic
     }
   }
 
-  return <section className={`w2k-office-suite w2k-office-suite-${officeKind}`} aria-label={officeName}>
+  return <section className={`w2k-office-suite w2k-office-suite-${officeKind}${readOnly ? " w2k-office-suite-reader" : ""}`} aria-label={officeName}>
     <header className="w2k-office-suite-titlebar">
       <span className={`w2k-office-suite-mark w2k-office-suite-mark-${officeKind}`}>{officeMark}</span>
       <div className="w2k-office-suite-heading"><strong>{officeName}</strong><span>{entry.name}</span></div>
