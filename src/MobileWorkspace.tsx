@@ -289,7 +289,7 @@ export default function MobileWorkspace() {
 
     {opened && <div className="mw-preview-backdrop" role="dialog" aria-modal="true" aria-label={"ตัวอย่าง " + opened.name}>
       <section className="mw-preview-sheet">
-        <header><div><b>{opened.name}</b><small>{fileLabel(opened.name)} · {formatSize(opened.size)}</small></div><button onClick={() => setOpened(null)} aria-label="ปิดตัวอย่าง">×</button></header>
+        <header><button className="mw-preview-back" onClick={() => setOpened(null)} aria-label="กลับไปยังรายการไฟล์"><span aria-hidden="true">←</span> กลับ</button><div><b>{opened.name}</b><small>{fileLabel(opened.name)} · {formatSize(opened.size)}</small></div></header>
         <div className="mw-preview-content"><DocumentViewer key={opened.id} entry={opened} onSave={saveText} onSaveOffice={async (entry,file) => {await storeUploadedFile(entry.storageId||entry.id,file);setEntries(current=>current.map(item=>item.id===entry.id?{...item,file,size:file.size,modified:new Date().toISOString()}:item));setOpened(current=>current?.id===entry.id?{...current,file,size:file.size}:current)}} /></div>
       </section>
     </div>}
