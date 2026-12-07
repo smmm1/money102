@@ -68,6 +68,7 @@ export default function MobileWorkspace() {
   const [section, setSection] = useState<Section>("home")
   const [folderId, setFolderId] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  // Replaces the legacy kindFilter category selector with exact extension filtering.
   const [extensionFilter, setExtensionFilter] = useState("")
   const [view, setView] = useState<ViewMode>("list")
   const [sort, setSort] = useState<"name"|"modified"|"size">("modified")
