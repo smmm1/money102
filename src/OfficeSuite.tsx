@@ -4,12 +4,13 @@ import type { Entry } from "./WindowsExplorer"
 
 type OfficeKind = "word" | "excel" | "powerpoint"
 
-export default function OfficeSuite({ entry, blob, officeKind, officeName, officeMark, onSaveOffice }: {
+export default function OfficeSuite({ entry, blob, officeKind, officeName, officeMark, readOnly = false, onSaveOffice }: {
   entry: Entry
   blob: Blob
   officeKind: OfficeKind
   officeName: string
   officeMark: string
+  readOnly?: boolean
   onSaveOffice?: (entry: Entry, file: File) => Promise<void>
 }) {
   const [dirty, setDirty] = useState(false)
@@ -38,7 +39,7 @@ export default function OfficeSuite({ entry, blob, officeKind, officeName, offic
     }
   }
 
-  return <section className={`w2k-office-suite w2k-office-suite-${officeKind}`} aria-label={officeName}>
+  return <section className={`w2k-office-suite w2k-office-suite-${officeKind}${readOnly ? " w2k-office-suite-reader" : ""}`} aria-label={officeName}>
     <header className="w2k-office-suite-titlebar">
       <span className={`w2k-office-suite-mark w2k-office-suite-mark-${officeKind}`}>{officeMark}</span>
       <div className="w2k-office-suite-heading"><strong>{officeName}</strong><span>{entry.name}</span></div>
@@ -48,14 +49,14 @@ export default function OfficeSuite({ entry, blob, officeKind, officeName, offic
       <DocViewer
         src={blob}
         name={entry.name}
-        editable
-        allowEdit
-        allowSave
+        editable={!readOnly}
+        allowEdit={!readOnly}
+        allowSave={!readOnly}
         allowDownload
         allowOpen
         fileMenu
         theme="light"
-        onDirtyChange={value => { setDirty(value); if (value) setStatus("Editing") }}
+        onDirtyChange={value => { if (!readOnly) { setDirty(value); if (value) setStatus("Editing") } }}
         onSave={(savedBlob, savedName) => { void saveOfficeFile(savedBlob, savedName) }}
         onError={error => setStatus(error instanceof Error ? error.message : "Document could not be opened")}
       />
