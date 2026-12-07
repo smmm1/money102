@@ -916,5 +916,5 @@ function Windows7Shell() {
     </div>}
   </main>
 }
-export default function Windows7Desktop() { return <WindowsExplorerProvider><Windows7Shell /></WindowsExplorerProvider> }
+export default function Windows7Desktop({ standalone = true }: { standalone?: boolean } = {}) { return standalone ? <WindowsExplorerProvider><Windows7Shell /></WindowsExplorerProvider> : <Windows7Shell /> }
 
