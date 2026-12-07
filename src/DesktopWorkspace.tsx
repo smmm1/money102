@@ -179,7 +179,7 @@ export default function DesktopWorkspace(){
       </div>}
 
       {area==="all"&&<div className="pc-breadcrumb"><button onClick={()=>{setFolderId(null);setSelectedId(null)}}>ไฟล์ทั้งหมด</button>{crumbs.map(c=><span key={c.id}>/ <button onClick={()=>setFolderId(c.id)}>{c.name}</button></span>)}</div>}
-      {area==="media"&&<div className="pc-kind-filters">{(["all","image","video","audio"] as Kind[]).map(k=><button key={k} className={kind===k?"active":""} onClick={()=>setKind(k)}>{({all:"ทั้งหมด",image:"รูปภาพ",video:"วิดีโอ",audio:"เสียง"})[k]}</button>)}</div>}
+      {area==="media"&&<div className="pc-kind-filters">{(["all","image","video","audio"] as Kind[]).map(k=><button key={k} className={kind===k?"active":""} onClick={()=>setKind(k)}>{({all:"ทั้งหมด",image:"รูปภาพ",video:"วิดีโอ",audio:"เสียง",document:"เอกสาร",other:"ไฟล์อื่น"} as Record<Kind,string>)[k]}</button>)}</div>}
 
       <div className="pc-list-toolbar"><div><b>{area==="overview"?"เพิ่มล่าสุด":area==="trash"?"รายการที่ลบ":title}</b><span>{visible.length} รายการ</span></div><select value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="modified">แก้ไขล่าสุด</option><option value="name">ชื่อ A–Z</option><option value="size">ขนาดใหญ่สุด</option></select></div>
       <div className="pc-file-table">
