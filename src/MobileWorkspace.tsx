@@ -401,7 +401,7 @@ function Thumbnail({entry}: {entry:Entry}) {
     }
     void create()
     return ()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl)}
-  },[entry.id,entry.name,entry.storageId,entry.file])
+  },[entry.id,entry.name,entry.storageId,entry.file,entry.content])
   return <span className="mw-thumbnail">{src?<img src={src} alt="" loading="lazy"/>:<FileMark name={entry.name} folder={entry.kind==="folder"}/>}</span>
 }
 
