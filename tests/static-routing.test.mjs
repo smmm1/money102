@@ -9,6 +9,8 @@ const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.u
 const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
 const worker = await readFile(new URL("../workers/money102-api.js", import.meta.url), "utf8");
 const fallback = await readFile(new URL("../public/404.html", import.meta.url), "utf8");
+const mobile = await readFile(new URL("../src/MobileWorkspace.tsx", import.meta.url), "utf8");
+const mobileCss = await readFile(new URL("../src/mobile-workspace.css", import.meta.url), "utf8");
 
 test("the application entry point mounts the desktop shell without a login gate", () => {
   assert.match(app, /import CloudAuth from ["']\.\/CloudAuth["']/);
@@ -18,7 +20,9 @@ test("the application entry point mounts the desktop shell without a login gate"
 });
 
 test("the Windows 7 desktop contains no NEXUS application or shortcuts", () => {
-  assert.match(auth, /<Windows7Desktop \/>/);
+  assert.match(auth, /<Windows7Desktop standalone=\{false\} \/>/);
+  assert.match(auth, /<WindowsExplorerProvider>/);
+  assert.match(auth, /isMobile \? <MobileWorkspace \/>/);
   assert.doesNotMatch(auth, /Nexus|nexusContent/i);
   assert.doesNotMatch(desktop, /NEXUS|nexus|nexusContent/i);
   assert.match(desktop, /Computer/);
@@ -86,4 +90,17 @@ test("Phase 5 uses the browser Office engine for legacy, modern and OpenDocument
   for (const ext of ["doc", "dot", "docx", "docm", "dotx", "dotm", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"]) {
     assert.ok(viewer.includes('"'+ext+'"'), "missing Office format "+ext);
   }
+});
+
+
+test("the phone workspace shares the Explorer store and supports uploads and in-app previews", () => {
+  assert.match(auth, /matchMedia\("\(max-width: 700px\)"\)/);
+  assert.match(mobile, /useWindowsExplorerStore/);
+  assert.match(mobile, /storeUploadedFile/);
+  assert.match(mobile, /getUploadedFile/);
+  assert.match(mobile, /<DocumentViewer/);
+  assert.match(mobile, /type="file" multiple/);
+  assert.match(mobile, /คลังไฟล์/);
+  assert.match(mobileCss, /\.mw-bottom-nav/);
+  assert.match(mobileCss, /env\(safe-area-inset-bottom\)/);
 });
