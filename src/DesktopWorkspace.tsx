@@ -48,6 +48,7 @@ export default function DesktopWorkspace(){
   const [sort,setSort]=useState<"modified"|"name"|"size">("modified")
   const [selectedId,setSelectedId]=useState<string|null>(null)
   const [opened,setOpened]=useState<Entry|null>(null)
+  const [viewMode,setViewMode]=useState<"reader"|"app">("reader")
   const [notice,setNotice]=useState("")
   const [busy,setBusy]=useState(false)
   const uploadRef=useRef<HTMLInputElement>(null)
@@ -93,6 +94,7 @@ export default function DesktopWorkspace(){
     if(entry.kind==="folder"){setFolderId(entry.id);setArea("all");setKind("all");setQuery("");return}
     setSelectedId(entry.id)
     setOpened(entry)
+    setViewMode("reader")
     if(!entry.file&&entry.storageId){
       try{const file=await getUploadedFile(entry.storageId);if(file){setEntries(current=>current.map(e=>e.id===entry.id?{...e,file}:e));setOpened(current=>current?.id===entry.id?{...current,file}:current)}}
       catch{setNotice("เปิดไฟล์จากพื้นที่จัดเก็บในอุปกรณ์ไม่สำเร็จ")}
@@ -201,8 +203,8 @@ export default function DesktopWorkspace(){
 
     {opened&&<div className="mw-preview-backdrop pc-preview-backdrop" role="dialog" aria-modal="true" aria-label={"ตัวอย่าง "+opened.name} onClick={()=>setOpened(null)}>
       <section className="mw-preview-sheet pc-preview-sheet" onClick={event=>event.stopPropagation()}>
-        <header><div><b>{opened.name}</b><small>{kindOf(opened.name)} · {formatBytes(opened.size)}</small></div><button className="mw-preview-close" onClick={()=>setOpened(null)} aria-label="ปิดตัวอย่าง">×</button></header>
-        <div className="mw-preview-content"><DocumentViewer key={opened.id} entry={opened} onSave={saveText} onSaveOffice={saveOffice}/></div>
+        <header className="pc-preview-header"><div className="pc-preview-file-title"><b>{opened.name}</b><small>{kindOf(opened.name)} · {formatBytes(opened.size)}</small></div><nav className="pc-preview-modes" aria-label="รูปแบบการเปิดไฟล์"><button type="button" className={viewMode==="reader"?"active":""} onClick={()=>setViewMode("reader")} aria-pressed={viewMode==="reader"}><span aria-hidden="true">▤</span> อ่านแบบเอกสาร</button><button type="button" className={viewMode==="app"?"active":""} onClick={()=>setViewMode("app")} aria-pressed={viewMode==="app"}><span aria-hidden="true">▦</span> เปิดแบบโปรแกรม</button></nav><button className="mw-preview-close" onClick={()=>setOpened(null)} aria-label="ปิดตัวอย่าง">×</button></header>
+        <div className="mw-preview-content"><DocumentViewer key={opened.id} entry={opened} readOnly={viewMode==="reader"} onSave={saveText} onSaveOffice={saveOffice}/></div>
         <button className="mw-preview-floating-back" onClick={()=>setOpened(null)} aria-label="กลับไปยังรายการไฟล์"><span aria-hidden="true">←</span> กลับไปยังไฟล์</button>
       </section>
     </div>}
