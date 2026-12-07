@@ -206,7 +206,7 @@ export default function MobileWorkspace() {
   const title = section === "home" ? "ภาพรวม" : section === "files" ? (currentFolder?.name || "ไฟล์ทั้งหมด") : section === "media" ? "รูปภาพและสื่อ" : section === "recent" ? "เปิดล่าสุด" : section === "trash" ? "ถังขยะ" : "เครื่องมือ"
   const showListing = ["files","media","recent","trash"].includes(section)
 
-  return <main className="mobile-workspace">
+  return <main className={"mobile-workspace " + (opened ? "has-preview" : "")}>
     <header className="mw-header">
       <button className="mw-brand" onClick={() => {setSection("home");setFolderId(null);setSelectedIds([])}} aria-label="หน้าแรก"><span className="mw-brand-mark">M</span><span><b>Money102</b><small>DOCUMENT WORKSPACE</small></span></button>
       <button className="mw-avatar" aria-label="เมนูบัญชี">M</button>
@@ -244,7 +244,7 @@ export default function MobileWorkspace() {
       <div className="mw-home-section">
         <div className="mw-section-title"><b>เพิ่มล่าสุด</b><button onClick={() => setSection("recent")}>ดูทั้งหมด →</button></div>
         <div className="mw-file-list">
-          {allFiles.slice().sort((a,b)=>Date.parse(b.modified)-Date.parse(a.modified)).slice(0,4).map(entry => <FileRow key={entry.id} entry={entry} onOpen={() => void openEntry(entry)} onMore={() => renameEntry(entry)} />)}
+          {allFiles.slice().sort((a,b)=>Date.parse(b.modified)-Date.parse(a.modified)).slice(0,4).map(entry => <FileRow key={entry.id} entry={entry} onOpen={() => void openEntry(entry)} onMore={() => renameEntry(entry)} previewed={opened?.id===entry.id} />)}
           {!allFiles.length && <EmptyState title="ยังไม่มีไฟล์" detail="อัปโหลดไฟล์เพื่อเริ่มต้นสร้างคลังเอกสาร" action="เลือกไฟล์" onAction={() => uploadRef.current?.click()} />}
         </div>
       </div>
@@ -272,9 +272,9 @@ export default function MobileWorkspace() {
       </div>
       {selectedIds.length > 0 && <div className="mw-bulk-bar"><b>เลือก {selectedIds.length} รายการ</b><button onClick={() => section === "trash" ? restoreIds(selectedIds) : deleteIds(selectedIds)}>{section === "trash" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button><button onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
       {view === "list" ? <div className="mw-file-list">
-        {visible.map(entry => <FileRow key={entry.id} entry={entry} selected={selectedIds.includes(entry.id)} onSelect={() => toggleSelected(entry.id)} onOpen={() => section === "trash" ? toggleSelected(entry.id) : void openEntry(entry)} onMore={() => section === "trash" ? restoreIds([entry.id]) : renameEntry(entry)} trash={section==="trash"} />)}
+        {visible.map(entry => <FileRow key={entry.id} entry={entry} selected={selectedIds.includes(entry.id)} onSelect={() => toggleSelected(entry.id)} onOpen={() => section === "trash" ? toggleSelected(entry.id) : void openEntry(entry)} onMore={() => section === "trash" ? restoreIds([entry.id]) : renameEntry(entry)} trash={section==="trash"} previewed={opened?.id===entry.id} />)}
       </div> : <div className="mw-file-grid">
-        {visible.map(entry => <button key={entry.id} className={"mw-grid-item " + (selectedIds.includes(entry.id)?"selected":"")} onClick={() => section === "trash" ? toggleSelected(entry.id) : void openEntry(entry)} onContextMenu={event => {event.preventDefault();toggleSelected(entry.id)}}>
+        {visible.map(entry => <button key={entry.id} className={"mw-grid-item " + (selectedIds.includes(entry.id)?"selected ":"") + (opened?.id===entry.id?"previewed":"")} onClick={() => section === "trash" ? toggleSelected(entry.id) : void openEntry(entry)} onContextMenu={event => {event.preventDefault();toggleSelected(entry.id)}}>
           <span className="mw-grid-select" onClick={event => {event.stopPropagation();toggleSelected(entry.id)}}>{selectedIds.includes(entry.id)?"✓":"○"}</span>
           <Thumbnail entry={entry}/>
           <b>{entry.name}</b><small>{entry.kind==="folder"?"โฟลเดอร์":formatSize(entry.size)}</small>
@@ -420,8 +420,8 @@ function Thumbnail({entry}: {entry:Entry}) {
   return <span className="mw-thumbnail">{src?<img src={src} alt="" loading="lazy"/>:<FileMark name={entry.name} folder={entry.kind==="folder"}/>}</span>
 }
 
-function FileRow({entry,selected=false,onSelect,onOpen,onMore,trash=false}:{entry:Entry;selected?:boolean;onSelect?:()=>void;onOpen:()=>void;onMore:()=>void;trash?:boolean}) {
-  return <article className={"mw-file-row " + (selected?"selected":"")}>
+function FileRow({entry,selected=false,previewed=false,onSelect,onOpen,onMore,trash=false}:{entry:Entry;selected?:boolean;previewed?:boolean;onSelect?:()=>void;onOpen:()=>void;onMore:()=>void;trash?:boolean}) {
+  return <article className={"mw-file-row " + (selected?"selected ":"") + (previewed?"previewed":"")}>
     {onSelect && <button className="mw-row-check" onClick={onSelect} aria-label={selected?"ยกเลิกการเลือก":"เลือกไฟล์"}>{selected?"✓":"○"}</button>}
     <button className="mw-file-main" onClick={onOpen}>
       <Thumbnail entry={entry}/>
