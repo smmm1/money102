@@ -34,3 +34,8 @@
 .mw-grid-item .mw-thumbnail .mw-file-icon{width:49px;height:49px;border-radius:9px}
 .mw-preview-sheet>header .mw-preview-back{height:36px;flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid #e5e9ec;border-radius:9px;background:#fff;padding:0 11px;color:#52616c;font:500 11px Prompt,system-ui;white-space:nowrap}
 .mw-preview-sheet>header .mw-preview-back span{font-size:18px;line-height:1;color:#d87536}
+.mw-breadcrumb{display:flex;align-items:center;gap:8px;min-height:32px}
+.mw-breadcrumb .mw-folder-back{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;height:30px;padding:0 10px;border:1px solid #e7e9eb;border-radius:8px;background:#fff;color:#d87536;font:500 10px Prompt,system-ui}
+.mw-breadcrumb .mw-folder-back span{font-size:17px;line-height:1}
+.mw-breadcrumb>button:not(.mw-folder-back){flex:0 0 auto}
+.mw-breadcrumb>span{flex:0 0 auto}

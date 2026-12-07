@@ -242,7 +242,11 @@ export default function MobileWorkspace() {
     </section>}
 
     {showListing && <section className="mw-library">
-      {section === "files" && <div className="mw-breadcrumb"><button onClick={() => setFolderId(null)}>คลังไฟล์</button>{breadcrumbs.map(item => <span key={item.id}> / <button onClick={() => setFolderId(item.id)}>{item.name}</button></span>)}</div>}
+      {section === "files" && <div className="mw-breadcrumb">
+        {currentFolder && <button className="mw-folder-back" onClick={() => {setFolderId(currentFolder.parentId || null);setSelectedIds([]);setQuery("")}} aria-label="กลับไปยังโฟลเดอร์ก่อนหน้า"><span aria-hidden="true">←</span> กลับ</button>}
+        <button onClick={() => {setFolderId(null);setSelectedIds([]);setQuery("")}}>คลังไฟล์</button>
+        {breadcrumbs.map(item => <span key={item.id}> / <button onClick={() => {setFolderId(item.id);setSelectedIds([]);setQuery("")}}>{item.name}</button></span>)}
+      </div>}
       <label className="mw-search"><span>⌕</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="ค้นหาชื่อไฟล์หรือโฟลเดอร์…" /><kbd>ค้นหา</kbd></label>
       {section === "files" && <div className="mw-filter-strip">
         {(["all","document","image","video","audio","other"] as MediaKind[]).map(kind => <button key={kind} className={kindFilter===kind?"active":""} onClick={() => setKindFilter(kind)}>{labelOf(kind)}</button>)}
