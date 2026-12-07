@@ -355,6 +355,16 @@ function Thumbnail({entry}: {entry:Entry}) {
       if(!file&&entry.storageId) {
         try { file=await getUploadedFile(entry.storageId) } catch { file=null }
       }
+      // Older library entries may store their payload in the legacy content field
+      // rather than the newer IndexedDB storageId field.
+      if(!file&&entry.content) {
+        try {
+          const blob=entry.content.startsWith("data:")
+            ? await (await fetch(entry.content)).blob()
+            : new Blob([entry.content],{type:"text/plain;charset=utf-8"})
+          file=new File([blob],entry.name,{type:blob.type||"application/octet-stream"})
+        } catch { file=null }
+      }
       if(!alive||!file) return
       try {
         if(["png","apng","jpg","jpeg","gif","webp","bmp","avif","svg"].includes(ext)) {
@@ -392,14 +402,14 @@ function Thumbnail({entry}: {entry:Entry}) {
     void create()
     return ()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl)}
   },[entry.id,entry.name,entry.storageId,entry.file])
-  return <span className="mw-thumbnail">{src?<img src={src} alt="" loading="lazy"/>:<Thumbnail entry={entry}/>}</span>
+  return <span className="mw-thumbnail">{src?<img src={src} alt="" loading="lazy"/>:<FileMark name={entry.name} folder={entry.kind==="folder"}/>}</span>
 }
 
 function FileRow({entry,selected=false,onSelect,onOpen,onMore,trash=false}:{entry:Entry;selected?:boolean;onSelect?:()=>void;onOpen:()=>void;onMore:()=>void;trash?:boolean}) {
   return <article className={"mw-file-row " + (selected?"selected":"")}>
     {onSelect && <button className="mw-row-check" onClick={onSelect} aria-label={selected?"ยกเลิกการเลือก":"เลือกไฟล์"}>{selected?"✓":"○"}</button>}
     <button className="mw-file-main" onClick={onOpen}>
-      <FileMark name={entry.name} folder={entry.kind==="folder"}/>
+      <Thumbnail entry={entry}/>
       <span className="mw-file-info"><b>{entry.name}</b><small>{entry.kind==="folder"?"โฟลเดอร์":fileLabel(entry.name)+" · "+formatSize(entry.size)} · {new Date(entry.modified).toLocaleDateString("th-TH")}</small></span>
       <span className="mw-file-chevron">›</span>
     </button>
