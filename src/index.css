@@ -1253,3 +1253,62 @@ html,body,#root,.app-shell,.main,.backoffice-shell{background:var(--archive-bg);
 @media(prefers-color-scheme:dark){
  :root{color-scheme:light}
 }
+
+
+/* Minimal archive table: continuous rows with no card-like separators */
+.documents-panel .table-wrap-reference{
+ padding:0 22px 4px!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;overflow-x:auto;
+}
+.documents-panel .table-wrap-reference table.archive-table{
+ width:100%;min-width:760px;border-collapse:collapse!important;border-spacing:0!important;
+ border:0!important;background:transparent!important;
+}
+.documents-panel .table-wrap-reference .archive-table thead,
+.documents-panel .table-wrap-reference .archive-table thead tr{background:#f4f8f5!important}
+.documents-panel .table-wrap-reference .archive-table th{
+ height:42px;padding:0 15px;background:#f4f8f5!important;border:0!important;
+ border-bottom:1px solid #e5ede7!important;color:#829187;font-size:10px;font-weight:600;
+}
+.documents-panel .table-wrap-reference .archive-table td{
+ height:65px;padding:8px 15px;background:#fff!important;border:0!important;
+ border-bottom:1px solid #edf1ee!important;border-radius:0!important;box-shadow:none!important;
+}
+.documents-panel .table-wrap-reference .archive-table tbody tr:last-child td{border-bottom:0!important}
+.documents-panel .table-wrap-reference .archive-table tbody tr:hover td{background:#f6faf7!important}
+.documents-panel .table-wrap-reference .archive-table .file-name{
+ display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:0;border:0;
+ border-radius:0!important;background:transparent!important;text-align:left;
+}
+.documents-panel .table-wrap-reference .archive-table .file-name:hover{background:transparent!important}
+.documents-panel .table-wrap-reference .archive-table .file-name strong{
+ font-size:11px;line-height:1.45;font-weight:600;color:#30483a;
+}
+.documents-panel .table-wrap-reference .archive-table .file-name small{margin-top:3px;font-size:9px;color:#98a49c}
+.documents-panel .table-wrap-reference .archive-table .file-icon{
+ width:32px;height:34px;flex:0 0 32px;border-radius:7px;box-shadow:none!important;
+}
+.documents-panel .table-wrap-reference .archive-table .type-pill{
+ min-width:0;padding:3px 7px;border:0!important;border-radius:4px!important;
+ background:#eaf3ed!important;color:#28744f!important;font-size:9px;font-weight:600;
+}
+.documents-panel .table-wrap-reference .archive-table .folder-select{
+ max-width:145px;height:29px;border:1px solid #e8eee9!important;border-radius:5px!important;
+ background:#fff!important;box-shadow:none!important;font-size:10px;
+}
+.documents-panel .table-wrap-reference .archive-table .row-actions{
+ display:flex;align-items:center;justify-content:center;gap:2px;
+}
+.documents-panel .table-wrap-reference .archive-table .row-actions button{
+ width:27px;height:27px;border:0!important;border-radius:5px!important;
+ background:transparent!important;box-shadow:none!important;color:#819087;
+}
+.documents-panel .table-wrap-reference .archive-table .row-actions button:hover{
+ background:#eaf3ed!important;color:#247a52!important;
+}
+@media(max-width:720px){
+ .documents-panel .table-wrap-reference{padding:0 10px 3px!important}
+ .documents-panel .table-wrap-reference .archive-table th{height:38px;padding:0 10px}
+ .documents-panel .table-wrap-reference .archive-table td{height:59px;padding:7px 10px}
+ .documents-panel .table-wrap-reference .archive-table .file-name strong{max-width:200px}
+}
