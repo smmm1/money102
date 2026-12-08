@@ -14,6 +14,11 @@ const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภ�
 type Section = "ทั้งหมด" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
 
+function extensionOfName(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLocaleLowerCase("en-US") : "ไม่มีนามสกุล";
+}
+
 function dateLabel(value: string): string {
   return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(new Date(value));
 }
@@ -65,6 +70,7 @@ export default function DocumentArchive() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [section, setSection] = useState<Section>("ทั้งหมด");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
+  const [selectedExtension, setSelectedExtension] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
@@ -186,12 +192,13 @@ export default function DocumentArchive() {
       rows = rows.filter((item) => new Date(item.updatedAt).getTime() >= cutoff);
     }
     if (kind !== "ทั้งหมด") rows = rows.filter((item) => item.kind === kind);
+    if (selectedExtension) rows = rows.filter((item) => extensionOfName(item.name) === selectedExtension);
     if (query.trim()) rows = rows.filter((item) => item.name.toLocaleLowerCase("th").includes(query.trim().toLocaleLowerCase("th")));
     if (sort === "ชื่อ A–Z") rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "th"));
     if (sort === "ขนาดไฟล์") rows = [...rows].sort((a, b) => b.size - a.size);
     if (sort === "เก่าสุด") rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return rows;
-  }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort]);
+  }, [active, trash, libraryItems, section, activeFolderId, kind, selectedExtension, query, sort]);
 
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
@@ -272,11 +279,11 @@ export default function DocumentArchive() {
         <button className="upload-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}><span>＋</span> อัปโหลดเอกสาร</button>
         <input ref={fileInput} type="file" hidden onChange={uploadSelected} />
         <div className="nav-caption">พื้นที่ของฉัน</div>
-        <nav>{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
+        <nav>{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setKind("ทั้งหมด"); setSelectedExtension(""); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
         <div className="nav-caption folder-caption"><span>โฟลเดอร์</span><button type="button" title="สร้างโฟลเดอร์" onClick={() => openFolderDialog()}>＋</button></div>
         <nav className="folder-nav">{documents.folders.map((folder) => <div className="folder-nav-row" key={folder.id}><button className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "nav-item active" : "nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="folder-nav-icon" style={{ color: folder.color }}>{folder.icon === "folder-open" ? "▱" : folder.icon === "briefcase" ? "▣" : folder.icon === "image" ? "▧" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : folder.icon === "bookmark" ? "▮" : folder.icon === "heart" ? "♡" : folder.icon === "book-open" ? "▥" : folder.icon === "archive" ? "▤" : folder.icon === "cloud" ? "☁" : folder.icon === "shield-check" ? "◇" : "▰"}</span><span>{folder.name}</span><em>{folder.fileCount}</em></button><button className="folder-edit-button" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button></div>)}</nav>
         <div className="nav-caption file-caption">ประเภทไฟล์</div>
-        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
+        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSelectedExtension(""); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
         <div className="sidebar-bottom">
           <div className="storage-card"><div className="storage-head"><span>พื้นที่จัดเก็บ</span><b>{documents.loading ? "กำลังโหลด" : "เชื่อมต่อแล้ว"}</b></div><div className="storage-track"><i /></div><p>พื้นที่ส่วนตัวบน Cloud Storage</p></div>
           <button className="settings-link" onClick={() => setNotice("การตั้งค่าบัญชีจะเพิ่มในขั้นตอนถัดไป")}>⚙ ตั้งค่า</button>
@@ -295,9 +302,19 @@ export default function DocumentArchive() {
             <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{documents.stats.trash.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
             <div className="stat-card"><div className="stat-icon mint">▰</div><div><span>โฟลเดอร์</span><strong>{documents.folders.length.toString().padStart(2, "0")} <small>โฟลเดอร์</small></strong></div><span className="stat-note">จัดหมวดหมู่เอกสาร</span></div>
           </div>
+          <section className="extension-summary" aria-label="จำนวนไฟล์แยกตามนามสกุล">
+            <div className="extension-summary-heading">
+              <div><h2>จำนวนไฟล์แยกตามนามสกุล</h2><p>นับจากไฟล์จริงในคลังทั้งหมด ไม่จำกัดเฉพาะรายการที่โหลดมาแสดง</p></div>
+              <span>{(section === "ถังขยะ" ? documents.stats.trash : documents.stats.total).toLocaleString("th-TH")} ไฟล์</span>
+            </div>
+            <div className="extension-counts">
+              <button type="button" className={!selectedExtension ? "extension-chip selected" : "extension-chip"} onClick={() => setSelectedExtension("")}>ทุกนามสกุล <b>{(section === "ถังขยะ" ? documents.stats.trash : documents.stats.total).toLocaleString("th-TH")}</b></button>
+              {(section === "ถังขยะ" ? documents.stats.trashExtensions : documents.stats.extensions).map((item) => <button type="button" key={item.extension} className={selectedExtension === item.extension ? "extension-chip selected" : "extension-chip"} onClick={() => setSelectedExtension(selectedExtension === item.extension ? "" : item.extension)}><span>{item.extension === "ไม่มีนามสกุล" ? item.extension : "." + item.extension}</span><b>{item.count.toLocaleString("th-TH")}</b></button>)}
+            </div>
+          </section>
           <section className="documents-panel">
             <div className="panel-heading"><div><h2>รายการเอกสาร</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการจากข้อมูลบัญชีจริง`}</p></div><div className="panel-actions"><button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
-            <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
+            <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setSelectedExtension(""); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
             <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}</button>)}</div>
             <div className="table-wrap"><table><thead><tr><th className="file-col">ชื่อเอกสาร</th><th>ประเภท</th><th>โฟลเดอร์</th><th>ขนาด</th><th>วันที่เพิ่ม</th><th className="action-col">จัดการ</th></tr></thead><tbody>
               {visible.map((doc) => <tr key={doc.id}>
