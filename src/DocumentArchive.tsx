@@ -103,6 +103,7 @@ export default function DocumentArchive() {
           size: file.size,
           sha256: "",
           pinned: false,
+          folderId: null,
           createdAt: now,
           updatedAt: now,
           deletedAt: null,
