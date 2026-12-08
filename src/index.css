@@ -231,3 +231,5 @@ object.document-frame{display:block;width:100%;height:100%;min-height:60vh;borde
 .word-preview th{background:#edf4f0;color:#334c3f;font-weight:700}.word-preview tr:nth-child(even) td{background:#fafcfb}
 .word-preview ul,.word-preview ol{padding-left:24px}.word-preview blockquote{border-left:3px solid #c4d5ca;padding:8px 15px;margin:15px 0;color:#66776d;background:#f7faf8}
 @media(max-width:720px){.word-preview{padding:24px 18px;font-size:13px;min-height:360px}.word-preview h1{font-size:21px}.word-preview h2{font-size:18px}.word-preview table{font-size:11px}.word-preview th,.word-preview td{padding:7px 8px}}
+
+.folder-error{margin-top:14px;line-height:1.55}
