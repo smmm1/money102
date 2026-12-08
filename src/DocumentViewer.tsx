@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { Entry } from "./WindowsExplorer"
 import { DocViewer } from "@p10node/office-engine"
 import OfficeSuite from "./OfficeSuite"
+import SpreadsheetViewer from "./SpreadsheetViewer"
 import "./office-suite.css"
 import { prepareOfficePreview } from "./office-normalize.js"
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
@@ -114,13 +115,14 @@ export default function DocumentViewer({ entry, readOnly = true, onSave, onSaveA
   const video = ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)
   const pdf = ext === "pdf"
   const csv = ["csv", "tsv"].includes(ext)
-  const office = ["doc", "dot", "docx", "docm", "dotx", "dotm", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"].includes(ext)
+  const spreadsheet = csv || ["xlsx", "xls", "xlsm", "xlsb", "xltx", "xltm", "xlt", "ods", "ots", "fods", "dbf", "dif", "slk", "sylk", "prn", "wk1", "wks", "wq1"].includes(ext)
+  const office = ["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "odp", "otp", "fodp", "rtf"].includes(ext)
   const officeKind = ["xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods"].includes(ext) ? "excel" : ["ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp"].includes(ext) ? "powerpoint" : "word"
   const officeName = officeKind === "excel" ? "Excel" : officeKind === "powerpoint" ? "PowerPoint" : "Word"
   const officeMark = officeKind === "excel" ? "X" : officeKind === "powerpoint" ? "P" : "W"
-  const basicOffice = ["docx", "xlsx", "pptx"].includes(ext)
+  const basicOffice = ["docx", "pptx"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
-  const supported = image || audio || video || pdf || csv || textFile || office
+  const supported = image || audio || video || pdf || spreadsheet || textFile || office
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   useEffect(() => {
@@ -152,14 +154,14 @@ export default function DocumentViewer({ entry, readOnly = true, onSave, onSaveA
     setOfficeTab("Home")
     setOfficeZoom(100)
     setOfficeLoading(false)
-    if (!blob || !office || !entry) return
+    if (!blob || !office || spreadsheet || !entry) return
     setOfficeLoading(true)
     prepareOfficePreview(blob, entry.name)
       .then(source => { if (!cancelled) setOfficeSource(source) })
       .catch(reason => { if (!cancelled) setOfficeError(reason instanceof Error ? reason.message : "This Office file could not be prepared for preview.") })
       .finally(() => { if (!cancelled) setOfficeLoading(false) })
     return () => { cancelled = true }
-  }, [blob, office, entry?.name])
+  }, [blob, office, spreadsheet, entry?.name])
 
   function saveText() {
     if (!entry || !onSave) return
@@ -232,6 +234,7 @@ export default function DocumentViewer({ entry, readOnly = true, onSave, onSaveA
       : image ? <div className="w2k-document-image"><img src={url} alt={entry.name} style={{ maxWidth: imageZoom + "%", transform: "rotate(" + imageRotation + "deg)", transition: "transform .15s ease, max-width .15s ease" }} /><div className="w2k-document-convert"><label>Convert image to <select value={imageFormat} onChange={event => setImageFormat(event.target.value)}><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><button onClick={convertImage}>Convert and download</button></div></div>
       : audio ? <div className="w2k-document-media"><div className="w2k-document-media-icon">♫</div><strong>{entry.name}</strong><audio controls preload="metadata" src={url}>Your browser does not support audio playback.</audio><small>Audio playback uses the formats and codecs supported by this browser.</small></div>
       : video ? <div className="w2k-document-media w2k-document-video"><video controls muted playsInline preload="metadata" src={url}>Your browser does not support video playback.</video><strong>{entry.name}</strong><small>Video playback depends on browser codec support. If it cannot play, download the original file.</small></div>
+      : spreadsheet ? <SpreadsheetViewer entry={entry} blob={blob} onDownload={download} onExportJson={csv ? convertText : undefined} />
       : csv ? <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "CSV preview"}</span>{!readOnly && <><button onClick={() => setEditing(value => !value)}>{editing ? "Preview" : "Edit"}</button><button disabled={!dirty || !onSave} onClick={saveText}>Save</button></>}<button onClick={convertText}>Export JSON</button></div>{editing ? <textarea aria-label="Edit CSV contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} /> : <div className="w2k-document-table-wrap">{error ? <p>{error}</p> : textLoading ? <p>Loading preview…</p> : !text.trim() ? <p>This file is empty.</p> : <table className="w2k-document-table"><tbody>{parseCsv(text.replace(/^\uFEFF/, ""), ext === "tsv" ? "\t" : ",").map((row, ri) => <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{cell}</th> : <td key={ci}>{cell}</td>)}</tr>)}</tbody></table>}</div>}</div>
       : office ? <OfficeSuite entry={entry} blob={blob} readOnly={readOnly} officeKind={officeKind} officeName={officeName} officeMark={officeMark} onSaveOffice={onSaveOffice} />
       : readOnly ? <div className="w2k-document-reader-page"><article>{textLoading ? "กำลังอ่านไฟล์…" : error || text || "ไฟล์นี้ไม่มีข้อความ"}</article></div> : <div className="w2k-document-editable"><div className="w2k-document-toolbar"><span>{dirty ? "Unsaved changes" : "Ready"}</span><button disabled={!dirty || !onSave} onClick={saveText}>Save</button><button disabled={!onSaveAs} onClick={saveAsText}>Save As TXT…</button>{ext === "json" && <button onClick={convertText}>Export CSV</button>}</div><textarea aria-label="Edit file contents" value={text} onChange={event => { setText(event.target.value); setDirty(true) }} disabled={textLoading || !!error} />{error && <p>{error}</p>}</div>}
