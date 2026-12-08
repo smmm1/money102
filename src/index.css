@@ -1426,6 +1426,16 @@ html,body,#root,.app-shell,.main,.backoffice-shell{background:var(--archive-bg);
 .pdf-page-placeholder{width:min(100%,900px);background:#fff;box-shadow:0 2px 12px #20352f14}
 
 
+.backupmilky-toast{
+  font-family:"Noto Sans Thai",system-ui,sans-serif!important;
+  font-size:12px!important;
+  border-radius:11px!important;
+  background:var(--archive-ink)!important;
+  color:var(--archive-panel)!important;
+  border:1px solid var(--archive-line)!important;
+  box-shadow:var(--archive-shadow)!important;
+}
+
 /* Backupmilky — Modern Dynamic interaction layer (preview branch only) */
 :root{
   --motion-fast:150ms;
@@ -1517,7 +1527,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   animation:bm-backdrop-enter 180ms ease-out both;
   backdrop-filter:blur(5px);
 }
-.preview-modal,.rename-modal,.upload-modal,.account-panel{
+.preview-modal,.rename-modal,.account-panel{
   transform-origin:center;
   animation:bm-modal-enter 320ms var(--motion-pop) both;
 }
