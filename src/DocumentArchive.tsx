@@ -10,16 +10,12 @@ import {
 } from "./lib/auth-api";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 import PdfPreview from "./PdfPreview";
+import mammoth from "mammoth";
+import DOMPurify from "dompurify";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
 type Section = "เอกสาร" | "ทั้งหมด" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
-
-function extensionOfName(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLocaleLowerCase("en-US") : "ไม่มีนามสกุล";
-}
-
 
 function parseCsvRows(input: string): string[][] {
   const rows: string[][] = [];
@@ -94,18 +90,23 @@ export default function DocumentArchive() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [section, setSection] = useState<Section>("ทั้งหมด");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
-  const [selectedExtension, setSelectedExtension] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewText, setPreviewText] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml] = useState("");
   const [previewError, setPreviewError] = useState("");
-  const [previewMime, setPreviewMime] = useState("");
   const [sampleFiles, setSampleFiles] = useState<Array<DocumentRecord & { publicUrl: string }>>([]);
   const [sampleFolderMap, setSampleFolderMap] = useState<Record<string, string>>(() => {
     try { return JSON.parse(localStorage.getItem("backupmilky.sample-folder-map") || "{}") as Record<string, string>; }
     catch { return {}; }
+  });
+  const [samplePinnedIds, setSamplePinnedIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("backupmilky.sample-pinned") || "[]") as string[]; } catch { return []; }
+  });
+  const [sampleTrashIds, setSampleTrashIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("backupmilky.sample-trash") || "[]") as string[]; } catch { return []; }
   });
   const [renameTarget, setRenameTarget] = useState<DocumentRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -126,6 +127,8 @@ export default function DocumentArchive() {
   useEffect(() => {
     try { localStorage.setItem("backupmilky.sample-folder-map", JSON.stringify(sampleFolderMap)); } catch { /* storage may be unavailable */ }
   }, [sampleFolderMap]);
+  useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
+  useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
 
   useEffect(() => {
     let mounted = true;
@@ -173,13 +176,20 @@ export default function DocumentArchive() {
     let cancelled = false;
     setPreviewUrl("");
     setPreviewText(null);
+    setPreviewHtml("");
     setPreviewError("");
-    setPreviewMime(selected.mimeType || "");
     const sample = sampleFiles.find((item) => item.id === selected.id);
     const source = sample ? sample.publicUrl : "";
     const loadPreview = async (url: string) => {
       setPreviewUrl(url);
       const extension = selected.name.split(".").pop()?.toLowerCase() || "";
+      if (extension === "docx") {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("อ่านไฟล์ Word ตัวอย่างไม่สำเร็จ");
+        const arrayBuffer = await response.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        if (!cancelled) setPreviewHtml(DOMPurify.sanitize(result.value));
+      }
       if (["txt", "md", "csv", "json", "xml", "log", "html"].includes(extension)) {
         const response = await fetch(url);
         if (!response.ok) throw new Error("อ่านไฟล์ตัวอย่างไม่สำเร็จ");
@@ -215,26 +225,12 @@ export default function DocumentArchive() {
   }, [notice]);
 
   const active = documents.active;
-  const trash = documents.trash;
-  const libraryItems: DocumentRecord[] = [...sampleFiles.map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null })), ...active];
-  const sampleExtensions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const file of sampleFiles) {
-      const extension = extensionOfName(file.name);
-      counts.set(extension, (counts.get(extension) || 0) + 1);
-    }
-    return Array.from(counts, ([extension, count]) => ({ extension, count }));
-  }, [sampleFiles]);
-  const extensionCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of [...documents.stats.extensions, ...sampleExtensions]) {
-      counts.set(item.extension, (counts.get(item.extension) || 0) + item.count);
-    }
-    return Array.from(counts, ([extension, count]) => ({ extension, count }))
-      .sort((a, b) => b.count - a.count || a.extension.localeCompare(b.extension, "en"));
-  }, [documents.stats.extensions, sampleExtensions]);
-  const libraryTotal = documents.stats.total + sampleFiles.length;
-  const recentTotal = documents.stats.recent + sampleFiles.length;
+  const demoActive = sampleFiles.filter((file) => !sampleTrashIds.includes(file.id)).map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null, pinned: samplePinnedIds.includes(file.id) }));
+  const demoTrash = sampleFiles.filter((file) => sampleTrashIds.includes(file.id)).map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null, pinned: samplePinnedIds.includes(file.id), deletedAt: file.deletedAt || new Date().toISOString() }));
+  const trash: DocumentRecord[] = [...demoTrash, ...documents.trash];
+  const libraryItems: DocumentRecord[] = [...demoActive, ...active];
+  const libraryTotal = documents.stats.total + demoActive.length;
+  const recentTotal = documents.stats.recent + demoActive.length;
   const activeFolder = documents.folders.find((folder) => folder.id === activeFolderId) || null;
   const visible = useMemo(() => {
     let rows: DocumentRecord[] = section === "ถังขยะ" ? trash : libraryItems;
@@ -245,13 +241,12 @@ export default function DocumentArchive() {
       rows = rows.filter((item) => new Date(item.updatedAt).getTime() >= cutoff);
     }
     if (kind !== "ทั้งหมด") rows = rows.filter((item) => item.kind === kind);
-    if (selectedExtension) rows = rows.filter((item) => extensionOfName(item.name) === selectedExtension);
     if (query.trim()) rows = rows.filter((item) => item.name.toLocaleLowerCase("th").includes(query.trim().toLocaleLowerCase("th")));
     if (sort === "ชื่อ A–Z") rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "th"));
     if (sort === "ขนาดไฟล์") rows = [...rows].sort((a, b) => b.size - a.size);
     if (sort === "เก่าสุด") rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return rows;
-  }, [active, trash, libraryItems, section, activeFolderId, kind, selectedExtension, query, sort]);
+  }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort]);
 
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
@@ -321,9 +316,9 @@ export default function DocumentArchive() {
   const navItems: { label: Section; icon: string; count?: number }[] = [
     { label: "เอกสาร", icon: "▤", count: documents.folders.length },
     { label: "ทั้งหมด", icon: "▦", count: libraryTotal },
-    { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned },
+    { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
     { label: "ล่าสุด", icon: "◷", count: recentTotal },
-    { label: "ถังขยะ", icon: "♲", count: documents.stats.trash },
+    { label: "ถังขยะ", icon: "♲", count: documents.stats.trash + demoTrash.length },
   ];
 
   return (
@@ -333,9 +328,9 @@ export default function DocumentArchive() {
         <button className="upload-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}><span>＋</span> อัปโหลดเอกสาร</button>
         <input ref={fileInput} type="file" hidden onChange={uploadSelected} />
         <div className="nav-caption">พื้นที่ของฉัน</div>
-        <nav>{navItems.map((item) => <button key={item.label} className={(section === item.label || (item.label === "เอกสาร" && section === "โฟลเดอร์")) ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setSelectedExtension(""); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
+        <nav>{navItems.map((item) => <button key={item.label} className={(section === item.label || (item.label === "เอกสาร" && section === "โฟลเดอร์")) ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด");  setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
         <div className="nav-caption file-caption">ประเภทไฟล์</div>
-        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSelectedExtension(""); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
+        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
         <div className="sidebar-bottom">
           <div className="storage-card"><div className="storage-head"><span>พื้นที่จัดเก็บ</span><b>{documents.loading ? "กำลังโหลด" : "เชื่อมต่อแล้ว"}</b></div><div className="storage-track"><i /></div><p>พื้นที่ส่วนตัวบน Cloud Storage</p></div>
           <button className="settings-link" onClick={() => setNotice("การตั้งค่าบัญชีจะเพิ่มในขั้นตอนถัดไป")}>⚙ ตั้งค่า</button>
@@ -353,9 +348,9 @@ export default function DocumentArchive() {
               <div className="folder-page-heading"><div><h2>โฟลเดอร์ของฉัน</h2><p>เลือกโฟลเดอร์เพื่อเปิดดูเอกสารภายใน หรือสร้างโฟลเดอร์ใหม่</p></div><button className="primary-button" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์</button></div>
               {documents.folders.length ? <div className="folder-grid">{documents.folders.map((folder) => (
                 <article className="folder-card" key={folder.id}>
-                  <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setSelectedExtension(""); setKind("ทั้งหมด"); }}>
+                  <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
                     <span className="folder-card-icon" style={{ color: folder.color, background: folder.color + "18" }}>{folder.icon === "image" ? "▧" : folder.icon === "briefcase" ? "▣" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : "▰"}</span>
-                    <strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small>
+                    <strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small>
                   </button>
                   <button className="folder-card-edit" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button>
                 </article>
@@ -365,42 +360,32 @@ export default function DocumentArchive() {
           <>
           <div className="stats-grid">
             <div className="stat-card"><div className="stat-icon mint">▦</div><div><span>เอกสารทั้งหมด</span><strong>{libraryTotal.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">ในคลังเอกสาร</span></div>
-            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{documents.stats.pinned.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
-            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{documents.stats.trash.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
+            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{(documents.stats.pinned + demoActive.filter((file) => file.pinned).length).toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
+            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{(documents.stats.trash + demoTrash.length).toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
             <div className="stat-card"><div className="stat-icon mint">▰</div><div><span>โฟลเดอร์</span><strong>{documents.folders.length.toString().padStart(2, "0")} <small>โฟลเดอร์</small></strong></div><span className="stat-note">จัดหมวดหมู่เอกสาร</span></div>
           </div>
-          <section className="extension-summary" aria-label="จำนวนไฟล์แยกตามนามสกุล">
-            <div className="extension-summary-heading">
-              <div><h2>จำนวนไฟล์แยกตามนามสกุล</h2><p>รวมไฟล์ในบัญชีและไฟล์ตัวอย่างทดสอบที่เตรียมไว้ โดยแยกนับตามนามสกุล</p></div>
-              <span>{(section === "ถังขยะ" ? documents.stats.trash : libraryTotal).toLocaleString("th-TH")} ไฟล์</span>
-            </div>
-            <div className="extension-counts">
-              <button type="button" className={!selectedExtension ? "extension-chip selected" : "extension-chip"} onClick={() => setSelectedExtension("")}>ทุกนามสกุล <b>{(section === "ถังขยะ" ? documents.stats.trash : libraryTotal).toLocaleString("th-TH")}</b></button>
-              {(section === "ถังขยะ" ? documents.stats.trashExtensions : extensionCounts).map((item) => <button type="button" key={item.extension} className={selectedExtension === item.extension ? "extension-chip selected" : "extension-chip"} onClick={() => setSelectedExtension(selectedExtension === item.extension ? "" : item.extension)}><span>{item.extension === "ไม่มีนามสกุล" ? item.extension : "." + item.extension}</span><b>{item.count.toLocaleString("th-TH")}</b></button>)}
-            </div>
-          </section>
           <section className="documents-panel">
             <div className="panel-heading"><div><h2>รายการเอกสาร</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions"><button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
-            <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setSelectedExtension(""); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
+            <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
             <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}</button>)}</div>
             <div className="table-wrap"><table><thead><tr><th className="file-col">ชื่อเอกสาร</th><th>ประเภท</th><th>โฟลเดอร์</th><th>ขนาด</th><th>วันที่เพิ่ม</th><th className="action-col">จัดการ</th></tr></thead><tbody>
               {visible.map((doc) => <tr key={doc.id}>
                 <td><button className="file-name" onClick={() => setSelected(doc)}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span><strong>{doc.name}</strong><small>แก้ไขล่าสุด {dateLabel(doc.updatedAt)}</small></span></button></td>
                 <td><span className={`type-pill ${kindColor(doc.kind)}`}>{doc.kind}</span></td><td><select className="folder-select" aria-label="ย้ายไฟล์ไปยังโฟลเดอร์" value={doc.folderId || ""} disabled={documents.busy || section === "ถังขยะ"} onChange={(event) => doc.id.startsWith("sample-") ? setSampleFolderMap((current) => { const next = { ...current }; if (event.target.value) next[doc.id] = event.target.value; else delete next[doc.id]; return next; }) : void doAction(() => documents.moveToFolder(doc.id, event.target.value || null), "ย้ายไฟล์แล้ว")}><option value="">ไม่จัดหมวดหมู่</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></td><td className="muted-cell">{formatDocumentSize(doc.size)}</td><td className="muted-cell">{dateLabel(doc.createdAt)}</td>
-                <td><div className="row-actions">{doc.id.startsWith("sample-") ? <span className="muted-cell">ไฟล์ตัวอย่าง</span> : section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title="ปักหมุด" disabled={documents.busy} onClick={() => void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button><button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button><button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
+                <td><div className="row-actions">{section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)), setNotice("กู้คืนไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) { if (doc.id.startsWith("sample-")) { setSampleFiles((files) => files.filter((file) => file.id !== doc.id)); setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePinnedIds((ids) => ids.filter((id) => id !== doc.id)); setSampleFolderMap((map) => { const next = { ...map }; delete next[doc.id]; return next; }); setNotice("ลบไฟล์ตัวอย่างถาวรแล้ว"); } else void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); } }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]), setNotice(doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button>{!doc.id.startsWith("sample-") && <button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button>}<button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]), setNotice("ย้ายไฟล์ตัวอย่างไปถังขยะแล้ว")) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
               </tr>)}
             </tbody></table>
               {documents.loading && <div className="empty-state"><strong>กำลังโหลดเอกสาร…</strong></div>}
               {!documents.loading && visible.length === 0 && <div className="empty-state"><div>⌕</div><strong>ยังไม่มีเอกสารในรายการนี้</strong><p>อัปโหลดไฟล์เพื่อเริ่มจัดเก็บเอกสารของคุณ</p></div>}
             </div>
-            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? documents.stats.trash : section === "ปักหมุด" ? documents.stats.pinned : section === "ล่าสุด" ? recentTotal : section === "โฟลเดอร์" ? (activeFolder?.fileCount || 0) + sampleFiles.filter((file) => sampleFolderMap[file.id] === activeFolderId).length : libraryTotal} รายการ</span><span>ข้อมูลบัญชี + ไฟล์ตัวอย่างทดสอบ</span></div>
+            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? (documents.stats.trash + demoTrash.length) : section === "ปักหมุด" ? (documents.stats.pinned + demoActive.filter((file) => file.pinned).length) : section === "ล่าสุด" ? recentTotal : section === "โฟลเดอร์" ? (activeFolder?.fileCount || 0) + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === activeFolderId).length : libraryTotal} รายการ</span><span>ข้อมูลบัญชี + ไฟล์ตัวอย่างทดสอบ</span></div>
           </section>
           </>
           )}
           <footer className="page-footer"><span>backupmilky <b>·</b> คลังเอกสารส่วนตัว</span><span>Private Document Archive</span></footer>
         </div>
       </main>
-      {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && selected.name.toLowerCase().endsWith(".csv") ? <div className="csv-preview"><div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, parseCsvRows(previewText).length - 1).toLocaleString("th-TH")} แถว · {parseCsvRows(previewText)[0]?.length || 0} คอลัมน์</span></div><div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(parseCsvRows(previewText)[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead><tbody>{parseCsvRows(previewText).slice(1).map((row, rowIndex) => <tr key={rowIndex}>{(parseCsvRows(previewText)[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div></div> : previewText !== null && selected.name.toLowerCase().endsWith(".md") ? <article className="markdown-preview">{previewText.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : line.trim() ? <p key={index}>{line}</p> : <div className="markdown-space" key={index} />)}</article> : previewText !== null ? <pre className="text-preview">{previewText}</pre> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <PdfPreview src={previewUrl} /> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
+      {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && selected.name.toLowerCase().endsWith(".csv") ? <div className="csv-preview"><div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, parseCsvRows(previewText).length - 1).toLocaleString("th-TH")} แถว · {parseCsvRows(previewText)[0]?.length || 0} คอลัมน์</span></div><div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(parseCsvRows(previewText)[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead><tbody>{parseCsvRows(previewText).slice(1).map((row, rowIndex) => <tr key={rowIndex}>{(parseCsvRows(previewText)[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div></div> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewText !== null && selected.name.toLowerCase().endsWith(".md") ? <article className="markdown-preview">{previewText.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : line.trim() ? <p key={index}>{line}</p> : <div className="markdown-space" key={index} />)}</article> : previewText !== null ? <pre className="text-preview">{previewText}</pre> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <PdfPreview src={previewUrl} /> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
       {folderDialog && <div className="modal-backdrop" onClick={() => setFolderDialog(false)}><div className="rename-modal folder-modal" onClick={(event) => event.stopPropagation()}><h3>{folderEditId ? "ตั้งค่าโฟลเดอร์" : "สร้างโฟลเดอร์"}</h3><p>จัดระเบียบเอกสารด้วยชื่อ สี และไอคอน</p><label>ชื่อโฟลเดอร์</label><input autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveFolder(); }} /><label>สีประจำโฟลเดอร์</label><div className="folder-colors">{["#D69A36","#D66D67","#C45D91","#8B78B8","#6286BB","#3B9A91","#4E9C78","#718078"].map((color) => <button key={color} type="button" aria-label={color} className={folderColor === color ? "color-choice selected" : "color-choice"} style={{ background: color }} onClick={() => setFolderColor(color)} />)}</div><label>ไอคอน</label><div className="folder-icons">{["folder","folder-open","briefcase","image","file-text","star","bookmark","heart","book-open","archive","cloud","shield-check"].map((icon) => <button key={icon} type="button" className={folderIcon === icon ? "icon-choice selected" : "icon-choice"} onClick={() => setFolderIcon(icon)}>{icon === "folder" ? "▰" : icon === "folder-open" ? "▱" : icon === "briefcase" ? "▣" : icon === "image" ? "▧" : icon === "file-text" ? "▤" : icon === "star" ? "☆" : icon === "bookmark" ? "▮" : icon === "heart" ? "♡" : icon === "book-open" ? "▥" : icon === "archive" ? "▤" : icon === "cloud" ? "☁" : "◇"}</button>)}</div><div className="folder-modal-actions">{folderEditId && <button className="filter-button danger-button" onClick={() => { if (window.confirm("ลบโฟลเดอร์นี้? ไฟล์ภายในจะกลับไปอยู่ในเอกสารทั้งหมด")) { setSampleFolderMap((current) => Object.fromEntries(Object.entries(current).filter(([, folderId]) => folderId !== folderEditId))); void doAction(() => documents.deleteFolder(folderEditId), "ลบโฟลเดอร์แล้ว"); } if (activeFolderId === folderEditId) { setActiveFolderId(null); setSection("ทั้งหมด"); } setFolderDialog(false); }}>ลบโฟลเดอร์</button>}<button className="filter-button" onClick={() => setFolderDialog(false)}>ยกเลิก</button><button className="primary-button" onClick={() => void saveFolder()} disabled={!folderName.trim() || documents.busy}>บันทึก</button></div></div></div>}
       {renameTarget && <div className="modal-backdrop" onClick={() => setRenameTarget(null)}><div className="rename-modal" onClick={(event) => event.stopPropagation()}><h3>เปลี่ยนชื่อเอกสาร</h3><p>ชื่อใหม่จะแสดงในคลังเอกสารของคุณ</p><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /><div><button className="filter-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button className="primary-button" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></div></div></div>}
       {notice && <div className="toast">✓ {notice}</div>}
