@@ -158,7 +158,7 @@ async function handleDocumentRequest(request, env, user) {
   }
 
   const db = env.DB;
-  const needsObjectStorage = request.method === "POST" || path.endsWith("/content") || path.endsWith("/permanent");
+  const needsObjectStorage = (path === "/api/documents" && request.method === "POST") || path.endsWith("/content") || path.endsWith("/permanent");
   if (needsObjectStorage && !env.DOCUMENTS) {
     return responseJson(request, env, { error: "ระบบจัดเก็บไฟล์ยังไม่พร้อม กรุณาตั้งค่า R2 binding DOCUMENTS ก่อน" }, 503);
   }
