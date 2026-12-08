@@ -30,6 +30,9 @@ async function ensureSchema(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS app_users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,created_at TEXT NOT NULL)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS app_sessions (token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions(user_id)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS access_logs (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,created_at TEXT NOT NULL) ").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_access_logs_user_created ON access_logs(user_id,created_at DESC)").run();
+  await db.prepare("DELETE FROM access_logs WHERE created_at < ?").bind(new Date(Date.now()-90*24*60*60*1000).toISOString()).run();
   await db.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (bucket_key TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL CHECK(attempts>0))").run();
 }
 
@@ -96,6 +99,13 @@ async function issueSession(db, user) {
     .bind(tokenHash, user.id, now + SESSION_TTL_SECONDS, new Date().toISOString()).run();
   return { token, user };
 }
+
+async function recordAccessLog(db, request, userId, action) {
+  const cf = request.cf || {};
+  await db.prepare("INSERT INTO access_logs(id,user_id,action,ip_address,country,region,city,timezone,user_agent,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(), userId, action, request.headers.get("CF-Connecting-IP") || null, cf.country || null, cf.region || null, cf.city || null, cf.timezone || null, request.headers.get("User-Agent") || null, new Date().toISOString()).run();
+}
+
 async function getAuthenticatedUser(request, db) {
   const authorization = request.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) return null;
@@ -136,17 +146,29 @@ export default {
         if (!constantTimeEqual(actualHash, fromBase64Url(row.password_hash))) {
           return json(request, env, { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, 401);
         }
-        return json(request, env, await issueSession(env.DB, { id: row.id, email: row.email }));
+        const session = await issueSession(env.DB, { id: row.id, email: row.email });
+        await recordAccessLog(env.DB, request, row.id, "login");
+        return json(request, env, session);
       }
       if (url.pathname === "/api/auth/me" && request.method === "GET") {
         const user = await getAuthenticatedUser(request, env.DB);
-        return user ? json(request, env, { user }) : json(request, env, { error: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" }, 401);
+        if (!user) return json(request, env, { error: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" }, 401);
+        await recordAccessLog(env.DB, request, user.id, "website_access");
+        return json(request, env, { user });
+      }
+      if (url.pathname === "/api/auth/access-logs" && request.method === "GET") {
+        const user = await getAuthenticatedUser(request, env.DB);
+        if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
+        const rows = await env.DB.prepare("SELECT id,action,ip_address,country,region,city,timezone,user_agent,created_at FROM access_logs WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+        return json(request, env, { logs: rows.results || [] });
       }
       if (url.pathname === "/api/auth/logout" && request.method === "POST") {
         const authorization = request.headers.get("Authorization") || "";
         if (authorization.startsWith("Bearer ")) {
           const token = authorization.slice(7).trim();
           if (token.length >= 30 && token.length <= 200) {
+            const session = await env.DB.prepare("SELECT user_id FROM app_sessions WHERE token_hash=?").bind(await sha256(token)).first();
+            if (session?.user_id) await recordAccessLog(env.DB, request, session.user_id, "logout");
             await env.DB.prepare("DELETE FROM app_sessions WHERE token_hash=?").bind(await sha256(token)).run();
           }
         }
