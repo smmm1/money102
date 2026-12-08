@@ -101,3 +101,15 @@ td{height:65px;border-bottom:1px solid #f0f3f1;padding:7px 13px;font-size:11px;c
 .preview-placeholder a{display:inline-flex;margin-top:12px;color:#0f6b5c;font-weight:600;text-decoration:underline}
 .profile .more{border:0;background:transparent;color:#71817a;font-size:11px;padding:6px}
 @media(max-width:640px){.login-card{padding:26px 22px}.document-frame{min-height:60vh}}
+
+/* Document preview actions and readable text formats */
+.preview-modal{max-height:min(88vh,900px);display:flex;flex-direction:column}
+.preview-body{min-height:220px;max-height:calc(88vh - 145px);overflow:auto}
+.text-preview{margin:0;min-height:220px;max-height:60vh;overflow:auto;padding:22px;background:#fff;border:1px solid #e8eeea;border-radius:8px;color:#405249;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.modal-foot{border-top:1px solid #edf1ee;background:#fff}
+.download-button,.close-preview-button{height:36px;padding:0 13px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap}
+.download-button{background:#edf5f1;color:#176b57;border:1px solid #dcebe3}
+.download-button[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.close-preview-button{background:#176b57;color:#fff;border:1px solid #176b57}
+.download-button svg,.close-preview-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){.preview-modal{max-height:92vh}.preview-body{max-height:calc(92vh - 145px)}.modal-foot{justify-content:flex-end;flex-wrap:wrap}.modal-foot>span{width:100%;margin:0 0 5px}.download-button,.close-preview-button{flex:1}}
