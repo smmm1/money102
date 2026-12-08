@@ -2,8 +2,8 @@ import * as XLSX from "xlsx";
 
 type Incoming = { type: "load"; buffer: ArrayBuffer; name: string } | { type: "sheet"; index: number };
 let workbook: XLSX.WorkBook | null = null;
-const MAX_PREVIEW_CELLS = 1_000_000;
-const MAX_PREVIEW_COLUMNS = 500;
+const MAX_PREVIEW_CELLS = 100_000;
+const MAX_PREVIEW_COLUMNS = 200;
 
 function readSheet(index: number) {
   if (!workbook) return;
@@ -12,7 +12,7 @@ function readSheet(index: number) {
   if (!sheet) throw new Error("ไม่พบชีตที่เลือก");
   const ref = sheet["!ref"];
   if (!ref) {
-    self.postMessage({ type: "data", index, name, rows: [], columns: 0, truncated: false });
+    self.postMessage({ type: "data", index, name, rows: [], columns: 0, truncated: false, sourceRows: 0, sourceColumns: 0 });
     return;
   }
   const range = XLSX.utils.decode_range(ref);
