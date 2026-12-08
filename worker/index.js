@@ -121,7 +121,7 @@ export default {
         return json(request, env, { ok: true, service: "money102-auth-api", auth: "cloudflare-d1" });
       }
 
-      if (url.pathname.startsWith("/api/documents")) {
+      if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {
         const user = await getAuthenticatedUser(request, env.DB);
         const documentResponse = await handleDocumentRequest(request, env, user);
         if (documentResponse) return documentResponse;
