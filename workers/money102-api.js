@@ -3,40 +3,47 @@ const PASSWORD_ITERATIONS = 100_000;
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = new Set([env.APP_ORIGIN, "https://money102.onrender.com", "https://money102-cloudflare.pages.dev", "http://localhost:5173", "http://127.0.0.1:5173"].filter(Boolean));
-  let isBackupPagesOrigin = false;
-  try {
-    const parsedOrigin = new URL(origin);
-    isBackupPagesOrigin = parsedOrigin.protocol === "https:" && (parsedOrigin.hostname === "back-up-mewkki.pages.dev" || parsedOrigin.hostname.endsWith(".back-up-mewkki.pages.dev"));
-  } catch { /* invalid Origin */ }
+  const allowed = new Set([
+    env.APP_ORIGIN,
+    "https://back-up-mewkki.pages.dev",
+    "https://money102-cloudflare.pages.dev",
+    ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(value => value.trim()) : []),
+  ].filter(Boolean));
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
-  if (allowed.has(origin) || isBackupPagesOrigin) headers["Access-Control-Allow-Origin"] = origin;
+  if (allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 
 function json(request, env, value, status = 200) {
   return new Response(JSON.stringify(value), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders(request, env) },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", ...corsHeaders(request, env) },
   });
 }
 
+const schemaReady = new WeakMap();
 async function ensureSchema(db) {
-  await db.prepare("CREATE TABLE IF NOT EXISTS app_users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,created_at TEXT NOT NULL)").run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS app_sessions (token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions(user_id)").run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS access_logs (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,created_at TEXT NOT NULL) ").run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS idx_access_logs_user_created ON access_logs(user_id,created_at DESC)").run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS site_access_logs (id TEXT PRIMARY KEY,user_id TEXT,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,page_path TEXT,created_at TEXT NOT NULL)").run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS idx_site_access_logs_created ON site_access_logs(created_at DESC)").run();
-  await db.prepare("DELETE FROM site_access_logs WHERE created_at < ?").bind(new Date(Date.now()-90*24*60*60*1000).toISOString()).run();
-  await db.prepare("DELETE FROM access_logs WHERE created_at < ?").bind(new Date(Date.now()-90*24*60*60*1000).toISOString()).run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (bucket_key TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL CHECK(attempts>0))").run();
+  let ready = schemaReady.get(db);
+  if (!ready) {
+    ready = (async () => {
+      await db.prepare("CREATE TABLE IF NOT EXISTS app_users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS app_sessions (token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions(user_id)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS access_logs (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,created_at TEXT NOT NULL) ").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_access_logs_user_created ON access_logs(user_id,created_at DESC)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS site_access_logs (id TEXT PRIMARY KEY,user_id TEXT,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,page_path TEXT,created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_site_access_logs_created ON site_access_logs(created_at DESC)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (bucket_key TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL CHECK(attempts>0))").run();
+    })();
+    schemaReady.set(db, ready);
+    ready.catch(() => schemaReady.delete(db));
+  }
+  await ready;
 }
 
 function toBase64Url(bytes) {
@@ -121,6 +128,17 @@ async function getAuthenticatedUser(request, db) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const now = Math.floor(Date.now() / 1000);
+    const rateCutoff = Date.now() - 24 * 60 * 60 * 1000;
+    ctx.waitUntil(Promise.all([
+      env.DB.prepare("DELETE FROM site_access_logs WHERE created_at < ?").bind(cutoff).run(),
+      env.DB.prepare("DELETE FROM access_logs WHERE created_at < ?").bind(cutoff).run(),
+      env.DB.prepare("DELETE FROM app_sessions WHERE expires_at <= ?").bind(now).run(),
+      env.DB.prepare("DELETE FROM auth_rate_limits WHERE window_started_at < ?").bind(rateCutoff).run(),
+    ]));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
