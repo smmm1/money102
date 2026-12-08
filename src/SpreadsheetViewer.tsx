@@ -104,13 +104,13 @@ export default function SpreadsheetViewer({ entry, blob, onDownload, onExportJso
       {sheets.map((name, index) => <button type="button" key={name + index} className={index === activeSheet ? "is-active" : ""} onClick={() => selectSheet(index)}>{name}</button>)}
     </nav>}
     {truncated && <div className="w2k-spreadsheet-notice">ไฟล์มีข้อมูลขนาดใหญ่มาก แสดงตัวอย่างสูงสุด 1,000,000 เซลล์ต่อชีต เพื่อป้องกันเบราว์เซอร์ค้าง</div>}
-    {error ? <div className="w2k-spreadsheet-state" role="alert">{error}<button type="button" onClick={onDownload}>Download original</button></div>
-      : loading ? <div className="w2k-spreadsheet-state">กำลังอ่านข้อมูลตาราง…</div>
-      : <div className="w2k-spreadsheet-grid" ref={hostRef}>
-        {size.width > 0 && size.height > 0 && columns.length > 0
+    <div className="w2k-spreadsheet-grid" ref={hostRef}>
+      {error ? <div className="w2k-spreadsheet-state" role="alert">{error}<button type="button" onClick={onDownload}>Download original</button></div>
+        : loading ? <div className="w2k-spreadsheet-state">กำลังอ่านข้อมูลตาราง…</div>
+        : size.width > 0 && size.height > 0 && columns.length > 0
           ? <DataEditor columns={columns} rows={rows.length} getCellContent={getCellContent} width={size.width} height={size.height} rowMarkers="number" rowHeight={Math.max(24, Math.round(30 * zoom / 100))} headerHeight={Math.max(28, Math.round(32 * zoom / 100))} smoothScrollX smoothScrollY freezeColumns={0} searchValue={search} onSearchValueChange={setSearch} />
           : <div className="w2k-spreadsheet-state">{rows.length ? "กำลังเตรียมตาราง…" : "ชีตนี้ไม่มีข้อมูล"}</div>}
-      </div>}
+    </div>
     <footer className="w2k-spreadsheet-status"><span>{sheets[activeSheet] || "Spreadsheet"}</span><span>{rows.length.toLocaleString()} rows · {columnsCount.toLocaleString()} columns · {entry.size.toLocaleString()} bytes</span></footer>
   </section>;
 }
