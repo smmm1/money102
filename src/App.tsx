@@ -1,8 +1,24 @@
-import DocumentArchive from "./DocumentArchive";
-import OwnerBackoffice from "./OwnerBackoffice";
+import { lazy, Suspense } from "react";
+
+const DocumentArchive = lazy(() => import("./DocumentArchive"));
+const OwnerBackoffice = lazy(() => import("./OwnerBackoffice"));
+
+function AppLoading() {
+  return (
+    <main className="login-shell" aria-live="polite">
+      <div className="login-card">
+        <div className="brand-mark">b.</div>
+        <p>กำลังเปิดคลังเอกสาร…</p>
+      </div>
+    </main>
+  );
+}
 
 export default function App() {
-  return window.location.pathname.replace(/\/+$/, "") === "/backoffice"
-    ? <OwnerBackoffice />
-    : <DocumentArchive />;
+  const isBackoffice = window.location.pathname.replace(/\\/+$/, "") === "/backoffice";
+  return (
+    <Suspense fallback={<AppLoading />}>
+      {isBackoffice ? <OwnerBackoffice /> : <DocumentArchive />}
+    </Suspense>
+  );
 }
