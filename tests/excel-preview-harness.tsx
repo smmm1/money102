@@ -5,12 +5,13 @@ import "../src/index.css";
 async function mountPreview() {
   const response = await fetch("/sample-files/16-sales-register.xlsx");
   if (!response.ok) throw new Error("Unable to fetch sample workbook for browser test");
-  const source = URL.createObjectURL(await response.blob());
-  window.addEventListener("beforeunload", () => URL.revokeObjectURL(source), { once: true });
+  const workbookBlob = await response.blob();
+  const revokedSource = URL.createObjectURL(workbookBlob);
+  URL.revokeObjectURL(revokedSource);
   createRoot(document.getElementById("root")!).render(
     <div style={{ padding: 16 }}>
       <h1>Browser XLSX preview verification</h1>
-      <ExcelPreview src={source} />
+      <ExcelPreview src={revokedSource} file={workbookBlob} />
     </div>,
   );
 }
