@@ -17,7 +17,7 @@ export const SESSION_STORAGE_KEY = "backupmilky.session";
 
 export function getApiBaseUrl(): string {
   const env = (import.meta as ImportMeta & { env?: { VITE_CLOUDFLARE_API_URL?: string } }).env;
-  return (env?.VITE_CLOUDFLARE_API_URL || "").replace(/\\/+$/, "");
+  return (env?.VITE_CLOUDFLARE_API_URL || "").replace(/\/+$/, "");
 }
 
 async function authRequest<T>(baseUrl: string, path: string, init: RequestInit = {}): Promise<T> {
