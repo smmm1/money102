@@ -1,4 +1,4 @@
-import { handleDocumentRequest } from "./documents.js";
+import { handleDocumentRequest, purgeExpiredDocuments } from "./documents.js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const PASSWORD_ITERATIONS = 100_000;
@@ -109,6 +109,9 @@ async function getAuthenticatedUser(request, db) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(purgeExpiredDocuments(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
