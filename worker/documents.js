@@ -76,8 +76,17 @@ async function classifyFile(file, bytes) {
     "vbs", "vbe", "wsf", "wsh", "hta", "jar", "class", "apk", "appx", "msix",
     "php", "phtml", "asp", "aspx", "jsp", "py", "pl", "rb", "lua", "wasm",
     "lnk", "url", "reg", "scf", "cpl", "gadget", "chm", "ps1xml",
+    "docm", "dotm", "xlsm", "xltm", "xlam", "pptm", "ppsm", "potm", "sldm",
   ]);
   if (blocked.has(ext)) throw new Error("ไม่อนุญาตให้อัปโหลดไฟล์ชนิดนี้");
+
+  const executableSignature =
+    (head[0] === 0x4d && head[1] === 0x5a) ||
+    (head[0] === 0x7f && head[1] === 0x45 && head[2] === 0x4c && head[3] === 0x46) ||
+    (head[0] === 0x23 && head[1] === 0x21) ||
+    starts(0xfe, 0xed, 0xfa, 0xce) || starts(0xce, 0xfa, 0xed, 0xfe) ||
+    starts(0xcf, 0xfa, 0xed, 0xfe) || starts(0xfe, 0xed, 0xfa, 0xcf);
+  if (executableSignature) throw new Error("ตรวจพบรูปแบบไฟล์ที่สามารถเรียกใช้คำสั่งได้ ไม่อนุญาตให้อัปโหลด");
 
   let detected = null;
   if (starts(0x25, 0x50, 0x44, 0x46, 0x2d)) detected = { kind: "PDF", mime: SAFE_MIME_BY_KIND.pdf };
@@ -88,10 +97,12 @@ async function classifyFile(file, bytes) {
     && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
     detected = { kind: "รูปภาพ", mime: "image/webp" };
   } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
-    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")) {
+    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")
+    && !containsAscii(bytes, "vbaProject.bin")) {
     detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
   } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "xlsx"
-    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")) {
+    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")
+    && !containsAscii(bytes, "vbaProject.bin")) {
     detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
   }
 
