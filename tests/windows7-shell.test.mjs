@@ -411,7 +411,7 @@ test("Windows 7 Explorer preloads all Office test fixtures into a ready-to-open 
   assert.match(explorer, /setEntries\(current =>/);
 });
 
-test("Windows 7 routes spreadsheet files to the read-only virtualized viewer while keeping Word and PowerPoint on Office Engine", async () => {
+test("Windows 7 routes spreadsheet files to the read-only table viewer while keeping Word and PowerPoint on Office Engine", async () => {
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   const normalizer = await readFile(new URL("../src/office-normalize.js", import.meta.url), "utf8");
@@ -423,7 +423,7 @@ test("Windows 7 routes spreadsheet files to the read-only virtualized viewer whi
   assert.match(viewer, /: spreadsheet \? <SpreadsheetViewer entry=\{entry\} blob=\{blob\}/);
   assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt"/);
   assert.doesNotMatch(viewer.match(/const office = \[([^\]]+)\]/)?.[1] || "", /"xls[xmb]?"/);
-  assert.match(spreadsheetViewer, /<DataEditor/);
+  assert.match(spreadsheetViewer, /<table className="w2k-spreadsheet-table"/);
   assert.match(spreadsheetViewer, /allowOverlay: false/);
   assert.match(spreadsheetViewer, /Download original/);
   assert.match(spreadsheetWorker, /XLSX\.read/);
