@@ -151,3 +151,16 @@ object.document-frame{display:block;width:100%;height:100%;min-height:60vh;borde
 .primary-button:hover:not(:disabled){background:#0a5b4e;transform:translateY(-1px)}
 @media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.folder-edit-button{opacity:1}}
 @media(max-width:720px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-actions{gap:5px}.panel-actions .filter-button{padding:0 7px;font-size:10px}.folder-select{max-width:120px}.folder-edit-button{opacity:1}.folder-modal{padding:20px}}
+
+
+/* File extension breakdown */
+.extension-summary{background:#fff;border:1px solid #e8e8e5;border-radius:16px;padding:18px 20px;margin:0 0 22px;box-shadow:0 3px 14px rgba(30,35,28,.035)}
+.extension-summary-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.extension-summary-heading h2{font-size:15px;font-weight:700;margin:0;color:#242923}
+.extension-summary-heading p{font-size:12px;color:#858a82;margin:5px 0 0}
+.extension-summary-heading>span{font-size:12px;font-weight:700;color:#555d51;background:#f2f4ef;padding:7px 10px;border-radius:9px;white-space:nowrap}
+.extension-counts{display:flex;flex-wrap:wrap;gap:8px}
+.extension-chip{display:inline-flex;align-items:center;gap:9px;border:1px solid #e7e9e4;background:#fafbf9;color:#555d51;border-radius:9px;padding:8px 11px;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s}
+.extension-chip b{font-size:12px;color:#252b24;font-variant-numeric:tabular-nums}
+.extension-chip:hover,.extension-chip.selected{border-color:#c9d4c1;background:#f0f4ed;color:#354b31}
+@media(max-width:640px){.extension-summary{padding:15px;margin-bottom:16px}.extension-summary-heading{align-items:flex-start}.extension-summary-heading p{max-width:230px;line-height:1.5}.extension-counts{gap:6px}.extension-chip{padding:7px 9px}}
