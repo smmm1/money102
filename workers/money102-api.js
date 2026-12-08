@@ -162,7 +162,7 @@ export default {
           await audit("user.created", id, { email, isAdmin: Boolean(body?.isAdmin) });
           return json(request, env, { user: { id,email,is_admin: Boolean(body?.isAdmin),disabled_at:null,active_sessions:0 } }, 201);
         }
-        const userMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/([0-9a-f-]{36})$/i);
+        const userMatch = url.pathname.match(new RegExp("^/api/admin/users/([0-9a-f-]{36})$", "i"));
         if (userMatch && request.method === "PATCH") {
           const targetId = userMatch[1];
           const body = await request.json().catch(() => null);
