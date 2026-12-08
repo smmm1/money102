@@ -156,9 +156,9 @@ export default function DocumentArchive() {
     </details>
   );
   const fileInput = useRef<HTMLInputElement>(null);
-  const [tableListRef] = useAutoAnimate({ duration: 180, easing: "ease-out" });
-  const [documentListRef] = useAutoAnimate({ duration: 180, easing: "ease-out" });
-  const [uploadListRef] = useAutoAnimate({ duration: 160, easing: "ease-out" });
+  const [tableListRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180, easing: "ease-out" });
+  const [documentListRef] = useAutoAnimate<HTMLDivElement>({ duration: 180, easing: "ease-out" });
+  const [uploadListRef] = useAutoAnimate<HTMLDivElement>({ duration: 160, easing: "ease-out" });
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
