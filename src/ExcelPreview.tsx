@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 
 type SheetData = { name: string; rows: string[][] };
 
-export default function ExcelPreview({ src }: { src: string }) {
+export default function ExcelPreview({ src, file }: { src: string; file?: Blob }) {
   const [sheets, setSheets] = useState<SheetData[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -17,10 +17,16 @@ export default function ExcelPreview({ src }: { src: string }) {
     setActiveSheet(0);
     (async () => {
       try {
-        const response = await fetch(src);
-        if (!response.ok) throw new Error("ดาวน์โหลดข้อมูล Excel เพื่อแสดงตัวอย่างไม่สำเร็จ");
+        let workbookBytes: ArrayBuffer;
+        if (file) {
+          workbookBytes = await file.arrayBuffer();
+        } else {
+          const response = await fetch(src);
+          if (!response.ok) throw new Error("ดาวน์โหลดข้อมูล Excel เพื่อแสดงตัวอย่างไม่สำเร็จ");
+          workbookBytes = await response.arrayBuffer();
+        }
         const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(await response.arrayBuffer());
+        await workbook.xlsx.load(workbookBytes);
         const parsed: SheetData[] = workbook.worksheets.map((worksheet) => {
           const rows: string[][] = [];
           const maxColumns = Math.min(Math.max(worksheet.columnCount, 1), 40);
@@ -42,7 +48,7 @@ export default function ExcelPreview({ src }: { src: string }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [src]);
+  }, [src, file]);
 
   const current = sheets[activeSheet];
   const columnCount = useMemo(() => Math.max(0, ...(current?.rows || []).map((row) => row.length)), [current]);
