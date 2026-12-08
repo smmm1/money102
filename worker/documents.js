@@ -229,7 +229,41 @@ async function b2ResponseError(response, action) {
   const details = [code, message, requestId ? "B2 request " + requestId : ""].filter(Boolean).join(": ");
   return new Error("Backblaze B2 " + action + " failed (" + response.status + ")" + (details ? ": " + details : ""));
 }
+let b2CredentialCheck = null;
+let b2CredentialCheckUntil = 0;
+
+async function verifyB2Credentials(env) {
+  if (b2CredentialCheck && Date.now() < b2CredentialCheckUntil) return b2CredentialCheck;
+  const basic = btoa(env.B2_KEY_ID + ":" + env.B2_APPLICATION_KEY);
+  const response = await fetch("https://api.backblazeb2.com/b2api/v4/b2_authorize_account", {
+    method: "GET",
+    headers: { Authorization: "Basic " + basic },
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.authorizationToken) {
+    b2CredentialCheck = null;
+    b2CredentialCheckUntil = 0;
+    throw new Error("Backblaze B2 credential verification failed (" + response.status + ")");
+  }
+  const allowedBuckets = payload.apiInfo?.storageApi?.allowed?.buckets || [];
+  const bucketAllowed = allowedBuckets.some(bucket => bucket.name === env.B2_BUCKET_NAME);
+  if (!bucketAllowed) {
+    b2CredentialCheck = null;
+    b2CredentialCheckUntil = 0;
+    throw new Error("Backblaze B2 key is valid but does not have access to the configured bucket");
+  }
+  const result = {
+    bucketAllowed: true,
+    s3ApiUrl: payload.apiInfo?.storageApi?.s3ApiUrl || null,
+  };
+  b2CredentialCheck = result;
+  b2CredentialCheckUntil = Date.now() + 10 * 60 * 1000;
+  console.log("b2_credentials_verified", result);
+  return result;
+}
+
 async function putStoredObject(env, key, bytes, options = {}) {
+  await verifyB2Credentials(env);
   const response = await b2Request(env, "PUT", key, bytes, options.contentType || "application/octet-stream");
   if (!response.ok) throw await b2ResponseError(response, "upload");
 }
