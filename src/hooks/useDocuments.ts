@@ -14,7 +14,7 @@ export type DocumentState = {
   busy: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  upload: (file: File, name?: string) => Promise<DocumentRecord>;
+  upload: (file: File, name?: string, onProgress?: (percent: number) => void) => Promise<DocumentRecord>;
   rename: (id: string, name: string) => Promise<void>;
   setPinned: (id: string, pinned: boolean) => Promise<void>;
   createFolder: (input: { name: string; color: string; icon: string }) => Promise<void>;
@@ -88,12 +88,12 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     }
   }, [refresh]);
 
-  const upload = useCallback(async (file: File, name?: string) => {
+  const upload = useCallback(async (file: File, name?: string, onProgress?: (percent: number) => void) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
     setBusy(true);
     setError(null);
     try {
-      const created = await api.upload(file, name);
+      const created = await api.upload(file, name, onProgress);
       setActive((current) => [created, ...current]);
       return created;
     } catch (cause) {
