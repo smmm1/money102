@@ -1,0 +1,8 @@
+CONTACT NOTE
+
+Name: Alex Demo
+Department: Operations
+Email: alex.demo@example.invalid
+Purpose: Test text preview and search indexing.
+
+This is fictional sample data. Do not use it to contact anyone.
