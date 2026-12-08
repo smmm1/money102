@@ -116,3 +116,38 @@ td{height:65px;border-bottom:1px solid #f0f3f1;padding:7px 13px;font-size:11px;c
 
 /* Embedded PDF object stays inside the archive preview modal */
 object.document-frame{display:block;width:100%;height:100%;min-height:60vh;border:0;background:#f5f7f6}
+
+
+/* Backupmilky integrated folder navigation and refined archive surfaces */
+.folder-caption{display:flex;align-items:center;justify-content:space-between;margin-top:22px;padding-right:7px}
+.folder-caption button{width:25px;height:25px;border:1px solid #e5ebe7;border-radius:6px;background:#fff;color:#64756d;font-size:17px;line-height:1}
+.folder-nav{gap:2px;margin-bottom:10px}
+.folder-nav-row{display:flex;align-items:center;gap:2px}
+.folder-nav-row>.nav-item{flex:1;min-width:0;height:36px}
+.folder-nav-icon{width:17px;text-align:center;font-size:15px}
+.folder-edit-button{width:25px;height:27px;border:0;border-radius:5px;background:transparent;color:#a0aaa5;opacity:0}
+.folder-nav-row:hover .folder-edit-button,.folder-edit-button:focus-visible{opacity:1}
+.folder-edit-button:hover{background:#f0f4f1;color:#40574c}
+.panel-actions{display:flex;align-items:center;gap:7px}
+.folder-select{max-width:145px;height:29px;border:1px solid #e8eeea;border-radius:6px;background:#fff;color:#74827a;padding:0 7px;font-size:10px;outline:none}
+.folder-select:focus{border-color:#9ab8aa}
+.folder-modal{max-width:440px}
+.folder-modal label{display:block;margin:12px 0 6px;color:#607168;font-size:11px;font-weight:600}
+.folder-modal input{height:39px}
+.folder-colors,.folder-icons{display:flex;flex-wrap:wrap;gap:8px}
+.color-choice{width:25px;height:25px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #dce5df}
+.color-choice.selected{box-shadow:0 0 0 2px #344d40}
+.icon-choice{width:39px;height:36px;border:1px solid #e7ede9;border-radius:7px;background:#fff;color:#75847c;font-size:17px}
+.icon-choice.selected{border-color:#0f6b5c;background:#edf5f1;color:#0f6b5c}
+.folder-modal-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:20px}
+.danger-button{margin-right:auto;color:#b64e48;border-color:#f0d8d5}
+.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat-card{min-width:0}
+.stat-note{font-size:9px}
+.documents-panel{box-shadow:0 5px 22px #24392f05}
+.panel-heading{padding-top:21px}
+.nav-item{transition:background .15s ease,color .15s ease}
+.primary-button{transition:background .15s ease,transform .15s ease}
+.primary-button:hover:not(:disabled){background:#0a5b4e;transform:translateY(-1px)}
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.folder-edit-button{opacity:1}}
+@media(max-width:720px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-actions{gap:5px}.panel-actions .filter-button{padding:0 7px;font-size:10px}.folder-select{max-width:120px}.folder-edit-button{opacity:1}.folder-modal{padding:20px}}
