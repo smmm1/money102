@@ -36,7 +36,14 @@ export default function SpreadsheetViewer({ entry, blob, onDownload, onExportJso
     const observer = new ResizeObserver(([item]) => {
       if (item) setSize({ width: Math.floor(item.contentRect.width), height: Math.floor(item.contentRect.height) });
     });
+    const measure = () => {
+      const rect = host.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setSize({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+      }
+    };
     observer.observe(host);
+    measure();
     return () => observer.disconnect();
   }, []);
 
@@ -109,7 +116,7 @@ export default function SpreadsheetViewer({ entry, blob, onDownload, onExportJso
         : loading ? <div className="w2k-spreadsheet-state">กำลังอ่านข้อมูลตาราง…</div>
         : size.width > 0 && size.height > 0 && columns.length > 0
           ? <DataEditor columns={columns} rows={rows.length} getCellContent={getCellContent} width={size.width} height={size.height} rowMarkers="number" rowHeight={Math.max(24, Math.round(30 * zoom / 100))} headerHeight={Math.max(28, Math.round(32 * zoom / 100))} smoothScrollX smoothScrollY freezeColumns={0} searchValue={search} onSearchValueChange={setSearch} />
-          : <div className="w2k-spreadsheet-state">{rows.length ? "กำลังเตรียมตาราง…" : "ชีตนี้ไม่มีข้อมูล"}</div>}
+          : <div className="w2k-spreadsheet-state">{rows.length ? "กำลังเตรียมตาราง…" : "ชีตนี้ไม่มีข้อมูลในช่วงเซลล์ที่ใช้งาน"}</div>}
     </div>
     <footer className="w2k-spreadsheet-status"><span>{sheets[activeSheet] || "Spreadsheet"}</span><span>{rows.length.toLocaleString()} rows · {columnsCount.toLocaleString()} columns · {entry.size.toLocaleString()} bytes</span></footer>
   </section>;

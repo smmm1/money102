@@ -16,16 +16,16 @@ function readSheet(index: number) {
     return;
   }
   const range = XLSX.utils.decode_range(ref);
-  const sourceColumns = range.e.c + 1;
+  const sourceRows = range.e.r - range.s.r + 1;
+  const sourceColumns = range.e.c - range.s.c + 1;
   const columns = Math.min(sourceColumns, MAX_PREVIEW_COLUMNS);
-  const sourceRows = range.e.r + 1;
   const maxRows = Math.max(1, Math.floor(MAX_PREVIEW_CELLS / Math.max(1, columns)));
   const rowCount = Math.min(sourceRows, maxRows);
   const rows: string[][] = new Array(rowCount);
   for (let r = 0; r < rowCount; r++) {
     const row: string[] = new Array(columns);
     for (let c = 0; c < columns; c++) {
-      const cell = sheet[XLSX.utils.encode_cell({ r, c })] as XLSX.CellObject | undefined;
+      const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r + r, c: range.s.c + c })] as XLSX.CellObject | undefined;
       row[c] = cell ? (cell.w ?? (cell.v == null ? "" : String(cell.v))) : "";
     }
     rows[r] = row;
