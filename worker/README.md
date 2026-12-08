@@ -1,6 +1,6 @@
 # Phase 1 document API foundation
 
-This folder contains the isolated document API module and D1 migration proposal for the personal archive.
+This folder contains the isolated document API module and D1 migration proposal for the personal archive. The frontend now also has a typed API client (`src/lib/document-api.ts`), a React state hook (`src/hooks/useDocuments.ts`), and a session-auth client (`src/lib/auth-api.ts`). These are integration foundations; the current `src/App.tsx` still uses sample data and is not yet wired to them.
 
 ## Current state
 
