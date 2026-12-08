@@ -346,15 +346,16 @@ export default function DocumentArchive() {
     if (!uploadFiles.length || uploading) return;
     const queue = [...uploadFiles];
     setUploading(true); setUploadProgress(0);
-    let completed = 0; const failed: File[] = [];
+    let completed = 0; const failed: File[] = []; const failureReasons: string[] = [];
     for (const file of queue) {
-      try { await documents.upload(file); } catch { failed.push(file); }
+      try { await documents.upload(file); }
+      catch (cause) { failed.push(file); failureReasons.push(cause instanceof Error ? cause.message : "ไม่ทราบสาเหตุ"); }
       completed += 1; setUploadProgress(completed);
     }
     await documents.refresh();
     setUploading(false); setUploadFiles(failed);
     if (!failed.length) { setUploadOpen(false); setNotice(`อัปโหลดสำเร็จ ${completed} ไฟล์`); setSection("ภาพรวม"); setKind("ทั้งหมด"); }
-    else setNotice(`อัปโหลดสำเร็จ ${completed - failed.length} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์`);
+    else setNotice(`อัปโหลดสำเร็จ ${completed - failed.length} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์: ${failureReasons[0] || "ไม่ทราบสาเหตุ"}`);
   };
 
   const openFolderDialog = (folder?: { id: string; name: string; color: string; icon: string }) => {
