@@ -1,0 +1,107 @@
+[
+  {
+    "name": "01-project-brief.pdf",
+    "url": "/sample-files/01-project-brief.pdf",
+    "size": 888,
+    "kind": "PDF",
+    "mimeType": "application/pdf"
+  },
+  {
+    "name": "02-meeting-summary.pdf",
+    "url": "/sample-files/02-meeting-summary.pdf",
+    "size": 927,
+    "kind": "PDF",
+    "mimeType": "application/pdf"
+  },
+  {
+    "name": "03-inventory.csv",
+    "url": "/sample-files/03-inventory.csv",
+    "size": 4054,
+    "kind": "Excel",
+    "mimeType": "text/csv"
+  },
+  {
+    "name": "04-monthly-summary.csv",
+    "url": "/sample-files/04-monthly-summary.csv",
+    "size": 1944,
+    "kind": "Excel",
+    "mimeType": "text/csv"
+  },
+  {
+    "name": "05-readme.txt",
+    "url": "/sample-files/05-readme.txt",
+    "size": 3271,
+    "kind": "อื่นๆ",
+    "mimeType": "text/plain"
+  },
+  {
+    "name": "06-contact-note.txt",
+    "url": "/sample-files/06-contact-note.txt",
+    "size": 2809,
+    "kind": "อื่นๆ",
+    "mimeType": "text/plain"
+  },
+  {
+    "name": "07-quick-guide.md",
+    "url": "/sample-files/07-quick-guide.md",
+    "size": 3506,
+    "kind": "อื่นๆ",
+    "mimeType": "text/markdown"
+  },
+  {
+    "name": "08-release-notes.md",
+    "url": "/sample-files/08-release-notes.md",
+    "size": 3609,
+    "kind": "อื่นๆ",
+    "mimeType": "text/markdown"
+  },
+  {
+    "name": "09-folder-cover.svg",
+    "url": "/sample-files/09-folder-cover.svg",
+    "size": 538,
+    "kind": "รูปภาพ",
+    "mimeType": "image/svg+xml"
+  },
+  {
+    "name": "10-status-illustration.svg",
+    "url": "/sample-files/10-status-illustration.svg",
+    "size": 697,
+    "kind": "รูปภาพ",
+    "mimeType": "image/svg+xml"
+  },
+  {
+    "name": "11-sales-register.csv",
+    "url": "/sample-files/11-sales-register.csv",
+    "size": 3862,
+    "kind": "Excel",
+    "mimeType": "text/csv"
+  },
+  {
+    "name": "12-bank-reconciliation.csv",
+    "url": "/sample-files/12-bank-reconciliation.csv",
+    "size": 2430,
+    "kind": "Excel",
+    "mimeType": "text/csv"
+  },
+  {
+    "name": "13-vat-return-support.md",
+    "url": "/sample-files/13-vat-return-support.md",
+    "size": 3990,
+    "kind": "อื่นๆ",
+    "mimeType": "text/markdown"
+  },
+  {
+    "name": "14-general-ledger.csv",
+    "url": "/sample-files/14-general-ledger.csv",
+    "size": 2533,
+    "kind": "Excel",
+    "mimeType": "text/csv"
+  },
+  {
+    "name": "15-project-report.docx",
+    "url": "/sample-files/15-project-report.docx",
+    "size": 5766,
+    "kind": "Word",
+    "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  }
+]
