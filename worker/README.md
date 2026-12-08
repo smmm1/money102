@@ -7,15 +7,17 @@ This folder contains the isolated document API module and D1 migration proposal 
 - `worker/index.js` is the proposed integrated Worker entrypoint. It preserves the existing authentication routes and delegates document routes to `worker/documents.js`.
 - The existing deployed `money102-api` Worker still provides authentication only; the proposed entrypoint has not been uploaded.
 - R2 is not enabled on the Cloudflare account yet. No bucket or R2 binding exists.
-- The production D1 database has not been changed by this work.
+- A dedicated empty preview D1 database `backupmilky-documents-preview` (`13c27f20-8bd3-4211-a901-bcf446197dc3`) has been created and the document metadata migration plus indexes have been applied there. It is separate from `money102-data` and `money102-preview-data`.
+- The production D1 database `money102-data` has not been changed by this work.
 - These files are not deployed. The existing authentication Worker remains unchanged.
-- The frontend-to-API integration is committed on the feature branch but has not passed a local build or browser test yet. The current Worker has auth routes only; document routes are not available until the proposed entrypoint is deployed.
+- The frontend-to-API integration is committed on the feature branch. Pages build was successful for the frontend integration commit; the latest Worker cleanup changes still need a fresh build/runtime test. The currently deployed Worker still has auth routes only; document routes are not available until the proposed entrypoint is deployed.
 - R2 is still unavailable, so the document endpoints will remain unavailable until the private bucket binding and D1 migration are prepared in a preview environment.
 
 ## Planned bindings
 
-- `DB`: existing production D1 database (already bound to `money102-api`).
+- `DB`: dedicated preview D1 database `backupmilky-documents-preview` for the preview Worker; production binding remains unchanged.
 - `DOCUMENTS`: private R2 bucket binding (not yet available).
+- `AUTH_DB`: not currently configured; keep preview auth isolated rather than writing sessions into production D1.
 
 ## Integration contract
 
@@ -41,5 +43,5 @@ Every query is scoped by authenticated `owner_id`. R2 keys are generated server-
 3. Review and apply `migrations/0001_documents.sql` to the intended D1 database.
 4. Integrate this module into the existing Worker without replacing auth behavior.
 5. Test auth, upload, duplicate detection, preview, trash, restore, permanent deletion, and owner isolation in a preview environment.
-6. Add a scheduled cleanup for expired trash records before claiming automatic 30-day purge. The current endpoint records `purge_at`; it does not yet run a scheduled purge.
+6. Configure a daily Cron Trigger for the Worker. The proposed Worker now includes a scheduled cleanup handler that deletes expired R2 objects and their metadata in batches; it has not been deployed or runtime-tested.
 7. Only after passing those checks, request approval before production deployment.
