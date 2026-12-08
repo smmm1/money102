@@ -386,8 +386,8 @@ export default function DocumentArchive() {
     { label: "ถังขยะ", icon: "♲", count: documents.stats.trash + demoTrash.length },
   ];
   const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
-  const folderCount = (folderId: string) => documents.folders.find((folder) => folder.id === folderId)?.fileCount
-    + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length || 0;
+  const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
+    + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
 
   return (
     <div className="app-shell">
