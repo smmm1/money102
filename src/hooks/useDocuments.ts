@@ -39,7 +39,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
   );
   const [active, setActive] = useState<DocumentRecord[]>([]);
   const [folders, setFolders] = useState<import("../lib/document-api").FolderRecord[]>([]);
-  const [stats, setStats] = useState<import("../lib/document-api").DocumentStats>({ total: 0, pinned: 0, recent: 0, trash: 0 });
+  const [stats, setStats] = useState<import("../lib/document-api").DocumentStats>({ total: 0, pinned: 0, recent: 0, trash: 0, extensions: [], trashExtensions: [] });
   const [trash, setTrash] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(Boolean(api));
   const [busy, setBusy] = useState(false);
