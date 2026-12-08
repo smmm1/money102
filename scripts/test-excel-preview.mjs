@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { classifyFile } from "../worker/documents.js";
+
+const sampleBytes = new Uint8Array(await readFile(new URL("../public/sample-files/16-sales-register.xlsx", import.meta.url)));
+const typoNamedFile = new File([sampleBytes], "sales-register.xlxs");
+const typoClassification = await classifyFile(typoNamedFile, sampleBytes);
+assert.equal(typoClassification.kind, "Excel", "valid XLSX bytes with .xlxs typo must still be classified as Excel");
+assert.equal(typoClassification.mime, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 const port = 4178;
 const origin = `http://127.0.0.1:${port}`;
