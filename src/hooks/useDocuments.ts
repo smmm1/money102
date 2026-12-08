@@ -25,6 +25,7 @@ export type DocumentState = {
   restore: (id: string) => Promise<void>;
   deletePermanently: (id: string) => Promise<void>;
   openContent: (id: string) => Promise<string>;
+  openContentBlob: (id: string) => Promise<Blob>;
 };
 
 function messageOf(error: unknown): string {
@@ -183,6 +184,16 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     }
   }, [api]);
 
+  const openContentBlob = useCallback(async (id: string) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    try {
+      return await api.contentBlob(id);
+    } catch (cause) {
+      setError(messageOf(cause));
+      throw cause;
+    }
+  }, [api]);
+
   return {
     active,
     folders,
@@ -203,5 +214,6 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     restore,
     deletePermanently,
     openContent,
+    openContentBlob,
   };
 }
