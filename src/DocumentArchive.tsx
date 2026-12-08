@@ -381,22 +381,31 @@ export default function DocumentArchive() {
 
   const navItems: { label: Section; icon: string; count?: number }[] = [
     { label: "ภาพรวม", icon: "▦", count: libraryTotal },
-    { label: "เอกสาร", icon: "▤", count: documents.folders.length },
     { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
     { label: "ล่าสุด", icon: "◷", count: recentTotal },
     { label: "ถังขยะ", icon: "♲", count: documents.stats.trash + demoTrash.length },
   ];
+  const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
+  const folderCount = (folderId: string) => documents.folders.find((folder) => folder.id === folderId)?.fileCount
+    + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length || 0;
 
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
-        <div className="brand"><div className="brand-mark">b.</div><div><strong>backupmilky</strong><span>คลังเอกสารส่วนตัว</span></div><button className="mobile-close" onClick={() => setMobileMenu(false)}>×</button></div>
+        <div className="brand"><div className="brand-mark">▤</div><div><strong>backupmilky</strong><span>คลังเอกสารส่วนตัว</span></div><button className="mobile-close" onClick={() => setMobileMenu(false)}>×</button></div>
         <button className="upload-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}><span>＋</span> อัปโหลดเอกสาร</button>
         <input ref={fileInput} type="file" hidden onChange={uploadSelected} />
-        <div className="nav-caption">พื้นที่ของฉัน</div>
-        <nav>{navItems.map((item) => <button key={item.label} className={(section === item.label || (item.label === "เอกสาร" && section === "โฟลเดอร์")) ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด");  setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
-        <div className="nav-caption file-caption">ประเภทไฟล์</div>
-        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSection("ภาพรวม"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
+        <div className="sidebar-scroll">
+          <div className="nav-caption">ประเภทไฟล์</div>
+          <nav className="sidebar-nav">{filters.map((item) => <button key={item} className={kind === item && section !== "โฟลเดอร์" ? "nav-item active" : "nav-item"} onClick={() => { setKind(item); setSection("ภาพรวม"); setActiveFolderId(null); setMobileMenu(false); }}><span className={item === "ทั้งหมด" ? "nav-icon" : `kind-dot dot-${item}`}>{item === "ทั้งหมด" ? "▦" : ""}</span><span>{item}</span><em>{typeCounts[item]}</em></button>)}</nav>
+          <div className="nav-caption folder-caption-title">หมวดหมู่</div>
+          <nav className="sidebar-nav category-nav">
+            <button className={section === "เอกสาร" && !activeFolderId ? "nav-item active" : "nav-item"} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">▤</span><span>ทุกหมวด</span><em>{documents.folders.length}</em></button>
+            {documents.folders.map((folder) => <button key={folder.id} className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "nav-item active" : "nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="folder-nav-dot" style={{ background: folder.color || "#8b9b91" }}></span><span className="sidebar-folder-name">{folder.name}</span><em>{folderCount(folder.id)}</em></button>)}
+          </nav>
+          <div className="nav-caption personal-nav-title">พื้นที่ของฉัน</div>
+          <nav className="sidebar-nav">{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
+        </div>
         <div className="sidebar-bottom">
           <div className="storage-card"><div className="storage-head"><span>พื้นที่จัดเก็บ</span><b>{documents.loading ? "กำลังโหลด" : "เชื่อมต่อแล้ว"}</b></div><div className="storage-track"><i /></div><p>พื้นที่ส่วนตัวบน Cloud Storage</p></div>
           <button className="settings-link" onClick={() => setNotice("การตั้งค่าบัญชีจะเพิ่มในขั้นตอนถัดไป")}>⚙ ตั้งค่า</button>
