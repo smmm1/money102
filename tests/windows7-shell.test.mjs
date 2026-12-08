@@ -424,10 +424,10 @@ test("Windows 7 routes spreadsheet files to the read-only table viewer while kee
   assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt"/);
   assert.doesNotMatch(viewer.match(/const office = \[([^\]]+)\]/)?.[1] || "", /"xls[xmb]?"/);
   assert.match(spreadsheetViewer, /<table className="w2k-spreadsheet-table"/);
-  assert.match(spreadsheetViewer, /allowOverlay: false/);
+  assert.match(spreadsheetViewer, /w2k-spreadsheet-table-scroll/);
   assert.match(spreadsheetViewer, /Download original/);
   assert.match(spreadsheetWorker, /XLSX\.read/);
-  assert.match(spreadsheetWorker, /MAX_PREVIEW_CELLS = 1_000_000/);
+  assert.match(spreadsheetWorker, /MAX_PREVIEW_CELLS = 100_000/);
   assert.match(viewer, /<OfficeSuite entry=\{entry\} blob=\{blob\}/);
   assert.match(officeSuite, /<DocViewer[\s\S]*?editable[\s\S]*?allowSave/);
   assert.match(normalizer, /embedded VBA macro code is removed/);
