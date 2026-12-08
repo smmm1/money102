@@ -25,12 +25,12 @@ function apiEnvironment(): ApiEnvironment {
 }
 
 export function getApiBaseUrl(): string {
-  return (apiEnvironment().VITE_CLOUDFLARE_API_URL || "").replace(/\\/+$/, "");
+  return (apiEnvironment().VITE_CLOUDFLARE_API_URL || "").replace(/\/+$/, "");
 }
 
 function getAuthApiBaseUrl(): string {
   const env = apiEnvironment();
-  return (env.VITE_AUTH_API_URL || env.VITE_CLOUDFLARE_API_URL || "").replace(/\\/+$/, "");
+  return (env.VITE_AUTH_API_URL || env.VITE_CLOUDFLARE_API_URL || "").replace(/\/+$/, "");
 }
 
 async function authRequest<T>(baseUrl: string, path: string, init: RequestInit = {}): Promise<T> {
