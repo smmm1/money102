@@ -200,16 +200,25 @@ export class DocumentApi {
     return this.request<OkResponse>(`/api/documents/${encodeURIComponent(id)}/permanent`, { method: "DELETE" });
   }
 
-  async contentUrl(id: string): Promise<string> {
-    const response = await fetch(`${this.baseUrl}/api/documents/${encodeURIComponent(id)}/content`, {
-      headers: { Authorization: `Bearer ${this.token}` },
-      cache: "no-store",
-    });
+  async contentBlob(id: string): Promise<Blob> {
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}/api/documents/${encodeURIComponent(id)}/content`, {
+        headers: { Authorization: `Bearer ${this.token}` },
+        cache: "no-store",
+      });
+    } catch {
+      throw new DocumentApiError("เชื่อมต่อระบบจัดเก็บไฟล์เพื่อเปิดตัวอย่างไม่สำเร็จ กรุณาลองอีกครั้ง", 0, undefined, "CONTENT_NETWORK_ERROR");
+    }
     if (!response.ok) {
       const payload = (await response.json().catch(() => ({}))) as ErrorResponse;
       throw new DocumentApiError(payload.error || `เปิดไฟล์ไม่สำเร็จ (HTTP ${response.status})`, response.status);
     }
-    return URL.createObjectURL(await response.blob());
+    return response.blob();
+  }
+
+  async contentUrl(id: string): Promise<string> {
+    return URL.createObjectURL(await this.contentBlob(id));
   }
 }
 
