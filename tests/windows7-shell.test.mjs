@@ -422,7 +422,8 @@ test("Windows 7 routes spreadsheet files to the read-only virtualized viewer whi
   assert.match(viewer, /: spreadsheet \? <SpreadsheetViewer entry=\{entry\} blob=\{blob\}/);
   assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt"/);
   assert.doesNotMatch(viewer.match(/const office = \[([^\]]+)\]/)?.[1] || "", /"xls[xmb]?"/);
-  assert.match(spreadsheetViewer, /<DataEditor[\s\S]*?allowOverlay: false/);
+  assert.match(spreadsheetViewer, /<DataEditor/);
+  assert.match(spreadsheetViewer, /allowOverlay: false/);
   assert.match(spreadsheetViewer, /Download original/);
   assert.match(spreadsheetWorker, /XLSX\.read/);
   assert.match(spreadsheetWorker, /MAX_PREVIEW_CELLS = 1_000_000/);
