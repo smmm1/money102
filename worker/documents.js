@@ -554,4 +554,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest, purgeExpiredDocuments };
+export { handleDocumentRequest, purgeExpiredDocuments, classifyFile };
