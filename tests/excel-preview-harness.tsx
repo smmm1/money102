@@ -6,12 +6,25 @@ async function mountPreview() {
   const response = await fetch("/sample-files/16-sales-register.xlsx");
   if (!response.ok) throw new Error("Unable to fetch sample workbook for browser test");
   const workbookBlob = await response.blob();
-  const revokedSource = URL.createObjectURL(workbookBlob);
+  const ExcelJS = (await import("exceljs")).default;
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await workbookBlob.arrayBuffer());
+  const firstSheet = workbook.worksheets[0];
+  for (let row = 1; row <= 620; row += 1) {
+    for (let column = 1; column <= 45; column += 1) {
+      const cell = firstSheet.getCell(row, column);
+      if (cell.value == null) cell.value = `R${row}C${column}`;
+    }
+  }
+  const expandedBlob = new Blob([await workbook.xlsx.writeBuffer()], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const revokedSource = URL.createObjectURL(expandedBlob);
   URL.revokeObjectURL(revokedSource);
   createRoot(document.getElementById("root")!).render(
     <div style={{ padding: 16 }}>
       <h1>Browser XLSX preview verification</h1>
-      <ExcelPreview src={revokedSource} file={workbookBlob} />
+      <ExcelPreview src={revokedSource} file={expandedBlob} />
     </div>,
   );
 }
