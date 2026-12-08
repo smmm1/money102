@@ -13,7 +13,7 @@ import {
   validateSession,
   type SessionUser,
 } from "./lib/auth-api";
-import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
+import { DocumentApiError, formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 const PdfPreview = lazy(() => import("./PdfPreview"));
 import AccountPanel from "./AccountPanel";
 import DOMPurify from "dompurify";
@@ -352,7 +352,7 @@ export default function DocumentArchive() {
     for (const file of queue) {
       setUploadCurrentFile(file.name); setUploadFileProgress(0);
       try { await documents.upload(file, undefined, setUploadFileProgress); }
-      catch (cause) { failed.push(file); failureReasons.push(cause instanceof Error ? cause.message : "ไม่ทราบสาเหตุ"); }
+      catch (cause) { failed.push(file); failureReasons.push(cause instanceof DocumentApiError && cause.requestId ? `${cause.message} · รหัสติดตาม ${cause.requestId}` : cause instanceof Error ? cause.message : "ไม่ทราบสาเหตุ"); }
       completed += 1; setUploadProgress(completed);
     }
     await documents.refresh();
