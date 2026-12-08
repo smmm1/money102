@@ -8,6 +8,7 @@ export type DocumentRecord = {
   size: number;
   sha256: string;
   pinned: boolean;
+  folderId: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -15,6 +16,8 @@ export type DocumentRecord = {
 };
 
 type DocumentListResponse = { documents: DocumentRecord[] };
+type FolderRecord = { id: string; name: string; color: string; icon: string; fileCount: number; createdAt: string; updatedAt: string };
+type FolderListResponse = { folders: FolderRecord[] };
 type DocumentResponse = { document: DocumentRecord };
 type OkResponse = { ok: true };
 type ErrorResponse = { error?: string; duplicateId?: string };
@@ -85,6 +88,31 @@ export class DocumentApi {
     const query = serialized ? `?${serialized}` : "";
     const result = await this.request<DocumentListResponse>(`/api/documents${query}`);
     return result.documents;
+  }
+
+
+  async listFolders(): Promise<FolderRecord[]> {
+    const result = await this.request<FolderListResponse>("/api/folders");
+    return result.folders;
+  }
+
+  async createFolder(input: { name: string; color: string; icon: string }): Promise<FolderRecord> {
+    const result = await this.request<{ folder: FolderRecord }>("/api/folders", { method: "POST", body: JSON.stringify(input) });
+    return result.folder;
+  }
+
+  async updateFolder(id: string, input: Partial<Pick<FolderRecord, "name" | "color" | "icon">>): Promise<FolderRecord> {
+    const result = await this.request<{ folder: FolderRecord }>(`/api/folders/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
+    return result.folder;
+  }
+
+  async deleteFolder(id: string): Promise<OkResponse> {
+    return this.request<OkResponse>(`/api/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
+  async moveToFolder(id: string, folderId: string | null): Promise<DocumentRecord> {
+    const result = await this.request<DocumentResponse>(`/api/documents/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ folderId }) });
+    return result.document;
   }
 
   async upload(file: File, name = file.name): Promise<DocumentRecord> {
