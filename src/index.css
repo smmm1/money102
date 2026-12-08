@@ -424,3 +424,36 @@ object.document-frame{display:block;width:100%;height:100%;min-height:60vh;borde
 .backoffice-error{color:#b34d45}
 .backoffice-note{margin:14px 2px;color:#9aa49e;font-size:10px;line-height:1.7}
 @media(max-width:700px){.backoffice-shell{padding:20px 13px}.backoffice-top{margin-bottom:24px}.backoffice-heading h1{font-size:24px}.backoffice-stats{grid-template-columns:1fr;gap:9px}.backoffice-stat{padding:13px 15px}.backoffice-stat strong{font-size:24px}.backoffice-log-head{padding:14px}.backoffice-table th,.backoffice-table td{padding:11px 12px}}
+
+
+/* Refined file-manager sidebar: white and green, matching the supplied layout */
+.sidebar{width:240px;flex-basis:240px;padding:22px 15px 14px;background:#fff;border-right:1px solid #e6ede8}
+.sidebar .brand{padding:0 8px 22px}
+.sidebar .brand-mark{width:35px;height:35px;border-radius:10px;font-size:18px;letter-spacing:0}
+.sidebar .upload-button{height:42px;margin:0 1px 22px;border-radius:9px}
+.sidebar-scroll{flex:1;min-height:0;overflow-y:auto;padding:0 1px 14px;scrollbar-width:thin;scrollbar-color:#dce7e0 transparent}
+.sidebar-scroll::-webkit-scrollbar{width:5px}
+.sidebar-scroll::-webkit-scrollbar-thumb{background:#dce7e0;border-radius:8px}
+.sidebar .nav-caption{font-size:10px;letter-spacing:.08em;color:#89988f;padding:0 10px 8px;margin:8px 0 0}
+.sidebar .nav-caption.folder-caption-title{margin-top:23px}
+.sidebar .nav-caption.personal-nav-title{margin-top:23px}
+.sidebar .sidebar-nav{display:grid;gap:3px}
+.sidebar .nav-item{height:38px;min-width:0;gap:10px;padding:0 10px;border-radius:8px;color:#62736a;font-size:12px}
+.sidebar .nav-item:hover{background:#f4f8f5;color:#286b55}
+.sidebar .nav-item.active{background:#eaf4ee;color:#176b50;font-weight:600}
+.sidebar .nav-item em{font-size:10px;color:#91a098;background:#f4f7f5;border-radius:20px;min-width:23px;padding:2px 7px;text-align:center}
+.sidebar .nav-item.active em{background:#fff;color:#247456}
+.sidebar .nav-icon{width:16px;flex:0 0 16px;font-size:15px}
+.sidebar .kind-dot,.sidebar .folder-nav-dot{width:8px;height:8px;flex:0 0 8px;margin:0 4px;border-radius:50%}
+.sidebar .folder-nav-dot{display:inline-block}
+.sidebar .sidebar-folder-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sidebar .category-nav .nav-item{height:36px}
+.sidebar .sidebar-bottom{padding-top:12px;background:#fff}
+.sidebar .storage-card{margin-bottom:10px;background:#f7faf8;border-color:#e9f0eb}
+.sidebar .profile{padding-top:13px}
+@media(max-width:1100px){.sidebar{width:225px;flex-basis:225px}}
+@media(max-width:720px){
+ .sidebar{width:278px;flex-basis:278px;padding:20px 15px 13px}
+ .sidebar-scroll{padding-bottom:10px}
+ .sidebar .nav-item{height:39px}
+}
