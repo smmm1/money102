@@ -16,7 +16,8 @@ export type DocumentRecord = {
 };
 
 type DocumentListResponse = { documents: DocumentRecord[] };
-export type DocumentStats = { total: number; pinned: number; recent: number; trash: number };
+export type ExtensionCount = { extension: string; count: number };
+export type DocumentStats = { total: number; pinned: number; recent: number; trash: number; extensions: ExtensionCount[]; trashExtensions: ExtensionCount[] };
 export type FolderRecord = { id: string; name: string; color: string; icon: string; fileCount: number; createdAt: string; updatedAt: string };
 type FolderListResponse = { folders: FolderRecord[] };
 type DocumentResponse = { document: DocumentRecord };
