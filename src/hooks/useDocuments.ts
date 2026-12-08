@@ -78,13 +78,14 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     setError(null);
     try {
       await action();
+      await refresh();
     } catch (cause) {
       setError(messageOf(cause));
       throw cause;
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [refresh]);
 
   const upload = useCallback(async (file: File, name?: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
