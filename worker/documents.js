@@ -198,7 +198,7 @@ async function b2Request(env, method, key, body, contentType) {
     "x-amz-date:" + amzDate + "\n";
   const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
   const canonicalRequest = method + "\n" + canonicalUri + "\n\n" +
-    canonicalHeaders + signedHeaders + "\n" + payloadHash;
+    canonicalHeaders + "\n" + signedHeaders + "\n" + payloadHash;
   const scope = dateStamp + "/" + env.B2_REGION + "/s3/aws4_request";
   const stringToSign = "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" +
     hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalRequest))));
