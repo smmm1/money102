@@ -310,6 +310,24 @@ export default function DocumentArchive() {
       setNotice(folderEditId ? "บันทึกโฟลเดอร์แล้ว" : "สร้างโฟลเดอร์แล้ว");
       setFolderDialog(false);
     } catch (cause) {
+      const status = cause && typeof cause === "object" && "status" in cause ? Number((cause as { status?: unknown }).status) : 0;
+      if (status === 401) {
+        try {
+          // Check the canonical auth service directly before clearing the local session.
+          await validateSession();
+          setFolderError("บัญชียังเข้าสู่ระบบได้ แต่ Document API ปฏิเสธ session (401) จึงยังสร้างโฟลเดอร์ไม่ได้ กรุณาลองอีกครั้ง หากยังเกิดซ้ำต้องตรวจการเชื่อมต่อระหว่าง Worker");
+        } catch (authCause) {
+          const authStatus = authCause && typeof authCause === "object" && "status" in authCause ? Number((authCause as { status?: unknown }).status) : 0;
+          if (authStatus === 401) {
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+            setUser(null);
+            setFolderError("เซสชันเดิมหมดอายุแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีเดิม จากนั้นกดบันทึกโฟลเดอร์อีกครั้ง");
+            return;
+          }
+          setFolderError(authCause instanceof Error ? authCause.message : "ตรวจสอบเซสชันไม่สำเร็จ กรุณาลองใหม่");
+        }
+        return;
+      }
       setFolderError(cause instanceof Error ? cause.message : "บันทึกโฟลเดอร์ไม่สำเร็จ กรุณาลองอีกครั้ง");
     }
   };
