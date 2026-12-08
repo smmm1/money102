@@ -220,8 +220,30 @@ async function handleDocumentRequest(request, env, user) {
 
   if (path === "/api/documents/stats" && request.method === "GET") {
     const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
-    const row = await db.prepare("SELECT SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS total_count,SUM(CASE WHEN deleted_at IS NULL AND pinned=1 THEN 1 ELSE 0 END) AS pinned_count,SUM(CASE WHEN deleted_at IS NULL AND updated_at>=? THEN 1 ELSE 0 END) AS recent_count,SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trash_count FROM documents WHERE owner_id=?").bind(cutoff,user.id).first();
-    return responseJson(request,env,{ total:Number(row?.total_count||0), pinned:Number(row?.pinned_count||0), recent:Number(row?.recent_count||0), trash:Number(row?.trash_count||0) });
+    const [row, activeNames, trashNames] = await Promise.all([
+      db.prepare("SELECT SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS total_count,SUM(CASE WHEN deleted_at IS NULL AND pinned=1 THEN 1 ELSE 0 END) AS pinned_count,SUM(CASE WHEN deleted_at IS NULL AND updated_at>=? THEN 1 ELSE 0 END) AS recent_count,SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trash_count FROM documents WHERE owner_id=?").bind(cutoff,user.id).first(),
+      db.prepare("SELECT name FROM documents WHERE owner_id=? AND deleted_at IS NULL").bind(user.id).all(),
+      db.prepare("SELECT name FROM documents WHERE owner_id=? AND deleted_at IS NOT NULL").bind(user.id).all(),
+    ]);
+    const countExtensions = (rows) => {
+      const counts = new Map();
+      for (const item of rows.results || []) {
+        const name = String(item.name || "");
+        const dot = name.lastIndexOf(".");
+        const ext = dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLocaleLowerCase("en-US") : "ไม่มีนามสกุล";
+        counts.set(ext, (counts.get(ext) || 0) + 1);
+      }
+      return Array.from(counts, ([extension, count]) => ({ extension, count }))
+        .sort((a, b) => b.count - a.count || a.extension.localeCompare(b.extension, "en"));
+    };
+    return responseJson(request,env,{
+      total:Number(row?.total_count||0),
+      pinned:Number(row?.pinned_count||0),
+      recent:Number(row?.recent_count||0),
+      trash:Number(row?.trash_count||0),
+      extensions:countExtensions(activeNames),
+      trashExtensions:countExtensions(trashNames),
+    });
   }
 
   if (path === "/api/documents" && request.method === "GET") {
