@@ -60,6 +60,15 @@ function extension(name) {
   return index > 0 ? name.slice(index + 1).toLowerCase() : "";
 }
 
+function containsAscii(bytes, value) {
+  const needle = new TextEncoder().encode(value);
+  outer: for (let i = 0; i <= bytes.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) if (bytes[i + j] !== needle[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+
 async function classifyFile(file, bytes) {
   const ext = extension(file.name);
   const head = bytes.subarray(0, 16);
@@ -80,10 +89,12 @@ async function classifyFile(file, bytes) {
 
   // Office Open XML files are ZIP containers. The server treats them as downloads;
   // a later content-inspection stage can distinguish DOCX from XLSX internally.
-  if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx") {
+  if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
+    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")) {
     return { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
   }
-  if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "xlsx") {
+  if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "xlsx"
+    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")) {
     return { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
   }
 
@@ -229,6 +240,8 @@ async function handleDocumentRequest(request, env, user) {
   }
 
   if (!action && request.method === "PATCH") {
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > 16_384) return responseJson(request, env, { error: "ข้อมูลมีขนาดใหญ่เกินไป" }, 413);
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)) return responseJson(request, env, { error: "ข้อมูลไม่ถูกต้อง" }, 400);
     const updates = [];
