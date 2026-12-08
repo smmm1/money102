@@ -108,6 +108,9 @@ export default function DocumentArchive() {
   const [sampleTrashIds, setSampleTrashIds] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem("backupmilky.sample-trash") || "[]") as string[]; } catch { return []; }
   });
+  const [samplePermanentlyDeletedIds, setSamplePermanentlyDeletedIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("backupmilky.sample-deleted") || "[]") as string[]; } catch { return []; }
+  });
   const [renameTarget, setRenameTarget] = useState<DocumentRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [notice, setNotice] = useState("");
@@ -129,6 +132,7 @@ export default function DocumentArchive() {
   }, [sampleFolderMap]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
+  useEffect(() => { try { localStorage.setItem("backupmilky.sample-deleted", JSON.stringify(samplePermanentlyDeletedIds)); } catch { /* storage may be unavailable */ } }, [samplePermanentlyDeletedIds]);
 
   useEffect(() => {
     let mounted = true;
@@ -137,7 +141,7 @@ export default function DocumentArchive() {
       .then((files: Array<{ name: string; url: string; size: number; kind: DocumentRecord["kind"]; mimeType: string }>) => {
         if (!mounted) return;
         const now = new Date().toISOString();
-        setSampleFiles(files.map((file, index) => ({
+        setSampleFiles(files.map((file, index) => ({ file, index })).filter(({ file, index }) => !samplePermanentlyDeletedIds.includes(`sample-${index}-${file.name}`)).map(({ file, index }) => ({
           id: `sample-${index}-${file.name}`,
           name: file.name,
           kind: file.kind,
@@ -372,7 +376,7 @@ export default function DocumentArchive() {
               {visible.map((doc) => <tr key={doc.id}>
                 <td><button className="file-name" onClick={() => setSelected(doc)}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span><strong>{doc.name}</strong><small>แก้ไขล่าสุด {dateLabel(doc.updatedAt)}</small></span></button></td>
                 <td><span className={`type-pill ${kindColor(doc.kind)}`}>{doc.kind}</span></td><td><select className="folder-select" aria-label="ย้ายไฟล์ไปยังโฟลเดอร์" value={doc.folderId || ""} disabled={documents.busy || section === "ถังขยะ"} onChange={(event) => doc.id.startsWith("sample-") ? setSampleFolderMap((current) => { const next = { ...current }; if (event.target.value) next[doc.id] = event.target.value; else delete next[doc.id]; return next; }) : void doAction(() => documents.moveToFolder(doc.id, event.target.value || null), "ย้ายไฟล์แล้ว")}><option value="">ไม่จัดหมวดหมู่</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></td><td className="muted-cell">{formatDocumentSize(doc.size)}</td><td className="muted-cell">{dateLabel(doc.createdAt)}</td>
-                <td><div className="row-actions">{section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)), setNotice("กู้คืนไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) { if (doc.id.startsWith("sample-")) { setSampleFiles((files) => files.filter((file) => file.id !== doc.id)); setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePinnedIds((ids) => ids.filter((id) => id !== doc.id)); setSampleFolderMap((map) => { const next = { ...map }; delete next[doc.id]; return next; }); setNotice("ลบไฟล์ตัวอย่างถาวรแล้ว"); } else void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); } }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]), setNotice(doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button>{!doc.id.startsWith("sample-") && <button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button>}<button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]), setNotice("ย้ายไฟล์ตัวอย่างไปถังขยะแล้ว")) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
+                <td><div className="row-actions">{section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)), setNotice("กู้คืนไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) { if (doc.id.startsWith("sample-")) { setSampleFiles((files) => files.filter((file) => file.id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePinnedIds((ids) => ids.filter((id) => id !== doc.id)); setSampleFolderMap((map) => { const next = { ...map }; delete next[doc.id]; return next; }); setNotice("ลบไฟล์ตัวอย่างถาวรแล้ว"); } else void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); } }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]), setNotice(doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button>{!doc.id.startsWith("sample-") && <button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button>}<button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]), setNotice("ย้ายไฟล์ตัวอย่างไปถังขยะแล้ว")) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
               </tr>)}
             </tbody></table>
               {documents.loading && <div className="empty-state"><strong>กำลังโหลดเอกสาร…</strong></div>}
