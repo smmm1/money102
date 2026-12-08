@@ -458,7 +458,6 @@ export default function DocumentArchive() {
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่ที่ใช้</span></div>
               <strong className="dashboard-stat-value">{formatDocumentSize(totalBytes)}</strong>
               <span className="dashboard-stat-note">รวมขนาดไฟล์ที่จัดเก็บอยู่</span>
-              <div className="dashboard-stat-track"><i style={{ width: "100%" }} /></div>
             </article>
             {filters.filter((item) => item !== "ทั้งหมด").map((item) => {
               const bytes = bytesByKind[item];
