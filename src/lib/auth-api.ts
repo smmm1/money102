@@ -22,10 +22,12 @@ export function getApiBaseUrl(): string {
 async function authRequest<T>(baseUrl: string, path: string, init: RequestInit = {}): Promise<T> {
   if (!baseUrl) throw new AuthApiError("ยังไม่ได้ตั้งค่า URL ของ API", 0);
   let response: Response;
+  const headers = new Headers(init.headers);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   try {
     response = await fetch(`${baseUrl}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init.headers },
+      headers,
       cache: "no-store",
     });
   } catch {
