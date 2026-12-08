@@ -165,7 +165,7 @@ export default {
         return json(request, env, await issueSession(env.DB, { id: row.id, email: row.email }));
       }
       if (url.pathname === "/api/auth/me" && request.method === "GET") {
-        const user = await getAuthenticatedUser(request, env.DB);
+        const user = await getAuthenticatedUser(request, env);
         return user ? json(request, env, { user }) : json(request, env, { error: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" }, 401);
       }
       if (url.pathname === "/api/auth/logout" && request.method === "POST") {
