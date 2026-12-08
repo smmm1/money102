@@ -90,13 +90,19 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
 
   const upload = useCallback(async (file: File, name?: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
-    let created: DocumentRecord | undefined;
-    await run(async () => {
-      created = await api.upload(file, name);
-      setActive((current) => [created!, ...current]);
-    });
-    return created!;
-  }, [api, run]);
+    setBusy(true);
+    setError(null);
+    try {
+      const created = await api.upload(file, name);
+      setActive((current) => [created, ...current]);
+      return created;
+    } catch (cause) {
+      setError(messageOf(cause));
+      throw cause;
+    } finally {
+      setBusy(false);
+    }
+  }, [api]);
 
   const rename = useCallback(async (id: string, name: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
@@ -169,12 +175,13 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
 
   const openContent = useCallback(async (id: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
-    let url = "";
-    await run(async () => {
-      url = await api.contentUrl(id);
-    });
-    return url;
-  }, [api, run]);
+    try {
+      return await api.contentUrl(id);
+    } catch (cause) {
+      setError(messageOf(cause));
+      throw cause;
+    }
+  }, [api]);
 
   return {
     active,
