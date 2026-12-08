@@ -43,7 +43,7 @@ export default function PdfPreview({ src }: { src: string }) {
           if (!context) continue;
           context.scale(window.devicePixelRatio, window.devicePixelRatio);
           host.current.appendChild(canvas);
-          await page.render({ canvas, canvasContext: context, viewport }).promise;
+          await page.render({ canvasContext: context, viewport }).promise;
         }
       } catch (error) {
         if (!cancelled) setStatus(error instanceof Error ? error.message : "ไม่สามารถแสดง PDF ได้");
