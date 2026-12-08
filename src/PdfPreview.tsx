@@ -8,7 +8,7 @@ type PdfPageInfo = { number: number; width: number; height: number };
 
 export default function PdfPreview({ src }: { src: string }) {
   const host = useRef<HTMLDivElement>(null);
-  const pdfRef = useRef<Awaited<ReturnType<ReturnType<typeof pdfjs.getDocument>["promise"]["then"]>> | null>(null);
+  const pdfRef = useRef<Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]> | null>(null);
   const renderedPages = useRef(new Set<number>());
   const [status, setStatus] = useState("กำลังเตรียมตัวแสดง PDF…");
   const [pages, setPages] = useState<PdfPageInfo[]>([]);
