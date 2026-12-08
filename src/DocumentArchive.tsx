@@ -20,7 +20,7 @@ import AccountPanel from "./AccountPanel";
 import DOMPurify from "dompurify";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
-type Section = "ภาพรวม" | "เอกสาร" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
+type Section = "ภาพรวม" | "ทั้งหมด" | "เอกสาร" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
 
 function parseCsvRows(input: string): string[][] {
@@ -423,6 +423,7 @@ export default function DocumentArchive() {
 
   const navItems: { label: Section; icon: string; count?: number }[] = [
     { label: "ภาพรวม", icon: "▦", count: libraryTotal },
+    { label: "ทั้งหมด", icon: "▤", count: libraryTotal },
     { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
     { label: "ล่าสุด", icon: "◷", count: recentTotal },
     { label: "ถังขยะ", icon: "♲", count: documents.stats.trash + demoTrash.length },
@@ -443,15 +444,15 @@ export default function DocumentArchive() {
         <div className="brand"><div className="brand-mark">▤</div><div><strong>backupmilky</strong><span>คลังเอกสารส่วนตัว</span></div><button className="mobile-close" onClick={() => setMobileMenu(false)}>×</button></div>
         <input ref={fileInput} type="file" hidden multiple onChange={uploadSelected} />
         <div className="sidebar-scroll">
-          <div className="nav-caption">ประเภทไฟล์</div>
-          <nav className="sidebar-nav">{filters.map((item) => <button key={item} className={kind === item && section !== "โฟลเดอร์" ? "nav-item active" : "nav-item"} onClick={() => { setKind(item); setSection("ภาพรวม"); setActiveFolderId(null); setMobileMenu(false); }}><span className={item === "ทั้งหมด" ? "nav-icon" : `kind-dot dot-${item}`}>{item === "ทั้งหมด" ? "▦" : ""}</span><span>{item}</span><em>{typeCounts[item]}</em></button>)}</nav>
+          <div className="nav-caption">คลังเอกสาร</div>
+          <nav className="sidebar-nav">{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
+          <div className="nav-caption folder-caption-title">ประเภทไฟล์</div>
+          <nav className="sidebar-nav">{filters.filter((item) => item !== "ทั้งหมด").map((item) => <button key={item} className={kind === item && section === "ทั้งหมด" ? "nav-item active" : "nav-item"} onClick={() => { setKind(item); setSection("ทั้งหมด"); setActiveFolderId(null); setMobileMenu(false); }}><span className={"kind-dot dot-" + item} /><span>{item}</span><em>{typeCounts[item]}</em></button>)}</nav>
           <div className="nav-caption folder-caption-title">หมวดหมู่</div>
           <nav className="sidebar-nav category-nav">
             <button className={section === "เอกสาร" && !activeFolderId ? "nav-item active" : "nav-item"} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">▤</span><span>ทุกหมวด</span><em>{documents.folders.length}</em></button>
             {documents.folders.map((folder) => <button key={folder.id} className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "nav-item active" : "nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="folder-nav-dot" style={{ background: folder.color || "#8b9b91" }}></span><span className="sidebar-folder-name">{folder.name}</span><em>{folderCount(folder.id)}</em></button>)}
           </nav>
-          <div className="nav-caption personal-nav-title">พื้นที่ของฉัน</div>
-          <nav className="sidebar-nav">{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
         </div>
         <div className="sidebar-bottom">
           <div className="storage-card"><div className="storage-head"><span>พื้นที่จัดเก็บ</span><b>{documents.loading ? "กำลังโหลด" : "เชื่อมต่อแล้ว"}</b></div><div className="storage-track"><i /></div><p>พื้นที่ส่วนตัวบน Cloud Storage</p></div>
@@ -463,7 +464,7 @@ export default function DocumentArchive() {
       <main className="main" onDragEnter={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (event.dataTransfer.files.length) addUploadFiles(event.dataTransfer.files); }}>
         <header className="topbar topbar-reference"><div className="topbar-leading"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><span className="topbar-context">คลังเอกสาร <i>/</i> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</b></span></div><label className="topbar-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาไฟล์หรือเอกสาร..." aria-label="ค้นหาไฟล์หรือเอกสาร" /><kbd>ค้นหา</kbd></label><div className="top-actions"><span className="topbar-sync"><i />{documents.loading ? "กำลังซิงก์" : "ซิงก์แล้ว"}</span><button className="topbar-refresh" onClick={() => void documents.refresh()} title="รีเฟรชรายการ">↻</button><div className="profile-menu-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="เมนูบัญชี" aria-expanded={profileMenuOpen} title="บัญชีและหลังบ้าน"><span className="profile-trigger-avatar">{user.email.slice(0, 1).toUpperCase()}</span></button>{profileMenuOpen && <><button className="profile-menu-dismiss" aria-label="ปิดเมนู" onClick={() => setProfileMenuOpen(false)} /><div className="profile-menu"><div className="profile-menu-user">{user.email}</div><button onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}><span>▦</span> หลังบ้านเว็บไซต์</button>}</div></>}</div></div></header>
         <div className="content">
-          <div className="page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "เอกสาร" ? "จัดการโฟลเดอร์และเปิดดูเอกสารของคุณ" : "จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว"}</p></div>{section === "ภาพรวม" && <button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button>}</div>
+          <div className="page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "เอกสาร" ? "จัดการโฟลเดอร์และเปิดดูเอกสารของคุณ" : "จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว"}</p></div>{section === "ภาพรวม" && <button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button>}</div>
           {documents.error && <div className="demo-banner"><span className="demo-icon">!</span><div><strong>ระบบแจ้งเตือน</strong><p>{documents.error}</p><button className="filter-button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div></div>}
           {section === "เอกสาร" ? (
             <section className="folder-page">
@@ -489,7 +490,7 @@ export default function DocumentArchive() {
             </section>
           ) : (
           <>
-          <section className="dashboard-stats" aria-label="สรุปคลังเอกสาร">
+          {section === "ภาพรวม" && <section className="dashboard-stats" aria-label="สรุปคลังเอกสาร">
             <article className="dashboard-stat dashboard-stat-total">
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▦</span><span className="dashboard-stat-label">ไฟล์ทั้งหมด</span></div>
               <strong className="dashboard-stat-value"><NumberFlow value={libraryTotal} locales="th-TH" /></strong>
@@ -510,10 +511,10 @@ export default function DocumentArchive() {
                 <div className="dashboard-stat-track"><i style={{ width: `${percent}%` }} /></div>
               </article>;
             })}
-          </section>
+          </section>}
           <section className="documents-panel">
-            <div className="panel-heading"><div><h2>รายการเอกสาร</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions">{renderDisplayModeMenu()}<button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
-            <div className="toolbar toolbar-reference"><div className="toolbar-summary"><strong>{section === "ถังขยะ" ? "รายการที่ลบแล้ว" : section === "ปักหมุด" ? "เอกสารที่บันทึกไว้" : "ไฟล์ทั้งหมด"}</strong><span>จัดเรียงและกรองเอกสารตามต้องการ</span></div><div className="toolbar-right"><label className="sort-control"><span>เรียงตาม</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select></label><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ภาพรวม"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
+            <div className="panel-heading"><div><h2>{section === "ภาพรวม" || section === "ล่าสุด" ? "รายการล่าสุด" : "รายการเอกสาร"}</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions">{renderDisplayModeMenu()}<button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
+            <div className="toolbar toolbar-reference"><div className="toolbar-summary"><strong>{section === "ถังขยะ" ? "รายการที่ลบแล้ว" : section === "ปักหมุด" ? "เอกสารที่บันทึกไว้" : section === "ล่าสุด" ? "รายการล่าสุด" : "ไฟล์ทั้งหมด"}</strong><span>จัดเรียงและกรองเอกสารตามต้องการ</span></div><div className="toolbar-right"><label className="sort-control"><span>เรียงตาม</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select></label><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ภาพรวม"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
             <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}</button>)}</div>
             {displayMode === "table" ? <div className="table-wrap table-wrap-reference"><table className="archive-table"><thead><tr><th className="file-col">ชื่อไฟล์</th><th>ประเภท</th><th>แก้ไขล่าสุด</th><th>ขนาดไฟล์</th><th>โฟลเดอร์</th><th className="action-col">การดำเนินการ</th></tr></thead><tbody ref={tableListRef}>
               {visible.map((doc) => <tr key={doc.id}>
