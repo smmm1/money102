@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/sample-files");
-const names = (await readdir(root)).filter((name) => !name.startsWith(".") && name !== "manifest.json").sort((a, b) => a.localeCompare(b, "en"));
+const names = (await readdir(root)).filter((name) => !name.startsWith(".") && name !== "manifest.json" && name.toLowerCase() !== "readme.md").sort((a, b) => a.localeCompare(b, "en"));
 const kindFor = (name) => {
   const ext = path.extname(name).toLowerCase();
   if (ext === ".pdf") return "PDF";
