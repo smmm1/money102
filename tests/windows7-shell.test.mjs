@@ -411,12 +411,21 @@ test("Windows 7 Explorer preloads all Office test fixtures into a ready-to-open 
   assert.match(explorer, /setEntries\(current =>/);
 });
 
-test("Windows 7 document reader supports legacy and modern Office plus OpenDocument", async () => {
+test("Windows 7 routes spreadsheet files to the read-only virtualized viewer while keeping Word and PowerPoint on Office Engine", async () => {
   const viewer = await readFile(new URL("../src/DocumentViewer.tsx", import.meta.url), "utf8");
   const explorer = await readFile(new URL("../src/WindowsExplorer.tsx", import.meta.url), "utf8");
   const normalizer = await readFile(new URL("../src/office-normalize.js", import.meta.url), "utf8");
-  assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "ods", "ots", "fods", "odp", "otp", "fodp", "rtf"\]/);
+  const spreadsheetViewer = await readFile(new URL("../src/SpreadsheetViewer.tsx", import.meta.url), "utf8");
+  const spreadsheetWorker = await readFile(new URL("../src/spreadsheet.worker.ts", import.meta.url), "utf8");
   const officeSuite = await readFile(new URL("../src/OfficeSuite.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /const spreadsheet = csv \|\| \["xlsx", "xls", "xlsm", "xlsb"/);
+  assert.match(viewer, /: spreadsheet \? <SpreadsheetViewer entry=\{entry\} blob=\{blob\}/);
+  assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt"/);
+  assert.doesNotMatch(viewer.match(/const office = \[([^\]]+)\]/)?.[1] || "", /"xls[xmb]?"/);
+  assert.match(spreadsheetViewer, /<DataEditor[\s\S]*?allowOverlay: false/);
+  assert.match(spreadsheetViewer, /Download original/);
+  assert.match(spreadsheetWorker, /XLSX\.read/);
+  assert.match(spreadsheetWorker, /MAX_PREVIEW_CELLS = 1_000_000/);
   assert.match(viewer, /<OfficeSuite entry=\{entry\} blob=\{blob\}/);
   assert.match(officeSuite, /<DocViewer[\s\S]*?editable[\s\S]*?allowSave/);
   assert.match(normalizer, /embedded VBA macro code is removed/);
