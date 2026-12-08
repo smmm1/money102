@@ -258,10 +258,10 @@ export default function DocumentArchive() {
   if (!user) return <LoginScreen onLogin={login} />;
 
   const navItems: { label: Section; icon: string; count?: number }[] = [
-    { label: "ทั้งหมด", icon: "▦", count: active.length },
-    { label: "ปักหมุด", icon: "☆", count: active.filter((item) => item.pinned).length },
-    { label: "ล่าสุด", icon: "◷", count: active.filter((item) => Date.now() - new Date(item.updatedAt).getTime() <= 7 * 86400000).length },
-    { label: "ถังขยะ", icon: "♲", count: trash.length },
+    { label: "ทั้งหมด", icon: "▦", count: documents.stats.total },
+    { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned },
+    { label: "ล่าสุด", icon: "◷", count: documents.stats.recent },
+    { label: "ถังขยะ", icon: "♲", count: documents.stats.trash },
   ];
 
   return (
@@ -273,7 +273,7 @@ export default function DocumentArchive() {
         <div className="nav-caption">พื้นที่ของฉัน</div>
         <nav>{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
         <div className="nav-caption folder-caption"><span>โฟลเดอร์</span><button type="button" title="สร้างโฟลเดอร์" onClick={() => openFolderDialog()}>＋</button></div>
-        <nav className="folder-nav">{documents.folders.map((folder) => <div className="folder-nav-row" key={folder.id}><button className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "nav-item active" : "nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="folder-nav-icon" style={{ color: folder.color }}>▰</span><span>{folder.name}</span><em>{folder.fileCount}</em></button><button className="folder-edit-button" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button></div>)}</nav>
+        <nav className="folder-nav">{documents.folders.map((folder) => <div className="folder-nav-row" key={folder.id}><button className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "nav-item active" : "nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="folder-nav-icon" style={{ color: folder.color }}>{folder.icon === "folder-open" ? "▱" : folder.icon === "briefcase" ? "▣" : folder.icon === "image" ? "▧" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : folder.icon === "bookmark" ? "▮" : folder.icon === "heart" ? "♡" : folder.icon === "book-open" ? "▥" : folder.icon === "archive" ? "▤" : folder.icon === "cloud" ? "☁" : folder.icon === "shield-check" ? "◇" : "▰"}</span><span>{folder.name}</span><em>{folder.fileCount}</em></button><button className="folder-edit-button" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button></div>)}</nav>
         <div className="nav-caption file-caption">ประเภทไฟล์</div>
         <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
         <div className="sidebar-bottom">
@@ -289,9 +289,9 @@ export default function DocumentArchive() {
           <div className="page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "ทั้งหมด" ? "เอกสารทั้งหมด" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว</p></div><button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button></div>
           {documents.error && <div className="demo-banner"><span className="demo-icon">!</span><div><strong>ระบบแจ้งเตือน</strong><p>{documents.error}</p><button className="filter-button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div></div>}
           <div className="stats-grid">
-            <div className="stat-card"><div className="stat-icon mint">▦</div><div><span>เอกสารทั้งหมด</span><strong>{active.length.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">ในคลังเอกสาร</span></div>
-            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{active.filter((item) => item.pinned).length.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
-            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{trash.length.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
+            <div className="stat-card"><div className="stat-icon mint">▦</div><div><span>เอกสารทั้งหมด</span><strong>{documents.stats.total.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">ในคลังเอกสาร</span></div>
+            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{documents.stats.pinned.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
+            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{documents.stats.trash.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
             <div className="stat-card"><div className="stat-icon mint">▰</div><div><span>โฟลเดอร์</span><strong>{documents.folders.length.toString().padStart(2, "0")} <small>โฟลเดอร์</small></strong></div><span className="stat-note">จัดหมวดหมู่เอกสาร</span></div>
           </div>
           <section className="documents-panel">
