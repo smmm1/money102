@@ -330,7 +330,7 @@ export default function DocumentArchive() {
         <div className="nav-caption">พื้นที่ของฉัน</div>
         <nav>{navItems.map((item) => <button key={item.label} className={(section === item.label || (item.label === "เอกสาร" && section === "โฟลเดอร์")) ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด");  setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
         <div className="nav-caption file-caption">ประเภทไฟล์</div>
-        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSelectedExtension(""); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
+        <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
         <div className="sidebar-bottom">
           <div className="storage-card"><div className="storage-head"><span>พื้นที่จัดเก็บ</span><b>{documents.loading ? "กำลังโหลด" : "เชื่อมต่อแล้ว"}</b></div><div className="storage-track"><i /></div><p>พื้นที่ส่วนตัวบน Cloud Storage</p></div>
           <button className="settings-link" onClick={() => setNotice("การตั้งค่าบัญชีจะเพิ่มในขั้นตอนถัดไป")}>⚙ ตั้งค่า</button>
@@ -348,7 +348,7 @@ export default function DocumentArchive() {
               <div className="folder-page-heading"><div><h2>โฟลเดอร์ของฉัน</h2><p>เลือกโฟลเดอร์เพื่อเปิดดูเอกสารภายใน หรือสร้างโฟลเดอร์ใหม่</p></div><button className="primary-button" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์</button></div>
               {documents.folders.length ? <div className="folder-grid">{documents.folders.map((folder) => (
                 <article className="folder-card" key={folder.id}>
-                  <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setSelectedExtension(""); setKind("ทั้งหมด"); }}>
+                  <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
                     <span className="folder-card-icon" style={{ color: folder.color, background: folder.color + "18" }}>{folder.icon === "image" ? "▧" : folder.icon === "briefcase" ? "▣" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : "▰"}</span>
                     <strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small>
                   </button>
@@ -366,7 +366,7 @@ export default function DocumentArchive() {
           </div>
           <section className="documents-panel">
             <div className="panel-heading"><div><h2>รายการเอกสาร</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions"><button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
-            <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setSelectedExtension(""); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
+            <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
             <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}</button>)}</div>
             <div className="table-wrap"><table><thead><tr><th className="file-col">ชื่อเอกสาร</th><th>ประเภท</th><th>โฟลเดอร์</th><th>ขนาด</th><th>วันที่เพิ่ม</th><th className="action-col">จัดการ</th></tr></thead><tbody>
               {visible.map((doc) => <tr key={doc.id}>
