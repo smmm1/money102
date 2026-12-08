@@ -1,19 +1,6 @@
 import { motion } from "motion/react";
-import type { MouseEventHandler, ReactNode } from "react";
 
-type MotionDialogProps = {
-  children: ReactNode;
-  className: string;
-  role: "dialog";
-  "aria-modal": boolean;
-  "aria-labelledby": string;
-  onClick: MouseEventHandler<HTMLElement>;
-};
-
-export default function MotionDialog({
-  children,
-  ...props
-}: MotionDialogProps) {
+export default function MotionDialog({ children, ...props }: any) {
   return (
     <motion.section
       {...props}
