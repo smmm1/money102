@@ -7,6 +7,7 @@ import {
 
 export type DocumentState = {
   active: DocumentRecord[];
+  folders: import("../lib/document-api").FolderRecord[];
   trash: DocumentRecord[];
   loading: boolean;
   busy: boolean;
@@ -15,6 +16,10 @@ export type DocumentState = {
   upload: (file: File, name?: string) => Promise<DocumentRecord>;
   rename: (id: string, name: string) => Promise<void>;
   setPinned: (id: string, pinned: boolean) => Promise<void>;
+  createFolder: (input: { name: string; color: string; icon: string }) => Promise<void>;
+  updateFolder: (id: string, input: { name?: string; color?: string; icon?: string }) => Promise<void>;
+  deleteFolder: (id: string) => Promise<void>;
+  moveToFolder: (id: string, folderId: string | null) => Promise<void>;
   moveToTrash: (id: string) => Promise<void>;
   restore: (id: string) => Promise<void>;
   deletePermanently: (id: string) => Promise<void>;
@@ -31,7 +36,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     () => (baseUrl && token ? new DocumentApi({ baseUrl, token }) : null),
     [baseUrl, token],
   );
-  const [active, setActive] = useState<DocumentRecord[]>([]);
+  const [active, setActive] = useState<DocumentRecord[]>([]);\n  const [folders, setFolders] = useState<import("../lib/document-api").FolderRecord[]>([]);
   const [trash, setTrash] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(Boolean(api));
   const [busy, setBusy] = useState(false);
@@ -40,6 +45,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
   const refresh = useCallback(async () => {
     if (!api) {
       setActive([]);
+      setFolders([]);
       setTrash([]);
       setLoading(false);
       setError("ยังไม่ได้เชื่อมต่อบัญชีและ Document API");
@@ -48,12 +54,10 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     setLoading(true);
     setError(null);
     try {
-      const [nextActive, nextTrash] = await Promise.all([
-        api.list(),
-        api.list({ trash: true }),
-      ]);
+      const [nextActive, nextTrash, nextFolders] = await Promise.all([api.list(), api.list({ trash: true }), api.listFolders()]);
       setActive(nextActive);
       setTrash(nextTrash);
+      setFolders(nextFolders);
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
@@ -104,6 +108,31 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     });
   }, [api, run]);
 
+
+  const createFolder = useCallback(async (input: { name: string; color: string; icon: string }) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    await run(async () => { const folder = await api.createFolder(input); setFolders(current => [...current, folder].sort((a,b)=>a.name.localeCompare(b.name,"th"))); });
+  }, [api, run]);
+
+  const updateFolder = useCallback(async (id: string, input: { name?: string; color?: string; icon?: string }) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    await run(async () => { const folder = await api.updateFolder(id,input); setFolders(current=>current.map(item=>item.id===id?folder:item)); });
+  }, [api, run]);
+
+  const deleteFolder = useCallback(async (id: string) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    await run(async () => { await api.deleteFolder(id); setFolders(current=>current.filter(item=>item.id!==id)); setActive(current=>current.map(item=>item.folderId===id?{...item,folderId:null}:item)); });
+  }, [api, run]);
+
+  const moveToFolder = useCallback(async (id: string, folderId: string | null) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    await run(async () => {
+      const updated=await api.moveToFolder(id,folderId);
+      setActive(current=>current.map(item=>item.id===id?updated:item));
+      const counts=await api.listFolders(); setFolders(counts);
+    });
+  }, [api, run]);
+
   const moveToTrash = useCallback(async (id: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
     await run(async () => {
@@ -143,6 +172,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
 
   return {
     active,
+    folders,
     trash,
     loading,
     busy,
@@ -151,6 +181,10 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     upload,
     rename,
     setPinned,
+    createFolder,
+    updateFolder,
+    deleteFolder,
+    moveToFolder,
     moveToTrash,
     restore,
     deletePermanently,
