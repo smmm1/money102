@@ -120,7 +120,7 @@ export default function DocumentViewer({ entry, readOnly = true, onSave, onSaveA
   const officeKind = ["xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods"].includes(ext) ? "excel" : ["ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp"].includes(ext) ? "powerpoint" : "word"
   const officeName = officeKind === "excel" ? "Excel" : officeKind === "powerpoint" ? "PowerPoint" : "Word"
   const officeMark = officeKind === "excel" ? "X" : officeKind === "powerpoint" ? "P" : "W"
-  const basicOffice = ["docx", "xlsx", "pptx"].includes(ext)
+  const basicOffice = ["docx", "pptx"].includes(ext)
   const textFile = ["txt", "md", "log", "json", "xml", "html", "htm", "css", "js", "ts"].includes(ext)
   const supported = image || audio || video || pdf || spreadsheet || textFile || office
 
