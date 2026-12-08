@@ -1361,14 +1361,14 @@ html,body,#root,.app-shell,.main,.backoffice-shell{background:var(--archive-bg);
 .documents-panel .archive-table .file-row-title{
  display:block!important;min-width:0!important;max-width:360px!important;
  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
- color:#30483a!important;font-size:14px!important;font-weight:600!important;line-height:1.5!important;
+ color:#30483a!important;font-size:11px!important;font-weight:500!important;line-height:1.4!important;
 }
 .documents-panel .archive-table td:first-child{min-width:300px}
 .documents-panel .archive-table tbody tr{cursor:pointer}
 .documents-panel .archive-table tbody tr:hover td{background:#f9f5ec!important}
 .documents-panel .archive-table tbody tr:last-child td{border-bottom:0!important}
 @media(max-width:720px){
- .documents-panel .archive-table .file-row-title{max-width:220px!important;font-size:13px!important}
+ .documents-panel .archive-table .file-row-title{max-width:220px!important;font-size:11px!important}
  .documents-panel .archive-table td:first-child{min-width:240px}
 }
 
@@ -1420,4 +1420,158 @@ html,body,#root,.app-shell,.main,.backoffice-shell{background:var(--archive-bg);
  .upload-file-list{max-height:45dvh;padding:5px 10px}
  .upload-modal-foot{padding:13px 16px}
  .upload-file-info strong{font-size:12px}
+}
+
+/* Reserve each PDF page's space before its canvas is rendered. */
+.pdf-page-placeholder{width:min(100%,900px);background:#fff;box-shadow:0 2px 12px #20352f14}
+
+
+.backupmilky-toast{
+  font-family:"Noto Sans Thai",system-ui,sans-serif!important;
+  font-size:12px!important;
+  border-radius:11px!important;
+  background:var(--archive-ink)!important;
+  color:var(--archive-panel)!important;
+  border:1px solid var(--archive-line)!important;
+  box-shadow:var(--archive-shadow)!important;
+}
+
+/* Backupmilky — Modern Dynamic interaction layer (preview branch only) */
+:root{
+  --motion-fast:150ms;
+  --motion-base:240ms;
+  --motion-spring:cubic-bezier(.2,.85,.25,1);
+  --motion-pop:cubic-bezier(.18,1.25,.35,1);
+  --motion-shadow:0 12px 30px rgba(25,75,45,.12);
+}
+@keyframes bm-page-enter{
+  from{opacity:0;transform:translate3d(0,12px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes bm-modal-enter{
+  from{opacity:0;transform:translate3d(0,16px,0) scale(.965)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes bm-backdrop-enter{from{opacity:0}to{opacity:1}}
+@keyframes bm-toast-enter{
+  from{opacity:0;transform:translate3d(-50%,14px,0) scale(.96)}
+  to{opacity:1;transform:translate3d(-50%,0,0) scale(1)}
+}
+@keyframes bm-drop-pulse{
+  0%,100%{box-shadow:0 18px 60px rgba(25,65,42,.16),0 0 0 0 rgba(36,122,82,0)}
+  50%{box-shadow:0 22px 68px rgba(25,65,42,.2),0 0 0 9px rgba(36,122,82,.08)}
+}
+@keyframes bm-progress-glow{
+  0%{filter:brightness(1)}
+  50%{filter:brightness(1.18)}
+  100%{filter:brightness(1)}
+}
+
+/* Enter motion is limited to the app surfaces; document contents stay still. */
+.app-shell>.main,.login-card,.backoffice-container{
+  animation:bm-page-enter 420ms var(--motion-spring) both;
+}
+.content>.page-heading,.content>.demo-banner,.content>.stats-grid,.content>.documents-panel{
+  animation:bm-page-enter 480ms var(--motion-spring) both;
+}
+.content>.demo-banner{animation-delay:35ms}
+.content>.stats-grid{animation-delay:70ms}
+.content>.documents-panel{animation-delay:105ms}
+.stat-card,.document-card,.document-view-item,.folder-card{
+  transition:transform var(--motion-base) var(--motion-spring),
+    box-shadow var(--motion-base) ease,border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+@media (hover:hover) and (pointer:fine){
+  .stat-card:hover{
+    transform:translate3d(0,-4px,0);
+    box-shadow:var(--motion-shadow);
+    border-color:#c4ddcc;
+  }
+  .document-card:hover,.document-view-item:hover,.folder-card:hover{
+    transform:translate3d(0,-5px,0) scale(1.008);
+    box-shadow:0 15px 34px rgba(36,122,82,.14);
+    border-color:#a9cfb5;
+  }
+  .nav-item,.mobile-bottom button{
+    transition:background-color var(--motion-fast) ease,color var(--motion-fast) ease,
+      transform var(--motion-fast) var(--motion-spring);
+  }
+  .nav-item:hover{transform:translateX(4px)}
+  .mobile-bottom button:hover{transform:translateY(-3px)}
+  .primary-button:hover,.upload-button:hover,.close-preview-button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 8px 18px rgba(36,122,82,.2);
+  }
+  .filter-button:hover,.download-button:hover,.help-button:hover{
+    transform:translateY(-1px);
+    box-shadow:0 5px 12px rgba(36,122,82,.09);
+  }
+}
+.primary-button,.upload-button,.close-preview-button,.filter-button,.download-button,
+.row-actions button,.document-view-actions button,.folder-card-edit,.help-button{
+  transition:transform var(--motion-fast) var(--motion-spring),
+    box-shadow var(--motion-fast) ease,background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,color var(--motion-fast) ease;
+}
+.primary-button:active,.upload-button:active,.close-preview-button:active,
+.filter-button:active,.download-button:active,.row-actions button:active{
+  transform:translateY(1px) scale(.97);
+  box-shadow:none;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
+  outline:3px solid rgba(36,122,82,.32);
+  outline-offset:3px;
+}
+.modal-backdrop,.upload-drop-overlay{
+  animation:bm-backdrop-enter 180ms ease-out both;
+  backdrop-filter:blur(5px);
+}
+.preview-modal,.rename-modal,.account-panel{
+  transform-origin:center;
+  animation:bm-modal-enter 320ms var(--motion-pop) both;
+}
+.preview-modal .modal-head,.upload-modal-head{
+  transition:background-color var(--motion-fast) ease;
+}
+.upload-drop-card{
+  animation:bm-drop-pulse 1.8s ease-in-out infinite;
+  border-color:#72a989;
+  transition:transform 220ms var(--motion-spring),border-color 180ms ease;
+}
+.upload-file-row{
+  transition:background-color 160ms ease,transform 180ms var(--motion-spring);
+}
+.upload-file-row:hover{background:#f5faf6}
+.upload-progress>i>span{
+  transition:width 260ms var(--motion-spring);
+  animation:bm-progress-glow 1.4s ease-in-out infinite;
+}
+.toast{
+  animation:bm-toast-enter 280ms var(--motion-pop) both;
+}
+.display-mode-popover,.profile-menu,.folder-context-menu{
+  transform-origin:top right;
+  animation:bm-modal-enter 180ms var(--motion-spring) both;
+}
+.archive-table tbody tr{
+  transition:background-color 150ms ease;
+}
+.archive-table .file-name-inline .file-row-badge{
+  transition:transform 180ms var(--motion-spring),background-color 150ms ease;
+}
+@media (hover:hover) and (pointer:fine){
+  .archive-table tbody tr:hover .file-row-badge{transform:scale(1.08) rotate(-2deg)}
+}
+@media(max-width:720px){
+  .sidebar{transition:transform 280ms var(--motion-spring),box-shadow 280ms ease}
+  .mobile-bottom button:active{transform:scale(.92)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
 }
