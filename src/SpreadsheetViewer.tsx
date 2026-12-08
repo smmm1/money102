@@ -16,7 +16,7 @@ function columnLabel(index: number) {
   return label;
 }
 
-export default function SpreadsheetViewer({ entry, blob, onDownload }: { entry: Entry; blob: Blob; onDownload: () => void }) {
+export default function SpreadsheetViewer({ entry, blob, onDownload, onExportJson }: { entry: Entry; blob: Blob; onDownload: () => void; onExportJson?: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const workerRef = useRef<Worker | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -98,7 +98,7 @@ export default function SpreadsheetViewer({ entry, blob, onDownload }: { entry: 
       <button type="button" onClick={() => setZoom(value => Math.max(70, value - 10))} disabled={zoom <= 70} aria-label="Zoom out">−</button>
       <span className="w2k-spreadsheet-zoom">{zoom}%</span>
       <button type="button" onClick={() => setZoom(value => Math.min(150, value + 10))} disabled={zoom >= 150} aria-label="Zoom in">＋</button>
-      <button type="button" onClick={onDownload}>Download original</button>
+      {onExportJson && <button type="button" onClick={onExportJson}>Export JSON</button>}<button type="button" onClick={onDownload}>Download original</button>
     </header>
     {sheets.length > 1 && <nav className="w2k-spreadsheet-tabs" aria-label="Worksheets">
       {sheets.map((name, index) => <button type="button" key={name + index} className={index === activeSheet ? "is-active" : ""} onClick={() => selectSheet(index)}>{name}</button>)}
