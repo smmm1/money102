@@ -131,6 +131,21 @@ async function ownedDocument(db, userId, id, includeDeleted = false) {
   ).bind(id, userId).first();
 }
 
+async function purgeExpiredDocuments(env, batchSize = 100) {
+  if (!env.DB || !env.DOCUMENTS) return { skipped: true, purged: 0 };
+  const now = new Date().toISOString();
+  const rows = await env.DB.prepare("SELECT id, owner_id, storage_key FROM documents WHERE deleted_at IS NOT NULL AND purge_at IS NOT NULL AND purge_at <= ? ORDER BY purge_at ASC LIMIT ?").bind(now, Math.min(Math.max(batchSize, 1), 500)).all();
+  let purged = 0;
+  for (const row of rows.results || []) {
+    try {
+      await env.DOCUMENTS.delete(row.storage_key);
+      await env.DB.prepare("DELETE FROM documents WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL AND purge_at <= ?").bind(row.id, row.owner_id, now).run();
+      purged += 1;
+    } catch (error) { console.error("document purge failed", row.id, error); }
+  }
+  return { skipped: false, purged };
+}
+
 async function handleDocumentRequest(request, env, user) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -138,11 +153,15 @@ async function handleDocumentRequest(request, env, user) {
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
   if (!user) return responseJson(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
-  if (!env.DB || !env.DOCUMENTS) {
-    return responseJson(request, env, { error: "ระบบจัดเก็บไฟล์ยังไม่พร้อม กรุณาตั้งค่า R2 binding DOCUMENTS ก่อน" }, 503);
+  if (!env.DB) {
+    return responseJson(request, env, { error: "ฐานข้อมูลยังไม่พร้อม" }, 503);
   }
 
   const db = env.DB;
+  const needsObjectStorage = request.method === "POST" || path.endsWith("/content") || path.endsWith("/permanent");
+  if (needsObjectStorage && !env.DOCUMENTS) {
+    return responseJson(request, env, { error: "ระบบจัดเก็บไฟล์ยังไม่พร้อม กรุณาตั้งค่า R2 binding DOCUMENTS ก่อน" }, 503);
+  }
   const now = new Date().toISOString();
 
   if (path === "/api/documents" && request.method === "GET") {
@@ -157,6 +176,8 @@ async function handleDocumentRequest(request, env, user) {
   }
 
   if (path === "/api/documents" && request.method === "POST") {
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > MAX_FILE_BYTES + 128 * 1024) return responseJson(request, env, { error: "ไฟล์มีขนาดเกิน 25 MB" }, 413);
     let form;
     try { form = await request.formData(); } catch {
       return responseJson(request, env, { error: "รูปแบบข้อมูลอัปโหลดไม่ถูกต้อง" }, 400);
@@ -271,4 +292,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest };
+export { handleDocumentRequest, purgeExpiredDocuments };
