@@ -8,6 +8,7 @@ import {
 export type DocumentState = {
   active: DocumentRecord[];
   folders: import("../lib/document-api").FolderRecord[];
+  stats: import("../lib/document-api").DocumentStats;
   trash: DocumentRecord[];
   loading: boolean;
   busy: boolean;
@@ -37,6 +38,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     [baseUrl, token],
   );
   const [active, setActive] = useState<DocumentRecord[]>([]);\n  const [folders, setFolders] = useState<import("../lib/document-api").FolderRecord[]>([]);
+  const [stats, setStats] = useState<import("../lib/document-api").DocumentStats>({ total: 0, pinned: 0, recent: 0, trash: 0 });
   const [trash, setTrash] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(Boolean(api));
   const [busy, setBusy] = useState(false);
@@ -46,6 +48,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     if (!api) {
       setActive([]);
       setFolders([]);
+      setStats({ total: 0, pinned: 0, recent: 0, trash: 0 });
       setTrash([]);
       setLoading(false);
       setError("ยังไม่ได้เชื่อมต่อบัญชีและ Document API");
@@ -54,10 +57,11 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     setLoading(true);
     setError(null);
     try {
-      const [nextActive, nextTrash, nextFolders] = await Promise.all([api.list(), api.list({ trash: true }), api.listFolders()]);
+      const [nextActive, nextTrash, nextFolders, nextStats] = await Promise.all([api.list({ limit: 100 }), api.list({ trash: true, limit: 100 }), api.listFolders(), api.getStats()]);
       setActive(nextActive);
       setTrash(nextTrash);
       setFolders(nextFolders);
+      setStats(nextStats);
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
@@ -173,6 +177,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
   return {
     active,
     folders,
+    stats,
     trash,
     loading,
     busy,
