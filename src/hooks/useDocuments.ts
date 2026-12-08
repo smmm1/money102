@@ -49,7 +49,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     if (!api) {
       setActive([]);
       setFolders([]);
-      setStats({ total: 0, pinned: 0, recent: 0, trash: 0 });
+      setStats({ total: 0, pinned: 0, recent: 0, trash: 0, extensions: [], trashExtensions: [] });
       setTrash([]);
       setLoading(false);
       setError("ยังไม่ได้เชื่อมต่อบัญชีและ Document API");
