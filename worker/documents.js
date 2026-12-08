@@ -102,15 +102,17 @@ async function classifyFile(file, bytes) {
     && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")
     && !containsAscii(bytes, "vbaProject.bin")) {
     detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
-  } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "xlsx"
+  } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "xlsx" || ext === "xlxs")
     && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")
     && !containsAscii(bytes, "vbaProject.bin")) {
+    // Accept the common transposed-extension typo (.xlxs) only when the bytes
+    // prove this is a macro-free OOXML workbook. Store it as the standard XLSX MIME type.
     detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
   }
 
   const extensionKind = {
     pdf: "PDF", png: "รูปภาพ", jpg: "รูปภาพ", jpeg: "รูปภาพ", gif: "รูปภาพ", webp: "รูปภาพ",
-    docx: "Word", xlsx: "Excel",
+    docx: "Word", xlsx: "Excel", xlxs: "Excel",
   };
   if (Object.hasOwn(extensionKind, ext) && detected?.kind !== extensionKind[ext]) {
     throw new Error("ชนิดไฟล์ไม่ตรงกับเนื้อหาจริง หรือไฟล์เสียหาย");
@@ -552,4 +554,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest, purgeExpiredDocuments };
+export { handleDocumentRequest, purgeExpiredDocuments, classifyFile };
