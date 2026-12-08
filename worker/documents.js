@@ -217,19 +217,31 @@ async function b2Request(env, method, key, body, contentType) {
   if (contentType) headers["Content-Type"] = contentType;
   return fetch(url.toString(), { method, headers, body: method === "PUT" ? body : undefined });
 }
+async function b2ResponseError(response, action) {
+  const raw = await response.text().catch(() => "");
+  const readTag = (tag) => {
+    const match = raw.match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">"));
+    return match ? match[1].replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").slice(0, 300) : "";
+  };
+  const code = readTag("Code");
+  const message = readTag("Message");
+  const requestId = readTag("RequestId");
+  const details = [code, message, requestId ? "B2 request " + requestId : ""].filter(Boolean).join(": ");
+  return new Error("Backblaze B2 " + action + " failed (" + response.status + ")" + (details ? ": " + details : ""));
+}
 async function putStoredObject(env, key, bytes, options = {}) {
   const response = await b2Request(env, "PUT", key, bytes, options.contentType || "application/octet-stream");
-  if (!response.ok) throw new Error("Backblaze B2 upload failed (" + response.status + ")");
+  if (!response.ok) throw await b2ResponseError(response, "upload");
 }
 async function getStoredObject(env, key) {
   const response = await b2Request(env, "GET", key);
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error("Backblaze B2 download failed (" + response.status + ")");
+  if (!response.ok) throw await b2ResponseError(response, "download");
   return { body: response.body, size: Number(response.headers.get("Content-Length") || 0) };
 }
 async function deleteStoredObject(env, key) {
   const response = await b2Request(env, "DELETE", key);
-  if (!response.ok && response.status !== 404) throw new Error("Backblaze B2 delete failed (" + response.status + ")");
+  if (!response.ok && response.status !== 404) throw await b2ResponseError(response, "delete");
 }
 
 async function purgeExpiredDocuments(env, batchSize = 100) {
@@ -393,8 +405,10 @@ async function handleDocumentRequest(request, env, user) {
     const key = `private/${user.id}/${id}`;
     let uploadStage = "storage";
     console.log("document_upload_validated", { requestId, size: file.size, kind: detected.kind });
+    let objectUploaded = false;
     try {
       await putStoredObject(env, key, bytes, { contentType: detected.mime });
+      objectUploaded = true;
       uploadStage = "metadata";
       await db.prepare(
         `INSERT INTO documents
@@ -402,7 +416,9 @@ async function handleDocumentRequest(request, env, user) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       ).bind(id, user.id, name, safeName(file.name), detected.kind, detected.mime, file.size, digest, key, now, now).run();
     } catch (error) {
-      await deleteStoredObject(env, key).catch((cleanupError) => console.error("document_upload_cleanup_failed", { requestId, error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) }));
+      if (objectUploaded) {
+        await deleteStoredObject(env, key).catch((cleanupError) => console.error("document_upload_cleanup_failed", { requestId, error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) }));
+      }
       if (String(error).includes("UNIQUE")) {
         return responseJson(request, env, { error: "มีไฟล์เนื้อหาเดียวกันอยู่ในคลังแล้ว" }, 409);
       }
