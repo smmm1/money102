@@ -11,7 +11,7 @@ import {
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
-type Section = "ทั้งหมด" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ";
+type Section = "ทั้งหมด" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
 
 function dateLabel(value: string): string {
@@ -76,6 +76,12 @@ export default function DocumentArchive() {
   const [renameValue, setRenameValue] = useState("");
   const [notice, setNotice] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [folderDialog, setFolderDialog] = useState(false);
+  const [folderEditId, setFolderEditId] = useState<string | null>(null);
+  const [folderName, setFolderName] = useState("");
+  const [folderColor, setFolderColor] = useState("#D69A36");
+  const [folderIcon, setFolderIcon] = useState("folder");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const apiBase = getApiBaseUrl();
@@ -168,10 +174,12 @@ export default function DocumentArchive() {
 
   const active = documents.active;
   const trash = documents.trash;
-  const libraryItems: DocumentRecord[] = [...sampleFiles, ...active];
+  const libraryItems: DocumentRecord[] = active;
+  const activeFolder = documents.folders.find((folder) => folder.id === activeFolderId) || null;
   const visible = useMemo(() => {
     let rows: DocumentRecord[] = section === "ถังขยะ" ? trash : libraryItems;
     if (section === "ปักหมุด") rows = rows.filter((item) => item.pinned);
+    if (section === "โฟลเดอร์" && activeFolderId) rows = rows.filter((item) => item.folderId === activeFolderId);
     if (section === "ล่าสุด") {
       const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
       rows = rows.filter((item) => new Date(item.updatedAt).getTime() >= cutoff);
@@ -182,7 +190,7 @@ export default function DocumentArchive() {
     if (sort === "ขนาดไฟล์") rows = [...rows].sort((a, b) => b.size - a.size);
     if (sort === "เก่าสุด") rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return rows;
-  }, [active, trash, libraryItems, section, kind, query, sort]);
+  }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort]);
 
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
@@ -219,6 +227,25 @@ export default function DocumentArchive() {
     }
   };
 
+  const openFolderDialog = (folder?: { id: string; name: string; color: string; icon: string }) => {
+    setFolderEditId(folder?.id || null);
+    setFolderName(folder?.name || "");
+    setFolderColor(folder?.color || "#D69A36");
+    setFolderIcon(folder?.icon || "folder");
+    setFolderDialog(true);
+  };
+
+  const saveFolder = async () => {
+    if (!folderName.trim()) return;
+    await doAction(
+      () => folderEditId
+        ? documents.updateFolder(folderEditId, { name: folderName.trim(), color: folderColor, icon: folderIcon })
+        : documents.createFolder({ name: folderName.trim(), color: folderColor, icon: folderIcon }),
+      folderEditId ? "บันทึกโฟลเดอร์แล้ว" : "สร้างโฟลเดอร์แล้ว",
+    );
+    setFolderDialog(false);
+  };
+
   const saveRename = async () => {
     if (!renameTarget || !renameValue.trim()) return;
     await doAction(() => documents.rename(renameTarget.id, renameValue.trim()), "เปลี่ยนชื่อเอกสารแล้ว");
@@ -231,9 +258,9 @@ export default function DocumentArchive() {
   if (!user) return <LoginScreen onLogin={login} />;
 
   const navItems: { label: Section; icon: string; count?: number }[] = [
-    { label: "ทั้งหมด", icon: "▦", count: libraryItems.length },
+    { label: "ทั้งหมด", icon: "▦", count: active.length },
     { label: "ปักหมุด", icon: "☆", count: active.filter((item) => item.pinned).length },
-    { label: "ล่าสุด", icon: "◷" },
+    { label: "ล่าสุด", icon: "◷", count: active.filter((item) => Date.now() - new Date(item.updatedAt).getTime() <= 7 * 86400000).length },
     { label: "ถังขยะ", icon: "♲", count: trash.length },
   ];
 
