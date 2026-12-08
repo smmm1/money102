@@ -309,7 +309,7 @@ export default function DocumentArchive() {
               {documents.loading && <div className="empty-state"><strong>กำลังโหลดเอกสาร…</strong></div>}
               {!documents.loading && visible.length === 0 && <div className="empty-state"><div>⌕</div><strong>ยังไม่มีเอกสารในรายการนี้</strong><p>อัปโหลดไฟล์เพื่อเริ่มจัดเก็บเอกสารของคุณ</p></div>}
             </div>
-            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? trash.length : libraryItems.length} รายการ</span><span>ข้อมูลจาก Document API</span></div>
+            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? documents.stats.trash : section === "ปักหมุด" ? documents.stats.pinned : section === "ล่าสุด" ? documents.stats.recent : section === "โฟลเดอร์" ? activeFolder?.fileCount || 0 : documents.stats.total} รายการ</span><span>ข้อมูลจาก Document API</span></div>
           </section>
           <footer className="page-footer"><span>backupmilky <b>·</b> คลังเอกสารส่วนตัว</span><span>Private Document Archive</span></footer>
         </div>
