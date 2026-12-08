@@ -16,6 +16,7 @@ export type DocumentRecord = {
 };
 
 type DocumentListResponse = { documents: DocumentRecord[] };
+export type DocumentStats = { total: number; pinned: number; recent: number; trash: number };
 export type FolderRecord = { id: string; name: string; color: string; icon: string; fileCount: number; createdAt: string; updatedAt: string };
 type FolderListResponse = { folders: FolderRecord[] };
 type DocumentResponse = { document: DocumentRecord };
@@ -79,6 +80,8 @@ export class DocumentApi {
     }
     return payload as T;
   }
+
+  async getStats(): Promise<DocumentStats> { return this.request<DocumentStats>("/api/documents/stats"); }
 
   async list(options: { trash?: boolean; limit?: number } = {}): Promise<DocumentRecord[]> {
     const params = new URLSearchParams();
