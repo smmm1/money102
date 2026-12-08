@@ -215,7 +215,7 @@ async function b2Request(env, method, key, body, contentType) {
       ", SignedHeaders=" + signedHeaders + ", Signature=" + signature,
   };
   if (contentType) headers["Content-Type"] = contentType;
-  return fetch(url.toString(), { method, headers, body: method === "PUT" ? body : undefined });
+  return fetch(url.toString(), { method, headers, body: method === "PUT" ? new Blob([body], { type: contentType || "application/octet-stream" }) : undefined });
 }
 async function b2ResponseError(response, action) {
   const raw = await response.text().catch(() => "");
