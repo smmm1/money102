@@ -157,11 +157,12 @@ async function ownedDocument(db, userId, id, includeDeleted = false) {
 }
 
 async function purgeExpiredDocuments(env, batchSize = 100) {
-  if (!env.DB || !env.DOCUMENTS) return { skipped: true, purged: 0 };
+  if (!env.DB) return { skipped: true, purged: 0 };
+  await env.DB.prepare("DELETE FROM document_upload_limits WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run().catch(() => {});
+  if (!env.DOCUMENTS) return { skipped: true, purged: 0 };
   const now = new Date().toISOString();
   const rows = await env.DB.prepare("SELECT id, owner_id, storage_key FROM documents WHERE deleted_at IS NOT NULL AND purge_at IS NOT NULL AND purge_at <= ? ORDER BY purge_at ASC LIMIT ?").bind(now, Math.min(Math.max(batchSize, 1), 500)).all();
   let purged = 0;
-  await env.DB.prepare("DELETE FROM document_upload_limits WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run().catch(() => {});
   for (const row of rows.results || []) {
     try {
       await env.DOCUMENTS.delete(row.storage_key);
