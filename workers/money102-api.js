@@ -85,7 +85,7 @@ async function checkAuthRateLimit(db, request, email, now = Date.now()) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const cutoff = now - 15 * 60 * 1000;
   const ipKey = await sha256("auth-ip:" + ip + ":signin");
-  const identityKey = await sha256("auth-identity:" + ip + ":" + email + ":signin");
+  const identityKey = await sha256("auth-identity:" + email + ":signin");
   const consume = async (key, limit) => {
     const row = await db.prepare(
       "INSERT INTO auth_rate_limits(bucket_key,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts",
@@ -93,7 +93,7 @@ async function checkAuthRateLimit(db, request, email, now = Date.now()) {
     return Number(row?.attempts || 0) <= limit;
   };
   const ipAllowed = await consume(ipKey, 30);
-  const identityAllowed = await consume(identityKey, 8);
+  const identityAllowed = await consume(identityKey, 12);
   if (randomBytes(1)[0] === 0) {
     await db.prepare("DELETE FROM auth_rate_limits WHERE window_started_at < ?").bind(now - 24 * 60 * 60 * 1000).run();
   }
@@ -186,7 +186,10 @@ export default {
           return json(request, env, { error: "พยายามเข้าสู่ระบบหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่" }, 429);
         }
         const row = await env.DB.prepare("SELECT id,email,password_salt,password_hash FROM app_users WHERE email=?").bind(email).first();
-        if (!row) return json(request, env, { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, 401);
+        if (!row) {
+          await passwordHash(password, new Uint8Array(16));
+          return json(request, env, { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, 401);
+        }
         const actualHash = await passwordHash(password, fromBase64Url(row.password_salt));
         if (!constantTimeEqual(actualHash, fromBase64Url(row.password_hash))) {
           return json(request, env, { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, 401);
