@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getApiBaseUrl } from "./lib/auth-api";
+import { getAuthApiBaseUrl } from "./lib/auth-api";
 import type { SessionUser } from "./lib/auth-api";
 
 type Props = { user: SessionUser; token: string; onClose: () => void; onLogout: () => void };
@@ -20,7 +20,7 @@ export default function AccountPanel({ user, token, onClose, onLogout }: Props) 
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    fetch(`${getApiBaseUrl()}/api/auth/access-logs`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+    fetch(`${getAuthApiBaseUrl()}/api/auth/access-logs`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
       .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || "โหลดประวัติไม่สำเร็จ"); return payload; })
       .then(payload => { if (active) setLogs(Array.isArray(payload.logs) ? payload.logs : []); })
       .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "โหลดประวัติไม่สำเร็จ"); })
