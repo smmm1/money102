@@ -1003,3 +1003,23 @@ tbody tr:hover{background:var(--archive-panel-2)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* File preview opens as a right-side inspector, like the supplied archive reference */
+.preview-backdrop{display:flex;align-items:stretch;justify-content:flex-end;padding:0;overflow:hidden}
+.preview-backdrop .preview-modal{width:min(760px,100vw);height:100dvh;max-height:100dvh;min-height:0;border-radius:16px 0 0 16px;display:flex;flex-direction:column;animation:archive-drawer-in .24s cubic-bezier(.2,.75,.25,1) both}
+.preview-backdrop .modal-head{flex:0 0 auto;padding:18px 22px}
+.preview-backdrop .preview-body{flex:1 1 auto;min-height:0;max-height:none;overflow:auto;padding:22px}
+.preview-backdrop .modal-foot{flex:0 0 auto;padding:13px 18px;display:flex;align-items:center;gap:9px}
+.preview-backdrop .modal-foot>span{margin-right:auto}
+@keyframes archive-drawer-in{from{transform:translateX(28px);opacity:.7}to{transform:translateX(0);opacity:1}}
+@media(max-width:720px){
+ .preview-backdrop{align-items:flex-end;justify-content:center}
+ .preview-backdrop .preview-modal{width:100vw;height:94dvh;max-height:94dvh;border-radius:16px 16px 0 0;animation:archive-drawer-up .24s cubic-bezier(.2,.75,.25,1) both}
+ .preview-backdrop .modal-head{padding:13px 15px}
+ .preview-backdrop .preview-body{padding:12px}
+ .preview-backdrop .modal-foot{padding:10px;flex-wrap:wrap}
+ .preview-backdrop .modal-foot>span{width:100%;margin:0 0 3px}
+}
+@keyframes archive-drawer-up{from{transform:translateY(24px);opacity:.7}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.preview-backdrop .preview-modal{animation:none}}
