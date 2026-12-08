@@ -339,6 +339,7 @@ export default function DocumentArchive() {
       try { await documents.upload(file); } catch { failed.push(file); }
       completed += 1; setUploadProgress(completed);
     }
+    await documents.refresh();
     setUploading(false); setUploadFiles(failed);
     if (!failed.length) { setUploadOpen(false); setNotice(`อัปโหลดสำเร็จ ${completed} ไฟล์`); setSection("ภาพรวม"); setKind("ทั้งหมด"); }
     else setNotice(`อัปโหลดสำเร็จ ${completed - failed.length} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์`);
