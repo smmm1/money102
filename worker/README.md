@@ -46,3 +46,13 @@ Every query is scoped by authenticated `owner_id`. R2 keys are generated server-
 5. Test auth, upload, duplicate detection, preview, trash, restore, permanent deletion, and owner isolation in a preview environment.
 6. Configure a daily Cron Trigger for the Worker. The proposed Worker now includes a scheduled cleanup handler that deletes expired R2 objects and their metadata in batches; it has not been deployed or runtime-tested.
 7. Only after passing those checks, request approval before production deployment.
+
+
+## 2026-12-08 folder navigation preview update
+
+- Added owner-scoped `document_folders` and `document_folder_items` tables. The Worker also creates these tables lazily so the isolated preview D1 can run the new folder API without touching the existing production database.
+- Added `GET/POST /api/folders`, `PATCH/DELETE /api/folders/:id`, `PATCH /api/documents/:id` with `folderId`, and `GET /api/documents/stats`.
+- Folder counts and total/pinned/recent/trash counters are calculated by D1, not from the number of rows currently rendered.
+- The isolated preview Worker `backupmilky-documents-preview-api` is deployed with the preview D1 binding. Its `AUTH_API_URL` bridges sign-in/session validation/logout to the existing auth Worker; document and folder metadata remain in the isolated preview D1.
+- The Pages Preview environment now targets that preview Worker. The Production Pages environment and production Worker were not changed.
+- R2 is still unavailable and the preview Worker has no `DOCUMENTS` binding. Folder creation and navigation can be exercised in Preview, but file upload/content operations cannot be end-to-end tested until a private R2 bucket is provisioned. Do not claim file upload is working in this preview.

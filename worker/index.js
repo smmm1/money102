@@ -97,14 +97,25 @@ async function issueSession(db, user) {
     .bind(tokenHash, user.id, now + SESSION_TTL_SECONDS, new Date().toISOString()).run();
   return { token, user };
 }
-async function getAuthenticatedUser(request, db) {
+async function getAuthenticatedUser(request, env) {
   const authorization = request.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) return null;
+  if (env.AUTH_API_URL) {
+    try {
+      const target = new URL("/api/auth/me", env.AUTH_API_URL);
+      const response = await fetch(target, { headers: { Authorization: authorization }, cache: "no-store" });
+      if (!response.ok) return null;
+      const payload = await response.json();
+      return payload?.user || null;
+    } catch {
+      return null;
+    }
+  }
   const token = authorization.slice(7).trim();
   if (token.length < 30 || token.length > 200) return null;
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
-  return db.prepare("SELECT u.id,u.email FROM app_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?")
+  return env.DB.prepare("SELECT u.id,u.email FROM app_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?")
     .bind(tokenHash, now).first();
 }
 
@@ -118,11 +129,16 @@ export default {
     try {
       await ensureSchema(env.DB);
       if (url.pathname === "/health" && request.method === "GET") {
-        return json(request, env, { ok: true, service: "money102-auth-api", auth: "cloudflare-d1" });
+        return json(request, env, { ok: true, service: "backupmilky-documents-preview-api", auth: env.AUTH_API_URL ? "existing-auth-worker" : "cloudflare-d1" });
       }
 
-      if (url.pathname.startsWith("/api/documents")) {
-        const user = await getAuthenticatedUser(request, env.DB);
+      if (url.pathname.startsWith("/api/auth/") && env.AUTH_API_URL) {
+        const target = new URL(url.pathname + url.search, env.AUTH_API_URL);
+        return await fetch(new Request(target, request));
+      }
+
+      if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {
+        const user = await getAuthenticatedUser(request, env);
         const documentResponse = await handleDocumentRequest(request, env, user);
         if (documentResponse) return documentResponse;
       }

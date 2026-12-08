@@ -109,6 +109,15 @@ function contentDisposition(name, inline) {
   return `${inline ? "inline" : "attachment"}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
+async function ensureFolderSchema(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS document_folders (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#D69A36', icon TEXT NOT NULL DEFAULT 'folder', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folders_owner ON document_folders(owner_id, created_at)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS document_folder_items (document_id TEXT PRIMARY KEY, folder_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folder_items_folder ON document_folder_items(owner_id, folder_id)").run();
+}
+
+function folderDto(row) { return { id: row.id, name: row.name, color: row.color, icon: row.icon, fileCount: Number(row.file_count || 0), createdAt: row.created_at, updatedAt: row.updated_at }; }
+
 function documentDto(row) {
   return {
     id: row.id,
@@ -118,6 +127,7 @@ function documentDto(row) {
     size: Number(row.size_bytes),
     sha256: row.sha256,
     pinned: Boolean(row.pinned),
+    folderId: row.folder_id || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -149,7 +159,7 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
 async function handleDocumentRequest(request, env, user) {
   const url = new URL(request.url);
   const path = url.pathname;
-  if (!path.startsWith("/api/documents")) return null;
+  if (!path.startsWith("/api/documents") && !path.startsWith("/api/folders")) return null;
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
   if (!user) return responseJson(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
@@ -158,18 +168,90 @@ async function handleDocumentRequest(request, env, user) {
   }
 
   const db = env.DB;
+  await ensureFolderSchema(db);
   const needsObjectStorage = (path === "/api/documents" && request.method === "POST") || path.endsWith("/content") || path.endsWith("/permanent");
   if (needsObjectStorage && !env.DOCUMENTS) {
     return responseJson(request, env, { error: "ระบบจัดเก็บไฟล์ยังไม่พร้อม กรุณาตั้งค่า R2 binding DOCUMENTS ก่อน" }, 503);
   }
   const now = new Date().toISOString();
 
+
+  if (path === "/api/folders" && request.method === "GET") {
+    const rows = await db.prepare("SELECT f.*,(SELECT COUNT(*) FROM document_folder_items i JOIN documents d ON d.id=i.document_id WHERE i.folder_id=f.id AND i.owner_id=f.owner_id AND d.deleted_at IS NULL) AS file_count FROM document_folders f WHERE f.owner_id=? ORDER BY f.name COLLATE NOCASE").bind(user.id).all();
+    return responseJson(request, env, { folders: (rows.results || []).map(folderDto) });
+  }
+  if (path === "/api/folders" && request.method === "POST") {
+    const body = await request.json().catch(() => null);
+    const name = typeof body?.name === "string" ? safeName(body.name) : "";
+    const color = typeof body?.color === "string" && /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#D69A36";
+    const icon = typeof body?.icon === "string" && /^[a-z0-9-]{1,40}$/.test(body.icon) ? body.icon : "folder";
+    if (!name) return responseJson(request, env, { error: "กรุณาระบุชื่อโฟลเดอร์" }, 400);
+    const id = uuid();
+    await db.prepare("INSERT INTO document_folders(id,owner_id,name,color,icon,created_at,updated_at) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,name,color,icon,now,now).run();
+    return responseJson(request, env, { folder: folderDto({ id,name,color,icon,file_count:0,created_at:now,updated_at:now }) }, 201);
+  }
+  const folderMatch = path.match(/^\/api\/folders\/([0-9a-f-]{36})$/i);
+  if (folderMatch) {
+    const folderId = folderMatch[1];
+    const folder = await db.prepare("SELECT * FROM document_folders WHERE id=? AND owner_id=?").bind(folderId,user.id).first();
+    if (!folder) return responseJson(request, env, { error: "ไม่พบโฟลเดอร์" }, 404);
+    if (request.method === "PATCH") {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return responseJson(request,env,{error:"ข้อมูลไม่ถูกต้อง"},400);
+      const updates=[], values=[];
+      if (Object.hasOwn(body,"name")) { const name=typeof body.name==="string"?safeName(body.name):""; if(!name)return responseJson(request,env,{error:"ชื่อโฟลเดอร์ไม่ถูกต้อง"},400); updates.push("name=?"); values.push(name); }
+      if (Object.hasOwn(body,"color")) { if(typeof body.color!=="string"||!/^#[0-9a-f]{6}$/i.test(body.color))return responseJson(request,env,{error:"สีไม่ถูกต้อง"},400); updates.push("color=?"); values.push(body.color); }
+      if (Object.hasOwn(body,"icon")) { if(typeof body.icon!=="string"||!/^[a-z0-9-]{1,40}$/.test(body.icon))return responseJson(request,env,{error:"ไอคอนไม่ถูกต้อง"},400); updates.push("icon=?"); values.push(body.icon); }
+      if (!updates.length)return responseJson(request,env,{error:"ไม่มีข้อมูลที่ต้องการแก้ไข"},400);
+      updates.push("updated_at=?"); values.push(now,folderId,user.id);
+      await db.prepare("UPDATE document_folders SET "+updates.join(",")+" WHERE id=? AND owner_id=?").bind(...values).run();
+      const updated=await db.prepare("SELECT f.*,(SELECT COUNT(*) FROM document_folder_items i JOIN documents d ON d.id=i.document_id WHERE i.folder_id=f.id AND i.owner_id=f.owner_id AND d.deleted_at IS NULL) AS file_count FROM document_folders f WHERE f.id=? AND f.owner_id=?").bind(folderId,user.id).first();
+      return responseJson(request,env,{folder:folderDto(updated)});
+    }
+    if (request.method === "DELETE") {
+      await db.batch([
+        db.prepare("DELETE FROM document_folder_items WHERE folder_id=? AND owner_id=?").bind(folderId,user.id),
+        db.prepare("DELETE FROM document_folders WHERE id=? AND owner_id=?").bind(folderId,user.id)
+      ]);
+      return responseJson(request,env,{ok:true});
+    }
+    return responseJson(request,env,{error:"ไม่รองรับคำขอนี้"},405);
+  }
+
+  if (path === "/api/documents/stats" && request.method === "GET") {
+    const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+    const [row, activeNames, trashNames] = await Promise.all([
+      db.prepare("SELECT SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS total_count,SUM(CASE WHEN deleted_at IS NULL AND pinned=1 THEN 1 ELSE 0 END) AS pinned_count,SUM(CASE WHEN deleted_at IS NULL AND updated_at>=? THEN 1 ELSE 0 END) AS recent_count,SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trash_count FROM documents WHERE owner_id=?").bind(cutoff,user.id).first(),
+      db.prepare("SELECT name FROM documents WHERE owner_id=? AND deleted_at IS NULL").bind(user.id).all(),
+      db.prepare("SELECT name FROM documents WHERE owner_id=? AND deleted_at IS NOT NULL").bind(user.id).all(),
+    ]);
+    const countExtensions = (rows) => {
+      const counts = new Map();
+      for (const item of rows.results || []) {
+        const name = String(item.name || "");
+        const dot = name.lastIndexOf(".");
+        const ext = dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLocaleLowerCase("en-US") : "ไม่มีนามสกุล";
+        counts.set(ext, (counts.get(ext) || 0) + 1);
+      }
+      return Array.from(counts, ([extension, count]) => ({ extension, count }))
+        .sort((a, b) => b.count - a.count || a.extension.localeCompare(b.extension, "en"));
+    };
+    return responseJson(request,env,{
+      total:Number(row?.total_count||0),
+      pinned:Number(row?.pinned_count||0),
+      recent:Number(row?.recent_count||0),
+      trash:Number(row?.trash_count||0),
+      extensions:countExtensions(activeNames),
+      trashExtensions:countExtensions(trashNames),
+    });
+  }
+
   if (path === "/api/documents" && request.method === "GET") {
     const includeDeleted = url.searchParams.get("trash") === "1";
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50), 1), 100);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 100), 1), 500);
     const cursor = url.searchParams.get("before") || null;
     const rows = await db.prepare(
-      `SELECT * FROM documents WHERE owner_id = ? AND ${includeDeleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"}
+      `SELECT documents.*,(SELECT folder_id FROM document_folder_items i WHERE i.document_id=documents.id AND i.owner_id=documents.owner_id) AS folder_id FROM documents WHERE owner_id = ? AND ${includeDeleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"}
        AND (? IS NULL OR created_at < ?) ORDER BY created_at DESC, id DESC LIMIT ?`,
     ).bind(user.id, cursor, cursor, limit).all();
     return responseJson(request, env, { documents: (rows.results || []).map(documentDto) });
@@ -221,7 +303,7 @@ async function handleDocumentRequest(request, env, user) {
       }
       throw error;
     }
-    const row = await ownedDocument(db, user.id, id);
+    const row = await db.prepare("SELECT documents.*,NULL AS folder_id FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
     return responseJson(request, env, { document: documentDto(row) }, 201);
   }
 
@@ -275,10 +357,24 @@ async function handleDocumentRequest(request, env, user) {
       if (typeof body.pinned !== "boolean") return responseJson(request, env, { error: "สถานะปักหมุดไม่ถูกต้อง" }, 400);
       updates.push("pinned=?"); values.push(body.pinned ? 1 : 0);
     }
-    if (!updates.length) return responseJson(request, env, { error: "ไม่มีข้อมูลที่ต้องการแก้ไข" }, 400);
+    if (Object.hasOwn(body, "folderId")) {
+      if (body.folderId !== null && typeof body.folderId !== "string") return responseJson(request,env,{error:"โฟลเดอร์ไม่ถูกต้อง"},400);
+      if (body.folderId) {
+        const target = await db.prepare("SELECT id FROM document_folders WHERE id=? AND owner_id=?").bind(body.folderId,user.id).first();
+        if (!target) return responseJson(request,env,{error:"ไม่พบโฟลเดอร์ปลายทาง"},404);
+      }
+      await db.prepare("DELETE FROM document_folder_items WHERE document_id=? AND owner_id=?").bind(id,user.id).run();
+      if (body.folderId) await db.prepare("INSERT INTO document_folder_items(document_id,folder_id,owner_id,created_at) VALUES(?,?,?,?)").bind(id,body.folderId,user.id,now).run();
+      await db.prepare("UPDATE documents SET updated_at=? WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(now,id,user.id).run();
+    }
+    if (!updates.length) {
+      const current = await db.prepare("SELECT documents.*,(SELECT folder_id FROM document_folder_items i WHERE i.document_id=documents.id AND i.owner_id=documents.owner_id) AS folder_id FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
+      return responseJson(request,env,{document:documentDto(current)});
+    }
     updates.push("updated_at=?"); values.push(now, id, user.id);
     await db.prepare(`UPDATE documents SET ${updates.join(",")} WHERE id=? AND owner_id=? AND deleted_at IS NULL`).bind(...values).run();
-    return responseJson(request, env, { document: documentDto(await ownedDocument(db, user.id, id)) });
+    const updated = await db.prepare("SELECT documents.*,(SELECT folder_id FROM document_folder_items i WHERE i.document_id=documents.id AND i.owner_id=documents.owner_id) AS folder_id FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    return responseJson(request, env, { document: documentDto(updated) });
   }
 
   if (!action && request.method === "DELETE") {
