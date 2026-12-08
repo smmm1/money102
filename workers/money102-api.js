@@ -10,7 +10,7 @@ function corsHeaders(request, env) {
     isBackupPagesOrigin = parsedOrigin.protocol === "https:" && (parsedOrigin.hostname === "back-up-mewkki.pages.dev" || parsedOrigin.hostname.endsWith(".back-up-mewkki.pages.dev"));
   } catch { /* invalid Origin */ }
   const headers = {
-    "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
