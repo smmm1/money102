@@ -122,6 +122,12 @@ export default function DocumentArchive() {
   const [folderName, setFolderName] = useState("");
   const [folderColor, setFolderColor] = useState("#D69A36");
   const [folderIcon, setFolderIcon] = useState("folder");
+  const [folderView, setFolderView] = useState<"grid" | "compact" | "list" | "large" | "minimal" | "details">(() => {
+    try {
+      const saved = localStorage.getItem("backupmilky.folder-view");
+      return saved === "compact" || saved === "list" || saved === "large" || saved === "minimal" || saved === "details" ? saved : "grid";
+    } catch { return "grid"; }
+  });
   const fileInput = useRef<HTMLInputElement>(null);
 
   const apiBase = getApiBaseUrl();
@@ -131,6 +137,9 @@ export default function DocumentArchive() {
   useEffect(() => {
     try { localStorage.setItem("backupmilky.sample-folder-map", JSON.stringify(sampleFolderMap)); } catch { /* storage may be unavailable */ }
   }, [sampleFolderMap]);
+  useEffect(() => {
+    try { localStorage.setItem("backupmilky.folder-view", folderView); } catch { /* storage may be unavailable */ }
+  }, [folderView]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-deleted", JSON.stringify(samplePermanentlyDeletedIds)); } catch { /* storage may be unavailable */ } }, [samplePermanentlyDeletedIds]);
@@ -376,11 +385,17 @@ export default function DocumentArchive() {
           {section === "เอกสาร" ? (
             <section className="folder-page">
               <div className="folder-page-heading"><div><h2>โฟลเดอร์ของฉัน</h2><p>เลือกโฟลเดอร์เพื่อเปิดดูเอกสารภายใน หรือสร้างโฟลเดอร์ใหม่</p></div><button className="primary-button" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์</button></div>
-              {documents.folders.length ? <div className="folder-grid">{documents.folders.map((folder) => (
+              <div className="folder-view-toolbar">
+                <span>รูปแบบการแสดงผล</span>
+                <div className="folder-view-options" role="group" aria-label="รูปแบบการแสดงโฟลเดอร์">
+                  {([{id:"grid",label:"ตาราง",icon:"▦"},{id:"compact",label:"ตารางย่อ",icon:"▤"},{id:"list",label:"รายการ",icon:"☷"},{id:"large",label:"การ์ดใหญ่",icon:"▣"},{id:"minimal",label:"ไอคอน",icon:"▰"},{id:"details",label:"รายละเอียด",icon:"☰"}] as const).map((view) => <button key={view.id} type="button" className={folderView === view.id ? "folder-view-option active" : "folder-view-option"} aria-pressed={folderView === view.id} title={view.label} onClick={() => setFolderView(view.id)}><span>{view.icon}</span><small>{view.label}</small></button>)}
+                </div>
+              </div>
+              {documents.folders.length ? <div className={`folder-grid folder-view-${folderView}`}>{documents.folders.map((folder) => (
                 <article className="folder-card" key={folder.id}>
                   <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
                     <span className="folder-card-icon" style={{ color: folder.color, background: folder.color + "18" }}>{folder.icon === "image" ? "▧" : folder.icon === "briefcase" ? "▣" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : "▰"}</span>
-                    <strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small>
+                    <span className="folder-card-copy"><strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small></span>
                   </button>
                   <button className="folder-card-edit" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button>
                 </article>

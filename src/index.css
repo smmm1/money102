@@ -171,6 +171,39 @@ object.document-frame{display:block;width:100%;height:100%;min-height:60vh;borde
 .folder-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
 .folder-page-heading h2{font-size:17px;color:#2b3d35;margin:0}
 .folder-page-heading p{font-size:11px;color:#89968f;margin:5px 0 0}
+.folder-view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 15px;margin-bottom:16px;border-bottom:1px solid #edf1ee}
+.folder-view-toolbar>span{font-size:11px;color:#849188;white-space:nowrap}
+.folder-view-options{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.folder-view-option{display:flex;align-items:center;gap:6px;min-height:32px;padding:5px 9px;border:1px solid #e5ebe7;border-radius:7px;background:#fff;color:#718078;font-size:12px}
+.folder-view-option>span{font-size:15px}.folder-view-option small{font-size:10px}
+.folder-view-option:hover{border-color:#cbdcd2;color:#36594a}
+.folder-view-option.active{border-color:#9bbbab;background:#edf5f0;color:#24634f}
+.folder-card-copy{display:flex;flex-direction:column;min-width:0}
+.folder-view-compact{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+.folder-view-compact .folder-card{min-height:78px}
+.folder-view-compact .folder-card-open{min-height:76px;padding:10px;flex-direction:row;align-items:center;gap:10px}
+.folder-view-compact .folder-card-icon{width:34px;height:34px;flex:0 0 34px;margin:0;font-size:18px}
+.folder-view-compact .folder-card-open strong{font-size:12px}.folder-view-compact .folder-card-open small{margin-top:2px}
+.folder-view-compact .folder-card-edit{right:5px;top:5px;width:24px;height:24px}
+.folder-view-list,.folder-view-details{grid-template-columns:1fr;gap:7px}
+.folder-view-list .folder-card,.folder-view-details .folder-card{min-height:66px}
+.folder-view-list .folder-card-open,.folder-view-details .folder-card-open{min-height:64px;padding:9px 48px 9px 12px;flex-direction:row;align-items:center;gap:13px}
+.folder-view-list .folder-card-icon,.folder-view-details .folder-card-icon{width:38px;height:38px;flex:0 0 38px;margin:0}
+.folder-view-list .folder-card-open small{margin-top:3px}
+.folder-view-details .folder-card-open{display:grid;grid-template-columns:42px minmax(120px,1fr) minmax(90px,auto);gap:12px}
+.folder-view-details .folder-card-open small{justify-self:end;margin:0;color:#74847b}
+.folder-view-details .folder-card-open small:before{content:"จำนวนไฟล์ ";color:#9aa69f}
+.folder-view-large{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.folder-view-large .folder-card{min-height:180px}.folder-view-large .folder-card-open{min-height:178px;padding:22px}
+.folder-view-large .folder-card-icon{width:58px;height:58px;font-size:29px;margin-bottom:17px}
+.folder-view-large .folder-card-open strong{font-size:15px}.folder-view-large .folder-card-open small{font-size:11px}
+.folder-view-minimal{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px}
+.folder-view-minimal .folder-card{min-height:112px;border-color:transparent;background:#fafcfb}
+.folder-view-minimal .folder-card-open{min-height:110px;padding:12px;align-items:center;text-align:center;justify-content:center}
+.folder-view-minimal .folder-card-icon{width:48px;height:48px;font-size:25px;margin:0 0 8px}
+.folder-view-minimal .folder-card-open strong{font-size:11px}.folder-view-minimal .folder-card-open small{font-size:9px}
+.folder-view-minimal .folder-card-edit{right:3px;top:3px;width:23px;height:23px}
+
 .folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:13px}
 .folder-card{position:relative;border:1px solid #e8eeea;border-radius:10px;background:#fff;min-height:126px;transition:border-color .15s,box-shadow .15s}
 .folder-card:hover{border-color:#cbdcd2;box-shadow:0 5px 18px #24392f0c}
@@ -209,6 +242,12 @@ object.document-frame{display:block;width:100%;height:100%;min-height:60vh;borde
 @media(max-width:720px){
 .folder-page{padding:15px;min-height:350px}
 .folder-page-heading{align-items:flex-start;flex-direction:column}
+.folder-view-toolbar{align-items:flex-start;flex-direction:column;gap:9px}
+.folder-view-options{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.folder-view-option{justify-content:center;padding:5px 4px}
+.folder-view-details .folder-card-open{grid-template-columns:38px minmax(0,1fr)}
+.folder-view-details .folder-card-open small{grid-column:2;justify-self:start;margin-top:-8px}
+
 .folder-page-heading .primary-button{width:auto;height:36px;padding:0 12px;margin:0}
 .folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .folder-card-open{padding:12px;min-height:116px}
