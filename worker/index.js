@@ -5,26 +5,27 @@ const PASSWORD_ITERATIONS = 100_000;
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = new Set([env.APP_ORIGIN, "https://money102.onrender.com", "https://money102-cloudflare.pages.dev", "http://localhost:5173", "http://127.0.0.1:5173"].filter(Boolean));
-  let isBackupPagesOrigin = false;
-  try {
-    const parsedOrigin = new URL(origin);
-    isBackupPagesOrigin = parsedOrigin.protocol === "https:" && (parsedOrigin.hostname === "back-up-mewkki.pages.dev" || parsedOrigin.hostname.endsWith(".back-up-mewkki.pages.dev"));
-  } catch { /* invalid Origin */ }
+  const allowed = new Set([
+    env.APP_ORIGIN,
+    "https://back-up-mewkki.pages.dev",
+    "https://money102.onrender.com",
+    "https://money102-cloudflare.pages.dev",
+    ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(value => value.trim()) : []),
+  ].filter(Boolean));
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
-  if (allowed.has(origin) || isBackupPagesOrigin) headers["Access-Control-Allow-Origin"] = origin;
+  if (allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 
 function json(request, env, value, status = 200) {
   return new Response(JSON.stringify(value), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...corsHeaders(request, env) },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", ...corsHeaders(request, env) },
   });
 }
 
