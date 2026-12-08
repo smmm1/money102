@@ -37,7 +37,8 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     () => (baseUrl && token ? new DocumentApi({ baseUrl, token }) : null),
     [baseUrl, token],
   );
-  const [active, setActive] = useState<DocumentRecord[]>([]);\n  const [folders, setFolders] = useState<import("../lib/document-api").FolderRecord[]>([]);
+  const [active, setActive] = useState<DocumentRecord[]>([]);
+  const [folders, setFolders] = useState<import("../lib/document-api").FolderRecord[]>([]);
   const [stats, setStats] = useState<import("../lib/document-api").DocumentStats>({ total: 0, pinned: 0, recent: 0, trash: 0 });
   const [trash, setTrash] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(Boolean(api));
