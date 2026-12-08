@@ -1575,3 +1575,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
     transition-duration:.01ms!important;
   }
 }
+
+.excel-preview{background:#fff;border:1px solid var(--archive-line,#e2e9e4);border-radius:10px;overflow:hidden;min-width:0}
+.excel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid #e5ece7;background:#f8faf8;color:#78877e;font-size:11px}
+.excel-sheet-tabs{display:flex;gap:5px;overflow-x:auto;min-width:0}
+.excel-sheet-tabs button{border:1px solid transparent;background:transparent;border-radius:6px;padding:7px 11px;color:#63756a;font:inherit;white-space:nowrap}
+.excel-sheet-tabs button.active{background:#fff;border-color:#dce7df;color:#246c49;font-weight:700;box-shadow:0 1px 3px #1e38250d}
+.excel-table-wrap{max-height:58vh;overflow:auto}
+.excel-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12px;color:#34463b}
+.excel-table th,.excel-table td{border-right:1px solid #e7ede9;border-bottom:1px solid #e7ede9;padding:8px 11px;min-width:92px;max-width:320px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+.excel-table thead th{position:sticky;top:0;z-index:2;background:#edf4ef;color:#52685a;font-weight:700}
+.excel-table .excel-row-number{position:sticky;left:0;z-index:1;min-width:42px;width:42px;text-align:center;background:#f5f8f6;color:#8a9890}
+.excel-table thead .excel-row-number{z-index:3;background:#e8f0ea}
+.excel-table tbody tr:nth-child(even) td{background:#fbfcfb}
+.excel-preview-limit,.excel-preview-note{margin:0;padding:9px 12px;color:#8b9990;font-size:10px}
+.excel-preview-limit{background:#fff8e9;color:#92733d}
+.preview-body:has(.excel-preview){padding:12px;background:#f4f7f5}
+@media(max-width:640px){.excel-toolbar{align-items:flex-start;flex-direction:column;gap:7px}.excel-table{font-size:11px}.excel-table th,.excel-table td{padding:7px 9px;min-width:78px}}
