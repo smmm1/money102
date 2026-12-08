@@ -54,7 +54,7 @@ function kindColor(kind: DocumentRecord["kind"]): string {
 }
 
 function isXlsxFile(name: string): boolean {
-  return /\\.(xlsx|xlxs)$/i.test(name);
+  return /\.(xlsx|xlxs)$/i.test(name);
 }
 
 function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
