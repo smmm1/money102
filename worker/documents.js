@@ -167,16 +167,79 @@ async function ownedDocument(db, userId, id, includeDeleted = false) {
   ).bind(id, userId).first();
 }
 
+
+function b2Ready(env) {
+  return Boolean(env.B2_KEY_ID && env.B2_APPLICATION_KEY && env.B2_BUCKET_NAME && env.B2_ENDPOINT && env.B2_REGION);
+}
+function awsEncode(value) {
+  return encodeURIComponent(value).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+async function hmacSha256(key, value) {
+  const cryptoKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(value)));
+}
+function hex(bytes) {
+  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+}
+async function b2Request(env, method, key, body, contentType) {
+  if (!b2Ready(env)) throw new Error("Backblaze B2 storage is not configured");
+  const endpoint = new URL(env.B2_ENDPOINT.startsWith("http") ? env.B2_ENDPOINT : "https://" + env.B2_ENDPOINT);
+  const encodedKey = String(key).split("/").map(awsEncode).join("/");
+  const canonicalUri = "/" + awsEncode(env.B2_BUCKET_NAME) + "/" + encodedKey;
+  const url = new URL(endpoint.origin + canonicalUri);
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", body || new Uint8Array())));
+  const canonicalHeaders = "host:" + url.host + "\n" +
+    "x-amz-content-sha256:" + payloadHash + "\n" +
+    "x-amz-date:" + amzDate + "\n";
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const canonicalRequest = method + "\n" + canonicalUri + "\n\n" +
+    canonicalHeaders + signedHeaders + "\n" + payloadHash;
+  const scope = dateStamp + "/" + env.B2_REGION + "/s3/aws4_request";
+  const stringToSign = "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" +
+    hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalRequest))));
+  const secret = new TextEncoder().encode("AWS4" + env.B2_APPLICATION_KEY);
+  const dateKey = await hmacSha256(secret, dateStamp);
+  const regionKey = await hmacSha256(dateKey, env.B2_REGION);
+  const serviceKey = await hmacSha256(regionKey, "s3");
+  const signingKey = await hmacSha256(serviceKey, "aws4_request");
+  const signature = hex(await hmacSha256(signingKey, stringToSign));
+  const headers = {
+    "x-amz-date": amzDate,
+    "x-amz-content-sha256": payloadHash,
+    "Authorization": "AWS4-HMAC-SHA256 Credential=" + env.B2_KEY_ID + "/" + scope +
+      ", SignedHeaders=" + signedHeaders + ", Signature=" + signature,
+  };
+  if (contentType) headers["Content-Type"] = contentType;
+  return fetch(url.toString(), { method, headers, body: method === "PUT" ? body : undefined });
+}
+async function putStoredObject(env, key, bytes, options = {}) {
+  const response = await b2Request(env, "PUT", key, bytes, options.contentType || "application/octet-stream");
+  if (!response.ok) throw new Error("Backblaze B2 upload failed (" + response.status + ")");
+}
+async function getStoredObject(env, key) {
+  const response = await b2Request(env, "GET", key);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Backblaze B2 download failed (" + response.status + ")");
+  return { body: response.body, size: Number(response.headers.get("Content-Length") || 0) };
+}
+async function deleteStoredObject(env, key) {
+  const response = await b2Request(env, "DELETE", key);
+  if (!response.ok && response.status !== 404) throw new Error("Backblaze B2 delete failed (" + response.status + ")");
+}
+
 async function purgeExpiredDocuments(env, batchSize = 100) {
   if (!env.DB) return { skipped: true, purged: 0 };
   await env.DB.prepare("DELETE FROM document_upload_limits WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run().catch(() => {});
-  if (!env.DOCUMENTS) return { skipped: true, purged: 0 };
+  if (!b2Ready(env)) return { skipped: true, purged: 0 };
   const now = new Date().toISOString();
   const rows = await env.DB.prepare("SELECT id, owner_id, storage_key FROM documents WHERE deleted_at IS NOT NULL AND purge_at IS NOT NULL AND purge_at <= ? ORDER BY purge_at ASC LIMIT ?").bind(now, Math.min(Math.max(batchSize, 1), 500)).all();
   let purged = 0;
   for (const row of rows.results || []) {
     try {
-      await env.DOCUMENTS.delete(row.storage_key);
+      await deleteStoredObject(env, row.storage_key);
       await env.DB.prepare("DELETE FROM documents WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL AND purge_at <= ?").bind(row.id, row.owner_id, now).run();
       purged += 1;
     } catch (error) { console.error("document purge failed", row.id, error); }
@@ -198,8 +261,8 @@ async function handleDocumentRequest(request, env, user) {
   const db = env.DB;
   await ensureFolderSchema(db);
   const needsObjectStorage = (path === "/api/documents" && request.method === "POST") || path.endsWith("/content") || path.endsWith("/permanent");
-  if (needsObjectStorage && !env.DOCUMENTS) {
-    return responseJson(request, env, { error: "ระบบจัดเก็บไฟล์ยังไม่พร้อม กรุณาตั้งค่า R2 binding DOCUMENTS ก่อน" }, 503);
+  if (needsObjectStorage && !b2Ready(env)) {
+    return responseJson(request, env, { error: "ระบบจัดเก็บไฟล์ยังไม่พร้อม กรุณาตรวจสอบการตั้งค่า Backblaze B2" }, 503);
   }
   const now = new Date().toISOString();
 
@@ -326,17 +389,14 @@ async function handleDocumentRequest(request, env, user) {
     const id = uuid();
     const key = `private/${user.id}/${id}`;
     try {
-      await env.DOCUMENTS.put(key, bytes, {
-        httpMetadata: { contentType: detected.mime, cacheControl: "private, no-store" },
-        customMetadata: { ownerId: user.id, documentId: id, sha256: digest },
-      });
+      await putStoredObject(env, key, bytes, { contentType: detected.mime });
       await db.prepare(
         `INSERT INTO documents
          (id, owner_id, name, original_name, kind, mime_type, size_bytes, sha256, storage_key, pinned, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       ).bind(id, user.id, name, safeName(file.name), detected.kind, detected.mime, file.size, digest, key, now, now).run();
     } catch (error) {
-      await env.DOCUMENTS.delete(key).catch(() => {});
+      await deleteStoredObject(env, key).catch(() => {});
       if (String(error).includes("UNIQUE")) {
         return responseJson(request, env, { error: "มีไฟล์เนื้อหาเดียวกันอยู่ในคลังแล้ว" }, 409);
       }
@@ -354,7 +414,7 @@ async function handleDocumentRequest(request, env, user) {
 
   if (action === "content" && request.method === "GET") {
     if (row.deleted_at) return responseJson(request, env, { error: "เอกสารอยู่ในถังขยะ" }, 410);
-    const object = await env.DOCUMENTS.get(row.storage_key);
+    const object = await getStoredObject(env, row.storage_key);
     if (!object) return responseJson(request, env, { error: "ไม่พบไฟล์ในพื้นที่จัดเก็บ" }, 404);
     const inline = row.kind === "PDF" || row.kind === "รูปภาพ";
     const headers = new Headers(corsHeaders(request, env));
@@ -379,7 +439,7 @@ async function handleDocumentRequest(request, env, user) {
 
   if (action === "permanent" && request.method === "DELETE") {
     if (!row.deleted_at) return responseJson(request, env, { error: "ต้องย้ายเอกสารไปถังขยะก่อนลบถาวร" }, 409);
-    await env.DOCUMENTS.delete(row.storage_key);
+    await deleteStoredObject(env, row.storage_key);
     await db.prepare("DELETE FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NOT NULL").bind(id, user.id).run();
     return responseJson(request, env, { ok: true });
   }
@@ -431,3 +491,200 @@ async function handleDocumentRequest(request, env, user) {
 }
 
 export { handleDocumentRequest, purgeExpiredDocuments };
+
+--e6e356f3389bcc3edd3ab093c9c9f93b19f05236755c811c2c5e19c23b8a
+Content-Disposition: form-data; name="index.js"; filename="index.js"
+Content-Type: application/javascript+module
+
+import { handleDocumentRequest, purgeExpiredDocuments } from "./documents.js";
+
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+const PASSWORD_ITERATIONS = 100_000;
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = new Set([
+    env.APP_ORIGIN,
+    "https://back-up-mewkki.pages.dev",
+    "https://money102.onrender.com",
+    "https://money102-cloudflare.pages.dev",
+    ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(value => value.trim()) : []),
+  ].filter(Boolean));
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+  if (allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+
+function json(request, env, value, status = 200) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", ...corsHeaders(request, env) },
+  });
+}
+
+const authSchemaReady = new WeakMap();
+async function ensureSchema(db) {
+  let ready = authSchemaReady.get(db);
+  if (!ready) {
+    ready = (async () => {
+      await db.prepare("CREATE TABLE IF NOT EXISTS app_users (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,password_salt TEXT NOT NULL,password_hash TEXT NOT NULL,created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS app_sessions (token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL,created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions(user_id)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (bucket_key TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL CHECK(attempts>0))").run();
+    })();
+    authSchemaReady.set(db, ready);
+    ready.catch(() => authSchemaReady.delete(db));
+  }
+  await ready;
+}
+
+function toBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function fromBase64Url(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function randomBytes(size) { return crypto.getRandomValues(new Uint8Array(size)); }
+async function sha256(value) {
+  return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
+}
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PASSWORD_ITERATIONS }, key, 256);
+  return new Uint8Array(bits);
+}
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let index = 0; index < a.length; index++) difference |= a[index] ^ b[index];
+  return difference === 0;
+}
+async function parseBody(request) {
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 16_384) return null;
+  try {
+    const raw = await request.text();
+    if (raw.length > 65_536) return null;
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch { return null; }
+}
+async function checkAuthRateLimit(db, request, email, now = Date.now()) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const cutoff = now - 15 * 60 * 1000;
+  const ipKey = await sha256("auth-ip:" + ip + ":signin");
+  const identityKey = await sha256("auth-identity:" + ip + ":" + email + ":signin");
+  const consume = async (key, limit) => {
+    const row = await db.prepare(
+      "INSERT INTO auth_rate_limits(bucket_key,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts",
+    ).bind(key, now, cutoff, cutoff).first();
+    return Number(row?.attempts || 0) <= limit;
+  };
+  const ipAllowed = await consume(ipKey, 30);
+  const identityAllowed = await consume(identityKey, 8);
+  if (randomBytes(1)[0] === 0) {
+    await db.prepare("DELETE FROM auth_rate_limits WHERE window_started_at < ?").bind(now - 24 * 60 * 60 * 1000).run();
+  }
+  return ipAllowed && identityAllowed;
+}
+async function issueSession(db, user) {
+  const token = toBase64Url(randomBytes(32));
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare("DELETE FROM app_sessions WHERE expires_at<=?").bind(now).run();
+  await db.prepare("INSERT INTO app_sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)")
+    .bind(tokenHash, user.id, now + SESSION_TTL_SECONDS, new Date().toISOString()).run();
+  return { token, user };
+}
+async function getAuthenticatedUser(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return null;
+
+  // Auth sessions live in the existing money102-api D1 database, not the
+  // document metadata DB. Bind that same database as AUTH_DB and validate
+  // the hashed bearer token locally to avoid cross-Worker fetch failures.
+  const token = authorization.slice(7).trim();
+  if (token.length < 30 || token.length > 200 || !env.AUTH_DB) return null;
+
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+  return env.AUTH_DB.prepare(
+    "SELECT u.id,u.email FROM app_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+  ).bind(tokenHash, now).first();
+}
+
+export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(purgeExpiredDocuments(env));
+  },
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    try {
+      await ensureSchema(env.DB);
+      if (url.pathname === "/health" && request.method === "GET") {
+        return json(request, env, { ok: true, service: "backupmilky-documents-preview-api", auth: env.AUTH_API_URL ? "existing-auth-worker" : "cloudflare-d1" });
+      }
+
+      if (url.pathname.startsWith("/api/auth/") && env.AUTH_API_URL) {
+        const target = new URL(url.pathname + url.search, env.AUTH_API_URL);
+        return await fetch(new Request(target, request));
+      }
+
+      if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {
+        const user = await getAuthenticatedUser(request, env);
+        const documentResponse = await handleDocumentRequest(request, env, user);
+        if (documentResponse) return documentResponse;
+      }
+
+      if (url.pathname === "/api/auth/signup" && request.method === "POST") {
+        return json(request, env, { error: "การสมัครสมาชิกถูกปิดใช้งาน กรุณาเข้าสู่ระบบด้วยบัญชีเดิม" }, 403);
+      }
+      if (url.pathname === "/api/auth/signin" && request.method === "POST") {
+        const body = await parseBody(request);
+        const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+        const password = typeof body?.password === "string" ? body.password : "";
+        if (!email || !password || email.length > 254 || password.length > 128) {
+          return json(request, env, { error: "กรุณากรอกอีเมลและรหัสผ่านให้ถูกต้อง" }, 400);
+        }
+        if (!await checkAuthRateLimit(env.DB, request, email)) {
+          return json(request, env, { error: "พยายามเข้าสู่ระบบหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่" }, 429);
+        }
+        const row = await env.DB.prepare("SELECT id,email,password_salt,password_hash FROM app_users WHERE email=?").bind(email).first();
+        if (!row) return json(request, env, { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, 401);
+        const actualHash = await passwordHash(password, fromBase64Url(row.password_salt));
+        if (!constantTimeEqual(actualHash, fromBase64Url(row.password_hash))) {
+          return json(request, env, { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" }, 401);
+        }
+        return json(request, env, await issueSession(env.DB, { id: row.id, email: row.email }));
+      }
+      if (url.pathname === "/api/auth/me" && request.method === "GET") {
+        const user = await getAuthenticatedUser(request, env);
+        return user ? json(request, env, { user }) : json(request, env, { error: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" }, 401);
+      }
+      if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+        const authorization = request.headers.get("Authorization") || "";
+        if (authorization.startsWith("Bearer ")) {
+          const token = authorization.slice(7).trim();
+          if (token.length >= 30 && token.length <= 200) {
+            await env.DB.prepare("DELETE FROM app_sessions WHERE token_hash=?").bind(await sha256(token)).run();
+          }
+        }
+        return json(request, env, { ok: true });
+      }
+      return json(request, env, { error: "Not found" }, 404);
+    } catch (error) {
+      console.error("money102-api request failed", error);
+      return json(request, env, { error: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่ภายหลัง" }, 500);
+    }
+  },
+};
