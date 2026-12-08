@@ -15,7 +15,7 @@ import {
 } from "./lib/auth-api";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 const PdfPreview = lazy(() => import("./PdfPreview"));
-remove lazy Motion dialog declarationimport AccountPanel from "./AccountPanel";
+import AccountPanel from "./AccountPanel";
 import DOMPurify from "dompurify";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
