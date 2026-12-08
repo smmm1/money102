@@ -22,17 +22,21 @@ export type FolderRecord = { id: string; name: string; color: string; icon: stri
 type FolderListResponse = { folders: FolderRecord[] };
 type DocumentResponse = { document: DocumentRecord };
 type OkResponse = { ok: true };
-type ErrorResponse = { error?: string; duplicateId?: string };
+type ErrorResponse = { error?: string; duplicateId?: string; code?: string; requestId?: string };
 
 export class DocumentApiError extends Error {
   status: number;
   duplicateId?: string;
+  code?: string;
+  requestId?: string;
 
-  constructor(message: string, status: number, duplicateId?: string) {
+  constructor(message: string, status: number, duplicateId?: string, code?: string, requestId?: string) {
     super(message);
     this.name = "DocumentApiError";
     this.status = status;
     this.duplicateId = duplicateId;
+    this.code = code;
+    this.requestId = requestId;
   }
 }
 
@@ -63,7 +67,7 @@ export class DocumentApi {
     try {
       response = await fetch(`${this.baseUrl}${path}`, { ...init, headers, cache: "no-store" });
     } catch {
-      throw new DocumentApiError("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต", 0);
+      throw new DocumentApiError("เบราว์เซอร์เชื่อมต่อ Document API ไม่สำเร็จ อาจเป็นปัญหาเครือข่ายหรือ CORS", 0, undefined, "NETWORK_OR_CORS");
     }
 
     const contentType = response.headers.get("Content-Type") || "";
@@ -77,6 +81,8 @@ export class DocumentApi {
         error.error || `คำขอไม่สำเร็จ (HTTP ${response.status})`,
         response.status,
         error.duplicateId,
+        typeof error.code === "string" ? error.code : undefined,
+        typeof error.requestId === "string" ? error.requestId : undefined,
       );
     }
     return payload as T;
@@ -119,12 +125,51 @@ export class DocumentApi {
     return result.document;
   }
 
-  async upload(file: File, name = file.name): Promise<DocumentRecord> {
+  async upload(file: File, name = file.name, onProgress?: (percent: number) => void): Promise<DocumentRecord> {
     const body = new FormData();
     body.set("file", file);
     body.set("name", name);
-    const result = await this.request<DocumentResponse>("/api/documents", { method: "POST", body });
-    return result.document;
+
+    return new Promise<DocumentRecord>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${this.baseUrl}/api/documents`);
+      xhr.setRequestHeader("Authorization", `Bearer ${this.token}`);
+      xhr.timeout = 120_000;
+      xhr.withCredentials = false;
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      };
+      xhr.onload = () => {
+        let payload: (DocumentResponse & ErrorResponse) | null = null;
+        try { payload = JSON.parse(xhr.responseText) as DocumentResponse & ErrorResponse; } catch { /* response may be empty or non-JSON */ }
+        if (xhr.status >= 200 && xhr.status < 300 && payload?.document) {
+          onProgress?.(100);
+          resolve(payload.document);
+          return;
+        }
+        reject(new DocumentApiError(
+          payload?.error || `อัปโหลดไม่สำเร็จ (HTTP ${xhr.status || "ไม่ทราบสถานะ"})`,
+          xhr.status,
+          payload?.duplicateId,
+          payload?.code,
+          payload?.requestId,
+        ));
+      };
+      xhr.onerror = () => reject(new DocumentApiError(
+        "เบราว์เซอร์ส่งไฟล์ไปยัง API ไม่สำเร็จ ตรวจพบความเป็นไปได้เรื่อง CORS หรือเครือข่าย",
+        0,
+        undefined,
+        "UPLOAD_NETWORK_OR_CORS",
+      ));
+      xhr.ontimeout = () => reject(new DocumentApiError(
+        "การอัปโหลดใช้เวลานานเกินกำหนด กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่",
+        0,
+        undefined,
+        "UPLOAD_TIMEOUT",
+      ));
+      xhr.onabort = () => reject(new DocumentApiError("การอัปโหลดถูกยกเลิก", 0, undefined, "UPLOAD_ABORTED"));
+      xhr.send(body);
+    });
   }
 
   async rename(id: string, name: string): Promise<DocumentRecord> {
