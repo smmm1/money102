@@ -17,6 +17,7 @@ function responseJson(request, env, value, status = 200) {
     "Cache-Control": "no-store",
     "Vary": "Origin",
     "X-Content-Type-Options": "nosniff",
+    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After",
   };
   if (isAllowedOrigin(origin, env)) headers["Access-Control-Allow-Origin"] = origin;
   return new Response(JSON.stringify(value), { status, headers });
@@ -37,6 +38,7 @@ function corsHeaders(request, env) {
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -250,6 +252,7 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
 async function handleDocumentRequest(request, env, user) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const requestId = request.headers.get("CF-Ray") || crypto.randomUUID();
   if (!path.startsWith("/api/documents") && !path.startsWith("/api/folders")) return null;
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
@@ -388,22 +391,31 @@ async function handleDocumentRequest(request, env, user) {
 
     const id = uuid();
     const key = `private/${user.id}/${id}`;
+    let uploadStage = "storage";
+    console.log("document_upload_validated", { requestId, size: file.size, kind: detected.kind });
     try {
       await putStoredObject(env, key, bytes, { contentType: detected.mime });
+      uploadStage = "metadata";
       await db.prepare(
         `INSERT INTO documents
          (id, owner_id, name, original_name, kind, mime_type, size_bytes, sha256, storage_key, pinned, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
       ).bind(id, user.id, name, safeName(file.name), detected.kind, detected.mime, file.size, digest, key, now, now).run();
     } catch (error) {
-      await deleteStoredObject(env, key).catch(() => {});
+      await deleteStoredObject(env, key).catch((cleanupError) => console.error("document_upload_cleanup_failed", { requestId, error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) }));
       if (String(error).includes("UNIQUE")) {
         return responseJson(request, env, { error: "มีไฟล์เนื้อหาเดียวกันอยู่ในคลังแล้ว" }, 409);
       }
-      throw error;
+      console.error("document_upload_failed", { requestId, stage: uploadStage, error: error instanceof Error ? error.message : String(error) });
+      return responseJson(request, env, {
+        error: uploadStage === "storage" ? "ส่งไฟล์ไปยังพื้นที่จัดเก็บไม่สำเร็จ (Backblaze B2)" : "อัปโหลดไฟล์แล้ว แต่บันทึกข้อมูลเอกสารไม่สำเร็จ",
+        code: uploadStage === "storage" ? "B2_UPLOAD_FAILED" : "DOCUMENT_METADATA_FAILED",
+        requestId,
+      }, uploadStage === "storage" ? 502 : 503);
     }
     const row = await db.prepare("SELECT documents.*,NULL AS folder_id FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
-    return responseJson(request, env, { document: documentDto(row) }, 201);
+    console.log("document_upload_completed", { requestId, size: file.size, kind: detected.kind });
+    return responseJson(request, env, { document: documentDto(row), requestId }, 201);
   }
 
   const match = path.match(/^\/api\/documents\/([0-9a-f-]{36})(?:\/(restore|permanent|content))?$/i);
