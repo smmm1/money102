@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
-remove eager Motion importimport { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
