@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import { useDocuments } from "./hooks/useDocuments";
 import {
   getApiBaseUrl,
@@ -28,7 +28,7 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -153,7 +153,7 @@ export default function DocumentArchive() {
     }
   };
 
-  const uploadSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadSelected = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
