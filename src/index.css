@@ -1588,7 +1588,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .excel-table .excel-row-number{position:sticky;left:0;z-index:1;min-width:42px;width:42px;text-align:center;background:#f5f8f6;color:#8a9890}
 .excel-table thead .excel-row-number{z-index:3;background:#e8f0ea}
 .excel-table tbody tr:nth-child(even) td{background:#fbfcfb}
-.excel-preview-limit,.excel-preview-note{margin:0;padding:9px 12px;color:#8b9990;font-size:10px}
-.excel-preview-limit{background:#fff8e9;color:#92733d}
+.excel-preview-note{margin:0;padding:9px 12px;color:#8b9990;font-size:10px}
+.excel-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid #e7ede9;background:#fbfcfb;color:#68796f;font-size:11px}
+.excel-pagination>div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.excel-pagination button{border:1px solid #dce7df;background:#fff;border-radius:6px;padding:6px 9px;color:#52685a;font:inherit}
+.excel-pagination button:disabled{opacity:.4;cursor:not-allowed}
+.excel-pagination strong{padding:0 5px;color:#345d43}
 .preview-body:has(.excel-preview){padding:12px;background:#f4f7f5}
 @media(max-width:640px){.excel-toolbar{align-items:flex-start;flex-direction:column;gap:7px}.excel-table{font-size:11px}.excel-table th,.excel-table td{padding:7px 9px;min-width:78px}}
