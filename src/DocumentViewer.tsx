@@ -115,7 +115,7 @@ export default function DocumentViewer({ entry, readOnly = true, onSave, onSaveA
   const video = ["mp4", "webm", "mov", "avi", "mkv", "m4v", "mpeg", "mpg"].includes(ext)
   const pdf = ext === "pdf"
   const csv = ["csv", "tsv"].includes(ext)
-  const spreadsheet = csv || ["xlsx", "xls", "xlsm", "xlsb", "xltx", "xltm", "xlt", "ods", "fods", "dbf", "dif", "slk", "sylk", "prn", "wk1", "wks", "wq1"].includes(ext)
+  const spreadsheet = csv || ["xlsx", "xls", "xlsm", "xlsb", "xltx", "xltm", "xlt", "ods", "ots", "fods", "dbf", "dif", "slk", "sylk", "prn", "wk1", "wks", "wq1"].includes(ext)
   const office = ["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odt", "ott", "fodt", "odp", "otp", "fodp", "rtf"].includes(ext)
   const officeKind = ["xls", "xlt", "xlsx", "xlsm", "xltx", "xltm", "ods", "ots", "fods"].includes(ext) ? "excel" : ["ppt", "pot", "pps", "pptx", "pptm", "potx", "potm", "ppsx", "ppsm", "odp", "otp", "fodp"].includes(ext) ? "powerpoint" : "word"
   const officeName = officeKind === "excel" ? "Excel" : officeKind === "powerpoint" ? "PowerPoint" : "Word"
