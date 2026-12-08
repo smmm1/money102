@@ -94,18 +94,22 @@ export default function DocumentArchive() {
   const [checkingSession, setCheckingSession] = useState(true);
   const [section, setSection] = useState<Section>("ทั้งหมด");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
-  const [selectedExtension, setSelectedExtension] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState("");
-  const [previewMime, setPreviewMime] = useState("");
   const [sampleFiles, setSampleFiles] = useState<Array<DocumentRecord & { publicUrl: string }>>([]);
   const [sampleFolderMap, setSampleFolderMap] = useState<Record<string, string>>(() => {
     try { return JSON.parse(localStorage.getItem("backupmilky.sample-folder-map") || "{}") as Record<string, string>; }
     catch { return {}; }
+  });
+  const [samplePinnedIds, setSamplePinnedIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("backupmilky.sample-pinned") || "[]") as string[]; } catch { return []; }
+  });
+  const [sampleTrashIds, setSampleTrashIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("backupmilky.sample-trash") || "[]") as string[]; } catch { return []; }
   });
   const [renameTarget, setRenameTarget] = useState<DocumentRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -126,6 +130,8 @@ export default function DocumentArchive() {
   useEffect(() => {
     try { localStorage.setItem("backupmilky.sample-folder-map", JSON.stringify(sampleFolderMap)); } catch { /* storage may be unavailable */ }
   }, [sampleFolderMap]);
+  useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
+  useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
 
   useEffect(() => {
     let mounted = true;
@@ -174,7 +180,6 @@ export default function DocumentArchive() {
     setPreviewUrl("");
     setPreviewText(null);
     setPreviewError("");
-    setPreviewMime(selected.mimeType || "");
     const sample = sampleFiles.find((item) => item.id === selected.id);
     const source = sample ? sample.publicUrl : "";
     const loadPreview = async (url: string) => {
@@ -215,26 +220,12 @@ export default function DocumentArchive() {
   }, [notice]);
 
   const active = documents.active;
-  const trash = documents.trash;
-  const libraryItems: DocumentRecord[] = [...sampleFiles.map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null })), ...active];
-  const sampleExtensions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const file of sampleFiles) {
-      const extension = extensionOfName(file.name);
-      counts.set(extension, (counts.get(extension) || 0) + 1);
-    }
-    return Array.from(counts, ([extension, count]) => ({ extension, count }));
-  }, [sampleFiles]);
-  const extensionCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of [...documents.stats.extensions, ...sampleExtensions]) {
-      counts.set(item.extension, (counts.get(item.extension) || 0) + item.count);
-    }
-    return Array.from(counts, ([extension, count]) => ({ extension, count }))
-      .sort((a, b) => b.count - a.count || a.extension.localeCompare(b.extension, "en"));
-  }, [documents.stats.extensions, sampleExtensions]);
-  const libraryTotal = documents.stats.total + sampleFiles.length;
-  const recentTotal = documents.stats.recent + sampleFiles.length;
+  const demoActive = sampleFiles.filter((file) => !sampleTrashIds.includes(file.id)).map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null, pinned: samplePinnedIds.includes(file.id) }));
+  const demoTrash = sampleFiles.filter((file) => sampleTrashIds.includes(file.id)).map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null, pinned: samplePinnedIds.includes(file.id), deletedAt: file.deletedAt || new Date().toISOString() }));
+  const trash: DocumentRecord[] = [...demoTrash, ...documents.trash];
+  const libraryItems: DocumentRecord[] = [...demoActive, ...active];
+  const libraryTotal = documents.stats.total + demoActive.length;
+  const recentTotal = documents.stats.recent + demoActive.length;
   const activeFolder = documents.folders.find((folder) => folder.id === activeFolderId) || null;
   const visible = useMemo(() => {
     let rows: DocumentRecord[] = section === "ถังขยะ" ? trash : libraryItems;
@@ -245,13 +236,12 @@ export default function DocumentArchive() {
       rows = rows.filter((item) => new Date(item.updatedAt).getTime() >= cutoff);
     }
     if (kind !== "ทั้งหมด") rows = rows.filter((item) => item.kind === kind);
-    if (selectedExtension) rows = rows.filter((item) => extensionOfName(item.name) === selectedExtension);
     if (query.trim()) rows = rows.filter((item) => item.name.toLocaleLowerCase("th").includes(query.trim().toLocaleLowerCase("th")));
     if (sort === "ชื่อ A–Z") rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "th"));
     if (sort === "ขนาดไฟล์") rows = [...rows].sort((a, b) => b.size - a.size);
     if (sort === "เก่าสุด") rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return rows;
-  }, [active, trash, libraryItems, section, activeFolderId, kind, selectedExtension, query, sort]);
+  }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort]);
 
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
@@ -321,9 +311,9 @@ export default function DocumentArchive() {
   const navItems: { label: Section; icon: string; count?: number }[] = [
     { label: "เอกสาร", icon: "▤", count: documents.folders.length },
     { label: "ทั้งหมด", icon: "▦", count: libraryTotal },
-    { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned },
+    { label: "ปักหมุด", icon: "☆", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
     { label: "ล่าสุด", icon: "◷", count: recentTotal },
-    { label: "ถังขยะ", icon: "♲", count: documents.stats.trash },
+    { label: "ถังขยะ", icon: "♲", count: documents.stats.trash + demoTrash.length },
   ];
 
   return (
@@ -333,7 +323,7 @@ export default function DocumentArchive() {
         <button className="upload-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}><span>＋</span> อัปโหลดเอกสาร</button>
         <input ref={fileInput} type="file" hidden onChange={uploadSelected} />
         <div className="nav-caption">พื้นที่ของฉัน</div>
-        <nav>{navItems.map((item) => <button key={item.label} className={(section === item.label || (item.label === "เอกสาร" && section === "โฟลเดอร์")) ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setSelectedExtension(""); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
+        <nav>{navItems.map((item) => <button key={item.label} className={(section === item.label || (item.label === "เอกสาร" && section === "โฟลเดอร์")) ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด");  setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.label}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
         <div className="nav-caption file-caption">ประเภทไฟล์</div>
         <nav>{filters.slice(1).map((item) => <button key={item} className={kind === item ? "nav-item active" : "nav-item"} onClick={() => { setKind(kind === item ? "ทั้งหมด" : item); setSelectedExtension(""); setSection("ทั้งหมด"); setMobileMenu(false); }}><span className={`kind-dot dot-${item}`}></span><span>{item}</span></button>)}</nav>
         <div className="sidebar-bottom">
@@ -365,20 +355,10 @@ export default function DocumentArchive() {
           <>
           <div className="stats-grid">
             <div className="stat-card"><div className="stat-icon mint">▦</div><div><span>เอกสารทั้งหมด</span><strong>{libraryTotal.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">ในคลังเอกสาร</span></div>
-            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{documents.stats.pinned.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
-            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{documents.stats.trash.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
+            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{(documents.stats.pinned + demoActive.filter((file) => file.pinned).length).toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
+            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{(documents.stats.trash + demoTrash.length).toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
             <div className="stat-card"><div className="stat-icon mint">▰</div><div><span>โฟลเดอร์</span><strong>{documents.folders.length.toString().padStart(2, "0")} <small>โฟลเดอร์</small></strong></div><span className="stat-note">จัดหมวดหมู่เอกสาร</span></div>
           </div>
-          <section className="extension-summary" aria-label="จำนวนไฟล์แยกตามนามสกุล">
-            <div className="extension-summary-heading">
-              <div><h2>จำนวนไฟล์แยกตามนามสกุล</h2><p>รวมไฟล์ในบัญชีและไฟล์ตัวอย่างทดสอบที่เตรียมไว้ โดยแยกนับตามนามสกุล</p></div>
-              <span>{(section === "ถังขยะ" ? documents.stats.trash : libraryTotal).toLocaleString("th-TH")} ไฟล์</span>
-            </div>
-            <div className="extension-counts">
-              <button type="button" className={!selectedExtension ? "extension-chip selected" : "extension-chip"} onClick={() => setSelectedExtension("")}>ทุกนามสกุล <b>{(section === "ถังขยะ" ? documents.stats.trash : libraryTotal).toLocaleString("th-TH")}</b></button>
-              {(section === "ถังขยะ" ? documents.stats.trashExtensions : extensionCounts).map((item) => <button type="button" key={item.extension} className={selectedExtension === item.extension ? "extension-chip selected" : "extension-chip"} onClick={() => setSelectedExtension(selectedExtension === item.extension ? "" : item.extension)}><span>{item.extension === "ไม่มีนามสกุล" ? item.extension : "." + item.extension}</span><b>{item.count.toLocaleString("th-TH")}</b></button>)}
-            </div>
-          </section>
           <section className="documents-panel">
             <div className="panel-heading"><div><h2>รายการเอกสาร</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions"><button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
             <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setSelectedExtension(""); setQuery(""); setSection("ทั้งหมด"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
@@ -387,13 +367,13 @@ export default function DocumentArchive() {
               {visible.map((doc) => <tr key={doc.id}>
                 <td><button className="file-name" onClick={() => setSelected(doc)}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span><strong>{doc.name}</strong><small>แก้ไขล่าสุด {dateLabel(doc.updatedAt)}</small></span></button></td>
                 <td><span className={`type-pill ${kindColor(doc.kind)}`}>{doc.kind}</span></td><td><select className="folder-select" aria-label="ย้ายไฟล์ไปยังโฟลเดอร์" value={doc.folderId || ""} disabled={documents.busy || section === "ถังขยะ"} onChange={(event) => doc.id.startsWith("sample-") ? setSampleFolderMap((current) => { const next = { ...current }; if (event.target.value) next[doc.id] = event.target.value; else delete next[doc.id]; return next; }) : void doAction(() => documents.moveToFolder(doc.id, event.target.value || null), "ย้ายไฟล์แล้ว")}><option value="">ไม่จัดหมวดหมู่</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></td><td className="muted-cell">{formatDocumentSize(doc.size)}</td><td className="muted-cell">{dateLabel(doc.createdAt)}</td>
-                <td><div className="row-actions">{doc.id.startsWith("sample-") ? <span className="muted-cell">ไฟล์ตัวอย่าง</span> : section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title="ปักหมุด" disabled={documents.busy} onClick={() => void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button><button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button><button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
+                <td><div className="row-actions">{section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)) : void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) { if (doc.id.startsWith("sample-")) { setSampleFiles((files) => files.filter((file) => file.id !== doc.id)); setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePinnedIds((ids) => ids.filter((id) => id !== doc.id)); setSampleFolderMap((map) => { const next = { ...map }; delete next[doc.id]; return next; }); setNotice("ลบไฟล์ตัวอย่างถาวรแล้ว"); } else void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); } }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button>{!doc.id.startsWith("sample-") && <button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button>}<button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
               </tr>)}
             </tbody></table>
               {documents.loading && <div className="empty-state"><strong>กำลังโหลดเอกสาร…</strong></div>}
               {!documents.loading && visible.length === 0 && <div className="empty-state"><div>⌕</div><strong>ยังไม่มีเอกสารในรายการนี้</strong><p>อัปโหลดไฟล์เพื่อเริ่มจัดเก็บเอกสารของคุณ</p></div>}
             </div>
-            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? documents.stats.trash : section === "ปักหมุด" ? documents.stats.pinned : section === "ล่าสุด" ? recentTotal : section === "โฟลเดอร์" ? (activeFolder?.fileCount || 0) + sampleFiles.filter((file) => sampleFolderMap[file.id] === activeFolderId).length : libraryTotal} รายการ</span><span>ข้อมูลบัญชี + ไฟล์ตัวอย่างทดสอบ</span></div>
+            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? (documents.stats.trash + demoTrash.length) : section === "ปักหมุด" ? (documents.stats.pinned + demoActive.filter((file) => file.pinned).length) : section === "ล่าสุด" ? recentTotal : section === "โฟลเดอร์" ? (activeFolder?.fileCount || 0) + sampleFiles.filter((file) => sampleFolderMap[file.id] === activeFolderId).length : libraryTotal} รายการ</span><span>ข้อมูลบัญชี + ไฟล์ตัวอย่างทดสอบ</span></div>
           </section>
           </>
           )}
