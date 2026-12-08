@@ -11,7 +11,7 @@ import {
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
-type Section = "ทั้งหมด" | "ตัวอย่าง" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ";
+type Section = "ทั้งหมด" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ";
 type Kind = (typeof filters)[number];
 
 const sampleFiles: Array<DocumentRecord & { publicUrl: string }> = [
@@ -82,6 +82,8 @@ export default function DocumentArchive() {
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  const [previewText, setPreviewText] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState("");
   const [renameTarget, setRenameTarget] = useState<DocumentRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [notice, setNotice] = useState("");
@@ -107,19 +109,37 @@ export default function DocumentArchive() {
       setPreviewUrl("");
       return;
     }
-    if (selected.id.startsWith("sample-")) {
-      setPreviewUrl(sampleFiles.find((item) => item.id === selected.id)?.publicUrl || "");
-      return;
-    }
     let currentUrl = "";
     let cancelled = false;
-    documents.openContent(selected.id)
-      .then((url) => {
-        currentUrl = url;
-        if (cancelled) URL.revokeObjectURL(url);
-        else setPreviewUrl(url);
-      })
-      .catch((cause) => setNotice(cause instanceof Error ? cause.message : "เปิดไฟล์ไม่สำเร็จ"));
+    setPreviewUrl("");
+    setPreviewText(null);
+    setPreviewError("");
+    const sample = sampleFiles.find((item) => item.id === selected.id);
+    const source = sample ? sample.publicUrl : "";
+    const loadPreview = async (url: string) => {
+      setPreviewUrl(url);
+      const extension = selected.name.split(".").pop()?.toLowerCase() || "";
+      if (["txt", "md", "csv", "json", "xml"].includes(extension)) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("อ่านไฟล์ตัวอย่างไม่สำเร็จ");
+        const content = await response.text();
+        if (!cancelled) setPreviewText(content);
+      }
+    };
+    const open = async () => {
+      try {
+        const url = source || await documents.openContent(selected.id);
+        if (!source) currentUrl = url;
+        if (cancelled) {
+          if (currentUrl) URL.revokeObjectURL(currentUrl);
+          return;
+        }
+        await loadPreview(url);
+      } catch (cause) {
+        if (!cancelled) setPreviewError(cause instanceof Error ? cause.message : "เปิดไฟล์ไม่สำเร็จ");
+      }
+    };
+    void open();
     return () => {
       cancelled = true;
       if (currentUrl) URL.revokeObjectURL(currentUrl);
@@ -134,8 +154,9 @@ export default function DocumentArchive() {
 
   const active = documents.active;
   const trash = documents.trash;
+  const libraryItems: DocumentRecord[] = [...sampleFiles, ...active];
   const visible = useMemo(() => {
-    let rows: DocumentRecord[] = section === "ตัวอย่าง" ? sampleFiles : section === "ถังขยะ" ? trash : active;
+    let rows: DocumentRecord[] = section === "ถังขยะ" ? trash : libraryItems;
     if (section === "ปักหมุด") rows = rows.filter((item) => item.pinned);
     if (section === "ล่าสุด") {
       const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -147,7 +168,7 @@ export default function DocumentArchive() {
     if (sort === "ขนาดไฟล์") rows = [...rows].sort((a, b) => b.size - a.size);
     if (sort === "เก่าสุด") rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return rows;
-  }, [active, trash, section, kind, query, sort]);
+  }, [active, trash, libraryItems, section, kind, query, sort]);
 
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
@@ -196,8 +217,7 @@ export default function DocumentArchive() {
   if (!user) return <LoginScreen onLogin={login} />;
 
   const navItems: { label: Section; icon: string; count?: number }[] = [
-    { label: "ทั้งหมด", icon: "▦", count: active.length },
-    { label: "ตัวอย่าง", icon: "▤", count: sampleFiles.length },
+    { label: "ทั้งหมด", icon: "▦", count: libraryItems.length },
     { label: "ปักหมุด", icon: "☆", count: active.filter((item) => item.pinned).length },
     { label: "ล่าสุด", icon: "◷" },
     { label: "ถังขยะ", icon: "♲", count: trash.length },
@@ -236,9 +256,9 @@ export default function DocumentArchive() {
             <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}</button>)}</div>
             <div className="table-wrap"><table><thead><tr><th className="file-col">ชื่อเอกสาร</th><th>ประเภท</th><th>ขนาด</th><th>วันที่เพิ่ม</th><th className="action-col">จัดการ</th></tr></thead><tbody>
               {visible.map((doc) => <tr key={doc.id}>
-                <td><button className="file-name" onClick={() => { if (doc.id.startsWith("sample-")) setPreviewUrl(sampleFiles.find((item) => item.id === doc.id)?.publicUrl || ""); else setPreviewUrl(""); setSelected(doc); }}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span><strong>{doc.name}</strong><small>แก้ไขล่าสุด {dateLabel(doc.updatedAt)}</small></span></button></td>
-                <td><span className={`type-pill ${kindColor(doc.kind)}`}>{doc.kind}</span></td><td className="muted-cell">{doc.id.startsWith("sample-") ? "ตัวอย่าง" : formatDocumentSize(doc.size)}</td><td className="muted-cell">{dateLabel(doc.createdAt)}</td>
-                <td><div className="row-actions">{section === "ตัวอย่าง" ? <span className="muted-cell">ไฟล์สาธิต</span> : section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title="ปักหมุด" disabled={documents.busy} onClick={() => void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button><button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button><button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
+                <td><button className="file-name" onClick={() => setSelected(doc)}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span><strong>{doc.name}</strong><small>แก้ไขล่าสุด {dateLabel(doc.updatedAt)}</small></span></button></td>
+                <td><span className={`type-pill ${kindColor(doc.kind)}`}>{doc.kind}</span></td><td className="muted-cell">{doc.id.startsWith("sample-") ? "—" : formatDocumentSize(doc.size)}</td><td className="muted-cell">{dateLabel(doc.createdAt)}</td>
+                <td><div className="row-actions">{doc.id.startsWith("sample-") ? <span className="muted-cell">ไฟล์ตัวอย่าง</span> : section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title="ปักหมุด" disabled={documents.busy} onClick={() => void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button><button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button><button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
               </tr>)}
             </tbody></table>
               {documents.loading && <div className="empty-state"><strong>กำลังโหลดเอกสาร…</strong></div>}
@@ -249,7 +269,7 @@ export default function DocumentArchive() {
           <footer className="page-footer"><span>backupmilky <b>·</b> คลังเอกสารส่วนตัว</span><span>Private Document Archive</span></footer>
         </div>
       </main>
-      {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewUrl ? selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : selected.kind === "PDF" || selected.id.startsWith("sample-") ? <iframe className="document-frame" src={previewUrl} title={selected.name} /> : <div className="preview-placeholder"><strong>ไฟล์นี้พร้อมดาวน์โหลด</strong><p>รูปแบบ {selected.kind} ยังไม่รองรับการแสดงตัวอย่างในเบราว์เซอร์</p><a href={previewUrl} download={selected.name}>ดาวน์โหลดไฟล์</a></div> : <div className="preview-placeholder"><strong>กำลังเปิดเอกสาร…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><button className="primary-button" onClick={() => setSelected(null)}>ปิดหน้าต่าง</button></div></div></div>}
+      {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null ? <pre className="text-preview">{previewText}</pre> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.kind === "PDF" ? <iframe className="document-frame" src={previewUrl} title={selected.name} /> : previewUrl ? <div className="preview-placeholder"><strong>เบราว์เซอร์ยังแสดงตัวอย่างไฟล์ชนิดนี้ไม่ได้</strong><p>คุณยังสามารถดาวน์โหลดไฟล์ต้นฉบับได้จากปุ่มด้านล่าง</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
       {renameTarget && <div className="modal-backdrop" onClick={() => setRenameTarget(null)}><div className="rename-modal" onClick={(event) => event.stopPropagation()}><h3>เปลี่ยนชื่อเอกสาร</h3><p>ชื่อใหม่จะแสดงในคลังเอกสารของคุณ</p><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /><div><button className="filter-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button className="primary-button" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></div></div></div>}
       {notice && <div className="toast">✓ {notice}</div>}
       <nav className="mobile-bottom">{navItems.slice(0, 3).map((item) => <button key={item.label} className={section === item.label ? "active" : ""} onClick={() => setSection(item.label)}><span>{item.icon}</span>{item.label}</button>)}</nav>
