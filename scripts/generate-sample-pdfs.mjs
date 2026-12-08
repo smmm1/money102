@@ -14,7 +14,7 @@ function makePdf(title, subtitle, lines) {
     const text = String(line);
     const chunks = text.match(/.{1,92}(?:\s|$)/g) || [text];
     for (const chunk of chunks) {
-      if (page.length >= 47) { pages.push(page); page = []; }
+      if (page.length >= 22) { pages.push(page); page = []; }
       page.push(chunk.trimEnd());
     }
   }
