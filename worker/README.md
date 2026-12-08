@@ -1,11 +1,12 @@
 # Phase 1 document API foundation
 
-This folder contains the isolated document API module and D1 migration proposal for the personal archive. The frontend now includes a session login screen and a live archive view (`src/DocumentArchive.tsx`), a typed API client (`src/lib/document-api.ts`), and a React state hook (`src/hooks/useDocuments.ts`). `src/App.tsx` now renders this live archive rather than the earlier sample-data screen. The Pages build still needs `VITE_CLOUDFLARE_API_URL` set to the Worker base URL.
+This folder contains the isolated document API module and D1 migration proposal for the personal archive. The frontend now includes a session login screen and a live archive view (`src/DocumentArchive.tsx`), a typed API client (`src/lib/document-api.ts`), and a React state hook (`src/hooks/useDocuments.ts`). `src/App.tsx` now renders this live archive rather than the earlier sample-data screen. The Pages preview build currently still points to the existing `money102-api`; switch only the Pages Preview environment to `https://backupmilky-documents-preview-api.s2mtha16.workers.dev` after a test login is provisioned. Keep the Production environment unchanged.
 
 ## Current state
 
 - `worker/index.js` is the proposed integrated Worker entrypoint. It preserves the existing authentication routes and delegates document routes to `worker/documents.js`.
-- The existing deployed `money102-api` Worker still provides authentication only; the proposed entrypoint has not been uploaded.
+- The existing deployed `money102-api` Worker still provides authentication only; it has not been modified.
+- An isolated `backupmilky-documents-preview-api` Worker has been uploaded with the proposed entrypoint and the dedicated preview D1 binding. Its `workers.dev` subdomain is enabled. It has no R2 binding, and no test user has been provisioned, so authenticated end-to-end tests are still pending.
 - R2 is not enabled on the Cloudflare account yet. No bucket or R2 binding exists.
 - A dedicated empty preview D1 database `backupmilky-documents-preview` (`13c27f20-8bd3-4211-a901-bcf446197dc3`) has been created and the document metadata migration plus indexes have been applied there. It is separate from `money102-data` and `money102-preview-data`.
 - The production D1 database `money102-data` has not been changed by this work.
@@ -17,7 +18,7 @@ This folder contains the isolated document API module and D1 migration proposal 
 
 - `DB`: dedicated preview D1 database `backupmilky-documents-preview` for the preview Worker; production binding remains unchanged.
 - `DOCUMENTS`: private R2 bucket binding (not yet available).
-- `AUTH_DB`: not currently configured; keep preview auth isolated rather than writing sessions into production D1.
+- `AUTH_DB`: not configured. The preview Worker currently uses the dedicated preview D1 for auth schema and document metadata; do not copy production credentials or sessions into it.
 
 ## Integration contract
 
