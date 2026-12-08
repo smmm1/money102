@@ -81,7 +81,8 @@ export class DocumentApi {
     const params = new URLSearchParams();
     if (options.trash) params.set("trash", "1");
     if (options.limit) params.set("limit", String(Math.min(100, Math.max(1, options.limit))));
-    const query = params.size ? `?${params.toString()}` : "";
+    const serialized = params.toString();
+    const query = serialized ? `?${serialized}` : "";
     const result = await this.request<DocumentListResponse>(`/api/documents${query}`);
     return result.documents;
   }
