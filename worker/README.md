@@ -18,7 +18,7 @@ This folder contains the isolated document API module and D1 migration proposal 
 
 - `DB`: dedicated preview D1 database `backupmilky-documents-preview` for the preview Worker; production binding remains unchanged.
 - `DOCUMENTS`: private R2 bucket binding (not yet available).
-- `AUTH_DB`: not configured. The preview Worker currently uses the dedicated preview D1 for auth schema and document metadata; do not copy production credentials or sessions into it.
+- `AUTH_DB`: bind to the same D1 database used by the existing `money102-api` Worker (`0af52b75-09ca-4fbe-aab7-d406688303c2`). This is read-only from the document Worker in practice: it validates `app_sessions` and joins `app_users`; never create auth users or sessions in the document DB. Keep `DB` bound to the separate document metadata database.
 
 ## Integration contract
 
@@ -56,3 +56,8 @@ Every query is scoped by authenticated `owner_id`. R2 keys are generated server-
 - The isolated preview Worker `backupmilky-documents-preview-api` is deployed with the preview D1 binding. Its `AUTH_API_URL` bridges sign-in/session validation/logout to the existing auth Worker; document and folder metadata remain in the isolated preview D1.
 - The Pages Preview environment now targets that preview Worker. The Production Pages environment and production Worker were not changed.
 - R2 is still unavailable and the preview Worker has no `DOCUMENTS` binding. Folder creation and navigation can be exercised in Preview, but file upload/content operations cannot be end-to-end tested until a private R2 bucket is provisioned. Do not claim file upload is working in this preview.
+
+
+## Direct auth database validation
+
+The document Worker validates Bearer sessions by hashing the raw token with SHA-256/base64url and querying `AUTH_DB.app_sessions` joined to `AUTH_DB.app_users`. `AUTH_DB` must point to the exact D1 database bound to `money102-api`; `DB` remains the independent document metadata database. This removes the HTTP fetch to `/api/auth/me` from the folder/document request path.
