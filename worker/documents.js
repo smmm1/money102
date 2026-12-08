@@ -159,7 +159,7 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
 async function handleDocumentRequest(request, env, user) {
   const url = new URL(request.url);
   const path = url.pathname;
-  if (!path.startsWith("/api/documents")) return null;
+  if (!path.startsWith("/api/documents") && !path.startsWith("/api/folders")) return null;
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
   if (!user) return responseJson(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
@@ -216,6 +216,12 @@ async function handleDocumentRequest(request, env, user) {
       return responseJson(request,env,{ok:true});
     }
     return responseJson(request,env,{error:"ไม่รองรับคำขอนี้"},405);
+  }
+
+  if (path === "/api/documents/stats" && request.method === "GET") {
+    const cutoff = new Date(Date.now() - 7 * 86400000).toISOString();
+    const row = await db.prepare("SELECT SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS total_count,SUM(CASE WHEN deleted_at IS NULL AND pinned=1 THEN 1 ELSE 0 END) AS pinned_count,SUM(CASE WHEN deleted_at IS NULL AND updated_at>=? THEN 1 ELSE 0 END) AS recent_count,SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trash_count FROM documents WHERE owner_id=?").bind(cutoff,user.id).first();
+    return responseJson(request,env,{ total:Number(row?.total_count||0), pinned:Number(row?.pinned_count||0), recent:Number(row?.recent_count||0), trash:Number(row?.trash_count||0) });
   }
 
   if (path === "/api/documents" && request.method === "GET") {
