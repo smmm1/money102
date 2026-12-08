@@ -23,16 +23,13 @@ function responseJson(request, env, value, status = 200) {
 }
 
 function isAllowedOrigin(origin, env) {
-  if (!origin) return false;
-  try {
-    const url = new URL(origin);
-    if (url.protocol !== "https:") return false;
-    return origin === env.APP_ORIGIN
-      || url.hostname === "back-up-mewkki.pages.dev"
-      || url.hostname.endsWith(".back-up-mewkki.pages.dev");
-  } catch {
-    return false;
-  }
+  if (!origin || !origin.startsWith("https://")) return false;
+  const allowed = new Set([
+    env.APP_ORIGIN,
+    "https://back-up-mewkki.pages.dev",
+    ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(value => value.trim()) : []),
+  ].filter(Boolean));
+  return allowed.has(origin);
 }
 
 function corsHeaders(request, env) {
@@ -73,33 +70,41 @@ async function classifyFile(file, bytes) {
   const ext = extension(file.name);
   const head = bytes.subarray(0, 16);
   const starts = (...values) => values.every((value, index) => head[index] === value);
-
-  if (starts(0x25, 0x50, 0x44, 0x46, 0x2d)) {
-    return { kind: "PDF", mime: SAFE_MIME_BY_KIND.pdf };
-  }
-  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) {
-    return { kind: "รูปภาพ", mime: "image/png" };
-  }
-  if (starts(0xff, 0xd8, 0xff)) return { kind: "รูปภาพ", mime: "image/jpeg" };
-  if (starts(0x47, 0x49, 0x46, 0x38)) return { kind: "รูปภาพ", mime: "image/gif" };
-  if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
-    && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
-    return { kind: "รูปภาพ", mime: "image/webp" };
-  }
-
-  // Office Open XML files are ZIP containers. The server treats them as downloads;
-  // a later content-inspection stage can distinguish DOCX from XLSX internally.
-  if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
-    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")) {
-    return { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
-  }
-  if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "xlsx"
-    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")) {
-    return { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
-  }
-
-  const blocked = new Set(["html", "htm", "svg", "js", "mjs", "cjs", "xhtml", "xml", "exe", "dll", "bat", "cmd", "ps1", "sh", "com", "msi", "scr"]);
+  const blocked = new Set([
+    "html", "htm", "xhtml", "svg", "xml", "js", "mjs", "cjs", "jsx", "ts", "tsx",
+    "exe", "dll", "com", "msi", "scr", "bat", "cmd", "ps1", "psm1", "psd1", "sh",
+    "vbs", "vbe", "wsf", "wsh", "hta", "jar", "class", "apk", "appx", "msix",
+    "php", "phtml", "asp", "aspx", "jsp", "py", "pl", "rb", "lua", "wasm",
+    "lnk", "url", "reg", "scf", "cpl", "gadget", "chm", "ps1xml",
+  ]);
   if (blocked.has(ext)) throw new Error("ไม่อนุญาตให้อัปโหลดไฟล์ชนิดนี้");
+
+  let detected = null;
+  if (starts(0x25, 0x50, 0x44, 0x46, 0x2d)) detected = { kind: "PDF", mime: SAFE_MIME_BY_KIND.pdf };
+  else if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) detected = { kind: "รูปภาพ", mime: "image/png" };
+  else if (starts(0xff, 0xd8, 0xff)) detected = { kind: "รูปภาพ", mime: "image/jpeg" };
+  else if (starts(0x47, 0x49, 0x46, 0x38)) detected = { kind: "รูปภาพ", mime: "image/gif" };
+  else if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
+    && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
+    detected = { kind: "รูปภาพ", mime: "image/webp" };
+  } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
+    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")) {
+    detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
+  } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "xlsx"
+    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")) {
+    detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
+  }
+
+  const extensionKind = {
+    pdf: "PDF", png: "รูปภาพ", jpg: "รูปภาพ", jpeg: "รูปภาพ", gif: "รูปภาพ", webp: "รูปภาพ",
+    docx: "Word", xlsx: "Excel",
+  };
+  if (Object.hasOwn(extensionKind, ext) && detected?.kind !== extensionKind[ext]) {
+    throw new Error("ชนิดไฟล์ไม่ตรงกับเนื้อหาจริง หรือไฟล์เสียหาย");
+  }
+  if (detected) return detected;
+
+  // Unknown formats are stored only as opaque downloads, never rendered inline.
   return { kind: "อื่นๆ", mime: "application/octet-stream" };
 }
 
@@ -109,11 +114,20 @@ function contentDisposition(name, inline) {
   return `${inline ? "inline" : "attachment"}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
+const folderSchemaReady = new WeakMap();
 async function ensureFolderSchema(db) {
-  await db.prepare("CREATE TABLE IF NOT EXISTS document_folders (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#D69A36', icon TEXT NOT NULL DEFAULT 'folder', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folders_owner ON document_folders(owner_id, created_at)").run();
-  await db.prepare("CREATE TABLE IF NOT EXISTS document_folder_items (document_id TEXT PRIMARY KEY, folder_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL)").run();
-  await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folder_items_folder ON document_folder_items(owner_id, folder_id)").run();
+  let ready = folderSchemaReady.get(db);
+  if (!ready) {
+    ready = (async () => {
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_folders (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#D69A36', icon TEXT NOT NULL DEFAULT 'folder', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folders_owner ON document_folders(owner_id, created_at)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_folder_items (document_id TEXT PRIMARY KEY, folder_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folder_items_folder ON document_folder_items(owner_id, folder_id)").run();
+    })();
+    folderSchemaReady.set(db, ready);
+    ready.catch(() => folderSchemaReady.delete(db));
+  }
+  await ready;
 }
 
 function folderDto(row) { return { id: row.id, name: row.name, color: row.color, icon: row.icon, fileCount: Number(row.file_count || 0), createdAt: row.created_at, updatedAt: row.updated_at }; }
@@ -324,7 +338,10 @@ async function handleDocumentRequest(request, env, user) {
     headers.set("Content-Disposition", contentDisposition(row.name, inline));
     headers.set("Cache-Control", "private, no-store");
     headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+    headers.set("Content-Security-Policy", "default-src 'none'; sandbox; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    headers.set("Referrer-Policy", "no-referrer");
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     return new Response(object.body, { headers });
   }
 
