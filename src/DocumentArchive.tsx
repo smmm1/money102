@@ -141,7 +141,7 @@ export default function DocumentArchive() {
       .then((files: Array<{ name: string; url: string; size: number; kind: DocumentRecord["kind"]; mimeType: string }>) => {
         if (!mounted) return;
         const now = new Date().toISOString();
-        setSampleFiles(files.filter((file) => !samplePermanentlyDeletedIds.includes(`sample-${files.indexOf(file)}-${file.name}`)).map((file, index) => ({
+        setSampleFiles(files.map((file, index) => ({ file, index })).filter(({ file, index }) => !samplePermanentlyDeletedIds.includes(`sample-${index}-${file.name}`)).map(({ file, index }) => ({
           id: `sample-${index}-${file.name}`,
           name: file.name,
           kind: file.kind,
