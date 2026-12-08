@@ -27,8 +27,15 @@ export default function SpreadsheetViewer({ entry, blob, onDownload, onExportJso
 
   useEffect(() => {
     let cancelled = false;
-    const worker = new Worker(new URL("./spreadsheet.worker.ts", import.meta.url), { type: "module" });
-    workerRef.current = worker;
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./spreadsheet.worker.ts", import.meta.url), { type: "module" });
+      workerRef.current = worker;
+    } catch (reason) {
+      setError(reason instanceof Error ? "เปิดตัวอ่าน Excel ไม่สำเร็จ: " + reason.message : "เบราว์เซอร์ไม่สามารถเริ่มตัวอ่าน Excel ได้");
+      setLoading(false);
+      return () => { cancelled = true; };
+    }
     setLoading(true); setError(""); setSheets([]); setRows([]); setColumnsCount(0); setActiveSheet(0); setTruncated(false); setSearch("");
     worker.onmessage = (event: MessageEvent<WorkerMessage>) => {
       if (cancelled) return;
@@ -45,7 +52,13 @@ export default function SpreadsheetViewer({ entry, blob, onDownload, onExportJso
         setLoading(false);
       }
     };
-    worker.onerror = () => { if (!cancelled) { setError("เกิดข้อผิดพลาดระหว่างอ่านไฟล์"); setLoading(false); } };
+    worker.onerror = event => {
+      event.preventDefault();
+      if (!cancelled) { setError(event.message || "ตัวอ่าน Excel หยุดทำงานระหว่างเปิดไฟล์"); setLoading(false); }
+    };
+    worker.onmessageerror = () => {
+      if (!cancelled) { setError("ไม่สามารถรับข้อมูลจากตัวอ่าน Excel ได้"); setLoading(false); }
+    };
     blob.arrayBuffer().then(buffer => {
       if (!cancelled) worker.postMessage({ type: "load", buffer, name: entry.name }, [buffer]);
     }).catch(() => { if (!cancelled) { setError("ไม่สามารถอ่านไฟล์นี้ได้"); setLoading(false); } });
