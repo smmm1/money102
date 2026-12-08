@@ -15,9 +15,22 @@ export class AuthApiError extends Error {
 
 export const SESSION_STORAGE_KEY = "backupmilky.session";
 
+type ApiEnvironment = {
+  VITE_CLOUDFLARE_API_URL?: string;
+  VITE_AUTH_API_URL?: string;
+};
+
+function apiEnvironment(): ApiEnvironment {
+  return (import.meta as ImportMeta & { env?: ApiEnvironment }).env || {};
+}
+
 export function getApiBaseUrl(): string {
-  const env = (import.meta as ImportMeta & { env?: { VITE_CLOUDFLARE_API_URL?: string } }).env;
-  return (env?.VITE_CLOUDFLARE_API_URL || "").replace(/\/+$/, "");
+  return (apiEnvironment().VITE_CLOUDFLARE_API_URL || "").replace(/\\/+$/, "");
+}
+
+function getAuthApiBaseUrl(): string {
+  const env = apiEnvironment();
+  return (env.VITE_AUTH_API_URL || env.VITE_CLOUDFLARE_API_URL || "").replace(/\\/+$/, "");
 }
 
 async function authRequest<T>(baseUrl: string, path: string, init: RequestInit = {}): Promise<T> {
@@ -42,7 +55,7 @@ async function authRequest<T>(baseUrl: string, path: string, init: RequestInit =
 }
 
 export async function signIn(email: string, password: string): Promise<AuthSession> {
-  const session = await authRequest<AuthSession>(getApiBaseUrl(), "/api/auth/signin", {
+  const session = await authRequest<AuthSession>(getAuthApiBaseUrl(), "/api/auth/signin", {
     method: "POST",
     body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
   });
@@ -56,7 +69,7 @@ export async function signIn(email: string, password: string): Promise<AuthSessi
 export async function validateSession(): Promise<SessionUser> {
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY);
   if (!token) throw new AuthApiError("กรุณาเข้าสู่ระบบ", 401);
-  const result = await authRequest<{ user: SessionUser }>(getApiBaseUrl(), "/api/auth/me", {
+  const result = await authRequest<{ user: SessionUser }>(getAuthApiBaseUrl(), "/api/auth/me", {
     headers: { Authorization: `Bearer ${token}` },
   });
   return result.user;
@@ -66,7 +79,7 @@ export async function signOut(): Promise<void> {
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY);
   try {
     if (token) {
-      await authRequest<{ ok: true }>(getApiBaseUrl(), "/api/auth/logout", {
+      await authRequest<{ ok: true }>(getAuthApiBaseUrl(), "/api/auth/logout", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
