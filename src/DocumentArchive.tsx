@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent 
 import { useDocuments } from "./hooks/useDocuments";
 import {
   getApiBaseUrl,
+  getAuthApiBaseUrl,
   SESSION_STORAGE_KEY,
   signIn,
   signOut,
@@ -117,6 +118,7 @@ export default function DocumentArchive() {
   const [notice, setNotice] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState(false);
   const [folderError, setFolderError] = useState("");
@@ -403,7 +405,7 @@ export default function DocumentArchive() {
       </aside>
       {mobileMenu && <button className="scrim" aria-label="ปิดเมนู" onClick={() => setMobileMenu(false)} />}
       <main className="main">
-        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><div className="breadcrumb">คลังเอกสาร <span>/</span> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? `เอกสาร / ${activeFolder?.name || "โฟลเดอร์"}` : section}</b></div><div className="top-actions"><button className="profile-trigger" onClick={() => setAccountOpen(true)} aria-label="เปิดบัญชีของฉัน" title="บัญชีของฉัน"><span className="profile-trigger-avatar">{user.email.slice(0, 1).toUpperCase()}</span></button><button className="help-button" onClick={() => void documents.refresh()}>↻</button></div></header>
+        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><div className="breadcrumb">คลังเอกสาร <span>/</span> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? `เอกสาร / ${activeFolder?.name || "โฟลเดอร์"}` : section}</b></div><div className="top-actions"><div className="profile-menu-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="เมนูบัญชี" aria-expanded={profileMenuOpen} title="บัญชีและหลังบ้าน"><span className="profile-trigger-avatar">{user.email.slice(0, 1).toUpperCase()}</span></button>{profileMenuOpen && <><button className="profile-menu-dismiss" aria-label="ปิดเมนู" onClick={() => setProfileMenuOpen(false)} /><div className="profile-menu"><div className="profile-menu-user">{user.email}</div><button onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}><span>▦</span> หลังบ้านเว็บไซต์</button>}</div></>}</div><button className="help-button" onClick={() => void documents.refresh()}>↻</button></div></header>
         <div className="content">
           <div className="page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "เอกสาร" ? "จัดการโฟลเดอร์และเปิดดูเอกสารของคุณ" : "จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว"}</p></div><button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button></div>
           {documents.error && <div className="demo-banner"><span className="demo-icon">!</span><div><strong>ระบบแจ้งเตือน</strong><p>{documents.error}</p><button className="filter-button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div></div>}
