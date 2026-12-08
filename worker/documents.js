@@ -123,6 +123,7 @@ async function ensureFolderSchema(db) {
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folders_owner ON document_folders(owner_id, created_at)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_folder_items (document_id TEXT PRIMARY KEY, folder_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folder_items_folder ON document_folder_items(owner_id, folder_id)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_upload_limits (owner_id TEXT NOT NULL, window_started_at INTEGER NOT NULL, attempts INTEGER NOT NULL CHECK(attempts > 0), PRIMARY KEY(owner_id, window_started_at))").run();
     })();
     folderSchemaReady.set(db, ready);
     ready.catch(() => folderSchemaReady.delete(db));
@@ -160,6 +161,7 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
   const now = new Date().toISOString();
   const rows = await env.DB.prepare("SELECT id, owner_id, storage_key FROM documents WHERE deleted_at IS NOT NULL AND purge_at IS NOT NULL AND purge_at <= ? ORDER BY purge_at ASC LIMIT ?").bind(now, Math.min(Math.max(batchSize, 1), 500)).all();
   let purged = 0;
+  await env.DB.prepare("DELETE FROM document_upload_limits WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run().catch(() => {});
   for (const row of rows.results || []) {
     try {
       await env.DOCUMENTS.delete(row.storage_key);
@@ -272,6 +274,17 @@ async function handleDocumentRequest(request, env, user) {
   }
 
   if (path === "/api/documents" && request.method === "POST") {
+    const windowStartedAt = Math.floor(Date.now() / 600000) * 600000;
+    const uploadLimit = await db.prepare(
+      "INSERT INTO document_upload_limits(owner_id,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(owner_id,window_started_at) DO UPDATE SET attempts=attempts+1 RETURNING attempts"
+    ).bind(user.id, windowStartedAt).first();
+    if (Number(uploadLimit?.attempts || 0) > 40) {
+      const retryAfter = Math.max(1, Math.ceil((windowStartedAt + 600000 - Date.now()) / 1000));
+      const response = responseJson(request, env, { error: "อัปโหลดถี่เกินไป กรุณารอสักครู่แล้วลองใหม่" }, 429);
+      const headers = new Headers(response.headers);
+      headers.set("Retry-After", String(retryAfter));
+      return new Response(response.body, { status: 429, headers });
+    }
     const contentLength = Number(request.headers.get("Content-Length") || 0);
     if (contentLength > MAX_FILE_BYTES + 128 * 1024) return responseJson(request, env, { error: "ไฟล์มีขนาดเกิน 25 MB" }, 413);
     let form;
