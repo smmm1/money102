@@ -226,7 +226,7 @@ async function handleDocumentRequest(request, env, user) {
 
   if (path === "/api/documents" && request.method === "GET") {
     const includeDeleted = url.searchParams.get("trash") === "1";
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50), 1), 100);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 100), 1), 500);
     const cursor = url.searchParams.get("before") || null;
     const rows = await db.prepare(
       `SELECT documents.*,(SELECT folder_id FROM document_folder_items i WHERE i.document_id=documents.id AND i.owner_id=documents.owner_id) AS folder_id FROM documents WHERE owner_id = ? AND ${includeDeleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"}
