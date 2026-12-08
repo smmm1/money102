@@ -1421,3 +1421,6 @@ html,body,#root,.app-shell,.main,.backoffice-shell{background:var(--archive-bg);
  .upload-modal-foot{padding:13px 16px}
  .upload-file-info strong{font-size:12px}
 }
+
+/* Reserve each PDF page's space before its canvas is rendered. */
+.pdf-page-placeholder{width:min(100%,900px);background:#fff;box-shadow:0 2px 12px #20352f14}
