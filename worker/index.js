@@ -15,6 +15,7 @@ function corsHeaders(request, env) {
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -25,7 +26,7 @@ function corsHeaders(request, env) {
 function json(request, env, value, status = 200) {
   return new Response(JSON.stringify(value), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", ...corsHeaders(request, env) },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", ...(value?.requestId ? { "X-Request-ID": value.requestId } : {}), ...corsHeaders(request, env) },
   });
 }
 
@@ -129,6 +130,7 @@ export default {
     ctx.waitUntil(purgeExpiredDocuments(env));
   },
   async fetch(request, env) {
+    const requestId = request.headers.get("CF-Ray") || crypto.randomUUID();
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, env) });
     try {
@@ -185,8 +187,8 @@ export default {
       }
       return json(request, env, { error: "Not found" }, 404);
     } catch (error) {
-      console.error("money102-api request failed", error);
-      return json(request, env, { error: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่ภายหลัง" }, 500);
+      console.error("backupmilky request failed", { requestId, path: url.pathname, method: request.method, error: error instanceof Error ? error.message : String(error) });
+      return json(request, env, { error: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่ภายหลัง", code: "INTERNAL_ERROR", requestId }, 500);
     }
   },
 };
