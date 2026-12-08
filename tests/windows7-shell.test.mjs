@@ -419,6 +419,7 @@ test("Windows 7 routes spreadsheet files to the read-only virtualized viewer whi
   const spreadsheetWorker = await readFile(new URL("../src/spreadsheet.worker.ts", import.meta.url), "utf8");
   const officeSuite = await readFile(new URL("../src/OfficeSuite.tsx", import.meta.url), "utf8");
   assert.match(viewer, /const spreadsheet = csv \|\| \["xlsx", "xls", "xlsm", "xlsb"/);
+  assert.match(viewer, /const basicOffice = \["docx", "pptx"\]/);
   assert.match(viewer, /: spreadsheet \? <SpreadsheetViewer entry=\{entry\} blob=\{blob\}/);
   assert.match(viewer, /const office = \["doc", "dot", "docx", "docm", "dotx", "dotm", "ppt"/);
   assert.doesNotMatch(viewer.match(/const office = \[([^\]]+)\]/)?.[1] || "", /"xls[xmb]?"/);
