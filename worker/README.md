@@ -4,7 +4,8 @@ This folder contains the isolated document API module and D1 migration proposal 
 
 ## Current state
 
-- The existing `money102-api` Worker currently provides authentication only.
+- `worker/index.js` is the proposed integrated Worker entrypoint. It preserves the existing authentication routes and delegates document routes to `worker/documents.js`.
+- The existing deployed `money102-api` Worker still provides authentication only; the proposed entrypoint has not been uploaded.
 - R2 is not enabled on the Cloudflare account yet. No bucket or R2 binding exists.
 - The production D1 database has not been changed by this work.
 - These files are not deployed. The existing authentication Worker remains unchanged.
