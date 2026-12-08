@@ -10,6 +10,7 @@ import {
 } from "./lib/auth-api";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 import PdfPreview from "./PdfPreview";
+import AdminPanel from "./AdminPanel";
 import mammoth from "mammoth";
 import DOMPurify from "dompurify";
 
@@ -115,6 +116,8 @@ export default function DocumentArchive() {
   const [renameValue, setRenameValue] = useState("");
   const [notice, setNotice] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState(false);
   const [folderError, setFolderError] = useState("");
@@ -401,8 +404,8 @@ export default function DocumentArchive() {
       </aside>
       {mobileMenu && <button className="scrim" aria-label="ปิดเมนู" onClick={() => setMobileMenu(false)} />}
       <main className="main">
-        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><div className="breadcrumb">คลังเอกสาร <span>/</span> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? `เอกสาร / ${activeFolder?.name || "โฟลเดอร์"}` : section}</b></div><div className="top-actions"><span className="secure-label"><i /> พื้นที่ส่วนตัว</span><button className="help-button" onClick={() => void documents.refresh()}>↻</button></div></header>
-        <div className="content">
+        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><div className="breadcrumb">คลังเอกสาร <span>/</span> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? `เอกสาร / ${activeFolder?.name || "โฟลเดอร์"}` : section}</b></div><div className="top-actions"><button className="profile-menu-trigger" aria-label="เมนูบัญชีผู้ใช้" title="บัญชีผู้ใช้" onClick={() => setProfileMenuOpen((open) => !open)}><span className="avatar">{user.email.slice(0,1).toUpperCase()}</span><span className="profile-trigger-label">บัญชี</span><span className="profile-chevron">⌄</span></button>{profileMenuOpen && <div className="profile-menu"><strong>{user.email}</strong><small>{user.isAdmin ? "ผู้ดูแลระบบ" : "บัญชีผู้ใช้"}</small>{user.isAdmin && <button onClick={() => { setAdminOpen(true); setProfileMenuOpen(false); }}>⚙ ศูนย์จัดการระบบ</button>}<button onClick={() => void logout()}>↪ ออกจากระบบ</button></div>}<button className="help-button" onClick={() => void documents.refresh()} title="รีเฟรชเอกสาร">↻</button></div></header>
+        <div className="content">{adminOpen ? <AdminPanel token={token} currentUserId={user.id} onBack={() => setAdminOpen(false)} /> : <>
           <div className="page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "เอกสาร" ? "จัดการโฟลเดอร์และเปิดดูเอกสารของคุณ" : "จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว"}</p></div><button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button></div>
           {documents.error && <div className="demo-banner"><span className="demo-icon">!</span><div><strong>ระบบแจ้งเตือน</strong><p>{documents.error}</p><button className="filter-button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div></div>}
           {section === "เอกสาร" ? (
@@ -454,6 +457,7 @@ export default function DocumentArchive() {
           </>
           )}
           <footer className="page-footer"><span>backupmilky <b>·</b> คลังเอกสารส่วนตัว</span><span>Private Document Archive</span></footer>
+          </>}
         </div>
       </main>
       {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && selected.name.toLowerCase().endsWith(".csv") ? <div className="csv-preview"><div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, parseCsvRows(previewText).length - 1).toLocaleString("th-TH")} แถว · {parseCsvRows(previewText)[0]?.length || 0} คอลัมน์</span></div><div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(parseCsvRows(previewText)[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead><tbody>{parseCsvRows(previewText).slice(1).map((row, rowIndex) => <tr key={rowIndex}>{(parseCsvRows(previewText)[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div></div> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewText !== null && selected.name.toLowerCase().endsWith(".md") ? <article className="markdown-preview">{previewText.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : line.trim() ? <p key={index}>{line}</p> : <div className="markdown-space" key={index} />)}</article> : previewText !== null ? <pre className="text-preview">{previewText}</pre> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <PdfPreview src={previewUrl} /> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}

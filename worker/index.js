@@ -109,9 +109,10 @@ async function getAuthenticatedUser(request, env) {
 
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
-  return env.AUTH_DB.prepare(
-    "SELECT u.id,u.email FROM app_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+  const user = await env.AUTH_DB.prepare(
+    "SELECT u.id,u.email,u.is_admin,u.disabled_at FROM app_sessions s JOIN app_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   ).bind(tokenHash, now).first();
+  return user && !user.disabled_at ? { ...user, isAdmin: Boolean(user.is_admin) } : null;
 }
 
 export default {
@@ -130,6 +131,32 @@ export default {
       if (url.pathname.startsWith("/api/auth/") && env.AUTH_API_URL) {
         const target = new URL(url.pathname + url.search, env.AUTH_API_URL);
         return await fetch(new Request(target, request));
+      }
+
+
+      if (url.pathname.startsWith("/api/admin/")) {
+        const user = await getAuthenticatedUser(request, env);
+        if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
+        if (!user.isAdmin) return json(request, env, { error: "ไม่มีสิทธิ์เข้าถึงระบบหลังบ้าน" }, 403);
+        if (url.pathname === "/api/admin/overview" && request.method === "GET") {
+          const [documents, folders, owners, storage] = await Promise.all([
+            env.DB.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trash FROM documents").first(),
+            env.DB.prepare("SELECT COUNT(*) AS total FROM document_folders").first(),
+            env.DB.prepare("SELECT COUNT(DISTINCT owner_id) AS total FROM documents").first(),
+            env.DB.prepare("SELECT COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE deleted_at IS NULL").first()
+          ]);
+          return json(request, env, { documents: { total:Number(documents?.total||0),active:Number(documents?.active||0),trash:Number(documents?.trash||0) }, folders:Number(folders?.total||0), owners:Number(owners?.total||0), storageBytes:Number(storage?.bytes||0), r2Configured:Boolean(env.DOCUMENTS), databaseConfigured:Boolean(env.DB), authDatabaseConfigured:Boolean(env.AUTH_DB) });
+        }
+        if (url.pathname === "/api/admin/documents" && request.method === "GET") {
+          const limit = Math.min(Math.max(Number(url.searchParams.get("limit")||100),1),250);
+          const rows = await env.DB.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.pinned,d.created_at,d.updated_at,d.deleted_at,d.purge_at,(SELECT f.name FROM document_folder_items i JOIN document_folders f ON f.id=i.folder_id AND f.owner_id=i.owner_id WHERE i.document_id=d.id AND i.owner_id=d.owner_id LIMIT 1) AS folder_name FROM documents d ORDER BY d.created_at DESC LIMIT ?").bind(limit).all();
+          return json(request, env, { documents:(rows.results||[]).map(row=>({id:row.id,ownerId:row.owner_id,name:row.name,kind:row.kind,mimeType:row.mime_type,size:Number(row.size_bytes),pinned:Boolean(row.pinned),createdAt:row.created_at,updatedAt:row.updated_at,deletedAt:row.deleted_at,purgeAt:row.purge_at,folderName:row.folder_name||null})) });
+        }
+        if (url.pathname === "/api/admin/folders" && request.method === "GET") {
+          const rows = await env.DB.prepare("SELECT f.id,f.owner_id,f.name,f.color,f.icon,f.created_at,f.updated_at,COUNT(CASE WHEN d.deleted_at IS NULL THEN 1 END) AS file_count FROM document_folders f LEFT JOIN document_folder_items i ON i.folder_id=f.id AND i.owner_id=f.owner_id LEFT JOIN documents d ON d.id=i.document_id AND d.owner_id=i.owner_id GROUP BY f.id ORDER BY f.created_at DESC LIMIT 250").all();
+          return json(request, env, { folders:(rows.results||[]).map(row=>({id:row.id,ownerId:row.owner_id,name:row.name,color:row.color,icon:row.icon,createdAt:row.created_at,updatedAt:row.updated_at,fileCount:Number(row.file_count||0)})) });
+        }
+        return json(request, env, { error: "ไม่รองรับคำขอนี้" }, 404);
       }
 
       if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {

@@ -1,4 +1,4 @@
-export type SessionUser = { id: string; email: string };
+export type SessionUser = { id: string; email: string; isAdmin?: boolean };
 export type AuthSession = { token: string; user: SessionUser };
 
 type ApiError = { error?: string };
@@ -28,7 +28,7 @@ export function getApiBaseUrl(): string {
   return (apiEnvironment().VITE_CLOUDFLARE_API_URL || "").replace(/\/+$/, "");
 }
 
-function getAuthApiBaseUrl(): string {
+export function getAuthApiBaseUrl(): string {
   const env = apiEnvironment();
   return (env.VITE_AUTH_API_URL || env.VITE_CLOUDFLARE_API_URL || "").replace(/\/+$/, "");
 }
