@@ -5,22 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --check workers/money102-api.js && node --test tests/*.test.mjs && tsc --noEmit && node scripts/generate-office-test-fixtures.mjs && vite build && node scripts/verify-static-routing.mjs",
+    "build": "node --check workers/money102-api.js && tsc --noEmit && vite build && node scripts/verify-static-routing.mjs",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test": "node --test tests/*.test.mjs",
     "check": "tsc --noEmit"
   },
   "dependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "@p10node/office-engine": "0.19.0",
-    "fflate": "0.8.2",
-    "@glideapps/glide-data-grid": "6.0.4-alpha24",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "lodash": "^4.18.1",
-    "marked": "^16.1.2",
-    "react-responsive-carousel": "^3.2.23"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -31,7 +23,6 @@
     "oxfmt": "^0.2.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",
-    "vite": "^7.1.12",
-    "@types/lodash": "^4.17.17"
+    "vite": "^7.1.12"
   }
 }

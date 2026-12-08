@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix/d1-only-persistence]
+    branches: [main]
 
 jobs:
   build:
@@ -18,9 +18,5 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Test money calculations
-        run: npm test
-      - name: TypeScript check
-        run: npm run check
       - name: Build application
         run: npm run build

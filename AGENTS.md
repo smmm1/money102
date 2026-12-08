@@ -1,22 +1,19 @@
-# Money102 repository guidance
+# Repository guidance
 
-## Current product scope
+## Current state
 
-Money102 is being tested as a standalone application:
-- The website must open directly to the Windows 2000 desktop shell; do not show a login or sign-out screen.
-- Story data uses a temporary per-browser guest identity for this test phase.
-- Keep the existing authentication API endpoints available for compatibility, but do not expose the login UI.
-- Do not modify the M101 repository, project, Worker, D1 database, or configuration.
-- Do not restore former savings, health, notes, split-bill, BBQ, simulation, or other modules unless explicitly requested.
+- The previous Windows 7 / Windows 2000 simulator, desktop shell, file manager, document viewers, and related UI have been removed.
+- Keep the frontend as a clean Vite + React starting point until a new product direction is specified.
+- Do not reintroduce old simulator components or features unless explicitly requested.
 
 ## Infrastructure
 
-- GitHub repository: `smmm1/money102`; use `main` as the integration branch.
+- Repository: `smmm1/money102`; use `main`.
 - Static frontend: Cloudflare Pages project `back-up-mewkki` at `https://back-up-mewkki.pages.dev`.
-- API: Cloudflare Worker `money102-api`; D1 binding remains the existing Money102 database.
-- Deploy only through Cloudflare. Do not use Vercel, Render, or Supabase.
+- API: Cloudflare Worker `money102-api`; D1 binding remains the existing database.
+- Deploy through Cloudflare Pages. Do not target Render, Vercel, or Supabase.
 
-## Safety
+## Data safety
 
 - Do not delete or reset D1 data, owner accounts, password hashes, sessions, or stored records.
 - Keep historical database migrations immutable; they may already be applied.
