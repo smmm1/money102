@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public/sample-files");
 
 function pdfEscape(value) {
-  return String(value).replace(/\\\\/g, "\\\\\\\\").replace(/\\(/g, "\\\\(").replace(/\\)/g, "\\\\)");
+  return String(value).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 function makePdf(title, subtitle, lines) {
   const pages = [];
   let page = [];
   for (const line of lines) {
     const text = String(line);
-    const chunks = text.match(/.{1,92}(?:\\s|$)/g) || [text];
+    const chunks = text.match(/.{1,92}(?:\s|$)/g) || [text];
     for (const chunk of chunks) {
       if (page.length >= 47) { pages.push(page); page = []; }
       page.push(chunk.trimEnd());
@@ -76,7 +76,7 @@ const sales = [
   "SAL-016 | 28-Nov-2026 | CUS-016 | 28,000.00 | 1,960.00 | 29,960.00",
   "SAL-017 | 29-Nov-2026 | CUS-017 | 19,500.00 | 1,365.00 | 20,865.00",
   "SAL-018 | 30-Nov-2026 | CUS-018 | 40,000.00 | 2,800.00 | 42,800.00",
-  "", "Control totals: Net taxable sales 485,000.00 | Output VAT 33,950.00",
+  "", "Control totals: Net taxable sales 473,100.00 | Output VAT 33,117.00",
   "Exempt sales shown separately: 12,000.00 | No VAT charged on exempt line.",
   "Review: verify invoice sequence, customer tax details, cancellations and credit notes.",
   "All names, tax IDs and amounts are synthetic fixtures for software testing only.",
@@ -86,21 +86,21 @@ const vat = [
   "Tax period: November 2026 | Reference: DEMO-PP30-2026-11", "",
   "VAT RETURN SUPPORTING SCHEDULE - NOT AN OFFICIAL PP.30 FORM",
   "A. OUTPUT TAX SUMMARY",
-  "Taxable domestic sales at 7%: 485,000.00",
-  "Output VAT at 7%: 33,950.00",
+  "Taxable domestic sales at 7%: 473,100.00",
+  "Output VAT at 7%: 33,117.00",
   "Zero-rated sales: 0.00 | VAT: 0.00",
   "Exempt sales: 12,000.00 | VAT: 0.00",
   "", "B. INPUT TAX SUMMARY",
-  "Input invoices reviewed and accepted in this demo: 12",
-  "Reviewed taxable purchases: 125,350.00",
-  "Input VAT reviewed: 8,777.50",
+  "Input invoices reviewed and accepted in this demo: 10",
+  "Reviewed taxable purchases: 97,050.00",
+  "Input VAT reviewed: 6,793.50",
   "Input invoices pending review: 2",
   "Pending taxable amount: 22,200.00 | Pending VAT: 1,554.00",
   "Pending invoices are excluded from the demo credit calculation.",
   "", "C. ILLUSTRATIVE NET VAT CALCULATION",
-  "Output VAT: 33,950.00",
-  "Less reviewed input VAT: 8,777.50",
-  "Illustrative difference: 25,172.50",
+  "Output VAT: 33,117.00",
+  "Less reviewed input VAT: 6,793.50",
+  "Illustrative difference: 26,323.50",
   "", "D. DOCUMENT CONTROL",
   "Required support: sales tax register, purchase tax register, credit notes,",
   "debit notes, bank payment evidence, prior-period credit records if applicable,",
