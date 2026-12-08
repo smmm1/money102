@@ -16,7 +16,7 @@ export type DocumentRecord = {
 };
 
 type DocumentListResponse = { documents: DocumentRecord[] };
-type FolderRecord = { id: string; name: string; color: string; icon: string; fileCount: number; createdAt: string; updatedAt: string };
+export type FolderRecord = { id: string; name: string; color: string; icon: string; fileCount: number; createdAt: string; updatedAt: string };
 type FolderListResponse = { folders: FolderRecord[] };
 type DocumentResponse = { document: DocumentRecord };
 type OkResponse = { ok: true };
