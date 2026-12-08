@@ -14,19 +14,6 @@ const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภ�
 type Section = "ทั้งหมด" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ";
 type Kind = (typeof filters)[number];
 
-const sampleFiles: Array<DocumentRecord & { publicUrl: string }> = [
-  { id: "sample-01", name: "01-project-brief.pdf", kind: "PDF", mimeType: "application/pdf", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/01-project-brief.pdf" },
-  { id: "sample-02", name: "02-meeting-summary.pdf", kind: "PDF", mimeType: "application/pdf", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/02-meeting-summary.pdf" },
-  { id: "sample-03", name: "03-inventory.csv", kind: "Excel", mimeType: "text/csv", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/03-inventory.csv" },
-  { id: "sample-04", name: "04-monthly-summary.csv", kind: "Excel", mimeType: "text/csv", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/04-monthly-summary.csv" },
-  { id: "sample-05", name: "05-readme.txt", kind: "อื่นๆ", mimeType: "text/plain", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/05-readme.txt" },
-  { id: "sample-06", name: "06-contact-note.txt", kind: "อื่นๆ", mimeType: "text/plain", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/06-contact-note.txt" },
-  { id: "sample-07", name: "07-quick-guide.md", kind: "อื่นๆ", mimeType: "text/markdown", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/07-quick-guide.md" },
-  { id: "sample-08", name: "08-release-notes.md", kind: "อื่นๆ", mimeType: "text/markdown", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/08-release-notes.md" },
-  { id: "sample-09", name: "09-folder-cover.svg", kind: "รูปภาพ", mimeType: "image/svg+xml", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/09-folder-cover.svg" },
-  { id: "sample-10", name: "10-status-illustration.svg", kind: "รูปภาพ", mimeType: "image/svg+xml", size: 0, sha256: "", pinned: false, createdAt: "2026-12-08T00:00:00.000Z", updatedAt: "2026-12-08T00:00:00.000Z", deletedAt: null, purgeAt: null, publicUrl: "/sample-files/10-status-illustration.svg" },
-];
-
 function dateLabel(value: string): string {
   return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(new Date(value));
 }
@@ -84,6 +71,7 @@ export default function DocumentArchive() {
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState("");
+  const [sampleFiles, setSampleFiles] = useState<Array<DocumentRecord & { publicUrl: string }>>([]);
   const [renameTarget, setRenameTarget] = useState<DocumentRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [notice, setNotice] = useState("");
@@ -93,6 +81,32 @@ export default function DocumentArchive() {
   const apiBase = getApiBaseUrl();
   const token = typeof window === "undefined" ? "" : sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const documents = useDocuments(apiBase, user ? token : "");
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/sample-files/manifest.json", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : [])
+      .then((files: Array<{ name: string; url: string; size: number; kind: DocumentRecord["kind"]; mimeType: string }>) => {
+        if (!mounted) return;
+        const now = new Date().toISOString();
+        setSampleFiles(files.map((file, index) => ({
+          id: `sample-${index}-${file.name}`,
+          name: file.name,
+          kind: file.kind,
+          mimeType: file.mimeType,
+          size: file.size,
+          sha256: "",
+          pinned: false,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+          purgeAt: null,
+          publicUrl: file.url,
+        })));
+      })
+      .catch(() => { if (mounted) setSampleFiles([]); });
+    return () => { mounted = false; };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
