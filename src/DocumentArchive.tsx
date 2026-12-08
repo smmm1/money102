@@ -388,6 +388,12 @@ export default function DocumentArchive() {
   const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
   const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
     + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
+  const totalBytes = libraryItems.reduce((sum, file) => sum + file.size, 0);
+  const bytesByKind = Object.fromEntries(filters.filter((item) => item !== "ทั้งหมด").map((item) => [
+    item,
+    libraryItems.filter((file) => file.kind === item).reduce((sum, file) => sum + file.size, 0),
+  ])) as Record<Exclude<Kind, "ทั้งหมด">, number>;
+  const formatPercent = (bytes: number) => Math.round((bytes / Math.max(totalBytes, 1)) * 100);
 
   return (
     <div className="app-shell">
@@ -442,12 +448,29 @@ export default function DocumentArchive() {
             </section>
           ) : (
           <>
-          <div className="stats-grid">
-            <div className="stat-card"><div className="stat-icon mint">▦</div><div><span>เอกสารทั้งหมด</span><strong>{libraryTotal.toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">ในคลังเอกสาร</span></div>
-            <div className="stat-card"><div className="stat-icon gold">☆</div><div><span>ปักหมุดไว้</span><strong>{(documents.stats.pinned + demoActive.filter((file) => file.pinned).length).toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">เข้าถึงได้รวดเร็ว</span></div>
-            <div className="stat-card"><div className="stat-icon gray">♲</div><div><span>ถังขยะ</span><strong>{(documents.stats.trash + demoTrash.length).toString().padStart(2, "0")} <small>ไฟล์</small></strong></div><span className="stat-note">รายการที่ลบชั่วคราว</span></div>
-            <div className="stat-card"><div className="stat-icon mint">▰</div><div><span>โฟลเดอร์</span><strong>{documents.folders.length.toString().padStart(2, "0")} <small>โฟลเดอร์</small></strong></div><span className="stat-note">จัดหมวดหมู่เอกสาร</span></div>
-          </div>
+          <section className="dashboard-stats" aria-label="สรุปคลังเอกสาร">
+            <article className="dashboard-stat dashboard-stat-total">
+              <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▦</span><span className="dashboard-stat-label">ไฟล์ทั้งหมด</span></div>
+              <strong className="dashboard-stat-value">{libraryTotal.toLocaleString("th-TH")}</strong>
+              <span className="dashboard-stat-note">เอกสารในคลังส่วนตัว</span>
+            </article>
+            <article className="dashboard-stat dashboard-stat-storage">
+              <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่ที่ใช้</span></div>
+              <strong className="dashboard-stat-value">{formatDocumentSize(totalBytes)}</strong>
+              <span className="dashboard-stat-note">รวมขนาดไฟล์ที่จัดเก็บอยู่</span>
+              <div className="dashboard-stat-track"><i style={{ width: "100%" }} /></div>
+            </article>
+            {filters.filter((item) => item !== "ทั้งหมด").map((item) => {
+              const bytes = bytesByKind[item];
+              const percent = formatPercent(bytes);
+              return <article className={`dashboard-stat dashboard-stat-kind tone-${kindColor(item)}`} key={item}>
+                <div className="dashboard-stat-heading"><span className="dashboard-stat-dot" /><span className="dashboard-stat-label">{item}</span></div>
+                <strong className="dashboard-stat-value">{typeCounts[item].toLocaleString("th-TH")} <small>ไฟล์</small></strong>
+                <span className="dashboard-stat-note">{formatDocumentSize(bytes)} · {percent}% ของพื้นที่</span>
+                <div className="dashboard-stat-track"><i style={{ width: `${percent}%` }} /></div>
+              </article>;
+            })}
+          </section>
           <section className="documents-panel">
             <div className="panel-heading"><div><h2>รายการเอกสาร</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions">{renderDisplayModeMenu()}<button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
             <div className="toolbar"><div className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อเอกสาร..." /></div><div className="toolbar-right"><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ภาพรวม"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
