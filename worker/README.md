@@ -1,6 +1,6 @@
 # Phase 1 document API foundation
 
-This folder contains the isolated document API module and D1 migration proposal for the personal archive. The frontend now also has a typed API client (`src/lib/document-api.ts`), a React state hook (`src/hooks/useDocuments.ts`), and a session-auth client (`src/lib/auth-api.ts`). These are integration foundations; the current `src/App.tsx` still uses sample data and is not yet wired to them.
+This folder contains the isolated document API module and D1 migration proposal for the personal archive. The frontend now includes a session login screen and a live archive view (`src/DocumentArchive.tsx`), a typed API client (`src/lib/document-api.ts`), and a React state hook (`src/hooks/useDocuments.ts`). `src/App.tsx` now renders this live archive rather than the earlier sample-data screen. The Pages build still needs `VITE_CLOUDFLARE_API_URL` set to the Worker base URL.
 
 ## Current state
 
@@ -9,6 +9,8 @@ This folder contains the isolated document API module and D1 migration proposal 
 - R2 is not enabled on the Cloudflare account yet. No bucket or R2 binding exists.
 - The production D1 database has not been changed by this work.
 - These files are not deployed. The existing authentication Worker remains unchanged.
+- The frontend-to-API integration is committed on the feature branch but has not passed a local build or browser test yet. The current Worker has auth routes only; document routes are not available until the proposed entrypoint is deployed.
+- R2 is still unavailable, so the document endpoints will remain unavailable until the private bucket binding and D1 migration are prepared in a preview environment.
 
 ## Planned bindings
 
