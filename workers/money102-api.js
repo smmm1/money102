@@ -32,6 +32,9 @@ async function ensureSchema(db) {
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions(user_id)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS access_logs (id TEXT PRIMARY KEY,user_id TEXT NOT NULL,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,created_at TEXT NOT NULL) ").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_access_logs_user_created ON access_logs(user_id,created_at DESC)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS site_access_logs (id TEXT PRIMARY KEY,user_id TEXT,action TEXT NOT NULL,ip_address TEXT,country TEXT,region TEXT,city TEXT,timezone TEXT,user_agent TEXT,page_path TEXT,created_at TEXT NOT NULL)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_site_access_logs_created ON site_access_logs(created_at DESC)").run();
+  await db.prepare("DELETE FROM site_access_logs WHERE created_at < ?").bind(new Date(Date.now()-90*24*60*60*1000).toISOString()).run();
   await db.prepare("DELETE FROM access_logs WHERE created_at < ?").bind(new Date(Date.now()-90*24*60*60*1000).toISOString()).run();
   await db.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (bucket_key TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL CHECK(attempts>0))").run();
 }
@@ -125,6 +128,30 @@ export default {
       await ensureSchema(env.DB);
       if (url.pathname === "/health" && request.method === "GET") {
         return json(request, env, { ok: true, service: "money102-auth-api", auth: "cloudflare-d1" });
+      }
+
+      if (url.pathname === "/api/site/visit" && request.method === "POST") {
+        const body = await parseBody(request);
+        const pagePath = typeof body?.page_path === "string" ? body.page_path.slice(0, 160) : "/";
+        const user = await getAuthenticatedUser(request, env.DB);
+        const cf = request.cf || {};
+        await env.DB.prepare("INSERT INTO site_access_logs(id,user_id,action,ip_address,country,region,city,timezone,user_agent,page_path,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), user?.id || null, "page_view", request.headers.get("CF-Connecting-IP") || null, cf.country || null, cf.region || null, cf.city || null, cf.timezone || null, request.headers.get("User-Agent") || null, pagePath.startsWith("/") ? pagePath : "/", new Date().toISOString()).run();
+        return json(request, env, { ok: true });
+      }
+
+      if (url.pathname === "/api/auth/owner/overview" && request.method === "GET") {
+        const user = await getAuthenticatedUser(request, env.DB);
+        if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบก่อน" }, 401);
+        if (String(user.email).toLowerCase() !== "s2mtha16@gmail.com") return json(request, env, { error: "ไม่มีสิทธิ์เข้าถึงหลังบ้านเว็บไซต์" }, 403);
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const [totals, today, unique, recent] = await Promise.all([
+          env.DB.prepare("SELECT COUNT(*) AS total FROM site_access_logs").first(),
+          env.DB.prepare("SELECT COUNT(*) AS total FROM site_access_logs WHERE created_at>=?").bind(since).first(),
+          env.DB.prepare("SELECT COUNT(DISTINCT ip_address) AS total FROM site_access_logs WHERE created_at>=? AND ip_address IS NOT NULL").bind(since).first(),
+          env.DB.prepare("SELECT id,action,ip_address,country,region,city,timezone,user_agent,page_path,email,created_at FROM (SELECT s.id,s.action,s.ip_address,s.country,s.region,s.city,s.timezone,s.user_agent,s.page_path,u.email,s.created_at FROM site_access_logs s LEFT JOIN app_users u ON u.id=s.user_id UNION ALL SELECT a.id,a.action,a.ip_address,a.country,a.region,a.city,a.timezone,a.user_agent,NULL AS page_path,u.email,a.created_at FROM access_logs a LEFT JOIN app_users u ON u.id=a.user_id WHERE a.action IN ('login','logout')) ORDER BY created_at DESC LIMIT 200").all(),
+        ]);
+        return json(request, env, { stats: { totalVisits: Number(totals?.total || 0), visits24h: Number(today?.total || 0), uniqueIps24h: Number(unique?.total || 0) }, logs: recent.results || [] });
       }
 
       if (url.pathname === "/api/auth/signup" && request.method === "POST") {
