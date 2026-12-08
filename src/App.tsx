@@ -1,3 +1,5 @@
+import DocumentArchive from "./DocumentArchive";
+
 export default function App() {
-  return null
+  return <DocumentArchive />;
 }
