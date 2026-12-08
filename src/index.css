@@ -1361,14 +1361,14 @@ html,body,#root,.app-shell,.main,.backoffice-shell{background:var(--archive-bg);
 .documents-panel .archive-table .file-row-title{
  display:block!important;min-width:0!important;max-width:360px!important;
  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
- color:#30483a!important;font-size:14px!important;font-weight:600!important;line-height:1.5!important;
+ color:#30483a!important;font-size:11px!important;font-weight:500!important;line-height:1.4!important;
 }
 .documents-panel .archive-table td:first-child{min-width:300px}
 .documents-panel .archive-table tbody tr{cursor:pointer}
 .documents-panel .archive-table tbody tr:hover td{background:#f9f5ec!important}
 .documents-panel .archive-table tbody tr:last-child td{border-bottom:0!important}
 @media(max-width:720px){
- .documents-panel .archive-table .file-row-title{max-width:220px!important;font-size:13px!important}
+ .documents-panel .archive-table .file-row-title{max-width:220px!important;font-size:11px!important}
  .documents-panel .archive-table td:first-child{min-width:240px}
 }
 
