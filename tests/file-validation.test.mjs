@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyFile, inspectZipArchive } from "../worker/documents.js";
+
+function makeZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let localOffset = 0;
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name, "utf8");
+    const data = Buffer.from(entry.data || "");
+    const compressedSize = entry.compressedSize ?? data.length;
+    const uncompressedSize = entry.uncompressedSize ?? data.length;
+    const flags = entry.flags || 0;
+    const method = entry.method ?? 0;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(flags, 6);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(compressedSize, 18);
+    local.writeUInt32LE(uncompressedSize, 22);
+    local.writeUInt16LE(name.length, 26);
+    localParts.push(local, name, data);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(flags, 8);
+    central.writeUInt16LE(method, 10);
+    central.writeUInt32LE(compressedSize, 20);
+    central.writeUInt32LE(uncompressedSize, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(localOffset, 42);
+    centralParts.push(central, name);
+    localOffset += local.length + name.length + data.length;
+  }
+  const localBytes = Buffer.concat(localParts);
+  const centralBytes = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralBytes.length, 12);
+  end.writeUInt32LE(localBytes.length, 16);
+  return new Uint8Array(Buffer.concat([localBytes, centralBytes, end]));
+}
+
+const docxEntries = [
+  { name: "[Content_Types].xml", data: "<Types/>" },
+  { name: "word/document.xml", data: "<document/>" },
+];
+
+test("accepts a structurally valid macro-free DOCX archive", async () => {
+  const result = await classifyFile({ name: "report.docx" }, makeZip(docxEntries));
+  assert.deepEqual(result, {
+    kind: "Word",
+    mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+});
+
+test("accepts XLSX only when required workbook entries exist", async () => {
+  const bytes = makeZip([
+    { name: "[Content_Types].xml", data: "<Types/>" },
+    { name: "xl/workbook.xml", data: "<workbook/>" },
+  ]);
+  assert.equal((await classifyFile({ name: "sheet.xlsx" }, bytes)).kind, "Excel");
+  assert.equal((await classifyFile({ name: "sheet.xlxs" }, bytes)).kind, "Excel");
+});
+
+test("rejects malformed OOXML ZIP archives", async () => {
+  await assert.rejects(classifyFile({ name: "broken.docx" }, new Uint8Array([0x50, 0x4b, 0x03, 0x04])));
+});
+
+test("rejects ZIP entries with traversal paths", () => {
+  assert.throws(() => inspectZipArchive(makeZip([
+    { name: "../payload.txt", data: "x" },
+  ])), /เส้นทางไฟล์ที่ไม่ปลอดภัย/);
+});
+
+test("rejects encrypted ZIP entries", () => {
+  assert.throws(() => inspectZipArchive(makeZip([
+    { name: "secret.txt", data: "x", flags: 1 },
+  ])), /เข้ารหัส/);
+});
+
+test("rejects suspicious compression ratios before preview libraries expand archives", () => {
+  assert.throws(() => inspectZipArchive(makeZip([
+    { name: "word/document.xml", data: "1234567890", compressedSize: 10, uncompressedSize: 2010 },
+  ])), /อัตราการบีบอัด/);
+});
+
+test("rejects ZIP entries exceeding the per-entry expansion limit", () => {
+  assert.throws(() => inspectZipArchive(makeZip([
+    { name: "large.bin", data: "x", compressedSize: 1, uncompressedSize: 50 * 1024 * 1024 + 1 },
+  ])), /ขนาดหลังคลายเกินกำหนด/);
+});
+
+test("rejects macro-enabled OOXML even when the extension is DOCX", async () => {
+  const bytes = makeZip([
+    ...docxEntries,
+    { name: "word/vbaProject.bin", data: "macro" },
+  ]);
+  await assert.rejects(classifyFile({ name: "macro.docx" }, bytes), /ชนิดไฟล์ไม่ตรง/);
+});
+
+test("continues to reject executable signatures regardless of file extension", async () => {
+  await assert.rejects(classifyFile({ name: "photo.jpg" }, new Uint8Array([0x4d, 0x5a, 0x90, 0x00])));
+});
