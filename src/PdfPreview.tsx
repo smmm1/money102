@@ -29,38 +29,49 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
     const load = async () => {
       try {
         let pdf: PdfDocument;
-        try {
-          // Prefer authenticated byte-range loading so large PDFs can display
-          // their first page without downloading the entire file.
-          loadingTask = pdfjs.getDocument({
-            url: src,
-            httpHeaders: headers,
-            rangeChunkSize: 64 * 1024,
-            disableAutoFetch: true,
-            isEvalSupported: false,
-          });
-          pdf = await loadingTask.promise;
-        } catch (rangeError) {
-          if (cancelled) return;
-          // Some storage proxies/CDNs do not preserve byte-range responses
-          // consistently. Retry once with an authenticated full-file request
-          // instead of leaving the user with a blank preview.
-          if (!Object.keys(headers).length) throw rangeError;
-          setStatus("กำลังโหลด PDF อีกวิธีหนึ่ง…");
-          await loadingTask?.destroy().catch(() => {});
-          loadingTask = null;
-          const response = await fetch(src, {
-            headers,
-            cache: "no-store",
-            signal: fetchController.signal,
-          });
+        if (src.startsWith("blob:") || src.startsWith("data:")) {
+          // Object URLs are browser-local resources, not HTTP endpoints.
+          // PDF.js range requests against blob: URLs can fail with status 0.
+          // Read the local object once and give PDF.js its bytes directly.
+          const response = await fetch(src, { signal: fetchController.signal });
           if (!response.ok) {
-            throw new Error(`โหลด PDF ไม่สำเร็จ (HTTP ${response.status})`);
+            throw new Error(`อ่านไฟล์ PDF ในเบราว์เซอร์ไม่สำเร็จ (HTTP ${response.status})`);
           }
           const bytes = new Uint8Array(await response.arrayBuffer());
           if (cancelled) return;
           loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
           pdf = await loadingTask.promise;
+        } else {
+          try {
+            // Prefer authenticated byte-range loading for remote content URLs.
+            loadingTask = pdfjs.getDocument({
+              url: src,
+              httpHeaders: headers,
+              rangeChunkSize: 64 * 1024,
+              disableAutoFetch: true,
+              isEvalSupported: false,
+            });
+            pdf = await loadingTask.promise;
+          } catch (rangeError) {
+            if (cancelled) return;
+            // Some storage proxies/CDNs do not preserve byte-range responses.
+            if (!Object.keys(headers).length) throw rangeError;
+            setStatus("กำลังโหลด PDF อีกวิธีหนึ่ง…");
+            await loadingTask?.destroy().catch(() => {});
+            loadingTask = null;
+            const response = await fetch(src, {
+              headers,
+              cache: "no-store",
+              signal: fetchController.signal,
+            });
+            if (!response.ok) {
+              throw new Error(`โหลด PDF ไม่สำเร็จ (HTTP ${response.status})`);
+            }
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            if (cancelled) return;
+            loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
+            pdf = await loadingTask.promise;
+          }
         }
 
         if (cancelled) {
