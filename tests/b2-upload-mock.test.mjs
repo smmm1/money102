@@ -266,8 +266,8 @@ test("document content route streams authorized byte ranges with CORS metadata",
   };
 
   try {
-    const db = mockDb();
-    db.document = {
+    const db = {
+      document: {
       id: "11111111-1111-4111-8111-111111111111",
       owner_id: "test-user",
       name: "private.pdf",
@@ -282,6 +282,14 @@ test("document content route streams authorized byte ranges with CORS metadata",
       updated_at: new Date().toISOString(),
       deleted_at: null,
       purge_at: null,
+      },
+      prepare() {
+        return {
+          bind() { return this; },
+          async run() { return { success: true }; },
+          async first() { return db.document; },
+        };
+      },
     };
     const request = new Request("https://worker.test/api/documents/11111111-1111-4111-8111-111111111111/content", {
       headers: {
