@@ -26,6 +26,8 @@ try {
   await page.waitForSelector('[data-testid="csv"] .csv-table tbody tr', { timeout: 30000 });
   assert.ok(await page.locator('[data-testid="csv"] .csv-table thead th').count() >= 4, "CSV columns must render");
   assert.ok(await page.locator('[data-testid="csv"] .csv-table tbody tr').count() >= 10, "CSV data rows must render");
+  assert.equal(await page.locator('[data-testid="tsv"] .csv-table thead th').count(), 4, "TSV columns must render");
+  assert.equal(await page.locator('[data-testid="tsv"] .csv-table tbody tr').count(), 3, "TSV rows must render");
   assert.ok(await page.locator('[data-testid="markdown"] .markdown-preview h2, [data-testid="markdown"] .markdown-preview h3').count() > 0, "Markdown headings must render");
   assert.ok(await page.locator('[data-testid="text"] .text-preview').textContent(), "TXT contents must render");
   assert.ok(await page.locator('[data-testid="docx"] .word-preview').textContent(), "DOCX contents must render");
@@ -38,7 +40,7 @@ try {
   }, null, { timeout: 15000 });
   assert.equal(await page.locator('[data-testid="encoding"]').textContent(), "EncodingAB", "UTF-16LE text must decode correctly");
   assert.deepEqual(pageErrors, [], "Browser must not throw while rendering document previews");
-  console.log("PASS: CSV, Markdown, TXT, DOCX, PDF canvas, SVG image, and UTF-16LE encoding rendered in Chromium.");
+  console.log("PASS: CSV, TSV, Markdown, TXT, DOCX, PDF canvas, SVG image, and UTF-16LE encoding rendered in Chromium.");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
