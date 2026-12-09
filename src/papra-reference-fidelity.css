@@ -103,3 +103,9 @@
 @media(max-width:680px){.papra-brand{width:30px;min-width:30px}.papra-top-actions .papra-icon-button,.papra-top-actions .papra-upload-icon{width:34px;min-width:34px;height:34px;min-height:34px}}
 
 .papra-icon-button.is-active{border-color:var(--ink);background:var(--hover)}
+
+/* Compact archive navigation: icons carry the visual category, labels stay short. */
+.papra-nav-item{display:flex;align-items:center;gap:10px}
+.papra-nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;font-size:16px;line-height:1;color:var(--muted);}
+.papra-nav-item.is-active .papra-nav-icon{color:var(--ink)}
+.papra-nav-label{min-width:0;flex:1}
