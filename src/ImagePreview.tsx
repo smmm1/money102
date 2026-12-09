@@ -8,7 +8,7 @@ type ImagePreviewProps = {
 };
 
 function isHeifName(name: string): boolean {
-  return /\\.(?:heic|heif)$/i.test(name);
+  return /\.(?:heic|heif)$/i.test(name);
 }
 
 export default function ImagePreview({ src, blob, name }: ImagePreviewProps) {
