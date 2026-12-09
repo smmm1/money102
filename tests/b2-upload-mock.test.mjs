@@ -99,40 +99,33 @@ function uploadRequest() {
   return new Request("https://worker.test/api/documents", { method: "POST", body: form });
 }
 
-test("stores a validated upload in mocked B2 and commits matching D1 metadata", async () => {
+test("B2 upload transaction commits metadata and cleans up an orphan if D1 fails", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = createB2FetchMock(calls);
   try {
-    const db = mockDb();
-    const response = await handleDocumentRequest(uploadRequest(), { ...credentials, DB: db }, { id: "test-user", email: "test@example.com" });
-    const payload = await response.json();
-    assert.equal(response.status, 201);
-    assert.equal(payload.document.name, "sample.pdf");
-    assert.equal(payload.document.kind, "PDF");
-    assert.equal(db.document.owner_id, "test-user");
-    assert.ok(db.document.storage_key.startsWith("private/test-user/"));
+    const successfulDb = mockDb();
+    const success = await handleDocumentRequest(uploadRequest(), { ...credentials, DB: successfulDb }, { id: "test-user", email: "test@example.com" });
+    const successPayload = await success.json();
+    assert.equal(success.status, 201);
+    assert.equal(successPayload.document.name, "sample.pdf");
+    assert.equal(successPayload.document.kind, "PDF");
+    assert.equal(successfulDb.document.owner_id, "test-user");
+    assert.ok(successfulDb.document.storage_key.startsWith("private/test-user/"));
     assert.equal(calls.filter(call => call.method === "PUT").length, 1);
     assert.equal(calls.some(call => call.url.includes("b2_authorize_account")), true);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
 
-test("removes the uploaded B2 object if D1 metadata commit fails", async () => {
-  const originalFetch = globalThis.fetch;
-  const calls = [];
-  globalThis.fetch = createB2FetchMock(calls);
-  try {
-    const db = mockDb({ failMetadata: true });
-    const response = await handleDocumentRequest(uploadRequest(), { ...credentials, DB: db }, { id: "test-user", email: "test@example.com" });
-    const payload = await response.json();
-    assert.equal(response.status, 503);
-    assert.equal(payload.code, "DOCUMENT_METADATA_FAILED");
-    assert.equal(calls.filter(call => call.method === "PUT").length, 1);
-    assert.equal(calls.some(call => call.url.includes("/b2api/v4/b2_list_file_versions")), true);
-    assert.equal(calls.some(call => call.url.includes("/b2api/v4/b2_delete_file_version")), true);
-    assert.equal(db.document, null);
+    const callsBeforeFailure = calls.length;
+    const failedDb = mockDb({ failMetadata: true });
+    const failure = await handleDocumentRequest(uploadRequest(), { ...credentials, DB: failedDb }, { id: "test-user", email: "test@example.com" });
+    const failurePayload = await failure.json();
+    const cleanupCalls = calls.slice(callsBeforeFailure);
+    assert.equal(failure.status, 503);
+    assert.equal(failurePayload.code, "DOCUMENT_METADATA_FAILED");
+    assert.equal(cleanupCalls.filter(call => call.method === "PUT").length, 1);
+    assert.equal(cleanupCalls.some(call => call.url.includes("/b2api/v4/b2_list_file_versions")), true);
+    assert.equal(cleanupCalls.some(call => call.url.includes("/b2api/v4/b2_delete_file_version")), true);
+    assert.equal(failedDb.document, null);
   } finally {
     globalThis.fetch = originalFetch;
   }
