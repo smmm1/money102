@@ -513,7 +513,6 @@ export default function DocumentArchive() {
   const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
   const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
     + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
-  const totalBytes = libraryItems.reduce((sum, file) => sum + file.size, 0);
 
   return (
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
