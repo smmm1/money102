@@ -349,6 +349,18 @@ async function classifyFile(file, bytes) {
   else if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
     && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
     detected = { kind: "รูปภาพ", mime: "image/webp" };
+  } else if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    // HEIC/HEIF use the ISO-BMFF container. Validate the ftyp brand rather
+    // than trusting the filename or browser-supplied MIME type.
+    const brands = [];
+    for (let offset = 8; offset + 4 <= Math.min(bytes.length, 64); offset += 4) {
+      if (offset === 12) continue; // minor_version is not a brand
+      brands.push(String.fromCharCode(...bytes.subarray(offset, offset + 4)).toLowerCase());
+    }
+    const heicBrands = new Set(["heic", "heix", "hevc", "hevx"]);
+    const heifBrands = new Set(["mif1", "msf1", "heif", "heis", "heim", "hevm", "hevs"]);
+    if (brands.some(brand => heicBrands.has(brand))) detected = { kind: "รูปภาพ", mime: "image/heic" };
+    else if (brands.some(brand => heifBrands.has(brand))) detected = { kind: "รูปภาพ", mime: "image/heif" };
   } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "docx" || ext === "xlsx" || ext === "xlxs")) {
     const entries = inspectZipArchive(bytes);
     const hasContentTypes = entries.has("[Content_Types].xml");
