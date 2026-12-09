@@ -50,7 +50,7 @@ export async function readTextBlob(blob: Blob): Promise<string> {
 
 export function TextPreview({ name, text, rows }: { name: string; text: string; rows: string[][] }): ReactNode {
   const extension = fileExtension(name);
-  if (extension === "csv") return <div className="csv-preview">
+  if (extension === "csv" || extension === "tsv") return <div className="csv-preview">
     <div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, rows.length - 1).toLocaleString("th-TH")} แถว · {rows[0]?.length || 0} คอลัมน์</span></div>
     <div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(rows[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead>
       <tbody>{rows.slice(1, 501).map((row, rowIndex) => <tr key={rowIndex}>{(rows[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div>
