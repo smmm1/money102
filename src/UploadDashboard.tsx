@@ -38,33 +38,33 @@ export default function UploadDashboard({
     let instance: Uppy;
     try {
       instance = new Uppy({
-      id: "backupmilky-upload",
-      autoProceed: false,
-      restrictions: {
-        maxFileSize: 25 * 1024 * 1024,
-        maxNumberOfFiles: 100,
-      },
-      locale: {
-        pluralize: (count: number) => count === 1 ? 0 : 1,
-        strings: {
-          dropHereOr: "วางไฟล์ที่นี่ หรือ %{browse}",
-          browse: "เลือกไฟล์",
-          upload: "อัปโหลด",
-          complete: "อัปโหลดเสร็จแล้ว",
-          done: "เสร็จสิ้น",
-          cancel: "ยกเลิก",
-          retry: "ลองอีกครั้ง",
-          xFilesSelected: {
-            0: "%{smart_count} ไฟล์ที่เลือก",
-            1: "%{smart_count} ไฟล์ที่เลือก",
-          },
-          uploadXFiles: {
-            0: "อัปโหลด %{smart_count} ไฟล์",
-            1: "อัปโหลด %{smart_count} ไฟล์",
+        id: "backupmilky-upload",
+        autoProceed: false,
+        restrictions: {
+          maxFileSize: 25 * 1024 * 1024,
+          maxNumberOfFiles: 100,
+        },
+        locale: {
+          pluralize: (count: number) => count === 1 ? 0 : 1,
+          strings: {
+            dropHereOr: "วางไฟล์ที่นี่ หรือ %{browse}",
+            browse: "เลือกไฟล์",
+            upload: "อัปโหลด",
+            complete: "อัปโหลดเสร็จแล้ว",
+            done: "เสร็จสิ้น",
+            cancel: "ยกเลิก",
+            retry: "ลองอีกครั้ง",
+            xFilesSelected: {
+              0: "%{smart_count} ไฟล์ที่เลือก",
+              1: "%{smart_count} ไฟล์ที่เลือก",
+            },
+            uploadXFiles: {
+              0: "อัปโหลด %{smart_count} ไฟล์",
+              1: "อัปโหลด %{smart_count} ไฟล์",
+            },
           },
         },
-      },
-    }).use(XHRUpload, {
+      }).use(XHRUpload, {
       endpoint: `${apiBase.replace(/\/+$/, "")}/api/documents`,
       fieldName: "file",
       formData: true,
