@@ -518,12 +518,12 @@ export default function DocumentArchive() {
           ) : (
           <>
           {section === "ภาพรวม" && <section className="dashboard-stats" aria-label="สรุปคลังเอกสาร">
-            <article className="dashboard-stat dashboard-stat-total">
+            <button type="button" className="dashboard-stat dashboard-stat-total dashboard-stat-button" aria-label="เปิดไฟล์ทั้งหมด" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setQuery(""); }}>
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▦</span><span className="dashboard-stat-label">ไฟล์ทั้งหมด</span></div>
               <strong className="dashboard-stat-value"><NumberFlow value={libraryTotal} locales="th-TH" /></strong>
               <span className="dashboard-stat-note">เอกสารในคลังส่วนตัว</span>
             </article>
-            <article className="dashboard-stat dashboard-stat-storage">
+            <button type="button" className="dashboard-stat dashboard-stat-storage dashboard-stat-button" aria-label="เปิดรายการไฟล์ที่ใช้พื้นที่จัดเก็บ" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setQuery(""); }}>
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่จัดเก็บ Backblaze B2</span></div>
               <strong className="dashboard-stat-value">{storageUsage ? `${(storageUsage.usedBytes / 1_000_000_000).toFixed(4)} GB` : "—"} <small>ใช้ไป</small></strong>
               <span className="dashboard-stat-note">{storageUsage ? `เหลือ ${(storageUsage.freeRemainingBytes / 1_000_000_000).toFixed(4)} GB จากโควตาฟรี 10.0000 GB` : storageRemainingText}</span>
@@ -531,16 +531,16 @@ export default function DocumentArchive() {
               <div className="dashboard-stat-track" role="progressbar" aria-label="ใช้พื้นที่ฟรีของ Backblaze B2" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storageProgress}><i style={{ width: `${storageProgress}%` }} /></div>
               {storageUsage && <span className="dashboard-stat-note">ข้อมูลเฉพาะ bucket นี้ · อัปเดต {new Date(storageUsage.measuredAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</span>}
               {!storageUsage && documents.storageError && <span className="dashboard-stat-note" role="status">ระบบจะลองอ่านข้อมูลให้อัตโนมัติทุก 15 วินาที</span>}
-            </article>
+            </button>
             {filters.filter((item) => item !== "ทั้งหมด").map((item) => {
               const bytes = bytesByKind[item];
               const percent = formatPercent(bytes);
-              return <article className={`dashboard-stat dashboard-stat-kind tone-${kindColor(item)}`} key={item}>
+              return <button type="button" className={`dashboard-stat dashboard-stat-kind dashboard-stat-button tone-${kindColor(item)}`} key={item} aria-label={`เปิดรายการ ${item}`} onClick={() => { setSection("ทั้งหมด"); setKind(item); setActiveFolderId(null); setQuery(""); }}>
                 <div className="dashboard-stat-heading"><span className="dashboard-stat-dot" /><span className="dashboard-stat-label">{item}</span></div>
                 <strong className="dashboard-stat-value"><NumberFlow value={typeCounts[item]} locales="th-TH" /> <small>ไฟล์</small></strong>
                 <span className="dashboard-stat-note">{formatDocumentSize(bytes)} · {percent}% ของพื้นที่</span>
                 <div className="dashboard-stat-track"><i style={{ width: `${percent}%` }} /></div>
-              </article>;
+              </button>;
             })}
           </section>}
           <section className="documents-panel">
