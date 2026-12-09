@@ -594,8 +594,11 @@ export default function DocumentArchive() {
     .slice(0, 4);
   const dashboardUnfiledCount = libraryItems.filter((file) => !file.folderId).length;
   const storageUsage = documents.storageUsage;
-  const storagePercent = storageUsage
-    ? Math.min(100, Math.max(0, storageUsage.freeUsagePercent ?? (storageUsage.freeLimitBytes > 0 ? storageUsage.usedBytes / storageUsage.freeLimitBytes * 100 : 0)))
+  // Use the raw byte ratio for the progress indicator. The API's one-decimal
+  // display percentage rounds tiny but real usage (for example 121 KB / 10 GB)
+  // down to 0.0%, which incorrectly made the bar appear empty.
+  const storagePercent = storageUsage && storageUsage.freeLimitBytes > 0
+    ? Math.min(100, Math.max(0, storageUsage.usedBytes / storageUsage.freeLimitBytes * 100))
     : 0;
 
   return (
