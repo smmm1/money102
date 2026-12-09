@@ -4,7 +4,7 @@ import PdfPreview from "../src/PdfPreview";
 import "../src/index.css";
 
 async function mount() {
-  const names = ["03-inventory.csv", "05-readme.txt", "07-quick-guide.md", "09-folder-cover.svg", "15-project-report.docx", "01-project-brief.pdf"];
+  const names = ["03-inventory.csv", "05-readme.txt", "07-quick-guide.md", "09-folder-cover.svg", "15-project-report.docx", "01-project-brief.pdf", "17-vendor-register.tsv"];
   const blobs = await Promise.all(names.map(async (name) => {
     const response = await fetch(`/sample-files/${name}`);
     if (!response.ok) throw new Error(`Cannot load fixture: ${name}`);
@@ -21,6 +21,7 @@ async function mount() {
   createRoot(root).render(<div style={{ padding: 16 }}>
     <h1>Document preview browser verification</h1>
     <section data-testid="csv"><h2>CSV</h2><TextPreview name="03-inventory.csv" text={values["03-inventory.csv"]} rows={parseCsvRows(values["03-inventory.csv"])} /></section>
+    <section data-testid="tsv"><h2>TSV</h2><TextPreview name="17-vendor-register.tsv" text={values["17-vendor-register.tsv"]} rows={parseCsvRows(values["17-vendor-register.tsv"])} /></section>
     <section data-testid="markdown"><h2>Markdown</h2><TextPreview name="07-quick-guide.md" text={values["07-quick-guide.md"]} rows={[]} /></section>
     <section data-testid="text"><h2>TXT</h2><TextPreview name="05-readme.txt" text={values["05-readme.txt"]} rows={[]} /></section>
     <section data-testid="docx"><h2>DOCX</h2><article className="word-preview" dangerouslySetInnerHTML={{ __html: docxHtml }} /></section>
