@@ -349,6 +349,27 @@ async function classifyFile(file, bytes) {
   else if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
     && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
     detected = { kind: "รูปภาพ", mime: "image/webp" };
+  } else if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70
+    && ["mp4", "m4v", "mov", "m4a"].includes(ext)) {
+    // ISO-BMFF media containers. The extension determines the declared media
+    // type only after the container signature has been verified.
+    if (ext === "mov") detected = { kind: "อื่นๆ", mime: "video/quicktime" };
+    else if (ext === "m4a") detected = { kind: "อื่นๆ", mime: "audio/mp4" };
+    else detected = { kind: "อื่นๆ", mime: "video/mp4" };
+  } else if (starts(0x1a, 0x45, 0xdf, 0xa3) && ["webm", "weba"].includes(ext)) {
+    detected = { kind: "อื่นๆ", mime: ext === "weba" ? "audio/webm" : "video/webm" };
+  } else if (starts(0x4f, 0x67, 0x67, 0x53) && ["ogg", "oga", "ogv", "opus"].includes(ext)) {
+    detected = { kind: "อื่นๆ", mime: ext === "ogv" ? "video/ogg" : "audio/ogg" };
+  } else if ((starts(0x49, 0x44, 0x33) || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0)) && ext === "mp3") {
+    detected = { kind: "อื่นๆ", mime: "audio/mpeg" };
+  } else if (starts(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x41 && bytes[10] === 0x56 && bytes[11] === 0x45 && ext === "wav") {
+    detected = { kind: "อื่นๆ", mime: "audio/wav" };
+  } else if (starts(0x66, 0x4c, 0x61, 0x43) && ext === "flac") {
+    detected = { kind: "อื่นๆ", mime: "audio/flac" };
+  } else if (starts(0x46, 0x4f, 0x52, 0x4d) && bytes[8] === 0x41 && bytes[9] === 0x49 && bytes[10] === 0x46 && bytes[11] === 0x46 && ext === "aiff") {
+    detected = { kind: "อื่นๆ", mime: "audio/aiff" };
+  } else if (head[0] === 0xff && (head[1] & 0xf6) === 0xf0 && ext === "aac") {
+    detected = { kind: "อื่นๆ", mime: "audio/aac" };
   } else if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
     // HEIC/HEIF use the ISO-BMFF container. Validate the ftyp brand rather
     // than trusting the filename or browser-supplied MIME type.
@@ -376,6 +397,9 @@ async function classifyFile(file, bytes) {
   const extensionKind = {
     pdf: "PDF", png: "รูปภาพ", jpg: "รูปภาพ", jpeg: "รูปภาพ", gif: "รูปภาพ", webp: "รูปภาพ", heic: "รูปภาพ", heif: "รูปภาพ",
     docx: "Word", xlsx: "Excel", xlxs: "Excel",
+    mp4: "อื่นๆ", m4v: "อื่นๆ", mov: "อื่นๆ", m4a: "อื่นๆ",
+    webm: "อื่นๆ", weba: "อื่นๆ", ogg: "อื่นๆ", oga: "อื่นๆ", ogv: "อื่นๆ", opus: "อื่นๆ",
+    mp3: "อื่นๆ", wav: "อื่นๆ", flac: "อื่นๆ", aiff: "อื่นๆ", aac: "อื่นๆ",
   };
   if (Object.hasOwn(extensionKind, ext) && detected?.kind !== extensionKind[ext]) {
     throw new Error("ชนิดไฟล์ไม่ตรงกับเนื้อหาจริง หรือไฟล์เสียหาย");
