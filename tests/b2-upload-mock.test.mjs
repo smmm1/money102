@@ -217,6 +217,39 @@ test("B2 helpers surface upload/download/delete failures and treat missing objec
 });
 
 
+test("B2 range reads sign and forward the requested byte range", async () => {
+  const { getStoredObject } = await import("../worker/documents.js");
+  const originalFetch = globalThis.fetch;
+  let receivedRange = "";
+  let authorization = "";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    assert.equal(url.hostname, "s3.us-west-004.backblazeb2.com");
+    receivedRange = new Headers(init.headers).get("Range") || "";
+    authorization = new Headers(init.headers).get("Authorization") || "";
+    return new Response("first", {
+      status: 206,
+      headers: {
+        "Content-Length": "5",
+        "Content-Range": "bytes 0-4/100",
+        "Accept-Ranges": "bytes",
+      },
+    });
+  };
+
+  try {
+    const object = await getStoredObject(credentials, "private/test-user/range.pdf", "bytes=0-4");
+    assert.equal(receivedRange, "bytes=0-4");
+    assert.match(authorization, /SignedHeaders=host;range;x-amz-content-sha256;x-amz-date/);
+    assert.equal(object.status, 206);
+    assert.equal(object.contentRange, "bytes 0-4/100");
+    assert.equal(object.size, 5);
+    assert.equal(await new Response(object.body).text(), "first");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("expired document metadata is retained when B2 deletion fails and purged after success", async () => {
   const { purgeExpiredDocuments } = await import("../worker/documents.js");
   const originalFetch = globalThis.fetch;
