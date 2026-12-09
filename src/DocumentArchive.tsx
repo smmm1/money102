@@ -119,8 +119,6 @@ export default function DocumentArchive() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
-
   useEffect(() => {
     const handleWorkspaceKeys = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -159,6 +157,8 @@ export default function DocumentArchive() {
       return saved === "list" || saved === "compact" || saved === "cards" || saved === "gallery" || saved === "grouped" ? saved : "table";
     } catch { return "table"; }
   });
+  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
+
   const displayModes: { id: DisplayMode; label: string; icon: string; description: string }[] = [
     { id: "table", label: "ตาราง", icon: "☷", description: "ข้อมูลครบทุกคอลัมน์" },
     { id: "list", label: "รายการ", icon: "≡", description: "เรียงเป็นแถวอ่านง่าย" },
