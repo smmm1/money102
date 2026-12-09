@@ -654,11 +654,11 @@ export default function DocumentArchive() {
                 </button>
                 <div className="papra-folder-card-file-list" aria-label={"ไฟล์ในโฟลเดอร์ " + folder.name}>
                   {folderFiles.length === 0 ? <p className="papra-folder-card-no-files">ยังไม่มีไฟล์ในโฟลเดอร์นี้</p> : folderFiles.slice(0, 3).map((file) => (
-                    <button type="button" className="papra-folder-card-file" key={file.id} onClick={() => setSelected(file)} title={file.name}>
+                    <div className="papra-folder-card-file" key={file.id} title={file.name}>
                       <span className={"papra-folder-file-type papra-kind-" + kindColor(file.kind)}>{file.name.split(".").pop()?.slice(0, 4).toUpperCase()}</span>
                       <span className="papra-folder-file-name">{file.name}</span>
                       <span className="papra-folder-file-size">{formatDocumentSize(file.size)}</span>
-                    </button>
+                    </div>
                   ))}
                 </div>
                 <div className="papra-folder-card-foot"><span><i /> {folderFiles.length > 3 ? "แสดง 3 จาก " + folderFiles.length + " ไฟล์" : folderFiles.length + " ไฟล์"}</span><button type="button" className="papra-folder-settings papra-folder-settings-redesigned" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button></div>
