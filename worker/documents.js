@@ -68,6 +68,94 @@ function containsAscii(bytes, value) {
   return false;
 }
 
+const MAX_OFFICE_ARCHIVE_ENTRIES = 5000;
+const MAX_OFFICE_ARCHIVE_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
+const MAX_OFFICE_ENTRY_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+const MAX_OFFICE_COMPRESSION_RATIO = 1000;
+
+// Inspect the ZIP central directory before accepting OOXML. This does not
+// extract files; it bounds what downstream preview libraries may decompress.
+function validateOfficeArchive(bytes, requiredDocumentPath) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const read16 = (offset) => offset >= 0 && offset + 2 <= bytes.length ? view.getUint16(offset, true) : null;
+  const read32 = (offset) => offset >= 0 && offset + 4 <= bytes.length ? view.getUint32(offset, true) : null;
+  const minEocd = Math.max(0, bytes.length - 22 - 0xffff);
+  let eocd = -1;
+  for (let offset = bytes.length - 22; offset >= minEocd; offset--) {
+    if (read32(offset) === 0x06054b50) {
+      const commentLength = read16(offset + 20);
+      if (commentLength !== null && offset + 22 + commentLength === bytes.length) {
+        eocd = offset;
+        break;
+      }
+    }
+  }
+  if (eocd < 0) throw new Error("ไฟล์ Office ไม่ใช่ ZIP ที่สมบูรณ์");
+
+  const diskNumber = read16(eocd + 4);
+  const centralDisk = read16(eocd + 6);
+  const diskEntries = read16(eocd + 8);
+  const totalEntries = read16(eocd + 10);
+  const centralSize = read32(eocd + 12);
+  const centralOffset = read32(eocd + 16);
+  if (diskNumber !== 0 || centralDisk !== 0 || diskEntries !== totalEntries
+      || totalEntries === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
+    throw new Error("ไม่รองรับ ZIP แบบหลายส่วนหรือ ZIP64 สำหรับไฟล์ Office");
+  }
+  if (totalEntries < 1 || totalEntries > MAX_OFFICE_ARCHIVE_ENTRIES
+      || centralOffset + centralSize > eocd || centralOffset + centralSize < centralOffset) {
+    throw new Error("โครงสร้าง ZIP ของไฟล์ Office ไม่ถูกต้องหรือมีจำนวนรายการมากเกินไป");
+  }
+
+  let cursor = centralOffset;
+  let totalUncompressed = 0;
+  let foundDocument = false;
+  let foundContentTypes = false;
+  const names = new Set();
+  for (let index = 0; index < totalEntries; index++) {
+    if (read32(cursor) !== 0x02014b50) throw new Error("สารบัญ ZIP ของไฟล์ Office เสียหาย");
+    const flags = read16(cursor + 8);
+    const method = read16(cursor + 10);
+    const compressedSize = read32(cursor + 20);
+    const uncompressedSize = read32(cursor + 24);
+    const nameLength = read16(cursor + 28);
+    const extraLength = read16(cursor + 30);
+    const commentLength = read16(cursor + 32);
+    const localOffset = read32(cursor + 42);
+    if ([flags, method, compressedSize, uncompressedSize, nameLength, extraLength, commentLength, localOffset].some(value => value === null)) {
+      throw new Error("ข้อมูล ZIP ของไฟล์ Office ไม่ครบถ้วน");
+    }
+    const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
+    if (recordEnd > centralOffset + centralSize || recordEnd < cursor
+        || localOffset + 30 > centralOffset || read32(localOffset) !== 0x04034b50) {
+      throw new Error("ตำแหน่งข้อมูล ZIP ของไฟล์ Office ไม่ถูกต้อง");
+    }
+    if ((flags & 0x0001) !== 0 || (method !== 0 && method !== 8)) {
+      throw new Error("ไฟล์ Office ใช้การเข้ารหัสหรือวิธีบีบอัดที่ไม่รองรับ");
+    }
+    const name = new TextDecoder().decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+    if (!name || name.startsWith("/") || name.includes("\\\\") || name.split("/").includes("..") || names.has(name)) {
+      throw new Error("พบชื่อรายการ ZIP ที่ไม่ปลอดภัยหรือซ้ำกัน");
+    }
+    names.add(name);
+    if (name.toLowerCase() === "vbaproject.bin") throw new Error("ไม่อนุญาตไฟล์ Office ที่มี Macro");
+    if (name === requiredDocumentPath) foundDocument = true;
+    if (name === "[Content_Types].xml") foundContentTypes = true;
+
+    totalUncompressed += uncompressedSize;
+    if (uncompressedSize > MAX_OFFICE_ENTRY_UNCOMPRESSED_BYTES
+        || totalUncompressed > MAX_OFFICE_ARCHIVE_UNCOMPRESSED_BYTES
+        || (uncompressedSize > 0 && (compressedSize === 0 || uncompressedSize / compressedSize > MAX_OFFICE_COMPRESSION_RATIO))) {
+      throw new Error("ไฟล์ Office มีขนาดหลังคลาย ZIP มากเกินขีดจำกัดความปลอดภัย");
+    }
+    cursor = recordEnd;
+  }
+  if (cursor !== centralOffset + centralSize || !foundDocument || !foundContentTypes) {
+    throw new Error("โครงสร้างไฟล์ Office ไม่ครบถ้วน");
+  }
+  return true;
+}
+
 async function classifyFile(file, bytes) {
   const ext = extension(file.name);
   const head = bytes.subarray(0, 16);
@@ -99,12 +187,10 @@ async function classifyFile(file, bytes) {
     && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
     detected = { kind: "รูปภาพ", mime: "image/webp" };
   } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
-    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")
-    && !containsAscii(bytes, "vbaProject.bin")) {
+    && validateOfficeArchive(bytes, "word/document.xml")) {
     detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
   } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "xlsx" || ext === "xlxs")
-    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")
-    && !containsAscii(bytes, "vbaProject.bin")) {
+    && validateOfficeArchive(bytes, "xl/workbook.xml")) {
     // Accept the common transposed-extension typo (.xlxs) only when the bytes
     // prove this is a macro-free OOXML workbook. Store it as the standard XLSX MIME type.
     detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
