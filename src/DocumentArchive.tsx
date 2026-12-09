@@ -150,34 +150,10 @@ export default function DocumentArchive() {
   const [folderName, setFolderName] = useState("");
   const [folderColor, setFolderColor] = useState("#D69A36");
   const [folderIcon, setFolderIcon] = useState("folder");
-  type DisplayMode = "table" | "list" | "compact" | "cards" | "gallery" | "grouped";
-  const [displayMode, setDisplayMode] = useState<DisplayMode>(() => {
-    try {
-      const saved = localStorage.getItem("backupmilky.display-mode") || localStorage.getItem("backupmilky.folder-view");
-      return saved === "list" || saved === "compact" || saved === "cards" || saved === "gallery" || saved === "grouped" ? saved : "table";
-    } catch { return "table"; }
-  });
+  type DisplayMode = "table";
+  const [displayMode, setDisplayMode] = useState<DisplayMode>("table");
   useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
-
-  const displayModes: { id: DisplayMode; label: string; icon: string; description: string }[] = [
-    { id: "table", label: "ตาราง", icon: "☷", description: "ข้อมูลครบทุกคอลัมน์" },
-    { id: "list", label: "รายการ", icon: "≡", description: "เรียงเป็นแถวอ่านง่าย" },
-    { id: "compact", label: "แบบย่อ", icon: "▤", description: "แสดงหลายรายการในพื้นที่น้อย" },
-    { id: "cards", label: "การ์ด", icon: "▦", description: "แยกแต่ละรายการเป็นการ์ด" },
-    { id: "gallery", label: "แกลเลอรี", icon: "▧", description: "เน้นภาพและไอคอนไฟล์" },
-    { id: "grouped", label: "แยกหมวด", icon: "▥", description: "จัดกลุ่มตามประเภทไฟล์" },
-  ];
-  const renderDisplayModeMenu = () => (
-    <details className="display-mode-menu">
-      <summary title="เลือกรูปแบบการแสดงผล"><span className="display-mode-current-icon">{displayModes.find((mode) => mode.id === displayMode)?.icon || "☷"}</span><span>มุมมอง</span><b>⌄</b></summary>
-      <div className="display-mode-popover">
-        <strong>รูปแบบการแสดงผล</strong>
-        {displayModes.map((mode) => <button type="button" key={mode.id} className={displayMode === mode.id ? "display-mode-choice selected" : "display-mode-choice"} onClick={(event) => { setDisplayMode(mode.id); const details = event.currentTarget.closest("details"); if (details) details.open = false; }}>
-          <span className="display-mode-choice-icon">{mode.icon}</span><span><b>{mode.label}</b><small>{mode.description}</small></span>{displayMode === mode.id && <span className="display-mode-check">✓</span>}
-        </button>)}
-      </div>
-    </details>
-  );
+  const renderDisplayModeMenu = () => null;
   const fileInput = useRef<HTMLInputElement>(null);
   const [tableListRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180, easing: "ease-out" });
   const [documentListRef] = useAutoAnimate<HTMLDivElement>({ duration: 180, easing: "ease-out" });
