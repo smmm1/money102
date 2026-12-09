@@ -18,6 +18,16 @@ export type DocumentRecord = {
 type DocumentListResponse = { documents: DocumentRecord[] };
 export type ExtensionCount = { extension: string; count: number };
 export type DocumentStats = { total: number; pinned: number; recent: number; trash: number; extensions: ExtensionCount[]; trashExtensions: ExtensionCount[] };
+export type StorageUsage = {
+  bucketName: string;
+  usedBytes: number;
+  fileVersions: number;
+  freeLimitBytes: number;
+  freeRemainingBytes: number;
+  overFreeBytes: number;
+  freeUsagePercent: number;
+  measuredAt: string;
+};
 export type FolderRecord = { id: string; name: string; color: string; icon: string; fileCount: number; createdAt: string; updatedAt: string };
 type FolderListResponse = { folders: FolderRecord[] };
 type DocumentResponse = { document: DocumentRecord };
@@ -89,6 +99,7 @@ export class DocumentApi {
   }
 
   async getStats(): Promise<DocumentStats> { return this.request<DocumentStats>("/api/documents/stats"); }
+  async getStorageUsage(): Promise<StorageUsage> { return this.request<StorageUsage>("/api/documents/storage"); }
 
   async list(options: { trash?: boolean; limit?: number } = {}): Promise<DocumentRecord[]> {
     const params = new URLSearchParams();

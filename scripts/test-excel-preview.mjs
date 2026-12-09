@@ -51,7 +51,16 @@ try {
 
   const tabs = page.locator(".excel-sheet-tabs button");
   assert.equal(await tabs.count(), 3, "workbook must render all three worksheets");
-  assert.ok(await page.locator(".excel-table tbody tr").count() > 0, "first worksheet must render data rows");
+  assert.equal(await page.locator(".excel-table tbody tr").count(), 500, "first page must render 500 actual worksheet rows");
+  assert.ok(await page.locator(".excel-table thead").getByText("AS").count(), "preview must include columns beyond the previous 40-column limit");
+  const blankRow = page.locator(".excel-table tbody tr").nth(199);
+  assert.equal((await blankRow.locator("th").first().textContent())?.trim(), "200", "blank rows must retain their original worksheet row number");
+  assert.equal(await blankRow.locator("td").first().textContent(), "", "blank rows must not be collapsed out of the worksheet");
+
+  await page.getByRole("button", { name: "ถัดไป" }).click();
+  assert.equal(await page.locator(".excel-table tbody tr").count(), 121, "second page must include every remaining worksheet row");
+  assert.ok(await page.getByText("R620C45").count(), "last dense row and last column must be accessible");
+  assert.ok(await page.getByText("SPARSE_AS_621").count(), "sparse far-right column values must be accessible");
 
   await tabs.nth(1).click();
   assert.ok(await page.locator(".excel-table tbody tr").count() > 0, "second worksheet must render data rows");
@@ -59,7 +68,7 @@ try {
   assert.ok(await page.locator(".excel-table tbody tr").count() > 0, "third worksheet must render data rows");
   assert.deepEqual(pageErrors, [], "browser must not throw while loading the Excel preview");
 
-  console.log("PASS: sample XLSX downloads, parses in Chromium, renders 3 worksheets, and switches between sheets.");
+  console.log("PASS: Excel preview preserves blank row positions, all worksheets, 621 rows, and sparse data in column AS.");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
