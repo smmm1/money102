@@ -101,3 +101,5 @@
 .papra-top-actions .papra-upload-icon{font-size:22px}
 .papra-theme-control span{display:none}
 @media(max-width:680px){.papra-brand{width:30px;min-width:30px}.papra-top-actions .papra-icon-button,.papra-top-actions .papra-upload-icon{width:34px;min-width:34px;height:34px;min-height:34px}}
+
+.papra-icon-button.is-active{border-color:var(--ink);background:var(--hover)}
