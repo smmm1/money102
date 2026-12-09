@@ -662,6 +662,10 @@ async function getStoredObject(env, key, range) {
   const response = await b2Request(env, "GET", key, undefined, undefined, range);
   if (response.status === 404) return null;
   if (!response.ok && response.status !== 416) throw await b2ResponseError(response, "download");
+  if (response.status === 416) {
+    await response.body?.cancel().catch(() => {});
+    return { body: null, size: 0, status: 416, contentRange: null, acceptRanges: "bytes" };
+  }
   return {
     body: response.body,
     size: Number(response.headers.get("Content-Length") || 0),
@@ -963,7 +967,8 @@ async function handleDocumentRequest(request, env, user) {
     headers.set("Content-Type", row.mime_type);
     headers.set("Accept-Ranges", object.acceptRanges || "bytes");
     if (object.contentRange) headers.set("Content-Range", object.contentRange);
-    if (object.status !== 416) headers.set("Content-Length", String(object.size));
+    if (object.status === 416) headers.set("Content-Range", `bytes */${row.size}`);
+    headers.set("Content-Length", String(object.size));
     headers.set("Content-Disposition", contentDisposition(row.name, inline));
     headers.set("Cache-Control", "private, no-store");
     headers.set("X-Content-Type-Options", "nosniff");
