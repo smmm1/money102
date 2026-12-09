@@ -4,25 +4,29 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-type PdfPageInfo = { number: number; width: number; height: number };
+type PdfDocument = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
 
 export default function PdfPreview({ src }: { src: string }) {
   const host = useRef<HTMLDivElement>(null);
-  const pdfRef = useRef<Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]> | null>(null);
+  const pdfRef = useRef<PdfDocument | null>(null);
   const renderedPages = useRef(new Set<number>());
+  const renderTasks = useRef(new Map<number, { cancel: () => void }>());
   const [status, setStatus] = useState("กำลังเตรียมตัวแสดง PDF…");
-  const [pages, setPages] = useState<PdfPageInfo[]>([]);
+  const [pageCount, setPageCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     let loadingTask: ReturnType<typeof pdfjs.getDocument> | null = null;
     renderedPages.current.clear();
-    setPages([]);
+    renderTasks.current.clear();
+    pdfRef.current = null;
+    setPageCount(0);
     setStatus("กำลังโหลดเอกสาร PDF…");
 
     const load = async () => {
       try {
-        // Let PDF.js stream and request byte ranges where the source supports it.
+        // The source is already an authenticated, locally-created object URL.
+        // Read only the document catalog here; page content is fetched on demand.
         loadingTask = pdfjs.getDocument({ url: src, isEvalSupported: false });
         const pdf = await loadingTask.promise;
         if (cancelled) {
@@ -30,18 +34,8 @@ export default function PdfPreview({ src }: { src: string }) {
           return;
         }
         pdfRef.current = pdf;
-        const pageInfo: PdfPageInfo[] = [];
-        for (let number = 1; number <= pdf.numPages; number += 1) {
-          if (cancelled) return;
-          const page = await pdf.getPage(number);
-          const viewport = page.getViewport({ scale: 1 });
-          pageInfo.push({ number, width: viewport.width, height: viewport.height });
-          page.cleanup();
-        }
-        if (!cancelled) {
-          setPages(pageInfo);
-          setStatus("");
-        }
+        setPageCount(pdf.numPages);
+        setStatus("");
       } catch (error) {
         if (!cancelled) setStatus(error instanceof Error ? error.message : "ไม่สามารถแสดง PDF ได้");
       }
@@ -50,6 +44,8 @@ export default function PdfPreview({ src }: { src: string }) {
     void load();
     return () => {
       cancelled = true;
+      for (const task of renderTasks.current.values()) task.cancel();
+      renderTasks.current.clear();
       pdfRef.current = null;
       void loadingTask?.destroy();
     };
@@ -58,21 +54,33 @@ export default function PdfPreview({ src }: { src: string }) {
   useEffect(() => {
     const root = host.current;
     const pdf = pdfRef.current;
-    if (!root || !pdf || pages.length === 0) return;
+    if (!root || !pdf || pageCount === 0) return;
 
+    let cancelled = false;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const wrapper = entry.target as HTMLDivElement;
         const pageNumber = Number(wrapper.dataset.page);
         if (!pageNumber || renderedPages.current.has(pageNumber)) continue;
+
         renderedPages.current.add(pageNumber);
+        wrapper.textContent = "กำลังแสดงหน้า…";
+
         void (async () => {
+          let page: Awaited<ReturnType<typeof pdf.getPage>> | null = null;
           try {
-            const page = await pdf.getPage(pageNumber);
+            page = await pdf.getPage(pageNumber);
+            if (cancelled) {
+              page.cleanup();
+              return;
+            }
+
             const natural = page.getViewport({ scale: 1 });
-            const cssWidth = Math.min(root.clientWidth || 820, 900);
+            const cssWidth = Math.min(root.clientWidth || 820, 1100);
             const viewport = page.getViewport({ scale: cssWidth / natural.width });
+            wrapper.style.aspectRatio = `${natural.width} / ${natural.height}`;
+
             const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
             const canvas = document.createElement("canvas");
             canvas.className = "pdf-page-canvas";
@@ -82,36 +90,48 @@ export default function PdfPreview({ src }: { src: string }) {
             canvas.style.height = "auto";
             canvas.setAttribute("aria-label", `หน้า ${pageNumber}`);
             wrapper.replaceChildren(canvas);
+
             const context = canvas.getContext("2d");
             if (!context) throw new Error("ไม่สามารถสร้างพื้นที่แสดง PDF ได้");
             context.scale(pixelRatio, pixelRatio);
-            await page.render({ canvasContext: context, viewport }).promise;
+            const task = page.render({ canvasContext: context, viewport });
+            renderTasks.current.set(pageNumber, task);
+            await task.promise;
+            renderTasks.current.delete(pageNumber);
             page.cleanup();
           } catch {
+            renderTasks.current.delete(pageNumber);
+            page?.cleanup();
             renderedPages.current.delete(pageNumber);
-            wrapper.textContent = `ไม่สามารถแสดงหน้า ${pageNumber} ได้`;
+            if (!cancelled) wrapper.textContent = `ไม่สามารถแสดงหน้า ${pageNumber} ได้`;
           }
         })();
+
         observer.unobserve(wrapper);
       }
-    }, { root: null, rootMargin: "700px 0px", threshold: 0.01 });
+    }, { root: null, rootMargin: "600px 0px", threshold: 0.01 });
 
     root.querySelectorAll<HTMLElement>("[data-page]").forEach((page) => observer.observe(page));
-    return () => observer.disconnect();
-  }, [pages]);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      for (const task of renderTasks.current.values()) task.cancel();
+      renderTasks.current.clear();
+    };
+  }, [pageCount]);
 
   return (
     <div className="pdf-preview-shell">
       {status && <div className="pdf-preview-status" role="status">{status}</div>}
-      {pages.length > 0 && <div className="pdf-page-count">{pages.length.toLocaleString("th-TH")} หน้า · โหลดหน้าตามตำแหน่งเลื่อน</div>}
+      {pageCount > 0 && <div className="pdf-page-count">{pageCount.toLocaleString("th-TH")} หน้า · โหลดหน้าเมื่อเลื่อนถึง</div>}
       <div className="pdf-pages" ref={host}>
-        {pages.map((page) => (
+        {Array.from({ length: pageCount }, (_, index) => (
           <div
             className="pdf-page-placeholder"
-            data-page={page.number}
-            key={page.number}
-            style={{ aspectRatio: `${page.width} / ${page.height}` }}
-            aria-label={`หน้า ${page.number}`}
+            data-page={index + 1}
+            key={index + 1}
+            style={{ aspectRatio: "0.7727" }}
+            aria-label={`หน้า ${index + 1}`}
           />
         ))}
       </div>
