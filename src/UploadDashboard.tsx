@@ -37,7 +37,7 @@ export default function UploadDashboard({
         maxNumberOfFiles: 100,
       },
       locale: {
-        pluralize: (count: number) => count === 1 ? "ไฟล์" : "ไฟล์",
+        pluralize: (count: number) => count === 1 ? 0 : 1,
         strings: {
           dropHereOr: "วางไฟล์ที่นี่ หรือ %{browse}",
           browse: "เลือกไฟล์",
