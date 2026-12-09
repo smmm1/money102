@@ -20,6 +20,8 @@ jobs:
         run: npm install
       - name: Build application
         run: npm run build
+      - name: Verify session expiry regression behavior
+        run: npm run test:auth-session
       - name: Install Chromium for XLSX browser test
         run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
       - name: Verify XLSX preview in a real browser
