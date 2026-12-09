@@ -479,7 +479,6 @@ export default function DocumentArchive() {
           </nav>
         </div>
         <div className="sidebar-bottom">
-          <div className="storage-card"><div className="storage-head"><span>พื้นที่ B2</span><b>{storageUsage ? `${storagePercent.toFixed(1)}%` : documents.storageError ? "ไม่พร้อม" : "กำลังอ่าน"}</b></div><div className="storage-track"><i style={{ width: `${storageProgress}%` }} /></div><p>{storageUsage ? `${formatDocumentSize(storageUsage.usedBytes)} ใช้แล้ว · เหลือ ${formatDocumentSize(storageUsage.freeRemainingBytes)} ฟรี` : storageRemainingText}</p></div>
           <button className="settings-link" onClick={() => setNotice("การตั้งค่าบัญชีจะเพิ่มในขั้นตอนถัดไป")}>⚙ ตั้งค่า</button>
           <div className="profile"><div className="avatar">{user.email.slice(0, 1).toUpperCase()}</div><div><strong>{user.email}</strong><span>บัญชีส่วนตัว</span></div><button className="more" onClick={() => void logout()} title="ออกจากระบบ">ออก</button></div>
         </div>
@@ -521,13 +520,12 @@ export default function DocumentArchive() {
               <span className="dashboard-stat-note">เอกสารในคลังส่วนตัว</span>
             </article>
             <article className="dashboard-stat dashboard-stat-storage">
-              <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่ที่ใช้ (Backblaze B2)</span></div>
-              <strong className="dashboard-stat-value">{storageUsage ? `${storagePercent.toFixed(1)}%` : "—"} <small>ใช้ไป</small></strong>
-              <span className="dashboard-stat-note">{storageUsage ? `ใช้ไป ${(storageUsage.usedBytes / 1_000_000_000).toFixed(3)} GB` : storageRemainingText}</span>
-              <span className="dashboard-stat-note">{storageUsage ? `เหลือ ${(storageUsage.freeRemainingBytes / 1_000_000_000).toFixed(3)} GB · จากทั้งหมด 10.000 GB` : "ความจุฟรีทั้งหมด 10.000 GB"}</span>
-              <span className="dashboard-stat-note">พื้นที่เกินโควตาฟรียังใช้งานต่อได้</span>
+              <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่จัดเก็บ Backblaze B2</span></div>
+              <strong className="dashboard-stat-value">{storageUsage ? `${(storageUsage.usedBytes / 1_000_000_000).toFixed(4)} GB` : "—"} <small>ใช้ไป</small></strong>
+              <span className="dashboard-stat-note">{storageUsage ? `เหลือ ${(storageUsage.freeRemainingBytes / 1_000_000_000).toFixed(4)} GB จากโควตาฟรี 10.0000 GB` : storageRemainingText}</span>
+              <span className="dashboard-stat-note">{storageUsage ? `ใช้แล้ว ${storagePercent.toFixed(2)}% · ${storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชันไฟล์` : "โควตาฟรีทั้งหมด 10.0000 GB"}</span>
               <div className="dashboard-stat-track" role="progressbar" aria-label="ใช้พื้นที่ฟรีของ Backblaze B2" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storageProgress}><i style={{ width: `${storageProgress}%` }} /></div>
-              {storageUsage && <span className="dashboard-stat-note">นับทุกเวอร์ชันไฟล์ใน bucket · อัปเดต {new Date(storageUsage.measuredAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</span>}
+              {storageUsage && <span className="dashboard-stat-note">ข้อมูลเฉพาะ bucket นี้ · อัปเดต {new Date(storageUsage.measuredAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</span>}
               {!storageUsage && documents.storageError && <span className="dashboard-stat-note" role="status">ระบบจะลองอ่านข้อมูลให้อัตโนมัติทุก 15 วินาที</span>}
             </article>
             {filters.filter((item) => item !== "ทั้งหมด").map((item) => {
