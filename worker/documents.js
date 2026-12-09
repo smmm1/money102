@@ -520,7 +520,7 @@ async function verifyB2Credentials(env) {
       ? { bucketId: allowedBuckets[0].id }
       : (allowedBuckets.length === 0 && !legacyBucketId ? { bucketName: env.B2_BUCKET_NAME } : null);
     if (candidate) {
-      const lookupUrl = new URL(storageApi.apiUrl.replace(/\\/+$/, "") + "/b2api/v4/b2_list_buckets");
+      const lookupUrl = new URL(storageApi.apiUrl.replace(/\/+$/, "") + "/b2api/v4/b2_list_buckets");
       lookupUrl.searchParams.set("accountId", payload.accountId);
       if (candidate.bucketId) lookupUrl.searchParams.set("bucketId", candidate.bucketId);
       if (candidate.bucketName) lookupUrl.searchParams.set("bucketName", candidate.bucketName);
