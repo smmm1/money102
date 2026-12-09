@@ -957,7 +957,7 @@ async function handleDocumentRequest(request, env, user) {
     if (row.deleted_at) return responseJson(request, env, { error: "เอกสารอยู่ในถังขยะ" }, 410);
     const requestedRange = request.headers.get("Range");
     // Accept only one bounded byte range. Reject malformed or multi-range requests.
-    if (requestedRange && !/^bytes=(?:\\d+-\\d*|-\\d+)$/i.test(requestedRange.trim())) {
+    if (requestedRange && !/^bytes=(?:\d+-\d*|-\d+)$/i.test(requestedRange.trim())) {
       return responseJson(request, env, { error: "ช่วงข้อมูลไฟล์ไม่ถูกต้อง" }, 416);
     }
     const object = await getStoredObject(env, row.storage_key, requestedRange || undefined);
