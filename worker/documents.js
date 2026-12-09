@@ -967,7 +967,7 @@ async function handleDocumentRequest(request, env, user) {
     headers.set("Content-Type", row.mime_type);
     headers.set("Accept-Ranges", object.acceptRanges || "bytes");
     if (object.contentRange) headers.set("Content-Range", object.contentRange);
-    if (object.status === 416) headers.set("Content-Range", `bytes */${row.size}`);
+    if (object.status === 416) headers.set("Content-Range", `bytes */${Number(row.size_bytes || 0)}`);
     headers.set("Content-Length", String(object.size));
     headers.set("Content-Disposition", contentDisposition(row.name, inline));
     headers.set("Cache-Control", "private, no-store");
