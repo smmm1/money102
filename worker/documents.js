@@ -37,8 +37,8 @@ function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, Range",
+    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After, Accept-Ranges, Content-Range, Content-Length",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -453,7 +453,7 @@ async function hmacSha256(key, value) {
 function hex(bytes) {
   return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
 }
-async function b2Request(env, method, key, body, contentType) {
+async function b2Request(env, method, key, body, contentType, range) {
   if (!b2Ready(env)) throw new Error("Backblaze B2 storage is not configured");
   const endpoint = new URL(env.B2_ENDPOINT.startsWith("http") ? env.B2_ENDPOINT : "https://" + env.B2_ENDPOINT);
   const encodedKey = String(key).split("/").map(awsEncode).join("/");
@@ -464,9 +464,10 @@ async function b2Request(env, method, key, body, contentType) {
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", body || new Uint8Array())));
   const canonicalHeaders = "host:" + url.host + "\n" +
+    (range ? "range:" + range.trim() + "\n" : "") +
     "x-amz-content-sha256:" + payloadHash + "\n" +
     "x-amz-date:" + amzDate + "\n";
-  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const signedHeaders = range ? "host;range;x-amz-content-sha256;x-amz-date" : "host;x-amz-content-sha256;x-amz-date";
   const canonicalRequest = method + "\n" + canonicalUri + "\n\n" +
     canonicalHeaders + "\n" + signedHeaders + "\n" + payloadHash;
   const scope = dateStamp + "/" + env.B2_REGION + "/s3/aws4_request";
@@ -485,6 +486,7 @@ async function b2Request(env, method, key, body, contentType) {
       ", SignedHeaders=" + signedHeaders + ", Signature=" + signature,
   };
   if (contentType) headers["Content-Type"] = contentType;
+  if (range) headers.Range = range;
   return fetch(url.toString(), { method, headers, body: method === "PUT" ? new Blob([body], { type: contentType || "application/octet-stream" }) : undefined });
 }
 async function b2ResponseError(response, action) {
@@ -656,11 +658,17 @@ async function putStoredObject(env, key, bytes, options = {}) {
   b2StorageUsageCache = null;
   b2StorageUsageCacheUntil = 0;
 }
-async function getStoredObject(env, key) {
-  const response = await b2Request(env, "GET", key);
+async function getStoredObject(env, key, range) {
+  const response = await b2Request(env, "GET", key, undefined, undefined, range);
   if (response.status === 404) return null;
-  if (!response.ok) throw await b2ResponseError(response, "download");
-  return { body: response.body, size: Number(response.headers.get("Content-Length") || 0) };
+  if (!response.ok && response.status !== 416) throw await b2ResponseError(response, "download");
+  return {
+    body: response.body,
+    size: Number(response.headers.get("Content-Length") || 0),
+    status: response.status,
+    contentRange: response.headers.get("Content-Range"),
+    acceptRanges: response.headers.get("Accept-Ranges") || "bytes",
+  };
 }
 async function deleteStoredObject(env, key) {
   const versions = [];
@@ -943,12 +951,19 @@ async function handleDocumentRequest(request, env, user) {
 
   if (action === "content" && request.method === "GET") {
     if (row.deleted_at) return responseJson(request, env, { error: "เอกสารอยู่ในถังขยะ" }, 410);
-    const object = await getStoredObject(env, row.storage_key);
+    const requestedRange = request.headers.get("Range");
+    // Accept only one bounded byte range. Reject malformed or multi-range requests.
+    if (requestedRange && !/^bytes=(?:\\d+-\\d*|-\\d+)$/i.test(requestedRange.trim())) {
+      return responseJson(request, env, { error: "ช่วงข้อมูลไฟล์ไม่ถูกต้อง" }, 416);
+    }
+    const object = await getStoredObject(env, row.storage_key, requestedRange || undefined);
     if (!object) return responseJson(request, env, { error: "ไม่พบไฟล์ในพื้นที่จัดเก็บ" }, 404);
     const inline = row.kind === "PDF" || row.kind === "รูปภาพ";
     const headers = new Headers(corsHeaders(request, env));
     headers.set("Content-Type", row.mime_type);
-    headers.set("Content-Length", String(object.size));
+    headers.set("Accept-Ranges", object.acceptRanges || "bytes");
+    if (object.contentRange) headers.set("Content-Range", object.contentRange);
+    if (object.status !== 416) headers.set("Content-Length", String(object.size));
     headers.set("Content-Disposition", contentDisposition(row.name, inline));
     headers.set("Cache-Control", "private, no-store");
     headers.set("X-Content-Type-Options", "nosniff");
@@ -956,7 +971,7 @@ async function handleDocumentRequest(request, env, user) {
     headers.set("Referrer-Policy", "no-referrer");
     headers.set("X-Frame-Options", "DENY");
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    return new Response(object.body, { headers });
+    return new Response(object.body, { status: object.status, headers });
   }
 
   if (action === "restore" && request.method === "POST") {
