@@ -1,7 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import { motion } from "motion/react";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
-import NumberFlow from "@number-flow/react";
 import { toast, Toaster } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
 import {
@@ -58,19 +56,19 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
   };
 
   return (
-    <main className="login-shell">
-      <form className="login-card" onSubmit={submit}>
-        <div className="brand-mark">b.</div>
-        <div className="eyebrow">PERSONAL DOCUMENT ARCHIVE</div>
+    <main className="papra-login-shell">
+      <form className="papra-login-card" onSubmit={submit}>
+        <div className="papra-brand-mark">b.</div>
+        <div className="papra-eyebrow">PERSONAL DOCUMENT ARCHIVE</div>
         <h1>เข้าสู่คลังเอกสาร</h1>
         <p>ลงชื่อเข้าใช้เพื่อเข้าถึงเอกสารส่วนตัวของคุณ</p>
-        {sessionError && <div className="login-error" role="alert">{sessionError}<button type="button" onClick={onRetrySession}>ลองตรวจสอบ Session อีกครั้ง</button></div>}
+        {sessionError && <div className="papra-login-error" role="alert">{sessionError}<button type="button" onClick={onRetrySession}>ลองตรวจสอบ Session อีกครั้ง</button></div>}
         <label htmlFor="login-email">อีเมล</label>
         <input id="login-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="login-password">รหัสผ่าน</label>
         <input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-        {error && <div className="login-error" role="alert">{error}</div>}
-        <button className="primary-button" type="submit" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
+        {error && <div className="papra-login-error" role="alert">{error}</div>}
+        <button className="papra-button papra-primary" type="submit" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
         <small>ระบบนี้ใช้บัญชีเดิมเท่านั้น ไม่เปิดสมัครสมาชิกจากหน้านี้</small>
       </form>
     </main>
@@ -154,13 +152,8 @@ export default function DocumentArchive() {
   const [folderName, setFolderName] = useState("");
   const [folderColor, setFolderColor] = useState("#D69A36");
   const [folderIcon, setFolderIcon] = useState("folder");
-  type DisplayMode = "table";
-  const [displayMode] = useState<DisplayMode>("table");
-  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
-  const renderDisplayModeMenu = () => null;
+  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId]);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [tableListRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180, easing: "ease-out" });
-  const [documentListRef] = useAutoAnimate<HTMLDivElement>({ duration: 180, easing: "ease-out" });
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -177,12 +170,6 @@ export default function DocumentArchive() {
   useEffect(() => {
     try { localStorage.setItem("backupmilky.sample-folder-map", JSON.stringify(sampleFolderMap)); } catch { /* storage may be unavailable */ }
   }, [sampleFolderMap]);
-  useEffect(() => {
-    try {
-      localStorage.setItem("backupmilky.display-mode", displayMode);
-      localStorage.setItem("backupmilky.folder-view", displayMode);
-    } catch { /* storage may be unavailable */ }
-  }, [displayMode]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-deleted", JSON.stringify(samplePermanentlyDeletedIds)); } catch { /* storage may be unavailable */ } }, [samplePermanentlyDeletedIds]);
@@ -494,7 +481,7 @@ export default function DocumentArchive() {
   };
 
   if (checkingSession) {
-    return <main className="login-shell"><div className="login-card"><div className="brand-mark">b.</div><p>กำลังตรวจสอบบัญชี…</p></div></main>;
+    return <main className="papra-login-shell"><div className="papra-login-card"><div className="papra-brand-mark">b.</div><p>กำลังตรวจสอบบัญชี…</p></div></main>;
   }
   const retrySessionValidation = async () => {
     setCheckingSession(true);
@@ -526,136 +513,136 @@ export default function DocumentArchive() {
   const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
   const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
     + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
-  const totalBytes = libraryItems.reduce((sum, file) => sum + file.size, 0);
-  const bytesByKind = Object.fromEntries(filters.filter((item) => item !== "ทั้งหมด").map((item) => [
-    item,
-    libraryItems.filter((file) => file.kind === item).reduce((sum, file) => sum + file.size, 0),
-  ])) as Record<Exclude<Kind, "ทั้งหมด">, number>;
-  const formatPercent = (bytes: number) => Math.round((bytes / Math.max(totalBytes, 1)) * 100);
-  const storageUsage = documents.storageUsage;
-  const storagePercent = storageUsage?.freeUsagePercent ?? 0;
-  const storageProgress = Math.min(100, Math.max(0, storagePercent));
-  const storageRemainingText = storageUsage
-    ? storageUsage.freeRemainingBytes > 0
-      ? `เหลือฟรี ${formatDocumentSize(storageUsage.freeRemainingBytes)}`
-      : `เกินโควตาฟรี ${formatDocumentSize(storageUsage.overFreeBytes)}`
-    : documents.storageError ? "อ่านข้อมูลจาก B2 ไม่สำเร็จ" : "กำลังอ่านข้อมูลจาก B2…";
 
   return (
-    <div className="app-shell archive-studio" data-theme={darkMode ? "dark" : "light"}>
-      <aside className={`sidebar studio-sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
-        <div className="brand"><div className="brand-mark">▤</div><div><strong>backupmilky</strong><span>คลังเอกสารส่วนตัว</span></div><button className="mobile-close" onClick={() => setMobileMenu(false)}>×</button></div>
+    <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
+      <header className="papra-top">
+        <div className="papra-brand"><span className="papra-brand-mark">A</span><span>Archive</span></div>
+        <button className="papra-mobile-menu" type="button" onClick={() => setMobileMenu((open) => !open)} aria-label="เมนู">☰</button>
+        <label className="papra-search">
+          <span aria-hidden="true">⌕</span>
+          <input ref={searchInputRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อ แท็ก หรือเอกสาร..." aria-label="ค้นหาเอกสาร" />
+          {query && <button type="button" onClick={() => setQuery("")} aria-label="ล้างคำค้น">×</button>}
+          <kbd>Ctrl K</kbd>
+        </label>
+        <div className="papra-top-actions">
+          <button className={advancedFiltersOpen ? "papra-button is-active" : "papra-button"} type="button" onClick={() => setAdvancedFiltersOpen((open) => !open)}>ตัวกรอง</button>
+          <button className="papra-icon-button" type="button" onClick={() => setDarkMode((value) => !value)} aria-label="สลับธีม" title="สลับธีม">{darkMode ? "☀" : "◐"}</button>
+          <button className="papra-button papra-primary" type="button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ อัปโหลด</button>
+          <button className="papra-avatar" type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="บัญชี">{user.email.slice(0, 1).toUpperCase()}</button>
+          {profileMenuOpen && <div className="papra-account-menu"><strong>{user.email}</strong><button type="button" onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button type="button" onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}>หลังบ้านเว็บไซต์</button>}<button type="button" onClick={() => void logout()}>ออกจากระบบ</button></div>}
+        </div>
         <input ref={fileInput} type="file" hidden multiple onChange={uploadSelected} />
-        <div className="sidebar-scroll studio-sidebar-scroll">
-          <div className="nav-caption">คลังเอกสาร</div>
-          <nav className="sidebar-nav studio-primary-nav">{navItems.map((item) => <button key={item.label} className={section === item.label ? "nav-item active" : "nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }}><span className="nav-icon">{item.icon}</span><span>{item.title}</span>{item.count !== undefined && <em>{item.count}</em>}</button>)}</nav>
-          <div className="nav-caption folder-caption-title">ประเภทไฟล์</div>
-          <nav className="sidebar-nav studio-type-nav">{filters.filter((item) => item !== "ทั้งหมด").map((item) => <button key={item} className={kind === item && section === "ทั้งหมด" ? "nav-item active" : "nav-item"} onClick={() => { setKind(item); setSection("ทั้งหมด"); setActiveFolderId(null); setQuery(""); setMobileMenu(false); }}><span className={"kind-dot dot-" + item} /><span>{item}</span><em>{typeCounts[item]}</em></button>)}</nav>
-          <div className="nav-section-heading"><span>โฟลเดอร์</span><button type="button" onClick={() => openFolderDialog()} title="สร้างโฟลเดอร์ใหม่">＋ ใหม่</button></div>
-          <nav className="sidebar-nav category-nav studio-folder-nav">
-            <button className={section === "เอกสาร" && !activeFolderId ? "nav-item active" : "nav-item"} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }}><span className="nav-icon">▤</span><span>ทุกหมวด</span><em>{documents.folders.length}</em></button>
-            {documents.folders.map((folder) => <button key={folder.id} className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "nav-item active" : "nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }}><span className="folder-nav-dot" style={{ background: folder.color || "#8b9b91" }}></span><span className="sidebar-folder-name">{folder.name}</span><em>{folderCount(folder.id)}</em></button>)}
-          </nav>
-        </div>
-        <div className="sidebar-bottom">
-          <div className="sidebar-account-caption">บัญชีที่กำลังใช้งาน</div>
-          <div className="profile"><div className="avatar">{user.email.slice(0, 1).toUpperCase()}</div><div><strong>{user.email}</strong><span>บัญชีส่วนตัว</span></div><button className="more" onClick={() => void logout()} title="ออกจากระบบ">ออก</button></div>
-        </div>
-      </aside>
-      {mobileMenu && <button className="scrim" aria-label="ปิดเมนู" onClick={() => setMobileMenu(false)} />}
-      <main className="main studio-main" onDragEnter={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (event.dataTransfer.files.length) addUploadFiles(event.dataTransfer.files); }}>
-        <header className="topbar topbar-reference studio-topbar"><div className="topbar-leading"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><span className="topbar-context">คลังเอกสาร <i>/</i> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</b></span></div><label className="topbar-search"><span>⌕</span><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาไฟล์หรือเอกสาร..." aria-label="ค้นหาไฟล์หรือเอกสาร" />{query && <button type="button" className="search-clear" aria-label="ล้างคำค้น" title="ล้างคำค้น" onClick={() => { setQuery(""); searchInputRef.current?.focus(); }}>×</button>}<kbd>Ctrl K</kbd></label><div className="top-actions"><span className="topbar-sync"><i />{documents.error ? "ซิงก์ไม่สำเร็จ" : documents.loading ? "กำลังซิงก์" : "อัปเดตแล้ว"}</span><button className="theme-toggle" type="button" onClick={() => setDarkMode((value) => !value)} aria-label={darkMode ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"} aria-pressed={darkMode} title={darkMode ? "โหมดสว่าง" : "โหมดมืด"}>{darkMode ? "☀" : "◐"}</button><button className="topbar-refresh" onClick={() => void documents.refresh()} title="รีเฟรชรายการ">↻</button><div className="profile-menu-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="เมนูบัญชี" aria-expanded={profileMenuOpen} title="บัญชีและหลังบ้าน"><span className="profile-trigger-avatar">{user.email.slice(0, 1).toUpperCase()}</span></button>{profileMenuOpen && <><button className="profile-menu-dismiss" aria-label="ปิดเมนู" onClick={() => setProfileMenuOpen(false)} /><div className="profile-menu"><div className="profile-menu-user">{user.email}</div><button onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}><span>▦</span> หลังบ้านเว็บไซต์</button>}</div></>}</div></div></header>
-        <div className="content studio-content">
-          <div className="page-heading studio-page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "เอกสาร" ? "จัดการโฟลเดอร์และเปิดดูเอกสารของคุณ" : "จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว"}</p></div>{section === "ภาพรวม" && <button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button>}</div>
-          {documents.error && <div className="demo-banner"><span className="demo-icon">!</span><div><strong>ระบบแจ้งเตือน</strong><p>{documents.error}</p><button className="filter-button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div></div>}
-          {section === "เอกสาร" ? (
-            <section className="folder-page studio-folder-page">
-              <div className="folder-page-heading"><div><h2>โฟลเดอร์ของฉัน</h2><p>เลือกโฟลเดอร์เพื่อเปิดดูเอกสารภายใน หรือสร้างโฟลเดอร์ใหม่</p></div><button className="primary-button" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์</button></div>
-              <div className="folder-view-toolbar"><span>จัดเรียงโฟลเดอร์</span>{renderDisplayModeMenu()}</div>
-              {documents.folders.length ? (displayMode === "table" ? <div className="folder-table-wrap"><table className="folder-table"><thead><tr><th>ชื่อโฟลเดอร์</th><th>จำนวนเอกสาร</th><th>จัดการ</th></tr></thead><tbody>{documents.folders.map((folder) => <tr key={folder.id}><td><button className="folder-table-name" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}><span className="folder-card-icon" style={{ color: folder.color, background: folder.color + "18" }}>▰</span><strong>{folder.name}</strong></button></td><td>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")}</td><td><button className="folder-card-edit" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button></td></tr>)}</tbody></table></div> : displayMode === "grouped" ? <div className="folder-groups">{Array.from(new Set(documents.folders.map((folder) => folder.icon || "folder"))).map((icon) => <section className="folder-group" key={icon}><h3>{icon === "briefcase" ? "งานและธุรกิจ" : icon === "image" ? "รูปภาพ" : icon === "file-text" ? "เอกสาร" : icon === "star" ? "รายการโปรด" : "โฟลเดอร์ทั่วไป"}</h3><div className="folder-grid folder-view-cards">{documents.folders.filter((folder) => (folder.icon || "folder") === icon).map((folder) => (
-                <article className="folder-card" key={folder.id}>
-                  <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
-                    <span className="folder-card-icon" style={{ color: folder.color, background: folder.color + "18" }}>{folder.icon === "image" ? "▧" : folder.icon === "briefcase" ? "▣" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : "▰"}</span>
-                    <span className="folder-card-copy"><strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small></span>
-                  </button>
-                  <button className="folder-card-edit" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button>
-                </article>
-              ))}</div></section>)}</div> : <div className={`folder-grid folder-view-${displayMode}`}>{documents.folders.map((folder) => (
-                <article className="folder-card" key={folder.id}>
-                  <button className="folder-card-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
-                    <span className="folder-card-icon" style={{ color: folder.color, background: folder.color + "18" }}>{folder.icon === "image" ? "▧" : folder.icon === "briefcase" ? "▣" : folder.icon === "file-text" ? "▤" : folder.icon === "star" ? "☆" : "▰"}</span>
-                    <span className="folder-card-copy"><strong>{folder.name}</strong><small>{(folder.fileCount + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folder.id).length).toLocaleString("th-TH")} เอกสาร</small></span>
-                  </button>
-                  <button className="folder-card-edit" title="ตั้งค่าโฟลเดอร์" onClick={() => openFolderDialog(folder)}>···</button>
-                </article>
-              ))}</div>) : <div className="folder-empty"><div>▱</div><strong>ยังไม่มีโฟลเดอร์</strong><p>สร้างโฟลเดอร์แรกเพื่อเริ่มจัดหมวดหมู่เอกสาร</p><button className="primary-button" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์แรก</button></div>}
-            </section>
-          ) : (
-          <>
-          {section === "ภาพรวม" && <section className="dashboard-stats studio-metrics" aria-label="สรุปคลังเอกสาร">
-            <button type="button" className="dashboard-stat dashboard-stat-total dashboard-stat-button" aria-label="เปิดไฟล์ทั้งหมด" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setQuery(""); }}>
-              <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▦</span><span className="dashboard-stat-label">ไฟล์ทั้งหมด</span></div>
-              <strong className="dashboard-stat-value"><NumberFlow value={libraryTotal} locales="th-TH" /></strong>
-              <span className="dashboard-stat-note">เอกสารในคลังส่วนตัว</span>
-            </button>
-            <button type="button" className="dashboard-stat dashboard-stat-storage dashboard-stat-button" aria-label="เปิดรายการไฟล์ที่ใช้พื้นที่จัดเก็บ" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setQuery(""); }}>
-              <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่จัดเก็บ Backblaze B2</span></div>
-              <strong className="dashboard-stat-value">{storageUsage ? `${(storageUsage.usedBytes / 1_000_000_000).toFixed(4)} GB` : "—"} <small>ใช้ไป</small></strong>
-              <span className="dashboard-stat-note">{storageUsage ? `เหลือ ${(storageUsage.freeRemainingBytes / 1_000_000_000).toFixed(4)} GB จากโควตาฟรี 10.0000 GB` : storageRemainingText}</span>
-              <span className="dashboard-stat-note">{storageUsage ? `ใช้แล้ว ${storagePercent.toFixed(2)}% · ${storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชันไฟล์` : "โควตาฟรีทั้งหมด 10.0000 GB"}</span>
-              <div className="dashboard-stat-track" role="progressbar" aria-label="ใช้พื้นที่ฟรีของ Backblaze B2" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storageProgress}><i style={{ width: `${storageProgress}%` }} /></div>
-              {storageUsage && <span className="dashboard-stat-note">ข้อมูลเฉพาะ bucket นี้ · อัปเดต {new Date(storageUsage.measuredAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</span>}
-              {!storageUsage && documents.storageError && <span className="dashboard-stat-note" role="status">ระบบจะลองอ่านข้อมูลให้อัตโนมัติทุก 15 วินาที</span>}
-            </button>
-            {filters.filter((item) => item !== "ทั้งหมด").map((item) => {
-              const bytes = bytesByKind[item];
-              const percent = formatPercent(bytes);
-              return <button type="button" className={`dashboard-stat dashboard-stat-kind dashboard-stat-button tone-${kindColor(item)}`} key={item} aria-label={`เปิดรายการ ${item}`} onClick={() => { setSection("ทั้งหมด"); setKind(item); setActiveFolderId(null); setQuery(""); }}>
-                <div className="dashboard-stat-heading"><span className="dashboard-stat-dot" /><span className="dashboard-stat-label">{item}</span></div>
-                <strong className="dashboard-stat-value"><NumberFlow value={typeCounts[item]} locales="th-TH" /> <small>ไฟล์</small></strong>
-                <span className="dashboard-stat-note">{formatDocumentSize(bytes)} · {percent}% ของพื้นที่</span>
-                <div className="dashboard-stat-track"><i style={{ width: `${percent}%` }} /></div>
-              </button>;
-            })}
-          </section>}
-          <section className="documents-panel studio-documents">
-            <div className="panel-heading"><div><h2>{section === "ภาพรวม" || section === "ล่าสุด" ? "รายการล่าสุด" : "รายการเอกสาร"}</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions">{renderDisplayModeMenu()}<button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" aria-expanded={advancedFiltersOpen} onClick={() => setAdvancedFiltersOpen((open) => !open)}>⌘ ตัวกรอง</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
-            {selectedVisible.length > 0 && <div className="bulk-toolbar" role="region" aria-label="การจัดการไฟล์ที่เลือก"><div><strong>เลือกแล้ว {selectedVisible.length} ไฟล์</strong><button type="button" onClick={() => setSelectedIds([])}>ยกเลิกการเลือก</button></div><div>{section === "ถังขยะ" ? <button type="button" onClick={() => void runBulkAction("restore")} disabled={documents.busy}>↶ กู้คืนที่เลือก</button> : <><button type="button" onClick={() => void runBulkAction("pin")} disabled={documents.busy}>☆ ปักหมุด / เอาหมุดออก</button><button type="button" className="bulk-danger" onClick={() => void runBulkAction("trash")} disabled={documents.busy}>♲ ย้ายไปถังขยะ</button></>}</div></div>}
-            <div className="toolbar toolbar-reference"><div className="toolbar-summary"><strong>{section === "ถังขยะ" ? "รายการที่ลบแล้ว" : section === "ปักหมุด" ? "เอกสารที่บันทึกไว้" : section === "ล่าสุด" ? "รายการล่าสุด" : "ไฟล์ทั้งหมด"}</strong><span>จัดเรียงและกรองเอกสารตามต้องการ</span></div><div className="toolbar-right"><label className="sort-control"><span>เรียงตาม</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select></label><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setDateFrom(""); setDateTo(""); setMinSizeKb(""); setMaxSizeKb(""); setFolderFilter(""); setSection("ภาพรวม"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
-            {advancedFiltersOpen && <div className="papra-advanced-filters" role="region" aria-label="ตัวกรองขั้นสูง">
-              <label>วันที่แก้ไขตั้งแต่<input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
-              <label>ถึงวันที่<input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
-              <label>ขนาดขั้นต่ำ (KB)<input type="number" min="0" value={minSizeKb} onChange={(event) => setMinSizeKb(event.target.value)} placeholder="ไม่กำหนด" /></label>
+      </header>
+
+      <div className="papra-layout">
+        <aside className={"papra-sidebar " + (mobileMenu ? "is-open" : "")}>
+          <div className="papra-sidebar-section">
+            <div className="papra-sidebar-heading">คลังเอกสาร</div>
+            {navItems.map((item) => <button key={item.label} type="button" className={section === item.label ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }}><span>{item.title}</span><small>{item.count}</small></button>)}
+          </div>
+          <div className="papra-sidebar-section">
+            <div className="papra-sidebar-heading">ประเภทไฟล์</div>
+            {filters.filter((item) => item !== "ทั้งหมด").map((item) => <button key={item} type="button" className={kind === item && section === "ทั้งหมด" ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setKind(item); setSection("ทั้งหมด"); setActiveFolderId(null); setMobileMenu(false); }}><span className={"papra-kind-dot " + kindColor(item)}></span><span>{item}</span><small>{typeCounts[item]}</small></button>)}
+          </div>
+          <div className="papra-sidebar-section">
+            <div className="papra-sidebar-heading papra-folder-heading"><span>โฟลเดอร์</span><button type="button" onClick={() => openFolderDialog()} aria-label="สร้างโฟลเดอร์">＋</button></div>
+            <button type="button" className={section === "เอกสาร" && !activeFolderId ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span>ทุกโฟลเดอร์</span><small>{documents.folders.length}</small></button>
+            {documents.folders.map((folder) => <div className="papra-folder-nav-row" key={folder.id}>
+              <button type="button" className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="papra-folder-dot" style={{ background: folder.color || "#888" }}></span><span className="papra-folder-label">{folder.name}</span><small>{folderCount(folder.id)}</small></button>
+              <button type="button" className="papra-folder-edit" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button>
+            </div>)}
+          </div>
+          <div className="papra-sidebar-bottom">
+            <div className="papra-user"><span className="papra-avatar">{user.email.slice(0, 1).toUpperCase()}</span><span><strong>{user.email}</strong><small>บัญชีส่วนตัว</small></span><button type="button" onClick={() => void logout()}>ออก</button></div>
+          </div>
+        </aside>
+        {mobileMenu && <button className="papra-mobile-scrim" type="button" onClick={() => setMobileMenu(false)} aria-label="ปิดเมนู" />}
+
+        <main className="papra-main" onDragEnter={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (event.dataTransfer.files.length) addUploadFiles(event.dataTransfer.files); }}>
+          <div className="papra-page-heading">
+            <div><div className="papra-eyebrow">DOCUMENT ARCHIVE</div><h1>{section === "ภาพรวม" ? "เอกสารทั้งหมด" : section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>จัดเก็บ ค้นหา และจัดการเอกสารของคุณในที่เดียว</p></div>
+            <div className="papra-heading-actions"><span className="papra-sync">{documents.error ? "ซิงก์มีปัญหา" : documents.loading ? "กำลังซิงก์…" : "ซิงก์แล้ว"}</span><button type="button" className="papra-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div>
+          </div>
+
+          {documents.error && <div className="papra-alert" role="alert"><strong>ไม่สามารถโหลดข้อมูลบางส่วนได้</strong><span>{documents.error}</span><button type="button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div>}
+
+          {section === "เอกสาร" ? <section className="papra-folder-page">
+            <div className="papra-section-heading"><div><h2>โฟลเดอร์ของฉัน</h2><p>เลือกโฟลเดอร์เพื่อดูเอกสาร หรือสร้างโฟลเดอร์ใหม่</p></div><button type="button" className="papra-button papra-primary" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์</button></div>
+            {documents.folders.length === 0 ? <div className="papra-empty"><strong>ยังไม่มีโฟลเดอร์</strong><p>สร้างโฟลเดอร์แรกเพื่อจัดระเบียบเอกสาร</p></div> : <div className="papra-folder-grid">{documents.folders.map((folder) => <article className="papra-folder-card" key={folder.id}>
+              <button type="button" className="papra-folder-open" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}><span className="papra-folder-icon" style={{ color: folder.color, background: folder.color + "18" }}>▰</span><span><strong>{folder.name}</strong><small>{folderCount(folder.id)} เอกสาร</small></span></button>
+              <button type="button" className="papra-folder-settings" onClick={() => openFolderDialog(folder)} aria-label="ตั้งค่าโฟลเดอร์">···</button>
+            </article>)}</div>}
+          </section> : <>
+            <section className={"papra-filters " + (advancedFiltersOpen ? "is-open" : "")} aria-label="ตัวกรองขั้นสูง">
+              <label>ประเภทไฟล์<select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{filters.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+              <label>โฟลเดอร์<select value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="">ทั้งหมด</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
+              <label>วันที่ตั้งแต่<input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+              <label>วันที่ถึง<input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+              <label>ขนาดขั้นต่ำ (KB)<input type="number" min="0" value={minSizeKb} onChange={(event) => setMinSizeKb(event.target.value)} placeholder="0" /></label>
               <label>ขนาดสูงสุด (KB)<input type="number" min="0" value={maxSizeKb} onChange={(event) => setMaxSizeKb(event.target.value)} placeholder="ไม่จำกัด" /></label>
-              <label>โฟลเดอร์<select value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="">ทุกโฟลเดอร์</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
-              <div className="papra-filter-actions"><button type="button" className="filter-button" onClick={() => { setDateFrom(""); setDateTo(""); setMinSizeKb(""); setMaxSizeKb(""); setFolderFilter(""); }}>ล้างตัวกรอง</button><button type="button" className="primary-button" onClick={() => setAdvancedFiltersOpen(false)}>เสร็จสิ้น</button></div>
-            </div>}
-            <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}<span>{typeCounts[filter]}</span></button>)}</div>
-            {displayMode === "table" ? <div className="table-wrap table-wrap-reference"><table className="archive-table"><thead><tr><th className="file-col"><span>ชื่อไฟล์</span><input className="archive-select-checkbox" type="checkbox" aria-label="เลือกไฟล์ที่แสดงทั้งหมด" checked={visible.length > 0 && visible.every((doc) => selectedIds.includes(doc.id))} onChange={(event) => selectVisible(event.target.checked)} /></th><th>ประเภท</th><th>แก้ไขล่าสุด</th><th>ขนาดไฟล์</th><th>โฟลเดอร์</th><th className="action-col">การดำเนินการ</th></tr></thead><tbody ref={tableListRef}>
-              {visible.map((doc) => <tr key={doc.id}>
-                <td className="file-name-cell"><input className="archive-select-checkbox" type="checkbox" aria-label={`เลือก ${doc.name}`} checked={selectedIds.includes(doc.id)} onChange={() => toggleSelected(doc.id)} /><button className="file-name file-name-inline" title={doc.name} onClick={() => setSelected(doc)}><span className="file-row-badge">{(doc.name.split(".").pop() || "FILE").toUpperCase()}</span><span className="file-row-title">{doc.name}</span></button></td>
-                <td><span className={`type-pill ${kindColor(doc.kind)}`}>{doc.kind}</span></td><td className="muted-cell">{dateLabel(doc.updatedAt)}</td><td className="muted-cell file-size-cell">{formatDocumentSize(doc.size)}</td><td><button type="button" className="folder-move-button" disabled={documents.busy || section === "ถังขยะ"} onClick={() => openMoveDialog(doc)}>{doc.folderId ? "เปลี่ยนโฟลเดอร์" : "＋ ย้ายเข้าโฟลเดอร์"}</button></td>
-                <td><div className="row-actions">{section === "ถังขยะ" ? <><button title="กู้คืน" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)), setNotice("กู้คืนไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button title="ลบถาวร" disabled={documents.busy} onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) { if (doc.id.startsWith("sample-")) { setSampleFiles((files) => files.filter((file) => file.id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePinnedIds((ids) => ids.filter((id) => id !== doc.id)); setSampleFolderMap((map) => { const next = { ...map }; delete next[doc.id]; return next; }); setNotice("ลบไฟล์ตัวอย่างถาวรแล้ว"); } else void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); } }}>×</button></> : <><button className={doc.pinned ? "pinned" : ""} title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]), setNotice(doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button>{!doc.id.startsWith("sample-") && <button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button>}<button title="ย้ายไปถังขยะ" disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]), setNotice("ย้ายไฟล์ตัวอย่างไปถังขยะแล้ว")) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}</div></td>
-              </tr>)}
-            </tbody></table>
-              {documents.loading && <div className="empty-state"><strong>กำลังโหลดเอกสาร…</strong></div>}
-              {!documents.loading && visible.length === 0 && <div className="empty-state"><div>⌕</div><strong>{query || kind !== "ทั้งหมด" ? "ไม่พบไฟล์ที่ตรงกับเงื่อนไข" : "ยังไม่มีเอกสารในรายการนี้"}</strong><p>{query || kind !== "ทั้งหมด" ? "ลองเปลี่ยนคำค้นหรือเลือกประเภทไฟล์อื่น" : "อัปโหลดไฟล์แรกเพื่อเริ่มจัดเก็บเอกสารของคุณ"}</p>{query || kind !== "ทั้งหมด" ? <button className="filter-button" onClick={() => { setQuery(""); setKind("ทั้งหมด"); }}>ล้างตัวกรอง</button> : <button className="primary-button" onClick={() => fileInput.current?.click()}>＋ อัปโหลดเอกสาร</button>}</div>}
-            </div> : displayMode === "grouped" ? <div className="document-groups">{Array.from(new Set(visible.map((doc) => doc.kind))).map((group) => <section className="document-group" key={group}><h3><span className={`type-pill ${kindColor(group)}`}>{group}</span><small>{visible.filter((doc) => doc.kind === group).length} ไฟล์</small></h3><div className="document-card-grid">{visible.filter((doc) => doc.kind === group).map((doc) => <article className="document-card" key={doc.id}><button className="document-card-main" onClick={() => setSelected(doc)}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span><strong>{doc.name}</strong><small>{formatDocumentSize(doc.size)} · {dateLabel(doc.createdAt)}</small></span></button><div className="document-card-meta"><span>{doc.folderId ? documents.folders.find((folder) => folder.id === doc.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</span><button type="button" className="folder-move-button" disabled={documents.busy || section === "ถังขยะ"} onClick={() => openMoveDialog(doc)}>ย้าย</button></div></article>)}</div></section>)}</div> : <div className={`document-view document-view-${displayMode}`} ref={documentListRef}>{visible.map((doc) => <article className="document-view-item" key={doc.id}><button className="document-view-main" onClick={() => setSelected(doc)}><span className={`file-icon ${kindColor(doc.kind)}`}>{doc.kind === "รูปภาพ" ? "▧" : doc.kind === "Excel" ? "▦" : "▤"}</span><span className="document-view-copy"><strong>{doc.name}</strong><small>{doc.kind} · {formatDocumentSize(doc.size)} · {dateLabel(doc.createdAt)}</small></span></button><span className="document-view-folder">{doc.folderId ? documents.folders.find((folder) => folder.id === doc.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</span><div className="document-view-actions"><button type="button" className="folder-move-icon" title="ย้ายไปยังโฟลเดอร์" disabled={documents.busy || section === "ถังขยะ"} onClick={() => openMoveDialog(doc)}>↗</button><button className={doc.pinned ? "pinned" : ""} title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} disabled={documents.busy} onClick={() => doc.id.startsWith("sample-") ? (setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]), setNotice(doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>☆</button>{!doc.id.startsWith("sample-") && <button title="เปลี่ยนชื่อ" onClick={() => { setRenameTarget(doc); setRenameValue(doc.name); }}>✎</button>}<button title="ย้ายไปถังขยะ" disabled={documents.busy || section === "ถังขยะ"} onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]), setNotice("ย้ายไฟล์ตัวอย่างไปถังขยะแล้ว")) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></div></article>)}</div>}
-            <div className="table-footer"><span>แสดง {visible.length} จาก {section === "ถังขยะ" ? (documents.stats.trash + demoTrash.length) : section === "ปักหมุด" ? (documents.stats.pinned + demoActive.filter((file) => file.pinned).length) : section === "ล่าสุด" ? recentTotal : section === "โฟลเดอร์" ? (activeFolder?.fileCount || 0) + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === activeFolderId).length : libraryTotal} รายการ</span><span>ข้อมูลบัญชี + ไฟล์ตัวอย่างทดสอบ</span></div>
-          </section>
-          </>
-          )}
-          <footer className="page-footer studio-footer"><span>backupmilky <b>·</b> คลังเอกสารส่วนตัว</span><span>Private Document Archive</span></footer>
+              <label>เรียงตาม<select value={sort} onChange={(event) => setSort(event.target.value)}><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select></label>
+              <div className="papra-filter-actions"><button type="button" className="papra-button" onClick={() => { setKind("ทั้งหมด"); setFolderFilter(""); setDateFrom(""); setDateTo(""); setMinSizeKb(""); setMaxSizeKb(""); setSort("ใหม่ล่าสุด"); }}>ล้างตัวกรอง</button></div>
+            </section>
+
+            <div className="papra-chips">
+              {kind !== "ทั้งหมด" && <button type="button" className="papra-chip" onClick={() => setKind("ทั้งหมด")}>{kind} ×</button>}
+              {folderFilter && <button type="button" className="papra-chip" onClick={() => setFolderFilter("")}>{documents.folders.find((folder) => folder.id === folderFilter)?.name || "โฟลเดอร์"} ×</button>}
+              {dateFrom && <button type="button" className="papra-chip" onClick={() => setDateFrom("")}>ตั้งแต่ {dateFrom} ×</button>}
+              {dateTo && <button type="button" className="papra-chip" onClick={() => setDateTo("")}>ถึง {dateTo} ×</button>}
+              {minSizeKb && <button type="button" className="papra-chip" onClick={() => setMinSizeKb("")}>≥ {minSizeKb} KB ×</button>}
+              {maxSizeKb && <button type="button" className="papra-chip" onClick={() => setMaxSizeKb("")}>≤ {maxSizeKb} KB ×</button>}
+              {query && <button type="button" className="papra-chip" onClick={() => setQuery("")}>ค้นหา: {query} ×</button>}
+            </div>
+
+            <div className="papra-results-bar"><span>{visible.length.toLocaleString("th-TH")} รายการ</span><span>รวม {formatDocumentSize(visible.reduce((sum, file) => sum + file.size, 0))}</span></div>
+
+            {selectedIds.length > 0 && <div className="papra-bulk-bar"><span>เลือกแล้ว {selectedIds.length} รายการ</span><button type="button" onClick={() => void runBulkAction("pin")}>☆ ปักหมุด</button><button type="button" onClick={() => void runBulkAction(section === "ถังขยะ" ? "restore" : "trash")}>{section === "ถังขยะ" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button><button type="button" onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
+
+            <section className="papra-table" aria-label="รายการเอกสาร">
+              <div className="papra-table-head"><span><input type="checkbox" aria-label="เลือกทั้งหมด" checked={visible.length > 0 && visible.every((doc) => selectedIds.includes(doc.id))} onChange={(event) => selectVisible(event.target.checked)} /></span><span>ชื่อเอกสาร</span><span>ประเภท</span><span>วันที่</span><span>ขนาด</span><span>การจัดการ</span></div>
+              {visible.map((doc) => <article className="papra-table-row" key={doc.id} onClick={() => setSelected(doc)}>
+                <span className="papra-select-cell"><input type="checkbox" aria-label={"เลือก " + doc.name} checked={selectedIds.includes(doc.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelected(doc.id)} /></span>
+                <button type="button" className="papra-file-cell" onClick={(event) => { event.stopPropagation(); setSelected(doc); }}><span className={"papra-file-type " + kindColor(doc.kind)}>{(doc.name.split(".").pop() || "FILE").toUpperCase()}</span><span><strong>{doc.name}</strong><small>{doc.folderId ? documents.folders.find((folder) => folder.id === doc.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</small></span></button>
+                <span className="papra-muted">{doc.kind}</span><span className="papra-muted">{dateLabel(doc.updatedAt)}</span><span className="papra-muted">{formatDocumentSize(doc.size)}</span>
+                <span className="papra-row-actions" onClick={(event) => event.stopPropagation()}>
+                  {section === "ถังขยะ" ? <><button type="button" title="กู้คืน" onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)), setNotice("กู้คืนไฟล์ตัวอย่างแล้ว")) : void doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว")}>↶</button><button type="button" title="ลบถาวร" onClick={() => { if (window.confirm("ลบเอกสารนี้ถาวรใช่หรือไม่?")) { if (doc.id.startsWith("sample-")) { setSampleFiles((files) => files.filter((file) => file.id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); } else void doAction(() => documents.deletePermanently(doc.id), "ลบเอกสารถาวรแล้ว"); } }}>×</button></> : <><button type="button" title={doc.pinned ? "นำออกจากปักหมุด" : "ปักหมุด"} onClick={() => doc.id.startsWith("sample-") ? (setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]), setNotice(doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")) : void doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว")}>{doc.pinned ? "★" : "☆"}</button><button type="button" title="ย้ายไปโฟลเดอร์" onClick={() => openMoveDialog(doc)}>↗</button><button type="button" title="ย้ายไปถังขยะ" onClick={() => doc.id.startsWith("sample-") ? (setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]), setNotice("ย้ายไฟล์ตัวอย่างไปถังขยะแล้ว")) : void doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว")}>♲</button></>}
+                </span>
+              </article>)}
+              {documents.loading && <div className="papra-empty"><strong>กำลังโหลดเอกสาร…</strong></div>}
+              {!documents.loading && visible.length === 0 && <div className="papra-empty"><strong>ไม่พบเอกสาร</strong><p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์ใหม่</p><button type="button" className="papra-button papra-primary" onClick={() => fileInput.current?.click()}>＋ อัปโหลดเอกสาร</button></div>}
+            </section>
+          </>}
+          <footer className="papra-footer"><span>Archive · Private Document Library</span><span>{user.email}</span></footer>
+        </main>
+      </div>
+
+      {dragActive && <div className="papra-drop-overlay"><div><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเพิ่มเอกสาร</p></div></div>}
+      {uploadOpen && <div className="papra-modal-backdrop" onClick={() => { if (!uploading) setUploadOpen(false); }}><section className="papra-modal papra-upload-modal" role="dialog" aria-modal="true" aria-labelledby="papra-upload-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-upload-title">อัปโหลดเอกสาร</h2><p>เลือกหลายไฟล์และติดตามสถานะการอัปโหลด</p></div><button type="button" onClick={() => setUploadOpen(false)} disabled={uploading}>×</button></header><UploadDashboard apiBase={apiBase} token={token} initialFiles={uploadFiles} onUploadingChange={setUploading} onUploaded={async (count, hasFailures) => { if (count > 0) await documents.refresh(); if (hasFailures) { setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์ แต่ยังมีไฟล์ที่ไม่สำเร็จ"); return; } setUploadOpen(false); setUploadFiles([]); setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์"); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }} /></section></div>}
+      {accountOpen && user && <AccountPanel user={user} token={sessionStorage.getItem(SESSION_STORAGE_KEY) || ""} onClose={() => setAccountOpen(false)} onLogout={() => { setAccountOpen(false); void logout(); }} />}
+
+      {selected && <><button type="button" className="papra-drawer-scrim" onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด" /><aside className="papra-drawer" role="dialog" aria-modal="true" aria-label="รายละเอียดเอกสาร">
+        <header><div><small>DOCUMENT PREVIEW</small><h2>{selected.name}</h2></div><button type="button" onClick={() => setSelected(null)} aria-label="ปิด">×</button></header>
+        <div className="papra-preview-body">
+          {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="papra-preview-message"><strong>ไม่มีตัวแสดงตัวอย่างสำหรับไฟล์นี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดู</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
         </div>
-      </main>
-      {dragActive && <div className="upload-drop-overlay" aria-live="polite"><div className="upload-drop-card"><span className="upload-drop-icon">↓</span><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเลือกเอกสารเข้าคิวอัปโหลด</p></div></div>}
-      {uploadOpen && <div className="modal-backdrop upload-modal-backdrop" onClick={() => { if (!uploading) setUploadOpen(false); }}><motion.section className="upload-modal upload-modal-uppy" initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 360, damping: 30 }} role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" onClick={(event) => event.stopPropagation()}><header className="upload-modal-head"><div><h3 id="upload-modal-title">อัปโหลดเอกสาร</h3><p>เพิ่มหลายไฟล์พร้อมติดตามสถานะและลองส่งใหม่เมื่อมีข้อผิดพลาด</p></div><button type="button" aria-label="ปิด" disabled={uploading} onClick={() => setUploadOpen(false)}>×</button></header><div className="uppy-upload-content"><UploadDashboard apiBase={apiBase} token={token} initialFiles={uploadFiles} onUploadingChange={setUploading} onUploaded={async (count, hasFailures) => { if (count > 0) await documents.refresh(); if (hasFailures) { setNotice(`อัปโหลดสำเร็จ ${count} ไฟล์ · ยังมีไฟล์ที่ไม่สำเร็จ กรุณาลองใหม่ในหน้าต่างนี้`); return; } setUploadOpen(false); setUploadFiles([]); setNotice(`อัปโหลดสำเร็จ ${count} ไฟล์ · แสดงในรายการล่าสุดแล้ว`); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }} /></div></motion.section></div>}{accountOpen && user && <AccountPanel user={user} token={sessionStorage.getItem(SESSION_STORAGE_KEY) || ""} onClose={() => setAccountOpen(false)} onLogout={() => { setAccountOpen(false); void logout(); }} />}
-      {selected && <div className="modal-backdrop preview-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง PDF…</strong></div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง Excel…</strong></div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
-      {moveTarget && <div className="modal-backdrop" onClick={() => { if (!documents.busy) setMoveTarget(null); }}><section className="rename-modal folder-modal move-folder-modal" role="dialog" aria-modal="true" aria-labelledby="move-folder-title" onClick={(event) => event.stopPropagation()}><h3 id="move-folder-title">ย้ายไฟล์ไปยังโฟลเดอร์</h3><p className="move-folder-filename" title={moveTarget.name}>{moveTarget.name}</p><label htmlFor="move-folder-search">ค้นหาโฟลเดอร์ปลายทาง</label><input id="move-folder-search" className="move-folder-search" type="search" value={moveFolderQuery} onChange={(event) => { setMoveFolderQuery(event.target.value); setMoveFolderId(""); }} placeholder="พิมพ์ชื่อโฟลเดอร์…" autoComplete="off" /><label htmlFor="move-folder-select">เลือกปลายทาง</label><select id="move-folder-select" className="move-folder-select" value={moveFolderId} onChange={(event) => { setMoveFolderId(event.target.value); setMoveFolderQuery(""); }}><option value="">ไม่จัดหมวดหมู่ (ย้ายออกจากโฟลเดอร์)</option>{documents.folders.filter((folder) => folder.name.toLocaleLowerCase("th").includes(moveFolderQuery.trim().toLocaleLowerCase("th"))).map((folder) => <option key={folder.id} value={folder.id}>{folder.name} · {folderCount(folder.id)} ไฟล์</option>)}</select>{moveFolderQuery.trim() && documents.folders.every((folder) => !folder.name.toLocaleLowerCase("th").includes(moveFolderQuery.trim().toLocaleLowerCase("th"))) && <small className="move-folder-no-results">ไม่พบโฟลเดอร์ที่ตรงกับคำค้น</small>}{moveError && <div className="login-error folder-error" role="alert">{moveError}</div>}<div className="folder-modal-actions"><button className="filter-button" onClick={() => setMoveTarget(null)} disabled={documents.busy}>ยกเลิก</button><button className="primary-button" onClick={() => void saveMove()} disabled={documents.busy || Boolean(moveFolderQuery.trim())}>{documents.busy ? "กำลังย้าย…" : "ยืนยันการย้าย"}</button></div></section></div>}
-      {folderDialog && <div className="modal-backdrop" onClick={() => { if (!documents.busy) setFolderDialog(false); }}><div className="rename-modal folder-modal" onClick={(event) => event.stopPropagation()}><h3>{folderEditId ? "ตั้งค่าโฟลเดอร์" : "สร้างโฟลเดอร์"}</h3><p>จัดระเบียบเอกสารด้วยชื่อ สี และไอคอน</p><label>ชื่อโฟลเดอร์</label><input autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveFolder(); }} /><label>สีประจำโฟลเดอร์</label><div className="folder-colors">{["#D69A36","#D66D67","#C45D91","#8B78B8","#6286BB","#3B9A91","#4E9C78","#718078"].map((color) => <button key={color} type="button" aria-label={color} className={folderColor === color ? "color-choice selected" : "color-choice"} style={{ background: color }} onClick={() => setFolderColor(color)} />)}</div><label>ไอคอน</label><div className="folder-icons">{["folder","folder-open","briefcase","image","file-text","star","bookmark","heart","book-open","archive","cloud","shield-check"].map((icon) => <button key={icon} type="button" className={folderIcon === icon ? "icon-choice selected" : "icon-choice"} onClick={() => setFolderIcon(icon)}>{icon === "folder" ? "▰" : icon === "folder-open" ? "▱" : icon === "briefcase" ? "▣" : icon === "image" ? "▧" : icon === "file-text" ? "▤" : icon === "star" ? "☆" : icon === "bookmark" ? "▮" : icon === "heart" ? "♡" : icon === "book-open" ? "▥" : icon === "archive" ? "▤" : icon === "cloud" ? "☁" : "◇"}</button>)}</div>{folderError && <div className="login-error folder-error" role="alert">{folderError}</div>}<div className="folder-modal-actions">{folderEditId && <button className="filter-button danger-button" onClick={() => void deleteFolderFromDialog()} disabled={documents.busy}>ลบโฟลเดอร์</button>}<button className="filter-button" onClick={() => setFolderDialog(false)} disabled={documents.busy}>ยกเลิก</button><button className="primary-button" onClick={() => void saveFolder()} disabled={!folderName.trim() || documents.busy}>{documents.busy ? "กำลังบันทึก…" : "บันทึก"}</button></div></div></div>}
-      {renameTarget && <div className="modal-backdrop" onClick={() => setRenameTarget(null)}><div className="rename-modal" onClick={(event) => event.stopPropagation()}><h3>เปลี่ยนชื่อเอกสาร</h3><p>ชื่อใหม่จะแสดงในคลังเอกสารของคุณ</p><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /><div><button className="filter-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button className="primary-button" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></div></div></div>}
-      <Toaster position="bottom-center" duration={3000} closeButton theme="system" toastOptions={{ className: "backupmilky-toast" }} />
-      <nav className="mobile-bottom">{navItems.slice(0, 4).map((item) => <button key={item.label} className={section === item.label ? "active" : ""} onClick={() => { setSection(item.label); setActiveFolderId(null); }}><span>{item.icon}</span>{item.label}</button>)}</nav>
+        <dl className="papra-file-details"><div><dt>ประเภท</dt><dd>{selected.kind}</dd></div><div><dt>ขนาด</dt><dd>{formatDocumentSize(selected.size)}</dd></div><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
+        <div className="papra-drawer-actions">
+          {section === "ถังขยะ" ? <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => ids.filter((id) => id !== selected.id)); else void doAction(() => documents.restore(selected.id), "กู้คืนเอกสารแล้ว"); setSelected(null); }}>กู้คืน</button> : <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSamplePinnedIds((ids) => selected.pinned ? ids.filter((id) => id !== selected.id) : [...ids, selected.id]); else void doAction(() => documents.setPinned(selected.id, !selected.pinned), selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว"); setSelected(null); }}>{selected.pinned ? "นำหมุดออก" : "ปักหมุด"}</button>}
+          <button type="button" className="papra-button" onClick={() => { openMoveDialog(selected); setSelected(null); }}>ย้ายโฟลเดอร์</button>
+          {!selected.id.startsWith("sample-") && section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
+          {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, selected.id])]); else void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
+          {previewUrl && <a className="papra-button papra-primary" href={previewUrl} download={selected.name}>ดาวน์โหลด</a>}
+        </div>
+      </aside></>}
+
+      {moveTarget && <div className="papra-modal-backdrop" onClick={() => { if (!documents.busy) setMoveTarget(null); }}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-move-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-move-title">ย้ายเอกสาร</h2><p>{moveTarget.name}</p></div><button type="button" onClick={() => setMoveTarget(null)}>×</button></header><label>ค้นหาโฟลเดอร์<input type="search" value={moveFolderQuery} onChange={(event) => { setMoveFolderQuery(event.target.value); setMoveFolderId(""); }} placeholder="พิมพ์ชื่อโฟลเดอร์" /></label><label>ปลายทาง<select value={moveFolderId} onChange={(event) => { setMoveFolderId(event.target.value); setMoveFolderQuery(""); }}><option value="">ไม่จัดหมวดหมู่</option>{documents.folders.filter((folder) => folder.name.toLocaleLowerCase("th").includes(moveFolderQuery.trim().toLocaleLowerCase("th"))).map((folder) => <option key={folder.id} value={folder.id}>{folder.name} · {folderCount(folder.id)} ไฟล์</option>)}</select></label>{moveError && <p className="papra-form-error">{moveError}</p>}<footer><button type="button" className="papra-button" onClick={() => setMoveTarget(null)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveMove()} disabled={documents.busy || Boolean(moveFolderQuery.trim())}>ยืนยันการย้าย</button></footer></section></div>}
+
+      {folderDialog && <div className="papra-modal-backdrop" onClick={() => { if (!documents.busy) setFolderDialog(false); }}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-folder-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-folder-title">{folderEditId ? "ตั้งค่าโฟลเดอร์" : "สร้างโฟลเดอร์"}</h2><p>จัดระเบียบเอกสารของคุณ</p></div><button type="button" onClick={() => setFolderDialog(false)}>×</button></header><label>ชื่อโฟลเดอร์<input autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveFolder(); }} placeholder="ชื่อโฟลเดอร์" /></label><label>สีประจำโฟลเดอร์<div className="papra-color-choices">{["#D69A36","#D66D67","#C45D91","#8B78B8","#6286BB","#3B9A91","#4E9C78","#718078"].map((color) => <button key={color} type="button" aria-label={color} className={folderColor === color ? "is-selected" : ""} style={{ background: color }} onClick={() => setFolderColor(color)} />)}</div></label><label>ไอคอน<select value={folderIcon} onChange={(event) => setFolderIcon(event.target.value)}><option value="folder">โฟลเดอร์</option><option value="briefcase">งาน</option><option value="image">รูปภาพ</option><option value="file-text">เอกสาร</option><option value="star">รายการโปรด</option></select></label>{folderError && <p className="papra-form-error">{folderError}</p>}<footer>{folderEditId && <button type="button" className="papra-button papra-danger" onClick={() => void deleteFolderFromDialog()} disabled={documents.busy}>ลบโฟลเดอร์</button>}<button type="button" className="papra-button" onClick={() => setFolderDialog(false)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveFolder()} disabled={!folderName.trim() || documents.busy}>บันทึก</button></footer></section></div>}
+
+      {renameTarget && <div className="papra-modal-backdrop" onClick={() => setRenameTarget(null)}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-rename-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-rename-title">เปลี่ยนชื่อเอกสาร</h2><p>ชื่อใหม่จะแสดงในคลังเอกสาร</p></div><button type="button" onClick={() => setRenameTarget(null)}>×</button></header><label>ชื่อไฟล์<input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /></label><footer><button type="button" className="papra-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></footer></section></div>}
+
+      <Toaster position="bottom-center" duration={3000} closeButton theme={darkMode ? "dark" : "light"} />
     </div>
   );
 }

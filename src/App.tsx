@@ -5,9 +5,9 @@ const OwnerBackoffice = lazy(() => import("./OwnerBackoffice"));
 
 function AppLoading() {
   return (
-    <main className="login-shell" aria-live="polite">
-      <div className="login-card">
-        <div className="brand-mark">b.</div>
+    <main className="papra-login-shell" aria-live="polite">
+      <div className="papra-login-card">
+        <div className="papra-brand-mark">b.</div>
         <p>กำลังเปิดคลังเอกสาร…</p>
       </div>
     </main>
