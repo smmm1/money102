@@ -10,7 +10,8 @@
     "format": "oxfmt",
     "check": "tsc --noEmit",
     "test:excel-preview": "node scripts/test-excel-preview.mjs",
-    "test:document-previews": "node scripts/test-document-previews.mjs"
+    "test:document-previews": "node scripts/test-document-previews.mjs",
+    "test:auth-session": "node --experimental-strip-types --test tests/auth-session.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
