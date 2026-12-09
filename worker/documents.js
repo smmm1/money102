@@ -342,7 +342,7 @@ async function getB2StorageUsage(env) {
     measuredAt: new Date().toISOString(),
   };
   b2StorageUsageCache = result;
-  b2StorageUsageCacheUntil = Date.now() + 60 * 1000;
+  b2StorageUsageCacheUntil = Date.now() + 5 * 1000;
   return result;
 }
 
