@@ -50,9 +50,8 @@ test("real Backblaze B2 test bucket supports upload, download, and delete", {
     assert.deepEqual(actual, payload, "Downloaded object bytes must match the uploaded payload");
 
     await deleteStoredObject(env, key);
-    uploaded = false;
-
     assert.equal(await getStoredObject(env, key), null, "Deleted object should no longer be readable");
+    uploaded = false;
   } finally {
     if (uploaded) {
       await deleteStoredObject(env, key);
