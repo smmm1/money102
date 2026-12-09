@@ -480,6 +480,34 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
   return { skipped: false, purged };
 }
 
+async function readBoundedRequestBody(request, maxBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("request body exceeds upload limit").catch(() => {});
+        throw new Error("ขนาดข้อมูลอัปโหลดเกินกำหนด");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 async function handleDocumentRequest(request, env, user) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -617,8 +645,13 @@ async function handleDocumentRequest(request, env, user) {
     const contentLength = Number(request.headers.get("Content-Length") || 0);
     if (contentLength > MAX_FILE_BYTES + 128 * 1024) return responseJson(request, env, { error: "ไฟล์มีขนาดเกิน 25 MB" }, 413);
     let form;
-    try { form = await request.formData(); } catch {
-      return responseJson(request, env, { error: "รูปแบบข้อมูลอัปโหลดไม่ถูกต้อง" }, 400);
+    try {
+      const bodyBytes = await readBoundedRequestBody(request, MAX_FILE_BYTES + 128 * 1024);
+      const boundedRequest = new Request(request.url, { method: "POST", headers: request.headers, body: bodyBytes });
+      form = await boundedRequest.formData();
+    } catch (error) {
+      const tooLarge = error instanceof Error && error.message.includes("เกินกำหนด");
+      return responseJson(request, env, { error: tooLarge ? "ไฟล์มีขนาดเกิน 25 MB" : "รูปแบบข้อมูลอัปโหลดไม่ถูกต้อง" }, tooLarge ? 413 : 400);
     }
     const file = form.get("file");
     if (!(file instanceof File)) return responseJson(request, env, { error: "ไม่พบไฟล์ที่ต้องการอัปโหลด" }, 400);
@@ -757,4 +790,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest, purgeExpiredDocuments, classifyFile, inspectZipArchive };
+export { handleDocumentRequest, purgeExpiredDocuments, classifyFile, inspectZipArchive, readBoundedRequestBody };
