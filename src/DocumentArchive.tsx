@@ -1,7 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import { motion } from "motion/react";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
-import NumberFlow from "@number-flow/react";
 import { toast, Toaster } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
 import {
@@ -154,13 +152,8 @@ export default function DocumentArchive() {
   const [folderName, setFolderName] = useState("");
   const [folderColor, setFolderColor] = useState("#D69A36");
   const [folderIcon, setFolderIcon] = useState("folder");
-  type DisplayMode = "table";
-  const [displayMode] = useState<DisplayMode>("table");
-  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
-  const renderDisplayModeMenu = () => null;
+  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId]);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [tableListRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180, easing: "ease-out" });
-  const [documentListRef] = useAutoAnimate<HTMLDivElement>({ duration: 180, easing: "ease-out" });
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -177,12 +170,6 @@ export default function DocumentArchive() {
   useEffect(() => {
     try { localStorage.setItem("backupmilky.sample-folder-map", JSON.stringify(sampleFolderMap)); } catch { /* storage may be unavailable */ }
   }, [sampleFolderMap]);
-  useEffect(() => {
-    try {
-      localStorage.setItem("backupmilky.display-mode", displayMode);
-      localStorage.setItem("backupmilky.folder-view", displayMode);
-    } catch { /* storage may be unavailable */ }
-  }, [displayMode]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
   useEffect(() => { try { localStorage.setItem("backupmilky.sample-deleted", JSON.stringify(samplePermanentlyDeletedIds)); } catch { /* storage may be unavailable */ } }, [samplePermanentlyDeletedIds]);
@@ -527,19 +514,6 @@ export default function DocumentArchive() {
   const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
     + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
   const totalBytes = libraryItems.reduce((sum, file) => sum + file.size, 0);
-  const bytesByKind = Object.fromEntries(filters.filter((item) => item !== "ทั้งหมด").map((item) => [
-    item,
-    libraryItems.filter((file) => file.kind === item).reduce((sum, file) => sum + file.size, 0),
-  ])) as Record<Exclude<Kind, "ทั้งหมด">, number>;
-  const formatPercent = (bytes: number) => Math.round((bytes / Math.max(totalBytes, 1)) * 100);
-  const storageUsage = documents.storageUsage;
-  const storagePercent = storageUsage?.freeUsagePercent ?? 0;
-  const storageProgress = Math.min(100, Math.max(0, storagePercent));
-  const storageRemainingText = storageUsage
-    ? storageUsage.freeRemainingBytes > 0
-      ? `เหลือฟรี ${formatDocumentSize(storageUsage.freeRemainingBytes)}`
-      : `เกินโควตาฟรี ${formatDocumentSize(storageUsage.overFreeBytes)}`
-    : documents.storageError ? "อ่านข้อมูลจาก B2 ไม่สำเร็จ" : "กำลังอ่านข้อมูลจาก B2…";
 
   return (
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
