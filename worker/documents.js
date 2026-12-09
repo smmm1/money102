@@ -498,24 +498,59 @@ async function verifyB2Credentials(env) {
     b2CredentialCheckUntil = 0;
     throw new Error("Backblaze B2 credential verification failed (" + response.status + ")");
   }
-  const allowedBuckets = payload.apiInfo?.storageApi?.allowed?.buckets || [];
-  const allowedBucket = allowedBuckets.find(bucket => bucket.name === env.B2_BUCKET_NAME);
-  const capabilities = payload.apiInfo?.storageApi?.allowed?.capabilities || [];
+  const storageApi = payload.apiInfo?.storageApi || {};
+  const allowed = storageApi.allowed || {};
+  const allowedBuckets = Array.isArray(allowed.buckets) ? allowed.buckets : [];
+  const capabilities = Array.isArray(allowed.capabilities) ? allowed.capabilities : [];
+  let allowedBucket = allowedBuckets.find(bucket => bucket.name === env.B2_BUCKET_NAME) || null;
+
+  // Support older/compatibility authorization responses that expose a single
+  // bucketId/bucketName instead of the v4 allowed.buckets array.
+  const legacyBucketId = allowed.bucketId || storageApi.bucketId || null;
+  const legacyBucketName = allowed.bucketName || storageApi.bucketName || null;
+  if (!allowedBucket && legacyBucketName === env.B2_BUCKET_NAME && legacyBucketId) {
+    allowedBucket = { id: legacyBucketId, name: legacyBucketName };
+  }
+
+  // Some v4 restricted keys can return a bucket ID without its name. Resolve
+  // that ID through the bucket-scoped list API rather than falsely rejecting
+  // a valid key. For unrestricted keys, look up the configured bucket by name.
+  if (!allowedBucket && capabilities.includes("listBuckets")) {
+    const candidate = allowedBuckets.length === 1 && allowedBuckets[0]?.id
+      ? { bucketId: allowedBuckets[0].id }
+      : (allowedBuckets.length === 0 && !legacyBucketId ? { bucketName: env.B2_BUCKET_NAME } : null);
+    if (candidate) {
+      const lookupUrl = new URL(storageApi.apiUrl.replace(/\\/+$/, "") + "/b2api/v4/b2_list_buckets");
+      lookupUrl.searchParams.set("accountId", payload.accountId);
+      if (candidate.bucketId) lookupUrl.searchParams.set("bucketId", candidate.bucketId);
+      if (candidate.bucketName) lookupUrl.searchParams.set("bucketName", candidate.bucketName);
+      const lookupResponse = await fetch(lookupUrl.toString(), {
+        method: "GET",
+        headers: { Authorization: payload.authorizationToken },
+      });
+      const lookupPayload = await lookupResponse.json().catch(() => null);
+      if (lookupResponse.ok && Array.isArray(lookupPayload?.buckets)) {
+        const found = lookupPayload.buckets.find(bucket => bucket.bucketName === env.B2_BUCKET_NAME);
+        if (found) allowedBucket = { id: found.bucketId, name: found.bucketName };
+      }
+    }
+  }
+
   if (allowedBucket && !capabilities.includes("listFiles")) {
     throw new Error("Backblaze B2 Application Key must include the listFiles capability to calculate bucket storage usage");
   }
   if (!allowedBucket) {
     b2CredentialCheck = null;
     b2CredentialCheckUntil = 0;
-    throw new Error("Backblaze B2 key is valid but does not have access to the configured bucket");
+    throw new Error("Backblaze B2 key is valid but its allowed bucket scope does not match the configured bucket");
   }
   const result = {
     bucketAllowed: true,
     bucketId: allowedBucket.id || allowedBucket.bucketId || null,
-    apiUrl: payload.apiUrl || null,
+    apiUrl: storageApi.apiUrl || payload.apiUrl || null,
     authorizationToken: payload.authorizationToken,
     capabilities,
-    s3ApiUrl: payload.apiInfo?.storageApi?.s3ApiUrl || null,
+    s3ApiUrl: storageApi.s3ApiUrl || null,
   };
   b2CredentialCheck = result;
   b2CredentialCheckUntil = Date.now() + 10 * 60 * 1000;
