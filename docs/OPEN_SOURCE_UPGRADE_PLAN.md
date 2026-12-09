@@ -23,7 +23,7 @@
 | Subsystem | Candidate | Decision | Reason / constraints |
 |---|---|---|---|
 | PDF preview | Mozilla PDF.js | Keep; already installed | Already powers the PDF viewer. Improve tests, page navigation/search, memory cleanup, and large-file behavior before replacing it. |
-| XLSX preview | ExcelJS | Keep initially | Already installed and used by the preview. Add regression fixtures for multiple sheets, formulas/cached values, merged cells, hidden sheets, dates, and malformed workbooks. |
+| XLSX preview | ExcelJS | Keep temporarily with preflight guards | The current preview calls `Workbook.xlsx.load()` on user-provided workbooks. Add bounded ZIP/XML checks before parsing; track upstream resource-exhaustion advisories and evaluate a safer parser/fork before treating this as fully resolved. |
 | Spreadsheet alternative | SheetJS Community Edition | Evaluate only for a measured gap | Do not add a second spreadsheet parser by default. Compare fidelity, license, bundle size, and current package provenance first. |
 | DOCX preview | Mammoth | Keep with sanitization | Already extracts DOCX content. Continue sanitizing generated HTML with DOMPurify; add fixtures for tables, images, headers, footers, and hostile markup. |
 | Rich-text editing | Tiptap | Evaluate for a separate editor | Useful for editing extracted text or new documents. It is not a lossless DOCX round-trip editor; do not imply that Word layout/styles will be preserved. |
@@ -53,8 +53,10 @@
 
 - Add unit tests for every accepted signature and extension mismatch.
 - Test malformed and truncated PDF, PNG, JPEG, GIF, WebP, DOCX, and XLSX inputs.
-- Add ZIP entry-count and decompressed-size safeguards for Office Open XML parsing paths.
-- Add integration tests against a dedicated non-production B2 bucket for upload, download, delete, cleanup, and metadata failure recovery.
+- Add ZIP entry-count, decompressed-size, multipart-stream, and XLSX XML range safeguards before Office Open XML parsing.
+- Reject oversized defined-name, merge, data-validation, drawing-anchor, and worksheet cell references before ExcelJS can expand them.
+- Add mocked B2 transaction tests for upload success and cleanup after metadata failure; keep live tests against a dedicated non-production B2 bucket outstanding.
+- Triage the current npm audit report (2 high, 6 moderate). ExcelJS 4.4.0 has reported workbook resource-exhaustion paths; `unzipper` has a Zip Slip advisory. Do not use `npm audit fix --force` blindly; test an override, fork, or parser replacement before adoption.
 - Verify D1 metadata and B2 object consistency; never use production objects as test fixtures.
 
 ### Phase 3 — upload resilience
@@ -81,6 +83,7 @@
 ## Not included in this PR
 
 - No new runtime dependency was installed.
-- No upload endpoint, B2 signing, D1 schema, production secret, or storage object was changed.
-- No claim is made that B2 end-to-end upload/download is now verified.
+- Worker upload validation changed on the feature branch, but no production Worker deployment, B2 signing change, D1 schema/data change, production secret change, or storage-object mutation was made.
+- B2 upload/metadata transaction tests use mocks; live B2 end-to-end upload/download remains unverified.
 - No new preview format is claimed as supported.
+- ExcelJS is still present and the current preflight checks are a mitigation, not proof that every ExcelJS parser vulnerability is eliminated.
