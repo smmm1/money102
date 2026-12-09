@@ -24,17 +24,33 @@ type Section = "ภาพรวม" | "ทั้งหมด" | "เอกสา
 type Kind = (typeof filters)[number];
 
 function parseCsvRows(input: string): string[][] {
+  const source = input.replace(/^\uFEFF/, "");
+  const candidates = [",", ";", "\t", "|"];
+  let delimiter = ",";
+  let bestScore = 0;
+  const firstLine = source.split(/\r\n|\n|\r/, 1)[0] || "";
+  for (const candidate of candidates) {
+    let count = 0;
+    let quoted = false;
+    for (let i = 0; i < firstLine.length; i++) {
+      if (firstLine[i] === '"' && firstLine[i + 1] === '"' && quoted) i++;
+      else if (firstLine[i] === '"') quoted = !quoted;
+      else if (firstLine[i] === candidate && !quoted) count++;
+    }
+    if (count > bestScore) { bestScore = count; delimiter = candidate; }
+  }
+
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
   let quoted = false;
-  for (let i = 0; i < input.length; i++) {
-    const char = input[i];
-    if (char === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"' && quoted && source[i + 1] === '"') { cell += '"'; i++; }
     else if (char === '"') quoted = !quoted;
-    else if (char === "," && !quoted) { row.push(cell); cell = ""; }
+    else if (char === delimiter && !quoted) { row.push(cell); cell = ""; }
     else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && input[i + 1] === "\n") i++;
+      if (char === "\r" && source[i + 1] === "\n") i++;
       row.push(cell); cell = "";
       if (row.some((value) => value.length)) rows.push(row);
       row = [];
@@ -43,6 +59,17 @@ function parseCsvRows(input: string): string[][] {
   row.push(cell);
   if (row.some((value) => value.length)) rows.push(row);
   return rows;
+}
+
+function fileExtension(name: string): string {
+  return name.trim().split(".").pop()?.toLowerCase() || "";
+}
+
+async function readTextBlob(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
 }
 
 function dateLabel(value: string): string {
@@ -249,21 +276,17 @@ export default function DocumentArchive() {
     const loadPreview = async (url: string, blob: Blob) => {
       setPreviewUrl(url);
       setPreviewBlob(blob);
-      const extension = selected.name.split(".").pop()?.toLowerCase() || "";
+      const extension = fileExtension(selected.name);
       if (extension === "docx") {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("อ่านไฟล์ Word ตัวอย่างไม่สำเร็จ");
-        const arrayBuffer = await response.arrayBuffer();
+        const arrayBuffer = await blob.arrayBuffer();
         const { default: mammoth } = await import("mammoth");
         const result = await mammoth.convertToHtml({ arrayBuffer });
         if (!cancelled) setPreviewHtml(DOMPurify.sanitize(result.value));
       }
       if (["txt", "md", "csv", "json", "xml", "log", "html"].includes(extension)) {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("อ่านไฟล์ตัวอย่างไม่สำเร็จ");
-        let content = await response.text();
-        if (extension === "json") { try { content = JSON.stringify(JSON.parse(content), null, 2); } catch { /* keep original source for invalid JSON */ } }
-        if (!cancelled) setPreviewText(content);
+        let textContent = await readTextBlob(blob);
+        if (extension === "json") { try { textContent = JSON.stringify(JSON.parse(textContent), null, 2); } catch { /* keep original source for invalid JSON */ } }
+        if (!cancelled) setPreviewText(textContent);
       }
     };
     const open = async () => {
@@ -563,7 +586,7 @@ export default function DocumentArchive() {
       {dragActive && <div className="upload-drop-overlay" aria-live="polite"><div className="upload-drop-card"><span className="upload-drop-icon">↓</span><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเลือกเอกสารเข้าคิวอัปโหลด</p></div></div>}
       {uploadOpen && <div className="modal-backdrop upload-modal-backdrop" onClick={() => { if (!uploading) setUploadOpen(false); }}><motion.section className="upload-modal" initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 360, damping: 30 }} role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" onClick={(event) => event.stopPropagation()}><header className="upload-modal-head"><div><h3 id="upload-modal-title">เตรียมไฟล์อัปโหลด</h3><p>ตรวจสอบรายการก่อนบันทึกลงคลังเอกสาร</p></div><button type="button" aria-label="ปิด" disabled={uploading} onClick={() => setUploadOpen(false)}>×</button></header><div className="upload-modal-summary"><strong>{uploadFiles.length} ไฟล์</strong><span>รวม {formatDocumentSize(uploadFiles.reduce((sum, file) => sum + file.size, 0))}</span><button type="button" className="filter-button" disabled={uploading} onClick={() => fileInput.current?.click()}>＋ เพิ่มไฟล์</button></div><div className="upload-file-list" ref={uploadListRef}>{uploadFiles.map((file, index) => <div className="upload-file-row" key={`${file.name}-${file.size}-${file.lastModified}-${index}`}><span className="upload-file-type">{(file.name.split(".").pop() || "FILE").slice(0, 6).toUpperCase()}</span><span className="upload-file-info"><strong title={file.name}>{file.name}</strong><small>{file.type || "ไม่ระบุชนิดไฟล์"} · {formatDocumentSize(file.size)}</small></span><button type="button" aria-label={`นำ ${file.name} ออก`} disabled={uploading} onClick={() => setUploadFiles((items) => items.filter((_, itemIndex) => itemIndex !== index))}>×</button></div>)}{uploadFiles.length === 0 && <div className="upload-empty">ยังไม่มีไฟล์ในรายการ กดเพิ่มไฟล์หรือลากไฟล์มาวางได้เลย</div>}</div>{uploading && <div className="upload-progress"><div><span title={uploadCurrentFile}>{uploadCurrentFile ? `กำลังส่ง: ${uploadCurrentFile}` : "กำลังเตรียมไฟล์"}</span><b>{uploadProgress}/{uploadFiles.length} · {Math.round(uploadFileProgress)}%</b></div><i><span style={{ width: `${uploadFiles.length ? Math.min(100, ((uploadProgress + uploadFileProgress / 100) / uploadFiles.length) * 100) : 0}%` }} /></i></div>}<footer className="upload-modal-foot"><button type="button" className="filter-button" disabled={uploading} onClick={() => setUploadOpen(false)}>ยกเลิก</button><button type="button" className="primary-button" disabled={!uploadFiles.length || uploading} onClick={() => void confirmUpload()}>{uploading ? `กำลังอัปโหลด ${uploadProgress}/${uploadFiles.length}…` : `อัปโหลด ${uploadFiles.length} ไฟล์`}</button></footer></motion.section></div>}
       {accountOpen && user && <AccountPanel user={user} token={sessionStorage.getItem(SESSION_STORAGE_KEY) || ""} onClose={() => setAccountOpen(false)} onLogout={() => { setAccountOpen(false); void logout(); }} />}
-      {selected && <div className="modal-backdrop preview-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && selected.name.toLowerCase().endsWith(".csv") ? <div className="csv-preview"><div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, csvPreviewRows.length - 1).toLocaleString("th-TH")} แถว · {csvPreviewRows[0]?.length || 0} คอลัมน์</span></div><div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(csvPreviewRows[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead><tbody>{csvPreviewRows.slice(1, 501).map((row, rowIndex) => <tr key={rowIndex}>{(csvPreviewRows[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div>{csvPreviewRows.length > 501 && <small className="csv-preview-limit">แสดง 500 แถวแรกจากทั้งหมด {csvPreviewRows.length - 1} แถว · ดาวน์โหลดไฟล์เพื่อดูข้อมูลทั้งหมด</small>}</div> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewText !== null && selected.name.toLowerCase().endsWith(".md") ? <article className="markdown-preview">{previewText.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : line.trim() ? <p key={index}>{line}</p> : <div className="markdown-space" key={index} />)}</article> : previewText !== null ? <pre className="text-preview">{previewText}</pre> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง PDF…</strong></div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง Excel…</strong></div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
+      {selected && <div className="modal-backdrop preview-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) === "csv" ? <div className="csv-preview"><div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, csvPreviewRows.length - 1).toLocaleString("th-TH")} แถว · {csvPreviewRows[0]?.length || 0} คอลัมน์</span></div><div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(csvPreviewRows[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead><tbody>{csvPreviewRows.slice(1, 501).map((row, rowIndex) => <tr key={rowIndex}>{(csvPreviewRows[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div>{csvPreviewRows.length > 501 && <small className="csv-preview-limit">แสดง 500 แถวแรกจากทั้งหมด {csvPreviewRows.length - 1} แถว · ดาวน์โหลดไฟล์เพื่อดูข้อมูลทั้งหมด</small>}</div> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewText !== null && fileExtension(selected.name) === "md" ? <article className="markdown-preview">{previewText.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : line.trim() ? <p key={index}>{line}</p> : <div className="markdown-space" key={index} />)}</article> : previewText !== null ? <pre className="text-preview">{previewText}</pre> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง PDF…</strong></div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง Excel…</strong></div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
       {folderDialog && <div className="modal-backdrop" onClick={() => { if (!documents.busy) setFolderDialog(false); }}><div className="rename-modal folder-modal" onClick={(event) => event.stopPropagation()}><h3>{folderEditId ? "ตั้งค่าโฟลเดอร์" : "สร้างโฟลเดอร์"}</h3><p>จัดระเบียบเอกสารด้วยชื่อ สี และไอคอน</p><label>ชื่อโฟลเดอร์</label><input autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveFolder(); }} /><label>สีประจำโฟลเดอร์</label><div className="folder-colors">{["#D69A36","#D66D67","#C45D91","#8B78B8","#6286BB","#3B9A91","#4E9C78","#718078"].map((color) => <button key={color} type="button" aria-label={color} className={folderColor === color ? "color-choice selected" : "color-choice"} style={{ background: color }} onClick={() => setFolderColor(color)} />)}</div><label>ไอคอน</label><div className="folder-icons">{["folder","folder-open","briefcase","image","file-text","star","bookmark","heart","book-open","archive","cloud","shield-check"].map((icon) => <button key={icon} type="button" className={folderIcon === icon ? "icon-choice selected" : "icon-choice"} onClick={() => setFolderIcon(icon)}>{icon === "folder" ? "▰" : icon === "folder-open" ? "▱" : icon === "briefcase" ? "▣" : icon === "image" ? "▧" : icon === "file-text" ? "▤" : icon === "star" ? "☆" : icon === "bookmark" ? "▮" : icon === "heart" ? "♡" : icon === "book-open" ? "▥" : icon === "archive" ? "▤" : icon === "cloud" ? "☁" : "◇"}</button>)}</div>{folderError && <div className="login-error folder-error" role="alert">{folderError}</div>}<div className="folder-modal-actions">{folderEditId && <button className="filter-button danger-button" onClick={() => { if (window.confirm("ลบโฟลเดอร์นี้? ไฟล์ภายในจะกลับไปอยู่ในเอกสารทั้งหมด")) { setSampleFolderMap((current) => Object.fromEntries(Object.entries(current).filter(([, folderId]) => folderId !== folderEditId))); void doAction(() => documents.deleteFolder(folderEditId), "ลบโฟลเดอร์แล้ว"); } if (activeFolderId === folderEditId) { setActiveFolderId(null); setSection("ภาพรวม"); } setFolderDialog(false); }}>ลบโฟลเดอร์</button>}<button className="filter-button" onClick={() => setFolderDialog(false)} disabled={documents.busy}>ยกเลิก</button><button className="primary-button" onClick={() => void saveFolder()} disabled={!folderName.trim() || documents.busy}>{documents.busy ? "กำลังบันทึก…" : "บันทึก"}</button></div></div></div>}
       {renameTarget && <div className="modal-backdrop" onClick={() => setRenameTarget(null)}><div className="rename-modal" onClick={(event) => event.stopPropagation()}><h3>เปลี่ยนชื่อเอกสาร</h3><p>ชื่อใหม่จะแสดงในคลังเอกสารของคุณ</p><input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /><div><button className="filter-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button className="primary-button" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></div></div></div>}
       <Toaster position="bottom-center" duration={3000} closeButton theme="system" toastOptions={{ className: "backupmilky-toast" }} />
