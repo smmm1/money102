@@ -1,0 +1,56 @@
+/* Papra reference fidelity layer: preserve real archive behavior while matching the supplied HTML layout. */
+.papra-top{min-height:58px;padding:12px 20px;gap:12px}
+.papra-brand{min-width:190px;font-size:15px;gap:8px}
+.papra-brand-mark{width:20px;height:20px;border-radius:6px}
+.papra-search{max-width:none;min-width:200px}
+.papra-search input{height:34px;border-radius:10px}
+.papra-button,.papra-icon-button,.papra-avatar{min-height:34px;border-radius:10px;font-size:12px}
+.papra-layout{grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 58px)}
+.papra-sidebar{top:58px;height:calc(100vh - 58px);min-height:0;padding:28px 14px;gap:22px}
+.papra-sidebar-heading{margin:0 10px 8px;font-size:12px;font-weight:500}
+.papra-nav-item{min-height:34px;padding:8px 10px;border-radius:6px;font-size:13px}
+.papra-nav-item small{font-size:12px}
+.papra-main{max-width:none;padding:22px 26px 80px}
+.papra-page-heading{display:none}
+.papra-alert{margin:0 0 14px}
+.papra-filters{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:14px;margin-bottom:16px;border-radius:12px}
+.papra-filters label{font-size:12px}
+.papra-filters input,.papra-filters select{height:32px;border-radius:8px}
+.papra-chips{gap:6px;margin-bottom:12px}
+.papra-chip{padding:3px 6px 3px 10px;font-size:12px}
+.papra-results-bar{margin-bottom:10px;font-size:13px}
+.papra-table{border-radius:12px}
+.papra-table-head,.papra-table-row{grid-template-columns:30px minmax(0,1fr) 110px 90px;gap:14px;padding:0 16px}
+.papra-table-head{min-height:36px;font-size:12px}
+.papra-table-head>span:nth-child(3),.papra-table-head>span:nth-child(6),
+.papra-table-row>.papra-muted:nth-of-type(1),.papra-table-row>.papra-row-actions{display:none}
+.papra-table-row{min-height:52px}
+.papra-file-cell{gap:10px}
+.papra-file-type{width:38px;height:36px;flex-basis:38px;border-radius:6px;font-size:9px}
+.papra-file-cell strong{font-size:13px;font-weight:500}
+.papra-file-cell small{font-size:11px}
+.papra-muted{font-size:13px}
+.papra-empty{padding:60px 20px;border-radius:12px}
+.papra-drawer{width:min(420px,100%);box-shadow:none}
+.papra-drawer>header{padding:14px 18px}
+.papra-preview-body{padding:18px}
+.papra-file-details{grid-template-columns:90px 1fr;gap:6px 12px;padding:0 18px 16px;border-top:0}
+.papra-drawer-actions{justify-content:space-between;padding:14px 18px}
+.papra-footer{margin-top:14px}
+@media(max-width:900px){
+ .papra-layout{grid-template-columns:190px minmax(0,1fr)}
+ .papra-main{padding:20px 18px 70px}
+ .papra-table-head,.papra-table-row{grid-template-columns:26px minmax(0,1fr) 90px 78px;gap:8px;padding:0 10px}
+}
+@media(max-width:680px){
+ .papra-top{padding:9px 12px;gap:8px}
+ .papra-brand{min-width:auto}
+ .papra-main{padding:16px 14px 70px}
+ .papra-table-head{display:none}
+ .papra-table-row{grid-template-columns:24px minmax(0,1fr);gap:7px;min-height:60px;padding:0 9px}
+ .papra-table-row>.papra-muted{display:none}
+ .papra-file-cell{grid-column:2;grid-row:1}
+ .papra-select-cell{grid-column:1;grid-row:1}
+ .papra-drawer{width:100%}
+ .papra-file-details{grid-template-columns:90px 1fr}
+}
