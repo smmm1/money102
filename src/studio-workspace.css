@@ -164,11 +164,14 @@
 .archive-studio .folder-card{border-color:var(--studio-line);background:#fff}
 .archive-studio .folder-card:hover{border-color:#e1c7b6;background:#fffaf6}
 .archive-studio .page-footer{color:#aaa297!important;font-size:9px!important}
-.archive-studio .login-shell{min-height:100dvh;background:var(--studio-bg)}
-.archive-studio .login-card{border:1px solid var(--studio-line);border-radius:12px;box-shadow:0 18px 50px #2a27220c;background:var(--studio-paper)}
-.archive-studio .login-card .brand-mark{margin-bottom:16px}
-.archive-studio .login-card h1{color:var(--studio-ink)}
-.archive-studio .login-card p,.archive-studio .login-card small{color:var(--studio-muted)}
+.login-shell{min-height:100dvh;background:#f4f2ee!important}
+.login-card{border:1px solid #e8e3da!important;border-radius:12px!important;box-shadow:0 18px 50px #2a27220c!important;background:#fffefa!important}
+.login-card .brand-mark{margin-bottom:16px;background:#df6b35!important}
+.login-card h1{color:#24231f!important}
+.login-card p,.login-card small{color:#827d74!important}
+.login-card label{color:#5c564e!important}
+.login-card input{border-color:#e8e3da!important;border-radius:7px!important}
+.login-card .primary-button{width:100%}
 .archive-studio .modal-backdrop{background:#26231f75!important;backdrop-filter:blur(3px)}
 .archive-studio .preview-modal,.archive-studio .rename-modal,.archive-studio .upload-modal{border:1px solid var(--studio-line)!important;border-radius:12px!important;box-shadow:0 22px 70px #211f1b35!important}
 .archive-studio .modal-head,.archive-studio .upload-modal-head{border-color:var(--studio-line)!important}
