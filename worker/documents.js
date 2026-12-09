@@ -68,6 +68,257 @@ function containsAscii(bytes, value) {
   return false;
 }
 
+const ZIP_LIMITS = Object.freeze({
+  entries: 10_000,
+  entryUncompressedBytes: 50 * 1024 * 1024,
+  totalUncompressedBytes: 100 * 1024 * 1024,
+  compressionRatio: 200,
+});
+
+function inspectZipArchive(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const minEocd = Math.max(0, bytes.length - 22 - 65_535);
+  let eocd = -1;
+  for (let offset = bytes.length - 22; offset >= minEocd; offset--) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      const commentLength = view.getUint16(offset + 20, true);
+      if (offset + 22 + commentLength === bytes.length) { eocd = offset; break; }
+    }
+  }
+  if (eocd < 0) throw new Error("ไฟล์ ZIP/Office เสียหายหรือไม่มี Central Directory");
+  const disk = view.getUint16(eocd + 4, true);
+  const centralDisk = view.getUint16(eocd + 6, true);
+  const entriesOnDisk = view.getUint16(eocd + 8, true);
+  const entryCount = view.getUint16(eocd + 10, true);
+  const centralSize = view.getUint32(eocd + 12, true);
+  const centralOffset = view.getUint32(eocd + 16, true);
+  if (disk !== 0 || centralDisk !== 0 || entriesOnDisk !== entryCount) throw new Error("ไม่รองรับ ZIP แบบหลายดิสก์");
+  if (entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) throw new Error("ไม่รองรับ ZIP64 ในตัวแสดงเอกสารนี้");
+  if (entryCount > ZIP_LIMITS.entries || centralOffset + centralSize > eocd || centralOffset + centralSize < centralOffset) {
+    throw new Error("โครงสร้าง ZIP ไม่ถูกต้องหรือมีจำนวนรายการมากเกินไป");
+  }
+  const names = new Set();
+  let offset = centralOffset;
+  let totalUncompressed = 0;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  for (let index = 0; index < entryCount; index++) {
+    if (offset + 46 > centralOffset + centralSize || view.getUint32(offset, true) !== 0x02014b50) throw new Error("รายการใน ZIP ไม่สมบูรณ์");
+    const flags = view.getUint16(offset + 8, true);
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const uncompressedSize = view.getUint32(offset + 24, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const end = offset + 46 + nameLength + extraLength + commentLength;
+    if (end > centralOffset + centralSize || nameLength === 0) throw new Error("ชื่อรายการใน ZIP ไม่ถูกต้อง");
+    let name;
+    try { name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)); }
+    catch { throw new Error("ชื่อไฟล์ภายใน ZIP ต้องเป็น UTF-8 ที่ถูกต้อง"); }
+    if (name.includes("\\") || name.includes("\0") || name.startsWith("/") || /^[a-z]:/i.test(name) || name.split("/").some(part => part === "..")) {
+      throw new Error("พบเส้นทางไฟล์ที่ไม่ปลอดภัยภายใน ZIP");
+    }
+    if (names.has(name)) throw new Error("พบชื่อไฟล์ซ้ำภายใน ZIP");
+    names.add(name);
+    if ((flags & 0x0001) !== 0) throw new Error("ไม่รองรับ ZIP ที่เข้ารหัส");
+    if (method !== 0 && method !== 8) throw new Error("ไม่รองรับวิธีบีบอัด ZIP นี้");
+    if (uncompressedSize > ZIP_LIMITS.entryUncompressedBytes) throw new Error("ไฟล์ภายใน ZIP มีขนาดหลังคลายเกินกำหนด");
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > ZIP_LIMITS.totalUncompressedBytes) throw new Error("ขนาดรวมหลังคลาย ZIP เกิน 100 MB");
+    if (uncompressedSize > 0 && (compressedSize === 0 || uncompressedSize / compressedSize > ZIP_LIMITS.compressionRatio)) {
+      throw new Error("ตรวจพบอัตราการบีบอัด ZIP สูงผิดปกติ");
+    }
+    if (localOffset + 30 > centralOffset || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Local Header ของ ZIP ไม่ถูกต้อง");
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const localNameStart = localOffset + 30;
+    const localDataStart = localNameStart + localNameLength + localExtraLength;
+    if (localDataStart + compressedSize > centralOffset) throw new Error("ข้อมูล ZIP อยู่นอกขอบเขตไฟล์");
+    const localName = decoder.decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
+    if (localName !== name) throw new Error("ชื่อไฟล์ใน ZIP ไม่ตรงกับ Central Directory");
+    offset = end;
+  }
+  if (offset !== centralOffset + centralSize) throw new Error("Central Directory ของ ZIP มีข้อมูลเกินหรือไม่ครบ");
+  return names;
+}
+
+const XLSX_LIMITS = Object.freeze({
+  xmlEntryBytes: 20 * 1024 * 1024,
+  inspectedXmlBytes: 50 * 1024 * 1024,
+  worksheets: 100,
+  cells: 200_000,
+  rows: 100_000,
+  columns: 1_024,
+  expandedRangeCells: 100_000,
+  mergedRangeCells: 10_000,
+  sharedStrings: 200_000,
+});
+
+function findZipEntry(bytes, wantedName) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const minEocd = Math.max(0, bytes.length - 22 - 65_535);
+  let eocd = -1;
+  for (let offset = bytes.length - 22; offset >= minEocd; offset--) {
+    if (view.getUint32(offset, true) === 0x06054b50 &&
+        offset + 22 + view.getUint16(offset + 20, true) === bytes.length) {
+      eocd = offset;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("ไฟล์ XLSX ไม่มี ZIP End Record ที่ถูกต้อง");
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  for (let index = 0; index < count; index++) {
+    if (offset + 46 > eocd || view.getUint32(offset, true) !== 0x02014b50) throw new Error("Central Directory ของ XLSX ไม่ถูกต้อง");
+    const compressedSize = view.getUint32(offset + 20, true);
+    const uncompressedSize = view.getUint32(offset + 24, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+    if (name === wantedName) {
+      if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Local Header ของ XLSX ไม่ถูกต้อง");
+      const localNameLength = view.getUint16(localOffset + 26, true);
+      const localExtraLength = view.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+      const dataEnd = dataStart + compressedSize;
+      if (dataEnd > bytes.length) throw new Error("ข้อมูล XLSX อยู่นอกขอบเขตไฟล์");
+      return {
+        method: view.getUint16(offset + 10, true),
+        compressedSize,
+        uncompressedSize,
+        bytes: bytes.subarray(dataStart, dataEnd),
+      };
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return null;
+}
+
+async function readZipEntryText(bytes, name) {
+  const entry = findZipEntry(bytes, name);
+  if (!entry) return "";
+  if (entry.uncompressedSize > XLSX_LIMITS.xmlEntryBytes) throw new Error("XML ภายใน XLSX มีขนาดเกินกำหนด");
+  let raw;
+  if (entry.method === 0) raw = entry.bytes;
+  else if (entry.method === 8) {
+    if (typeof DecompressionStream !== "function") throw new Error("เบราว์เซอร์/Worker นี้ไม่รองรับการตรวจสอบ XLSX อย่างปลอดภัย");
+    const stream = new Blob([entry.bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    raw = new Uint8Array(await new Response(stream).arrayBuffer());
+  } else {
+    throw new Error("ไม่รองรับวิธีบีบอัด XML ภายใน XLSX");
+  }
+  if (raw.byteLength !== entry.uncompressedSize) throw new Error("ขนาด XML หลังคลาย ZIP ไม่ตรงกับ Central Directory");
+  return new TextDecoder("utf-8", { fatal: true }).decode(raw);
+}
+
+function xlsxColumnNumber(letters) {
+  let value = 0;
+  for (const char of letters.toUpperCase()) value = value * 26 + char.charCodeAt(0) - 64;
+  return value;
+}
+
+function xlsxCellAddress(value) {
+  const match = /^\$?([A-Z]{1,3})\$?(\d+)$/i.exec(value.trim());
+  if (!match) return null;
+  return { column: xlsxColumnNumber(match[1]), row: Number(match[2]) };
+}
+
+function xlsxRangeArea(value) {
+  const parts = value.split(":");
+  if (parts.length === 1) return xlsxCellAddress(parts[0]) ? 1 : null;
+  if (parts.length !== 2) return null;
+  const first = xlsxCellAddress(parts[0]);
+  const last = xlsxCellAddress(parts[1]);
+  if (first && last) {
+    return (Math.abs(last.column - first.column) + 1) * (Math.abs(last.row - first.row) + 1);
+  }
+  const columns = /^\$?([A-Z]{1,3})\$?:\$?([A-Z]{1,3})\$?$/i.exec(value);
+  if (columns) return (Math.abs(xlsxColumnNumber(columns[2]) - xlsxColumnNumber(columns[1])) + 1) * 1_048_576;
+  const rows = /^\$?(\d+)\$?:\$?(\d+)\$?$/.exec(value);
+  if (rows) return (Math.abs(Number(rows[2]) - Number(rows[1])) + 1) * 16_384;
+  return null;
+}
+
+function assertSafeXlsxRanges(value, label, maxCells) {
+  const tokens = value.trim().split(/\s+/).filter(Boolean);
+  for (const token of tokens) {
+    const area = xlsxRangeArea(token);
+    if (area !== null && area > maxCells) throw new Error("ช่วงเซลล์ " + label + " ใน XLSX ใหญ่เกินกำหนด");
+  }
+  const cellRanges = value.match(/\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+/gi) || [];
+  for (const range of cellRanges) {
+    const area = xlsxRangeArea(range);
+    if (area !== null && area > maxCells) throw new Error("ช่วงเซลล์ " + label + " ใน XLSX ใหญ่เกินกำหนด");
+  }
+  const columnRanges = value.match(/\$?[A-Z]{1,3}\$?:\$?[A-Z]{1,3}\$?/gi) || [];
+  for (const range of columnRanges) {
+    const area = xlsxRangeArea(range);
+    if (area !== null && area > maxCells) throw new Error("ช่วงคอลัมน์ " + label + " ใน XLSX ใหญ่เกินกำหนด");
+  }
+}
+
+async function inspectXlsxSafety(bytes, entries) {
+  const workbookXml = await readZipEntryText(bytes, "xl/workbook.xml");
+  if (!workbookXml) throw new Error("ไม่พบ workbook.xml ในไฟล์ XLSX");
+  let inspectedBytes = workbookXml.length;
+  const sheetCount = (workbookXml.match(/<sheet\b/g) || []).length;
+  if (sheetCount > XLSX_LIMITS.worksheets) throw new Error("ไฟล์ XLSX มีจำนวนแผ่นงานมากเกินกำหนด");
+
+  for (const match of workbookXml.matchAll(/<definedName\b[^>]*>([\s\S]*?)<\/definedName>/g)) {
+    assertSafeXlsxRanges(match[1], "Defined Name", XLSX_LIMITS.expandedRangeCells);
+  }
+
+  const sheetFiles = Array.from(entries).filter(name => /^xl\/worksheets\/[^/]+\.xml$/i.test(name));
+  if (sheetFiles.length > XLSX_LIMITS.worksheets) throw new Error("ไฟล์ XLSX มีจำนวนแผ่นงานมากเกินกำหนด");
+  let cellCount = 0;
+  for (const name of sheetFiles) {
+    const xml = await readZipEntryText(bytes, name);
+    inspectedBytes += xml.length;
+    if (inspectedBytes > XLSX_LIMITS.inspectedXmlBytes) throw new Error("ข้อมูล XML สำหรับตัวอย่าง XLSX มีขนาดรวมเกินกำหนด");
+    for (const match of xml.matchAll(/<c\b[^>]*\br="([^"]+)"/g)) {
+      const address = xlsxCellAddress(match[1]);
+      if (!address || address.row > XLSX_LIMITS.rows || address.column > XLSX_LIMITS.columns) {
+        throw new Error("พบตำแหน่งเซลล์ XLSX ที่อยู่นอกขอบเขตตัวอย่างที่รองรับ");
+      }
+      cellCount++;
+      if (cellCount > XLSX_LIMITS.cells) throw new Error("ไฟล์ XLSX มีจำนวนเซลล์มากเกินกำหนดสำหรับการแสดงตัวอย่าง");
+    }
+    for (const match of xml.matchAll(/<row\b[^>]*\br="(\d+)"/g)) {
+      if (Number(match[1]) > XLSX_LIMITS.rows) throw new Error("ไฟล์ XLSX มีหมายเลขแถวสูงเกินกำหนด");
+    }
+    for (const match of xml.matchAll(/<(?:mergeCell|dataValidation|conditionalFormatting)\b[^>]*\b(?:ref|sqref)="([^"]+)"/g)) {
+      assertSafeXlsxRanges(match[1], "Merge/Data Validation", XLSX_LIMITS.mergedRangeCells);
+    }
+    for (const match of xml.matchAll(/<dimension\b[^>]*\bref="([^"]+)"/g)) {
+      assertSafeXlsxRanges(match[1], "Dimension", XLSX_LIMITS.expandedRangeCells);
+    }
+  }
+
+  for (const name of entries) {
+    if (!/^xl\/drawings\/drawing\d+\.xml$/i.test(name)) continue;
+    const xml = await readZipEntryText(bytes, name);
+    inspectedBytes += xml.length;
+    if (inspectedBytes > XLSX_LIMITS.inspectedXmlBytes) throw new Error("ข้อมูล XML สำหรับตัวอย่าง XLSX มีขนาดรวมเกินกำหนด");
+    for (const match of xml.matchAll(/<(?:[a-z0-9_]+:)?col>(\d+)<\/(?:[a-z0-9_]+:)?col>/gi)) {
+      if (Number(match[1]) >= XLSX_LIMITS.columns) throw new Error("ตำแหน่งรูปภาพใน XLSX มีหมายเลขคอลัมน์สูงผิดปกติ");
+    }
+    for (const match of xml.matchAll(/<(?:[a-z0-9_]+:)?row>(\d+)<\/(?:[a-z0-9_]+:)?row>/gi)) {
+      if (Number(match[1]) >= XLSX_LIMITS.rows) throw new Error("ตำแหน่งรูปภาพใน XLSX มีหมายเลขแถวสูงผิดปกติ");
+    }
+  }
+
+  const sharedStrings = await readZipEntryText(bytes, "xl/sharedStrings.xml");
+  if (sharedStrings) {
+    inspectedBytes += sharedStrings.length;
+    if (inspectedBytes > XLSX_LIMITS.inspectedXmlBytes) throw new Error("ข้อมูล XML สำหรับตัวอย่าง XLSX มีขนาดรวมเกินกำหนด");
+    const stringCount = (sharedStrings.match(/<si\b/g) || []).length;
+    if (stringCount > XLSX_LIMITS.sharedStrings) throw new Error("ไฟล์ XLSX มี Shared Strings มากเกินกำหนด");
+  }
+}
+
 async function classifyFile(file, bytes) {
   const ext = extension(file.name);
   const head = bytes.subarray(0, 16);
@@ -98,16 +349,16 @@ async function classifyFile(file, bytes) {
   else if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
     && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
     detected = { kind: "รูปภาพ", mime: "image/webp" };
-  } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
-    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")
-    && !containsAscii(bytes, "vbaProject.bin")) {
-    detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
-  } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "xlsx" || ext === "xlxs")
-    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")
-    && !containsAscii(bytes, "vbaProject.bin")) {
-    // Accept the common transposed-extension typo (.xlxs) only when the bytes
-    // prove this is a macro-free OOXML workbook. Store it as the standard XLSX MIME type.
-    detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
+  } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "docx" || ext === "xlsx" || ext === "xlxs")) {
+    const entries = inspectZipArchive(bytes);
+    const hasContentTypes = entries.has("[Content_Types].xml");
+    const hasMacros = Array.from(entries).some(name => /(^|\/)vbaProject\.bin$/i.test(name));
+    if (ext === "docx" && hasContentTypes && entries.has("word/document.xml") && !hasMacros) {
+      detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
+    } else if ((ext === "xlsx" || ext === "xlxs") && hasContentTypes && entries.has("xl/workbook.xml") && !hasMacros) {
+      await inspectXlsxSafety(bytes, entries);
+      detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
+    }
   }
 
   const extensionKind = {
@@ -406,6 +657,34 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
   return { skipped: false, purged };
 }
 
+async function readBoundedRequestBody(request, maxBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("request body exceeds upload limit").catch(() => {});
+        throw new Error("ขนาดข้อมูลอัปโหลดเกินกำหนด");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 async function handleDocumentRequest(request, env, user) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -543,8 +822,13 @@ async function handleDocumentRequest(request, env, user) {
     const contentLength = Number(request.headers.get("Content-Length") || 0);
     if (contentLength > MAX_FILE_BYTES + 128 * 1024) return responseJson(request, env, { error: "ไฟล์มีขนาดเกิน 25 MB" }, 413);
     let form;
-    try { form = await request.formData(); } catch {
-      return responseJson(request, env, { error: "รูปแบบข้อมูลอัปโหลดไม่ถูกต้อง" }, 400);
+    try {
+      const bodyBytes = await readBoundedRequestBody(request, MAX_FILE_BYTES + 128 * 1024);
+      const boundedRequest = new Request(request.url, { method: "POST", headers: request.headers, body: bodyBytes });
+      form = await boundedRequest.formData();
+    } catch (error) {
+      const tooLarge = error instanceof Error && error.message.includes("เกินกำหนด");
+      return responseJson(request, env, { error: tooLarge ? "ไฟล์มีขนาดเกิน 25 MB" : "รูปแบบข้อมูลอัปโหลดไม่ถูกต้อง" }, tooLarge ? 413 : 400);
     }
     const file = form.get("file");
     if (!(file instanceof File)) return responseJson(request, env, { error: "ไม่พบไฟล์ที่ต้องการอัปโหลด" }, 400);
@@ -683,4 +967,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest, purgeExpiredDocuments, classifyFile };
+export { handleDocumentRequest, purgeExpiredDocuments, classifyFile, inspectZipArchive, readBoundedRequestBody, inspectXlsxSafety, putStoredObject, getStoredObject, deleteStoredObject };

@@ -10,7 +10,12 @@
     "format": "oxfmt",
     "check": "tsc --noEmit",
     "test:excel-preview": "node scripts/test-excel-preview.mjs",
-    "test:document-previews": "node scripts/test-document-previews.mjs"
+    "test:document-previews": "node scripts/test-document-previews.mjs",
+    "test:auth-session": "node --experimental-strip-types --test tests/auth-session.test.mjs",
+    "test:file-validation": "node --test tests/file-validation.test.mjs",
+    "test:document-security": "node --test tests/document-security.test.mjs",
+    "test:b2-upload-mock": "node --test tests/b2-upload-mock.test.mjs",
+    "test:b2-live": "node --test tests/b2-live-integration.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -22,7 +27,7 @@
     "@number-flow/react": "^0.6.2",
     "motion": "^15.0.1",
     "sonner": "^2.0.8",
-    "exceljs": "^4.4.0"
+    "exceljs-hardened": "5.1.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -34,5 +39,14 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",
     "vite": "^7.1.12"
+  },
+  "overrides": {
+    "exceljs-hardened": {
+      "archiver": {
+        "readdir-glob": {
+          "minimatch": "11.0.11"
+        }
+      }
+    }
   }
 }

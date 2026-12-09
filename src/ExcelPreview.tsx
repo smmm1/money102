@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import ExcelJS, { type Worksheet } from "exceljs";
+import ExcelJS, { type Worksheet } from "exceljs-hardened";
 
 type SheetData = {
   name: string;

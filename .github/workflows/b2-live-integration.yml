@@ -1,0 +1,47 @@
+name: Backblaze B2 integration (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backupmilky-b2-live-integration
+  cancel-in-progress: false
+
+jobs:
+  b2-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      B2_TEST_KEY_ID: ${{ secrets.B2_TEST_KEY_ID }}
+      B2_TEST_APPLICATION_KEY: ${{ secrets.B2_TEST_APPLICATION_KEY }}
+      B2_TEST_BUCKET_NAME: ${{ secrets.B2_TEST_BUCKET_NAME }}
+      B2_TEST_ENDPOINT: ${{ secrets.B2_TEST_ENDPOINT }}
+      B2_TEST_REGION: ${{ secrets.B2_TEST_REGION }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Require dedicated test bucket credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in B2_TEST_KEY_ID B2_TEST_APPLICATION_KEY B2_TEST_BUCKET_NAME B2_TEST_ENDPOINT B2_TEST_REGION; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required dedicated test secret: $name"
+              exit 1
+            fi
+          done
+          if [[ ! "$B2_TEST_BUCKET_NAME" =~ (^|[-_])test($|[-_]) ]]; then
+            echo "::error::B2_TEST_BUCKET_NAME must clearly identify a dedicated test bucket"
+            exit 1
+          fi
+      - name: Verify real B2 upload, download, and delete
+        run: npm run test:b2-live

@@ -18,8 +18,25 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Report dependency audit findings
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log("Dependency audit totals:", JSON.stringify(a.metadata?.vulnerabilities || {})); for (const [name, item] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:item.severity,direct:item.isDirect,range:item.range,fixAvailable:item.fixAvailable,via:(item.via || []).map(v => typeof v === "string" ? v : {name:v.name,title:v.title,url:v.url,range:v.range})}));' "$RUNNER_TEMP/npm-audit.json"
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json" || true
+          node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log("Production dependency audit totals:", JSON.stringify(a.metadata?.vulnerabilities || {})); for (const [name, item] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:item.severity,direct:item.isDirect,range:item.range,fixAvailable:item.fixAvailable,via:(item.via || []).map(v => typeof v === "string" ? v : {name:v.name,title:v.title,url:v.url,range:v.range})}));' "$RUNNER_TEMP/npm-audit-production.json"
+      - name: Fail on high or critical dependency advisories
+        run: npm audit --audit-level=high
       - name: Build application
         run: npm run build
+      - name: Verify session expiry regression behavior
+        run: npm run test:auth-session
+      - name: Verify existing document archive security limits
+        run: npm run test:document-security
+      - name: Verify file and OOXML archive validation
+        run: npm run test:file-validation
+      - name: Verify mocked Backblaze B2 upload transaction
+        run: npm run test:b2-upload-mock
       - name: Install Chromium for XLSX browser test
         run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
       - name: Verify XLSX preview in a real browser
