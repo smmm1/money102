@@ -676,7 +676,7 @@ export default function DocumentArchive() {
                 </div>
                 {storageUsage ? <>
                   <div className="papra-overview-storage-value"><strong>{formatDocumentSize(storageUsage.usedBytes)}</strong><span>จากเป้าหมาย {formatDocumentSize(storageUsage.freeLimitBytes)}</span></div>
-                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Math.round(storagePercent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: storagePercent + "%" }} /></div>
+                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Number(storagePercent.toFixed(4))} aria-valuemin={0} aria-valuemax={100} title={`ใช้ ${formatDocumentSize(storageUsage.usedBytes)} จาก ${formatDocumentSize(storageUsage.freeLimitBytes)} (${storagePercent.toFixed(4)}%)`}><span style={{ width: storagePercent + "%", minWidth: storageUsage.usedBytes > 0 ? "2px" : "0" }} /></div>
                   <div className="papra-overview-storage-meta"><span>ใช้ไป {storagePercent.toFixed(1)}%</span><strong>{storageUsage.overFreeBytes > 0 ? "เกินเป้าหมาย " + formatDocumentSize(storageUsage.overFreeBytes) : "เหลือ " + formatDocumentSize(storageUsage.freeRemainingBytes)}</strong></div>
                   <div className="papra-overview-storage-details"><span>{storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชันไฟล์ที่จัดเก็บอยู่</span><span>ตรวจจาก Bucket จริง</span></div>
                   <p className="papra-overview-footnote">เป้าหมาย 10 GB · รวมไฟล์ที่ยังอยู่ในถังขยะและเวอร์ชันที่ B2 ยังเก็บไว้ · อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
