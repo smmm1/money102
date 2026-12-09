@@ -248,6 +248,11 @@ function assertSafeXlsxRanges(value, label, maxCells) {
     const area = xlsxRangeArea(token);
     if (area !== null && area > maxCells) throw new Error("ช่วงเซลล์ " + label + " ใน XLSX ใหญ่เกินกำหนด");
   }
+  const cellRanges = value.match(/\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+/gi) || [];
+  for (const range of cellRanges) {
+    const area = xlsxRangeArea(range);
+    if (area !== null && area > maxCells) throw new Error("ช่วงเซลล์ " + label + " ใน XLSX ใหญ่เกินกำหนด");
+  }
   const columnRanges = value.match(/\$?[A-Z]{1,3}\$?:\$?[A-Z]{1,3}\$?/gi) || [];
   for (const range of columnRanges) {
     const area = xlsxRangeArea(range);
