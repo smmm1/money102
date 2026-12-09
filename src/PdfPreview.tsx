@@ -34,7 +34,6 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
           httpHeaders: headers,
           rangeChunkSize: 64 * 1024,
           disableAutoFetch: true,
-          disableStream: true,
           isEvalSupported: false,
         });
         const pdf = await loadingTask.promise;

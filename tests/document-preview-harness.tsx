@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { TextPreview, parseCsvRows, readTextBlob } from "../src/TextPreview";
 import PdfPreview from "../src/PdfPreview";
+import MediaPreview from "../src/MediaPreview";
 import "../src/index.css";
 
 async function mount() {
@@ -27,6 +28,7 @@ async function mount() {
     <section data-testid="docx"><h2>DOCX</h2><article className="word-preview" dangerouslySetInnerHTML={{ __html: docxHtml }} /></section>
     <section data-testid="pdf"><h2>PDF</h2><PdfPreview src="/sample-files/01-project-brief.pdf" /></section>
     <section data-testid="image"><h2>SVG image</h2><img alt="SVG sample" src="/sample-files/09-folder-cover.svg" /></section>
+    <section data-testid="audio"><h2>Audio</h2><MediaPreview src={URL.createObjectURL(new Blob([new Uint8Array([0x52,0x49,0x46,0x46,0x24,0,0,0,0x57,0x41,0x56,0x45,0x66,0x6d,0x74,0x20,0x10,0,0,0,1,0,1,0,0x40,0x1f,0,0,0x80,0x3e,0,0,2,0,16,0,0x64,0x61,0x74,0x61,0,0,0,0])], {type:"audio/wav"}))} mimeType="audio/wav" name="preview.wav" /></section>
     <section data-testid="encoding"><h2>Encoding</h2><span>{await readTextBlob(new Blob([new Uint8Array([0xff,0xfe,0x41,0x00,0x42,0x00])]))}</span></section>
   </div>);
 }
