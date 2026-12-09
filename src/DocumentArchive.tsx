@@ -119,6 +119,8 @@ export default function DocumentArchive() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
+
   useEffect(() => {
     const handleWorkspaceKeys = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -375,10 +377,8 @@ export default function DocumentArchive() {
         else await documents.restore(doc.id);
       }
       setSelectedIds([]);
-      await documents.refresh();
       setNotice(action === "pin" ? (allPinned ? "นำหมุดออกจากไฟล์ที่เลือกแล้ว" : "ปักหมุดไฟล์ที่เลือกแล้ว") : action === "trash" ? "ย้ายไฟล์ที่เลือกไปถังขยะแล้ว" : "กู้คืนไฟล์ที่เลือกแล้ว");
     } catch (cause) {
-      await documents.refresh();
       setNotice(cause instanceof Error ? `ดำเนินการได้บางส่วน: ${cause.message}` : "ดำเนินการบางไฟล์ไม่สำเร็จ กรุณาตรวจสอบรายการอีกครั้ง");
     }
   };
