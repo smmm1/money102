@@ -54,7 +54,7 @@
 - Add unit tests for every accepted signature and extension mismatch.
 - Test malformed and truncated PDF, PNG, JPEG, GIF, WebP, DOCX, and XLSX inputs.
 - Add ZIP entry-count, decompressed-size, multipart-stream, and XLSX XML range safeguards before Office Open XML parsing.
-- Reject oversized defined-name, merge, data-validation, drawing-anchor, and worksheet cell references before ExcelJS can expand them.
+- Reject oversized defined-name, merge, data-validation, drawing-anchor, and worksheet cell references before the spreadsheet parser can expand them.
 - Add mocked B2 transaction tests for upload success and cleanup after metadata failure; keep live tests against a dedicated non-production B2 bucket outstanding.
 - The feature branch pins `exceljs-hardened@5.1.1` and overrides its `archiver → readdir-glob → minimatch` path to `minimatch@11.0.11`. Latest CI `npm audit` totals are zero for both the full dependency tree and production-only dependencies. CI also fails on any future high/critical npm advisory. Do not use `npm audit fix --force` blindly.
 - Verify D1 metadata and B2 object consistency; never use production objects as test fixtures.
@@ -82,7 +82,7 @@
 
 ## Not included in this PR
 
-- No new runtime dependency was installed.
+- No additional runtime dependency was added by count: the existing `exceljs` dependency was replaced with pinned `exceljs-hardened@5.1.1`, with a scoped `minimatch@11.0.11` override.
 - Worker upload validation changed on the feature branch, but no production Worker deployment, B2 signing change, D1 schema/data change, production secret change, or storage-object mutation was made.
 - B2 upload/metadata transaction tests use mocks; live B2 end-to-end upload/download remains unverified.
 - No new preview format is claimed as supported.
