@@ -21,6 +21,7 @@ export default function UploadDashboard({
   onUploadingChange,
 }: UploadDashboardProps) {
   const [uppy, setUppy] = useState<Uppy | null>(null);
+  const [initError, setInitError] = useState("");
   const onUploadedRef = useRef(onUploaded);
   const onUploadingChangeRef = useRef(onUploadingChange);
   const successfulIdsRef = useRef(new Set<string>());
@@ -29,8 +30,14 @@ export default function UploadDashboard({
   useEffect(() => { onUploadingChangeRef.current = onUploadingChange; }, [onUploadingChange]);
 
   useEffect(() => {
-    if (!apiBase || !token) return;
-    const instance = new Uppy({
+    if (!apiBase || !token) {
+      setInitError("เซสชันหมดอายุหรือยังไม่ได้เชื่อมต่อ API กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง");
+      return;
+    }
+    setInitError("");
+    let instance: Uppy;
+    try {
+      instance = new Uppy({
       id: "backupmilky-upload",
       autoProceed: false,
       restrictions: {
@@ -71,10 +78,12 @@ export default function UploadDashboard({
       if (!file.meta.name) instance.setFileMeta(file.id, { name: file.name });
     });
     instance.on("upload", () => onUploadingChangeRef.current(true));
+    instance.on("cancel-all", () => onUploadingChangeRef.current(false));
     instance.on("complete", (result) => {
       onUploadingChangeRef.current(false);
       const successful = result.successful ?? [];
       const failed = result.failed ?? [];
+      if (successful.length === 0 && failed.length === 0) return;
       for (const file of successful) successfulIdsRef.current.add(file.id);
       // Refresh the archive after partial success too, but keep the dashboard
       // open while failed files remain so the user can retry them.
@@ -105,6 +114,10 @@ export default function UploadDashboard({
       }
     }
   }, [uppy, initialFiles]);
+
+  if (initError) {
+    return <div className="uppy-loading" role="alert"><strong>เตรียมระบบอัปโหลดไม่ได้</strong><span>{initError}</span></div>;
+  }
 
   if (!uppy) {
     return <div className="uppy-loading" role="status">กำลังเตรียมระบบอัปโหลด…</div>;
