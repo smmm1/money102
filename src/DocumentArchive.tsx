@@ -551,9 +551,9 @@ export default function DocumentArchive() {
 
   const navItems: { label: Section; title: string; icon: string; count?: number }[] = [
     { label: "ภาพรวม", title: "ภาพรวม", icon: "▦", count: libraryTotal },
-    { label: "ทั้งหมด", title: "ไฟล์ทั้งหมด", icon: "▤", count: libraryTotal },
-    { label: "ปักหมุด", title: "รายการโปรด", icon: "☆", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
-    { label: "ล่าสุด", title: "เพิ่มล่าสุด", icon: "◷", count: recentTotal },
+    { label: "ทั้งหมด", title: "ไฟล์", icon: "▤", count: libraryTotal },
+    { label: "ปักหมุด", title: "ปักหมุด", icon: "☆", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
+    { label: "ล่าสุด", title: "ล่าสุด", icon: "◷", count: recentTotal },
     { label: "ถังขยะ", title: "ถังขยะ", icon: "♲", count: documents.stats.trash + demoTrash.length },
   ];
   const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
@@ -585,7 +585,7 @@ export default function DocumentArchive() {
         <aside className={"papra-sidebar " + (mobileMenu ? "is-open" : "")}>
           <div className="papra-sidebar-section">
             <div className="papra-sidebar-heading">คลังเอกสาร</div>
-            {navItems.map((item) => <button key={item.label} type="button" className={section === item.label ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }}><span>{item.title}</span><small>{item.count}</small></button>)}
+            {navItems.map((item) => <button key={item.label} type="button" className={section === item.label ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }} aria-label={item.title} title={item.title}><span className="papra-nav-icon" aria-hidden="true">{item.icon}</span><span className="papra-nav-label">{item.title}</span><small>{item.count}</small></button>)}
           </div>
           <div className="papra-sidebar-section">
             <div className="papra-sidebar-heading">ประเภทไฟล์</div>
