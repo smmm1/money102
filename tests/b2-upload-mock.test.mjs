@@ -217,6 +217,103 @@ test("B2 helpers surface upload/download/delete failures and treat missing objec
 });
 
 
+test("B2 range reads sign and forward the requested byte range", async () => {
+  const { getStoredObject } = await import("../worker/documents.js");
+  const originalFetch = globalThis.fetch;
+  let receivedRange = "";
+  let authorization = "";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    assert.equal(url.hostname, "s3.us-west-004.backblazeb2.com");
+    receivedRange = new Headers(init.headers).get("Range") || "";
+    authorization = new Headers(init.headers).get("Authorization") || "";
+    return new Response("first", {
+      status: 206,
+      headers: {
+        "Content-Length": "5",
+        "Content-Range": "bytes 0-4/100",
+        "Accept-Ranges": "bytes",
+      },
+    });
+  };
+
+  try {
+    const object = await getStoredObject(credentials, "private/test-user/range.pdf", "bytes=0-4");
+    assert.equal(receivedRange, "bytes=0-4");
+    assert.match(authorization, /SignedHeaders=host;range;x-amz-content-sha256;x-amz-date/);
+    assert.equal(object.status, 206);
+    assert.equal(object.contentRange, "bytes 0-4/100");
+    assert.equal(object.size, 5);
+    assert.equal(await new Response(object.body).text(), "first");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("document content route streams authorized byte ranges with CORS metadata", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    calls.push({ headers: new Headers(init.headers), method: init.method || "GET" });
+    return new Response("first", {
+      status: 206,
+      headers: {
+        "Content-Length": "5",
+        "Content-Range": "bytes 0-4/100",
+        "Accept-Ranges": "bytes",
+      },
+    });
+  };
+
+  try {
+    const db = {
+      document: {
+      id: "11111111-1111-4111-8111-111111111111",
+      owner_id: "test-user",
+      name: "private.pdf",
+      original_name: "private.pdf",
+      kind: "PDF",
+      mime_type: "application/pdf",
+      size_bytes: 100,
+      sha256: "test",
+      storage_key: "private/test-user/private.pdf",
+      pinned: 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      deleted_at: null,
+      purge_at: null,
+      },
+      prepare() {
+        return {
+          bind() { return this; },
+          async run() { return { success: true }; },
+          async first() { return db.document; },
+        };
+      },
+    };
+    const request = new Request("https://worker.test/api/documents/11111111-1111-4111-8111-111111111111/content", {
+      headers: {
+        Origin: "https://app.test",
+        Range: "bytes=0-4",
+      },
+    });
+    const response = await handleDocumentRequest(
+      request,
+      { ...credentials, APP_ORIGIN: "https://app.test", DB: db },
+      { id: "test-user", email: "test@example.com" },
+    );
+    assert.equal(response.status, 206, await response.clone().text());
+    assert.equal(response.headers.get("Content-Range"), "bytes 0-4/100");
+    assert.equal(response.headers.get("Accept-Ranges"), "bytes");
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://app.test");
+    assert.match(response.headers.get("Access-Control-Expose-Headers") || "", /Content-Range/);
+    assert.equal(calls[0].headers.get("Range"), "bytes=0-4");
+    assert.equal(await response.text(), "first");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("expired document metadata is retained when B2 deletion fails and purged after success", async () => {
   const { purgeExpiredDocuments } = await import("../worker/documents.js");
   const originalFetch = globalThis.fetch;

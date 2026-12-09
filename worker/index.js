@@ -14,8 +14,8 @@ function corsHeaders(request, env) {
   ].filter(Boolean));
   const headers = {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, Range",
+    "Access-Control-Expose-Headers": "X-Request-ID, Retry-After, Accept-Ranges, Content-Range, Content-Length",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
