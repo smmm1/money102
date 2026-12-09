@@ -666,13 +666,17 @@ export default function DocumentArchive() {
 
             <div className="papra-overview-grid">
               <section className="papra-overview-panel papra-overview-storage">
-                <div className="papra-overview-panel-heading"><div><span className="papra-overview-kicker">STORAGE</span><h3>พื้นที่จัดเก็บ</h3></div><span className="papra-overview-panel-symbol">▤</span></div>
+                <div className="papra-overview-panel-heading">
+                  <div><span className="papra-overview-kicker">BACKBLAZE B2 · LIVE</span><h3>พื้นที่จัดเก็บ</h3><small className="papra-overview-storage-bucket">{storageUsage?.bucketName || "backupmilky-files"}</small></div>
+                  <button type="button" className="papra-overview-text-link" onClick={() => void documents.refreshStorage()}>{documents.storageError ? "ลองอีกครั้ง ↻" : "ตรวจข้อมูลล่าสุด ↻"}</button>
+                </div>
                 {storageUsage ? <>
-                  <div className="papra-overview-storage-value"><strong>{formatDocumentSize(storageUsage.usedBytes)}</strong><span>จาก {formatDocumentSize(storageUsage.freeLimitBytes)}</span></div>
-                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ" aria-valuenow={Math.round(storagePercent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: storagePercent + "%" }} /></div>
-                  <div className="papra-overview-storage-meta"><span>ใช้ไป {storagePercent.toFixed(1)}%</span><strong>เหลือ {formatDocumentSize(storageUsage.freeRemainingBytes)}</strong></div>
-                  <p className="papra-overview-footnote">อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
-                </> : <div className="papra-overview-inline-empty">{documents.storageError || "กำลังโหลดข้อมูลพื้นที่จัดเก็บ…"}</div>}
+                  <div className="papra-overview-storage-value"><strong>{formatDocumentSize(storageUsage.usedBytes)}</strong><span>จากเป้าหมาย {formatDocumentSize(storageUsage.freeLimitBytes)}</span></div>
+                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Math.round(storagePercent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: storagePercent + "%" }} /></div>
+                  <div className="papra-overview-storage-meta"><span>ใช้ไป {storagePercent.toFixed(1)}%</span><strong>{storageUsage.overFreeBytes > 0 ? "เกินเป้าหมาย " + formatDocumentSize(storageUsage.overFreeBytes) : "เหลือ " + formatDocumentSize(storageUsage.freeRemainingBytes)}</strong></div>
+                  <div className="papra-overview-storage-details"><span>{storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชันไฟล์ที่จัดเก็บอยู่</span><span>ตรวจจาก Bucket จริง</span></div>
+                  <p className="papra-overview-footnote">เป้าหมาย 10 GB · รวมไฟล์ที่ยังอยู่ในถังขยะและเวอร์ชันที่ B2 ยังเก็บไว้ · อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
+                </> : <div className="papra-overview-inline-empty">{documents.storageError || "กำลังอ่านข้อมูลพื้นที่จาก Backblaze B2…"}</div>}
               </section>
 
               <section className="papra-overview-panel papra-overview-types">
