@@ -109,3 +109,71 @@
 .papra-nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;font-size:16px;line-height:1;color:var(--muted);}
 .papra-nav-item.is-active .papra-nav-icon{color:var(--ink)}
 .papra-nav-label{min-width:0;flex:1}
+
+
+/* Dedicated folder workspace — quiet surfaces with a restrained sage accent. */
+.papra-folder-workspace{display:grid;gap:22px}
+.papra-folder-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:142px;padding:24px 26px;overflow:hidden;border:1px solid #e4ebe5;border-radius:13px;background:linear-gradient(105deg,#f3f7f3 0%,#f8faf8 58%,#fff 100%)}
+.papra-folder-hero:after{content:"";position:absolute;right:12%;top:-72px;width:210px;height:210px;border:1px solid #dce8df;border-radius:50%;box-shadow:0 0 0 24px #e8f0e966,0 0 0 48px #e8f0e933;pointer-events:none}
+.papra-folder-hero-copy{position:relative;z-index:1;display:flex;align-items:center;gap:17px;min-width:0}
+.papra-folder-hero-mark{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border:1px solid #d8e5da;border-radius:14px;background:#fff;color:#66836e;font-size:27px;box-shadow:0 3px 10px #233c2b0a}
+.papra-folder-kicker{display:block;margin-bottom:5px;color:#728779;font-size:9px;font-weight:650;letter-spacing:1.4px}
+.papra-folder-hero-copy h2{margin:0;color:#26372c;font-size:19px;font-weight:650;letter-spacing:-.3px}
+.papra-folder-hero-copy p{max-width:420px;margin:6px 0 0;color:#718075;font-size:11px;line-height:1.65}
+.papra-folder-hero-stats{position:relative;z-index:1;display:flex;align-items:center;gap:20px;padding:12px 17px;border:1px solid #e2eae3;border-radius:10px;background:#ffffffb8;backdrop-filter:blur(8px)}
+.papra-folder-hero-stats div{display:grid;gap:3px;min-width:62px}
+.papra-folder-hero-stats strong{color:#304337;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
+.papra-folder-hero-stats span{color:#819087;font-size:10px}
+.papra-folder-hero-stats i{width:1px;height:29px;background:#e2eae3}
+.papra-folder-toolbar-redesigned{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 1px}
+.papra-folder-toolbar-title{display:flex;align-items:baseline;gap:9px;min-width:0}
+.papra-folder-toolbar-title h3{margin:0;color:var(--ink);font-size:13px;font-weight:650}
+.papra-folder-toolbar-title>span{color:var(--mute);font-size:10px}
+.papra-folder-toolbar-redesigned .papra-folder-toolbar-actions{gap:8px}
+.papra-folder-toolbar-redesigned .papra-folder-search{width:220px;height:35px;border-radius:8px;background:var(--panel)}
+.papra-folder-create{min-height:35px;padding:0 12px!important;border-radius:8px!important;font-size:11px!important}
+.papra-folder-grid-redesigned{grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:11px}
+.papra-folder-card-redesigned{position:relative;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;border-color:var(--line);border-radius:10px;background:var(--panel);transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.papra-folder-card-redesigned:before{content:"";height:3px;background:var(--folder-accent);opacity:.82}
+.papra-folder-card-redesigned:hover{border-color:#cbd7ce;transform:translateY(-2px);box-shadow:0 7px 20px #1b35200a}
+.papra-folder-open-redesigned{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:13px 14px 10px;text-align:left}
+.papra-folder-card-symbol{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--folder-accent) 24%,transparent);border-radius:10px;background:color-mix(in srgb,var(--folder-accent) 10%,transparent);color:var(--folder-accent);font-size:22px}
+.papra-folder-card-copy{display:grid;gap:5px;min-width:0;flex:1}
+.papra-folder-card-copy strong{overflow:hidden;color:var(--ink);font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.papra-folder-card-copy small{color:var(--mute);font-size:10px}
+.papra-folder-card-arrow{color:#a3aaa5;font-size:14px;opacity:0;transform:translate(-3px,3px);transition:opacity .15s ease,transform .15s ease}
+.papra-folder-card-redesigned:hover .papra-folder-card-arrow{opacity:1;transform:translate(0,0)}
+.papra-folder-card-foot{display:flex;align-items:center;justify-content:space-between;min-height:35px;padding:0 10px 0 14px;border-top:1px solid var(--line)}
+.papra-folder-card-foot>span{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:9px}
+.papra-folder-card-foot>span i{width:5px;height:5px;border-radius:50%;background:var(--folder-accent)}
+.papra-folder-settings-redesigned{width:25px;height:25px;opacity:.65}
+.papra-folder-empty-state{min-height:225px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 18px;border:1px dashed var(--line);border-radius:11px;background:var(--panel);text-align:center}
+.papra-folder-empty-state>span{width:46px;height:46px;display:grid;place-items:center;margin-bottom:12px;border-radius:13px;background:#eff5ef;color:#6d8a73;font-size:25px}
+.papra-folder-empty-state strong{color:var(--ink);font-size:13px;font-weight:650}
+.papra-folder-empty-state p{max-width:330px;margin:6px 0 14px;color:var(--mute);font-size:10px;line-height:1.6}
+.papra-folder-empty-state .papra-button{min-height:33px;font-size:10px}
+.papra-folder-empty-state.is-search-empty>span{background:var(--hover);color:var(--mute)}
+[data-theme="dark"] .papra-folder-hero{border-color:#35433a;background:linear-gradient(105deg,#202b23 0%,#202722 58%,#1e2420 100%)}
+[data-theme="dark"] .papra-folder-hero:after{border-color:#3a4b3e;box-shadow:0 0 0 24px #34473855,0 0 0 48px #3447382b}
+[data-theme="dark"] .papra-folder-hero-mark,[data-theme="dark"] .papra-folder-hero-stats{border-color:#3b4a3e;background:#263129}
+[data-theme="dark"] .papra-folder-hero-copy h2,[data-theme="dark"] .papra-folder-hero-stats strong{color:#e0e9e1}
+[data-theme="dark"] .papra-folder-hero-copy p,[data-theme="dark"] .papra-folder-hero-stats span,[data-theme="dark"] .papra-folder-kicker{color:#9caf9f}
+[data-theme="dark"] .papra-folder-hero-stats i{background:#3b4a3e}
+[data-theme="dark"] .papra-folder-card-redesigned:hover{border-color:#536658}
+[data-theme="dark"] .papra-folder-empty-state>span{background:#29382d;color:#a6c2aa}
+@media(max-width:760px){
+ .papra-folder-hero{align-items:flex-start;flex-direction:column;gap:16px;padding:19px}
+ .papra-folder-hero-copy{gap:12px}
+ .papra-folder-hero-mark{width:43px;height:43px;flex-basis:43px;border-radius:11px;font-size:23px}
+ .papra-folder-hero-copy h2{font-size:16px}
+ .papra-folder-hero-stats{align-self:stretch;justify-content:flex-start;width:max-content;max-width:100%;padding:9px 13px}
+ .papra-folder-toolbar-redesigned{align-items:flex-start;flex-direction:column;gap:10px}
+ .papra-folder-toolbar-redesigned .papra-folder-toolbar-actions{width:100%}
+ .papra-folder-toolbar-redesigned .papra-folder-search{flex:1;width:auto;min-width:0}
+ .papra-folder-grid-redesigned{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+}
+@media(max-width:420px){
+ .papra-folder-hero-stats{width:100%;justify-content:space-around}
+ .papra-folder-grid-redesigned{grid-template-columns:1fr}
+ .papra-folder-create{white-space:nowrap}
+}
