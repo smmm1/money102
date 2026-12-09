@@ -37,6 +37,7 @@ export default function UploadDashboard({
         maxNumberOfFiles: 100,
       },
       locale: {
+        pluralize: (count: number) => count === 1 ? "ไฟล์" : "ไฟล์",
         strings: {
           dropHereOr: "วางไฟล์ที่นี่ หรือ %{browse}",
           browse: "เลือกไฟล์",
@@ -71,8 +72,10 @@ export default function UploadDashboard({
     instance.on("upload", () => onUploadingChangeRef.current(true));
     instance.on("complete", (result) => {
       onUploadingChangeRef.current(false);
-      if (result.successful.length > 0 && result.failed.length === 0) {
-        onUploadedRef.current(result.successful.length);
+      const successful = result.successful ?? [];
+      const failed = result.failed ?? [];
+      if (successful.length > 0 && failed.length === 0) {
+        onUploadedRef.current(successful.length);
       }
     });
     setUppy(instance);
@@ -112,7 +115,7 @@ export default function UploadDashboard({
         height={420}
         note="รองรับไฟล์สูงสุด 25 MB ต่อไฟล์ · ส่งทีละไฟล์เพื่อความเสถียร"
         proudlyDisplayPoweredByUppy={false}
-        showProgressDetails
+        hideProgressDetails={false}
       />
     </div>
   );
