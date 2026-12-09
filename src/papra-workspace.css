@@ -225,3 +225,76 @@ button:disabled{cursor:not-allowed;opacity:.55}
 }
 @media(max-width:420px){.archive-studio .content.studio-content{width:calc(100% - 18px)!important}.archive-studio .studio-page-heading h1{font-size:20px!important}.archive-studio .panel-heading{display:block}.archive-studio .panel-actions{margin-top:8px;justify-content:flex-start}.archive-studio .dashboard-stat{min-height:86px!important;padding:9px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* Advanced filters — match the supplied Papra reference and remain compact on mobile. */
+.archive-studio .papra-advanced-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:14px;margin:0 0 14px;border:1px solid var(--p-line);border-radius:9px;background:var(--p-soft)}
+.archive-studio .papra-advanced-filters label{display:flex;flex-direction:column;gap:5px;color:var(--p-muted);font-size:11px}
+.archive-studio .papra-advanced-filters input,.archive-studio .papra-advanced-filters select{width:100%;min-width:0;height:34px;padding:0 9px;border:1px solid var(--p-line);border-radius:7px;background:var(--p-panel);color:var(--p-ink);font-size:12px}
+.archive-studio .papra-filter-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;align-items:center}
+.archive-studio .theme-toggle{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--p-line);border-radius:7px;background:#fff;color:#555;font-size:15px}
+.archive-studio .theme-toggle:hover{background:var(--p-hover);color:#111}
+
+/* Dark theme is scoped to the archive workspace; it does not alter the login or backoffice. */
+.archive-studio[data-theme="dark"]{color-scheme:dark;--p-bg:#0c0c0e;--p-panel:#151519;--p-ink:#f4f4f5;--p-muted:#a1a1aa;--p-line:#2b2b31;--p-hover:#202025;--p-soft:#19191e;background:var(--p-bg)!important;color:var(--p-ink)!important}
+.archive-studio[data-theme="dark"] .studio-sidebar,
+.archive-studio[data-theme="dark"] .sidebar-bottom,
+.archive-studio[data-theme="dark"] .studio-topbar,
+.archive-studio[data-theme="dark"] .studio-main,
+.archive-studio[data-theme="dark"] .content,
+.archive-studio[data-theme="dark"] .documents-panel,
+.archive-studio[data-theme="dark"] .table-wrap,
+.archive-studio[data-theme="dark"] .studio-documents,
+.archive-studio[data-theme="dark"] .profile-menu,
+.archive-studio[data-theme="dark"] .rename-modal,
+.archive-studio[data-theme="dark"] .move-modal,
+.archive-studio[data-theme="dark"] .modal-content,
+.archive-studio[data-theme="dark"] .preview-modal{background:#151519!important;color:var(--p-ink)!important;border-color:var(--p-line)!important}
+.archive-studio[data-theme="dark"] .brand strong,
+.archive-studio[data-theme="dark"] .nav-item,
+.archive-studio[data-theme="dark"] .studio-page-heading h1,
+.archive-studio[data-theme="dark"] .panel-heading h2,
+.archive-studio[data-theme="dark"] .dashboard-stat-value,
+.archive-studio[data-theme="dark"] .profile strong,
+.archive-studio[data-theme="dark"] .topbar-context b{color:var(--p-ink)!important}
+.archive-studio[data-theme="dark"] .brand span,
+.archive-studio[data-theme="dark"] .nav-caption,
+.archive-studio[data-theme="dark"] .nav-section-heading,
+.archive-studio[data-theme="dark"] .studio-page-heading p,
+.archive-studio[data-theme="dark"] .panel-heading p,
+.archive-studio[data-theme="dark"] .dashboard-stat-label,
+.archive-studio[data-theme="dark"] .dashboard-stat-note,
+.archive-studio[data-theme="dark"] .topbar-context,
+.archive-studio[data-theme="dark"] .toolbar-summary span{color:var(--p-muted)!important}
+.archive-studio[data-theme="dark"] .nav-item:hover,
+.archive-studio[data-theme="dark"] .nav-item.active,
+.archive-studio[data-theme="dark"] .filter-chip.selected{background:#29292f!important;color:#fff!important}
+.archive-studio[data-theme="dark"] .topbar-search,
+.archive-studio[data-theme="dark"] .dashboard-stat,
+.archive-studio[data-theme="dark"] .filter-button,
+.archive-studio[data-theme="dark"] .filter-chip,
+.archive-studio[data-theme="dark"] .sort-control select,
+.archive-studio[data-theme="dark"] .theme-toggle,
+.archive-studio[data-theme="dark"] .topbar-refresh,
+.archive-studio[data-theme="dark"] .profile-trigger,
+.archive-studio[data-theme="dark"] .archive-advanced-filters input,
+.archive-studio[data-theme="dark"] .papra-advanced-filters input,
+.archive-studio[data-theme="dark"] .papra-advanced-filters select{background:#1c1c21!important;color:var(--p-ink)!important;border-color:var(--p-line)!important}
+.archive-studio[data-theme="dark"] .archive-table,
+.archive-studio[data-theme="dark"] .archive-table th,
+.archive-studio[data-theme="dark"] .archive-table td,
+.archive-studio[data-theme="dark"] .table-wrap,
+.archive-studio[data-theme="dark"] .panel-heading,
+.archive-studio[data-theme="dark"] .toolbar,
+.archive-studio[data-theme="dark"] .filter-row,
+.archive-studio[data-theme="dark"] .bulk-toolbar{border-color:var(--p-line)!important}
+.archive-studio[data-theme="dark"] .archive-table th{background:#19191e!important;color:var(--p-muted)!important}
+.archive-studio[data-theme="dark"] .archive-table td{background:#151519!important;color:var(--p-ink)!important}
+.archive-studio[data-theme="dark"] .archive-table tbody tr:hover td{background:#202025!important}
+.archive-studio[data-theme="dark"] .papra-advanced-filters{background:#19191e!important;border-color:var(--p-line)!important}
+.archive-studio[data-theme="dark"] .theme-toggle{color:#f4f4f5!important}
+.archive-studio[data-theme="dark"] .mobile-bottom{background:rgba(21,21,25,.97)!important;border-color:var(--p-line)!important}
+.archive-studio[data-theme="dark"] .mobile-bottom button{color:#a1a1aa!important}
+.archive-studio[data-theme="dark"] .mobile-bottom button.active{color:#fff!important}
+@media(max-width:760px){.archive-studio .papra-advanced-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px}.archive-studio .papra-filter-actions{grid-column:1/-1}}
+@media(max-width:420px){.archive-studio .papra-advanced-filters{grid-template-columns:1fr}}
