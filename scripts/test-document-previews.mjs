@@ -38,7 +38,7 @@ try {
     const img = document.querySelector('[data-testid="image"] img');
     return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0;
   }, null, { timeout: 15000 });
-  assert.equal(await page.locator('[data-testid="encoding"]').textContent(), "EncodingAB", "UTF-16LE text must decode correctly");
+  assert.ok(await page.locator('[data-testid="audio"] audio[controls]').count(), "Audio preview controls must render");\n  assert.equal(await page.locator('[data-testid="encoding"]').textContent(), "EncodingAB", "UTF-16LE text must decode correctly");
   assert.deepEqual(pageErrors, [], "Browser must not throw while rendering document previews");
   console.log("PASS: CSV, TSV, Markdown, TXT, DOCX, PDF canvas, SVG image, and UTF-16LE encoding rendered in Chromium.");
 } finally {
