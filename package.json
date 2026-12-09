@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "format": "oxfmt",
     "check": "tsc --noEmit",
-    "test:excel-preview": "node scripts/test-excel-preview.mjs"
+    "test:excel-preview": "node scripts/test-excel-preview.mjs",
+    "test:document-previews": "node scripts/test-document-previews.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",
