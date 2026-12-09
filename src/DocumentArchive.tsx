@@ -63,7 +63,7 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
         <div className="eyebrow">PERSONAL DOCUMENT ARCHIVE</div>
         <h1>เข้าสู่คลังเอกสาร</h1>
         <p>ลงชื่อเข้าใช้เพื่อเข้าถึงเอกสารส่วนตัวของคุณ</p>
-        {sessionError && <div className="login-error" role="alert">{sessionError}<button className="text-button" type="button" onClick={onRetrySession}>ลองตรวจสอบ Session อีกครั้ง</button></div>}
+        {sessionError && <div className="login-error" role="alert">{sessionError}<button type="button" onClick={onRetrySession}>ลองตรวจสอบ Session อีกครั้ง</button></div>}
         <label htmlFor="login-email">อีเมล</label>
         <input id="login-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="login-password">รหัสผ่าน</label>
