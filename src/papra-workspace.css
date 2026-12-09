@@ -204,3 +204,30 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .preview-placeholder strong { color:var(--ink); font-size:12px; }.preview-placeholder p,.preview-placeholder small { color:var(--mute); font-size:10px; }
 .backoffice-heading .eyebrow { margin-bottom:5px; color:var(--mute); font-size:10px; letter-spacing:1.2px; }
 .backoffice-shell .primary-button { min-height:34px; padding:0 12px; border:1px solid var(--accent); border-radius:7px; background:var(--accent); color:var(--accent-ink); font-size:11px; }
+
+/* Folder workspace: keep navigation focused and make management easy to scan. */
+.papra-sidebar{overflow-y:auto;overscroll-behavior:contain}
+.papra-folder-heading{justify-content:space-between}
+.papra-folder-heading small{font-size:11px;color:var(--mute);font-weight:500}
+.papra-folder-sidebar-empty{padding:8px 10px 8px 27px;color:var(--mute);font-size:11px}
+.papra-folder-nav-row{min-width:0}
+.papra-folder-nav-row .papra-folder-edit{opacity:.55}
+.papra-folder-nav-row:hover .papra-folder-edit,.papra-folder-nav-row:focus-within .papra-folder-edit{opacity:1}
+.papra-folder-toolbar{align-items:center;gap:14px;flex-wrap:wrap}
+.papra-folder-toolbar-actions{display:flex;align-items:center;gap:9px;min-width:0}
+.papra-folder-search{height:36px;min-width:190px;display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--mute)}
+.papra-folder-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:12px}
+.papra-folder-search button{border:0;background:transparent;color:var(--mute);font-size:16px}
+.papra-folder-card{transition:border-color .15s ease,background .15s ease}
+.papra-folder-card:hover{border-color:var(--mute);background:var(--hover)}
+.papra-folder-open{min-height:44px}
+.papra-folder-settings{flex:0 0 28px}
+.papra-theme-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 9px;white-space:nowrap}
+.papra-theme-control span{font-size:11px}
+@media(max-width:680px){
+ .papra-folder-toolbar{align-items:stretch}
+ .papra-folder-toolbar-actions{width:100%;flex-wrap:wrap}
+ .papra-folder-search{flex:1;min-width:120px}
+ .papra-folder-toolbar-actions>.papra-button{white-space:nowrap}
+ .papra-theme-control span{display:none}
+}
