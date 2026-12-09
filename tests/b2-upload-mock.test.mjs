@@ -130,3 +130,88 @@ test("B2 upload transaction commits metadata and cleans up an orphan if D1 fails
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("B2 helpers surface upload/download/delete failures and treat missing objects as absent", async () => {
+  const { putStoredObject, getStoredObject, deleteStoredObject } = await import("../worker/documents.js");
+  const originalFetch = globalThis.fetch;
+  let mode = "upload-failure";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    const method = init.method || "GET";
+    calls.push({ url: url.toString(), method });
+
+    if (url.hostname === "api.backblazeb2.com" && url.pathname.includes("b2_authorize_account")) {
+      return new Response(JSON.stringify({
+        authorizationToken: "mock-b2-auth-token",
+        apiUrl: "https://api.backblazeb2.com",
+        apiInfo: { storageApi: { allowed: {
+          buckets: [{ name: credentials.B2_BUCKET_NAME, id: "mock-bucket-id" }],
+          capabilities: ["listFiles", "readFiles", "writeFiles", "deleteFiles"],
+        }, s3ApiUrl: credentials.B2_ENDPOINT } },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (url.hostname === "s3.us-west-004.backblazeb2.com") {
+      if (method === "PUT" && mode === "upload-failure") {
+        return new Response("<Error><Code>ServiceUnavailable</Code><Message>temporary outage</Message></Error>", { status: 503 });
+      }
+      if (method === "GET" && mode === "missing") return new Response("not found", { status: 404 });
+      if (method === "GET" && mode === "download-failure") {
+        return new Response("<Error><Code>AccessDenied</Code><Message>denied</Message></Error>", { status: 403 });
+      }
+    }
+
+    if (url.pathname.endsWith("/b2api/v4/b2_list_file_versions")) {
+      if (mode === "list-failure") {
+        return new Response(JSON.stringify({ code: "service_unavailable", message: "temporary outage" }), {
+          status: 503, headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({
+        files: [{ fileName: "private/test-object", fileId: "mock-version-id", action: "upload" }],
+        nextFileName: null, nextFileId: null,
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    if (url.pathname.endsWith("/b2api/v4/b2_delete_file_version")) {
+      if (mode === "delete-failure") {
+        return new Response(JSON.stringify({ code: "service_unavailable", message: "temporary outage" }), {
+          status: 503, headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ fileName: "private/test-object", fileId: "mock-version-id" }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    throw new Error("Unexpected mocked B2 request: " + method + " " + url.toString());
+  };
+
+  try {
+    await assert.rejects(
+      putStoredObject(credentials, "private/test-upload", new TextEncoder().encode("payload")),
+      /upload failed \(503\).*ServiceUnavailable/,
+    );
+
+    mode = "missing";
+    assert.equal(await getStoredObject(credentials, "private/missing"), null);
+
+    mode = "download-failure";
+    await assert.rejects(getStoredObject(credentials, "private/denied"), /download failed \(403\).*AccessDenied/);
+
+    mode = "list-failure";
+    await assert.rejects(deleteStoredObject(credentials, "private/test-object"), /b2_list_file_versions failed \(503\)/);
+
+    mode = "delete-failure";
+    await assert.rejects(deleteStoredObject(credentials, "private/test-object"), /b2_delete_file_version failed \(503\)/);
+
+    assert.equal(calls.some(call => call.method === "PUT"), true);
+    assert.equal(calls.some(call => call.method === "GET" && call.url.includes("private%2Fmissing") === false), true);
+    assert.equal(calls.some(call => call.url.includes("/b2api/v4/b2_list_file_versions")), true);
+    assert.equal(calls.some(call => call.url.includes("/b2api/v4/b2_delete_file_version")), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
