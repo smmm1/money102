@@ -42,6 +42,28 @@ function getWasmBinary(): Promise<ArrayBuffer> {
   return wasmBinaryPromise;
 }
 
+async function convertWithNativeDecoder(source: Blob): Promise<Blob | null> {
+  if (typeof createImageBitmap !== "function") return null;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(source);
+  } catch {
+    return null;
+  }
+  try {
+    const scale = Math.min(1, 1920 / bitmap.width, 1920 / bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  } finally {
+    bitmap.close();
+  }
+}
+
 function rememberPreview(key: string, blob: Blob): void {
   convertedPreviewCache.delete(key);
   convertedPreviewCache.set(key, blob);
@@ -85,22 +107,29 @@ export default function ImagePreview({ src, blob, name, cacheKey = name }: Image
             return response.blob();
           });
 
-          // Download/initialize the JS module and WASM binary concurrently.
-          const [{ convertHeic, LibheifDecoder }, wasmBinary] = await Promise.all([
-            getConverter(),
-            getWasmBinary(),
-          ]);
-          const decoder = new LibheifDecoder({ wasmBinary });
-          jpeg = await convertHeic(sourceBlob, {
-            to: "jpeg",
-            quality: 0.85,
-            maxWidth: 1920,
-            maxHeight: 1920,
-            decoder,
-            onProgress: (percent) => {
-              if (!cancelled) setProgress(Math.max(0, Math.min(99, Math.round(percent))));
-            },
-          });
+          // Prefer the device/browser's native HEIF decoder when available.
+          // Fall back to the bundled CSP-safe WASM decoder on unsupported browsers.
+          const nativePreview = await convertWithNativeDecoder(sourceBlob);
+          if (nativePreview && nativePreview.size > 0) {
+            jpeg = nativePreview;
+          } else {
+            // Download/initialize the JS module and WASM binary concurrently.
+            const [{ convertHeic, LibheifDecoder }, wasmBinary] = await Promise.all([
+              getConverter(),
+              getWasmBinary(),
+            ]);
+            const decoder = new LibheifDecoder({ wasmBinary });
+            jpeg = await convertHeic(sourceBlob, {
+              to: "jpeg",
+              quality: 0.85,
+              maxWidth: 1920,
+              maxHeight: 1920,
+              decoder,
+              onProgress: (percent) => {
+                if (!cancelled) setProgress(Math.max(0, Math.min(99, Math.round(percent))));
+              },
+            });
+          }
           if (!jpeg || jpeg.size === 0) throw new Error("ไฟล์ภาพไม่มีข้อมูลที่แปลงได้");
           rememberPreview(cacheKey, jpeg);
         }
