@@ -617,7 +617,7 @@ export default function DocumentArchive() {
             {documents.folders.length === 0 && <div className="papra-folder-sidebar-empty">ยังไม่มีโฟลเดอร์</div>}
             {documents.folders.map((folder) => <div className="papra-folder-nav-row" key={folder.id}>
               <button type="button" className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="papra-folder-dot" style={{ background: folder.color || "#888" }}></span><span className="papra-folder-label">{folder.name}</span><small>{folderCount(folder.id)}</small></button>
-              <button type="button" className="papra-folder-edit" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button>
+              <button type="button" className="papra-folder-edit" onClick={(event) => { event.stopPropagation(); openFolderDialog(folder); }} aria-label={"ตั้งค่า " + folder.name}>···</button>
             </div>)}
           </div>
           <div className="papra-sidebar-bottom">
@@ -628,7 +628,7 @@ export default function DocumentArchive() {
 
         <main className="papra-main" onDragEnter={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (event.dataTransfer.files.length) addUploadFiles(event.dataTransfer.files); }}>
           <div className="papra-page-heading">
-            <div><div className="papra-eyebrow">DOCUMENT ARCHIVE</div><h1>{section === "ภาพรวม" ? "เอกสารทั้งหมด" : section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>จัดเก็บ ค้นหา และจัดการเอกสารของคุณในที่เดียว</p></div>
+            <div><div className="papra-eyebrow">{section === "โฟลเดอร์" && activeFolder ? <>โฟลเดอร์ / <span className="papra-folder-context-name">{activeFolder.name}</span></> : "DOCUMENT ARCHIVE"}</div><h1>{section === "ภาพรวม" ? "เอกสารทั้งหมด" : section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>จัดเก็บ ค้นหา และจัดการเอกสารของคุณในที่เดียว</p></div>
             <div className="papra-heading-actions"><span className="papra-sync">{documents.error ? "ซิงก์มีปัญหา" : documents.loading ? "กำลังซิงก์…" : "ซิงก์แล้ว"}</span><button type="button" className="papra-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div>
           </div>
 
@@ -646,7 +646,7 @@ export default function DocumentArchive() {
               const folderFiles = libraryItems
                 .filter((file) => file.folderId === folder.id)
                 .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || "") - Date.parse(a.updatedAt || a.createdAt || ""));
-              return <article className="papra-folder-card papra-folder-card-redesigned" key={folder.id} style={{ "--folder-accent": folder.color || "#7D9A87" } as React.CSSProperties}>
+              return <article className="papra-folder-card papra-folder-card-redesigned" key={folder.id} onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }} style={{ "--folder-accent": folder.color || "#7D9A87" } as React.CSSProperties}>
                 <button type="button" className="papra-folder-open papra-folder-open-redesigned" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
                   <span className="papra-folder-card-symbol"><FolderGlyph name={folder.icon || "folder"} size={22} /></span>
                   <span className="papra-folder-card-copy"><strong>{folder.name}</strong><small>{folderFiles.length.toLocaleString("th-TH")} ไฟล์</small></span>
