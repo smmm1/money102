@@ -37,11 +37,14 @@ export default function ImagePreview({ src, blob, name }: ImagePreviewProps) {
         const result = await heic2any({ blob: sourceBlob, toType: "image/jpeg", quality: 0.92 });
         const jpeg = Array.isArray(result) ? result[0] : result;
         if (!jpeg) throw new Error("แปลงภาพ HEIC ไม่สำเร็จ");
-        convertedUrl = URL.createObjectURL(jpeg);
-        if (!cancelled) {
-          setDisplayUrl(convertedUrl);
-          setStatus("ready");
+        const objectUrl = URL.createObjectURL(jpeg);
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          return;
         }
+        convertedUrl = objectUrl;
+        setDisplayUrl(objectUrl);
+        setStatus("ready");
       } catch {
         if (!cancelled) setStatus("error");
       }
