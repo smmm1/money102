@@ -386,10 +386,11 @@ export default function DocumentArchive() {
   const selectedVisible = visible.filter((doc) => selectedIds.includes(doc.id));
   const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const selectVisible = (checked: boolean) => setSelectedIds((current) => checked ? [...new Set([...current, ...visible.map((doc) => doc.id)])] : current.filter((id) => !visible.some((doc) => doc.id === id)));
-  const runBulkAction = async (action: "pin" | "trash" | "restore") => {
+  const runBulkAction = async (action: "pin" | "trash" | "restore" | "permanent") => {
     const targets = selectedVisible;
     if (!targets.length) return;
     if (action === "trash" && !window.confirm(`ย้าย ${targets.length} ไฟล์ไปถังขยะใช่หรือไม่?`)) return;
+    if (action === "permanent" && !window.confirm(`ลบ ${targets.length} ไฟล์ออกจาก Backblaze B2 อย่างถาวร? การลบนี้กู้คืนไม่ได้`)) return;
     const allPinned = targets.every((doc) => doc.pinned);
     try {
       for (const doc of targets) {
@@ -397,12 +398,14 @@ export default function DocumentArchive() {
           if (action === "pin") setSamplePinnedIds((ids) => allPinned ? ids.filter((id) => id !== doc.id) : [...new Set([...ids, doc.id])]);
           if (action === "trash") setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]);
           if (action === "restore") setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id));
+          if (action === "permanent") { setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); }
         } else if (action === "pin") await documents.setPinned(doc.id, !allPinned);
         else if (action === "trash") await documents.moveToTrash(doc.id);
-        else await documents.restore(doc.id);
+        else if (action === "restore") await documents.restore(doc.id);
+        else await documents.deletePermanently(doc.id);
       }
       setSelectedIds([]);
-      setNotice(action === "pin" ? (allPinned ? "นำหมุดออกจากไฟล์ที่เลือกแล้ว" : "ปักหมุดไฟล์ที่เลือกแล้ว") : action === "trash" ? "ย้ายไฟล์ที่เลือกไปถังขยะแล้ว" : "กู้คืนไฟล์ที่เลือกแล้ว");
+      setNotice(action === "pin" ? (allPinned ? "นำหมุดออกจากไฟล์ที่เลือกแล้ว" : "ปักหมุดไฟล์ที่เลือกแล้ว") : action === "trash" ? "ย้ายไฟล์ที่เลือกไปถังขยะแล้ว" : action === "restore" ? "กู้คืนไฟล์ที่เลือกแล้ว" : "ลบไฟล์ที่เลือกออกจาก B2 ถาวรแล้ว");
     } catch (cause) {
       setNotice(cause instanceof Error ? `ดำเนินการได้บางส่วน: ${cause.message}` : "ดำเนินการบางไฟล์ไม่สำเร็จ กรุณาตรวจสอบรายการอีกครั้ง");
     }
@@ -784,7 +787,7 @@ export default function DocumentArchive() {
 
             <div className="papra-results-bar"><span>{visible.length.toLocaleString("th-TH")} รายการ</span><span>รวม {formatDocumentSize(visible.reduce((sum, file) => sum + file.size, 0))}</span></div>
 
-            {selectedIds.length > 0 && <div className="papra-bulk-bar"><span>เลือกแล้ว {selectedIds.length} รายการ</span>{section !== "ถังขยะ" && <button type="button" onClick={() => { setBulkMoveFolderId(""); setBulkMoveError(""); setBulkMoveOpen(true); }}>↗ ย้ายไปโฟลเดอร์</button>}<button type="button" onClick={() => void runBulkAction("pin")}>☆ ปักหมุด</button><button type="button" onClick={() => void runBulkAction(section === "ถังขยะ" ? "restore" : "trash")}>{section === "ถังขยะ" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button><button type="button" onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
+            {selectedIds.length > 0 && <div className="papra-bulk-bar"><span>เลือกแล้ว {selectedIds.length} รายการ</span>{section !== "ถังขยะ" && <button type="button" onClick={() => { setBulkMoveFolderId(""); setBulkMoveError(""); setBulkMoveOpen(true); }}>↗ ย้ายไปโฟลเดอร์</button>}<button type="button" onClick={() => void runBulkAction("pin")}>☆ ปักหมุด</button><button type="button" onClick={() => void runBulkAction(section === "ถังขยะ" ? "restore" : "trash")}>{section === "ถังขยะ" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button>{section === "ถังขยะ" && <button type="button" className="papra-danger" onClick={() => void runBulkAction("permanent")} disabled={documents.busy}>ลบถาวรจาก B2</button>}<button type="button" onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
 
             <section className="papra-table papra-reference-table" aria-label="รายการเอกสาร">
               {section === "โฟลเดอร์" && activeFolder && <div className="papra-table-folder-context"><span>กำลังดูในโฟลเดอร์</span><strong>{activeFolder.name}</strong></div>}
@@ -839,6 +842,18 @@ export default function DocumentArchive() {
         <dl className="papra-file-details"><div><dt>ประเภท</dt><dd>{selected.kind}</dd></div><div><dt>ขนาด</dt><dd>{formatDocumentSize(selected.size)}</dd></div><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">
           {section === "ถังขยะ" ? <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => ids.filter((id) => id !== selected.id)); else void doAction(() => documents.restore(selected.id), "กู้คืนเอกสารแล้ว"); setSelected(null); }}>กู้คืน</button> : <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSamplePinnedIds((ids) => selected.pinned ? ids.filter((id) => id !== selected.id) : [...ids, selected.id]); else void doAction(() => documents.setPinned(selected.id, !selected.pinned), selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว"); setSelected(null); }}>{selected.pinned ? "นำหมุดออก" : "ปักหมุด"}</button>}
+          {section === "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => {
+            if (!window.confirm(`ลบ "${selected.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
+            if (selected.id.startsWith("sample-")) {
+              setSampleTrashIds((ids) => ids.filter((id) => id !== selected.id));
+              setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, selected.id])]);
+              setSelected(null);
+              setNotice("ลบไฟล์ตัวอย่างออกจากถังขยะแล้ว");
+            } else {
+              void doAction(() => documents.deletePermanently(selected.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
+              setSelected(null);
+            }
+          }} disabled={documents.busy}>ลบถาวรจาก B2</button>}
           <button type="button" className="papra-button" onClick={() => { openMoveDialog(selected); setSelected(null); }}>ย้ายโฟลเดอร์</button>
           {!selected.id.startsWith("sample-") && section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
           {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, selected.id])]); else void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
