@@ -691,6 +691,7 @@ export default function DocumentArchive() {
             {selectedIds.length > 0 && <div className="papra-bulk-bar"><span>เลือกแล้ว {selectedIds.length} รายการ</span>{section !== "ถังขยะ" && <button type="button" onClick={() => { setBulkMoveFolderId(""); setBulkMoveError(""); setBulkMoveOpen(true); }}>↗ ย้ายไปโฟลเดอร์</button>}<button type="button" onClick={() => void runBulkAction("pin")}>☆ ปักหมุด</button><button type="button" onClick={() => void runBulkAction(section === "ถังขยะ" ? "restore" : "trash")}>{section === "ถังขยะ" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button><button type="button" onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
 
             <section className="papra-table papra-reference-table" aria-label="รายการเอกสาร">
+              {section === "โฟลเดอร์" && activeFolder && <div className="papra-table-folder-context"><span>กำลังดูในโฟลเดอร์</span><strong>{activeFolder.name}</strong></div>}
               <div className="papra-table-head">
                 <span className="papra-type-heading"><input type="checkbox" aria-label="เลือกทั้งหมด" checked={visible.length > 0 && visible.every((doc) => selectedIds.includes(doc.id))} onChange={(event) => selectVisible(event.target.checked)} />ประเภท</span>
                 <span>ชื่อไฟล์</span><span>พื้นที่</span><span>วันที่</span><span className="papra-size-heading">ขนาด</span>
