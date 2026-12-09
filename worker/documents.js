@@ -967,4 +967,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest, purgeExpiredDocuments, classifyFile, inspectZipArchive, readBoundedRequestBody, inspectXlsxSafety };
+export { handleDocumentRequest, purgeExpiredDocuments, classifyFile, inspectZipArchive, readBoundedRequestBody, inspectXlsxSafety, putStoredObject, getStoredObject, deleteStoredObject };
