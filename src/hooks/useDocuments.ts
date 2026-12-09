@@ -3,12 +3,16 @@ import {
   DocumentApi,
   DocumentApiError,
   type DocumentRecord,
+  type StorageUsage,
 } from "../lib/document-api";
 
 export type DocumentState = {
   active: DocumentRecord[];
   folders: import("../lib/document-api").FolderRecord[];
   stats: import("../lib/document-api").DocumentStats;
+  storageUsage: StorageUsage | null;
+  storageError: string | null;
+  refreshStorage: () => Promise<void>;
   trash: DocumentRecord[];
   loading: boolean;
   busy: boolean;
@@ -42,9 +46,26 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
   const [folders, setFolders] = useState<import("../lib/document-api").FolderRecord[]>([]);
   const [stats, setStats] = useState<import("../lib/document-api").DocumentStats>({ total: 0, pinned: 0, recent: 0, trash: 0, extensions: [], trashExtensions: [] });
   const [trash, setTrash] = useState<DocumentRecord[]>([]);
+  const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(api));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const refreshStorage = useCallback(async () => {
+    if (!api) {
+      setStorageUsage(null);
+      setStorageError("ยังไม่ได้เชื่อมต่อ Backblaze B2");
+      return;
+    }
+    try {
+      const nextUsage = await api.getStorageUsage();
+      setStorageUsage(nextUsage);
+      setStorageError(null);
+    } catch (cause) {
+      setStorageError(messageOf(cause));
+    }
+  }, [api]);
 
   const refresh = useCallback(async () => {
     if (!api) {
@@ -52,6 +73,8 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
       setFolders([]);
       setStats({ total: 0, pinned: 0, recent: 0, trash: 0, extensions: [], trashExtensions: [] });
       setTrash([]);
+      setStorageUsage(null);
+      setStorageError("ยังไม่ได้เชื่อมต่อ Backblaze B2");
       setLoading(false);
       setError("ยังไม่ได้เชื่อมต่อบัญชีและ Document API");
       return;
@@ -64,16 +87,23 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
       setTrash(nextTrash);
       setFolders(nextFolders);
       setStats(nextStats);
+      await refreshStorage();
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, refreshStorage]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!api) return;
+    const interval = window.setInterval(() => { void refreshStorage(); }, 60_000);
+    return () => window.clearInterval(interval);
+  }, [api, refreshStorage]);
 
   const run = useCallback(async (action: () => Promise<void>) => {
     setBusy(true);
@@ -96,6 +126,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     try {
       const created = await api.upload(file, name, onProgress);
       setActive((current) => [created, ...current]);
+      void refreshStorage();
       return created;
     } catch (cause) {
       setError(messageOf(cause));
@@ -103,7 +134,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     } finally {
       setBusy(false);
     }
-  }, [api]);
+  }, [api, refreshStorage]);
 
   const rename = useCallback(async (id: string, name: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
@@ -198,6 +229,9 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     active,
     folders,
     stats,
+    storageUsage,
+    storageError,
+    refreshStorage,
     trash,
     loading,
     busy,
