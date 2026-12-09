@@ -101,8 +101,21 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
 
   useEffect(() => {
     if (!api) return;
-    const interval = window.setInterval(() => { void refreshStorage(); }, 60_000);
-    return () => window.clearInterval(interval);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refreshStorage();
+    };
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshStorage();
+    }, 15_000);
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("online", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("online", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, [api, refreshStorage]);
 
   const run = useCallback(async (action: () => Promise<void>) => {
@@ -126,7 +139,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     try {
       const created = await api.upload(file, name, onProgress);
       setActive((current) => [created, ...current]);
-      void refreshStorage();
+      await refreshStorage();
       return created;
     } catch (cause) {
       setError(messageOf(cause));
