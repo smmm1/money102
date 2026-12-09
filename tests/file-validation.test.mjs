@@ -176,3 +176,26 @@ test("rejects worksheet cell references beyond the preview resource limits", asy
   const sheet = "<worksheet><sheetData><row r=\"1048576\"><c r=\"XFD1048576\"><v>1</v></c></row></sheetData></worksheet>";
   await assert.rejects(classifyFile({ name: "cell-bomb.xlsx" }, makeXlsx(sheet)), /อยู่นอกขอบเขต/);
 });
+
+
+function makeHeifFile(brand) {
+  const bytes = new Uint8Array(32);
+  bytes.set([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70], 0);
+  for (let index = 0; index < brand.length; index += 1) bytes[8 + index] = brand.charCodeAt(index);
+  return bytes;
+}
+
+test("recognizes iPhone HEIC photos from their ISO-BMFF signature", async () => {
+  const result = await classifyFile({ name: "IMG_0001.HEIC" }, makeHeifFile("heic"));
+  assert.deepEqual(result, { kind: "รูปภาพ", mime: "image/heic" });
+});
+
+test("recognizes HEIF photos with the mif1 brand", async () => {
+  const result = await classifyFile({ name: "IMG_0002.heif" }, makeHeifFile("mif1"));
+  assert.deepEqual(result, { kind: "รูปภาพ", mime: "image/heif" });
+});
+
+test("rejects a HEIC extension when the file does not contain a valid HEIF brand", async () => {
+  const bytes = makeHeifFile("xxxx");
+  await assert.rejects(classifyFile({ name: "not-a-photo.heic" }, bytes), /ชนิดไฟล์ไม่ตรง/);
+});

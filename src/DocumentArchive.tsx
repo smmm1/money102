@@ -17,6 +17,7 @@ const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
 import AccountPanel from "./AccountPanel";
 import UploadDashboard from "./UploadDashboard";
+import ImagePreview from "./ImagePreview";
 import DOMPurify from "dompurify";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
 
@@ -593,8 +594,11 @@ export default function DocumentArchive() {
     .slice(0, 4);
   const dashboardUnfiledCount = libraryItems.filter((file) => !file.folderId).length;
   const storageUsage = documents.storageUsage;
-  const storagePercent = storageUsage
-    ? Math.min(100, Math.max(0, storageUsage.freeUsagePercent ?? (storageUsage.freeLimitBytes > 0 ? storageUsage.usedBytes / storageUsage.freeLimitBytes * 100 : 0)))
+  // Use the raw byte ratio for the progress indicator. The API's one-decimal
+  // display percentage rounds tiny but real usage (for example 121 KB / 10 GB)
+  // down to 0.0%, which incorrectly made the bar appear empty.
+  const storagePercent = storageUsage && storageUsage.freeLimitBytes > 0
+    ? Math.min(100, Math.max(0, storageUsage.usedBytes / storageUsage.freeLimitBytes * 100))
     : 0;
 
   return (
@@ -672,7 +676,7 @@ export default function DocumentArchive() {
                 </div>
                 {storageUsage ? <>
                   <div className="papra-overview-storage-value"><strong>{formatDocumentSize(storageUsage.usedBytes)}</strong><span>จากเป้าหมาย {formatDocumentSize(storageUsage.freeLimitBytes)}</span></div>
-                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Math.round(storagePercent)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: storagePercent + "%" }} /></div>
+                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Number(storagePercent.toFixed(4))} aria-valuemin={0} aria-valuemax={100} title={`ใช้ ${formatDocumentSize(storageUsage.usedBytes)} จาก ${formatDocumentSize(storageUsage.freeLimitBytes)} (${storagePercent.toFixed(4)}%)`}><span style={{ width: storagePercent + "%", minWidth: storageUsage.usedBytes > 0 ? "2px" : "0" }} /></div>
                   <div className="papra-overview-storage-meta"><span>ใช้ไป {storagePercent.toFixed(1)}%</span><strong>{storageUsage.overFreeBytes > 0 ? "เกินเป้าหมาย " + formatDocumentSize(storageUsage.overFreeBytes) : "เหลือ " + formatDocumentSize(storageUsage.freeRemainingBytes)}</strong></div>
                   <div className="papra-overview-storage-details"><span>{storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชันไฟล์ที่จัดเก็บอยู่</span><span>ตรวจจาก Bucket จริง</span></div>
                   <p className="papra-overview-footnote">เป้าหมาย 10 GB · รวมไฟล์ที่ยังอยู่ในถังขยะและเวอร์ชันที่ B2 ยังเก็บไว้ · อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
@@ -804,7 +808,7 @@ export default function DocumentArchive() {
       {selected && <><button type="button" className="papra-drawer-scrim" onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด" /><aside className="papra-drawer" role="dialog" aria-modal="true" aria-label="รายละเอียดเอกสาร">
         <header><div><small>DOCUMENT PREVIEW</small><h2>{selected.name}</h2></div><button type="button" onClick={() => setSelected(null)} aria-label="ปิด">×</button></header>
         <div className="papra-preview-body">
-          {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="papra-preview-message"><strong>ไม่มีตัวแสดงตัวอย่างสำหรับไฟล์นี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดู</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
+          {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && selected.kind === "รูปภาพ" ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="papra-preview-message"><strong>ไม่มีตัวแสดงตัวอย่างสำหรับไฟล์นี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดู</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
         </div>
         <dl className="papra-file-details"><div><dt>ประเภท</dt><dd>{selected.kind}</dd></div><div><dt>ขนาด</dt><dd>{formatDocumentSize(selected.size)}</dd></div><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">

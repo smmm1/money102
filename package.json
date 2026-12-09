@@ -15,6 +15,7 @@
     "test:file-validation": "node --test tests/file-validation.test.mjs",
     "test:document-security": "node --test tests/document-security.test.mjs",
     "test:b2-upload-mock": "node --test tests/b2-upload-mock.test.mjs",
+    "test:b2-storage-usage": "node --test tests/b2-storage-usage.test.mjs",
     "test:b2-live": "node --test tests/b2-live-integration.test.mjs"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "pdfjs-dist": "^4.10.38",
     "mammoth": "^1.9.0",
     "dompurify": "^3.2.4",
+    "heic2any": "^0.0.4",
     "@formkit/auto-animate": "^0.11.0",
     "@number-flow/react": "^0.6.2",
     "motion": "^15.0.1",
