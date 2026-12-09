@@ -83,13 +83,13 @@ test("accepts a structurally valid macro-free XLSX archive", async () => {
 test("rejects ZIP signatures without a valid central directory", async () => {
   await assert.rejects(
     classifyFile({ name: "fake.docx" }, asBytes(Buffer.from([0x50, 0x4b, 0x03, 0x04, ...Buffer.from("word/document.xml[Content_Types].xml")]))),
-    /ZIP ที่สมบูรณ์|โครงสร้าง ZIP/,
+    /ZIP\/Office เสียหาย|โครงสร้าง ZIP/,
   );
 });
 
 test("rejects macro payloads inside an OOXML archive", async () => {
   const bytes = asBytes(officeFile("xlsx", [{ name: "xl/vbaProject.bin", data: "macro" }]));
-  await assert.rejects(classifyFile({ name: "macro.xlsx" }, bytes), /Macro/);
+  await assert.rejects(classifyFile({ name: "macro.xlsx" }, bytes), /ชนิดไฟล์ไม่ตรง/);
 });
 
 test("rejects unsafe archive paths", async () => {
@@ -104,5 +104,5 @@ test("rejects entries whose declared decompressed size exceeds the limit", async
 
 test("rejects mismatched Office extension and archive content", async () => {
   const bytes = asBytes(officeFile("xlsx"));
-  await assert.rejects(classifyFile({ name: "not-a-word.docx" }, bytes), /โครงสร้างไฟล์ Office ไม่ครบถ้วน/);
+  await assert.rejects(classifyFile({ name: "not-a-word.docx" }, bytes), /ชนิดไฟล์ไม่ตรง/);
 });
