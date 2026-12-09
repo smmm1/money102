@@ -275,3 +275,7 @@
 .papra-folder-open-redesigned{min-height:68px}
 .papra-folder-toolbar-title>span{font-variant-numeric:tabular-nums}
 [data-theme="dark"] .papra-folder-card-file:hover{background:#2a352d}
+
+/* Folder cards navigate as a whole; the settings control remains independent. */
+.papra-folder-card-redesigned{cursor:pointer}
+.papra-folder-context-name{font-weight:600;color:var(--ink)}
