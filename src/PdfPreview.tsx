@@ -4,9 +4,11 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
+const EMPTY_HEADERS: Record<string, string> = {};
+
 type PdfDocument = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
 
-export default function PdfPreview({ src, headers = {} }: { src: string; headers?: Record<string, string> }) {
+export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: string; headers?: Record<string, string> }) {
   const host = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<PdfDocument | null>(null);
   const renderedPages = useRef(new Set<number>());
@@ -56,7 +58,7 @@ export default function PdfPreview({ src, headers = {} }: { src: string; headers
       pdfRef.current = null;
       void loadingTask?.destroy();
     };
-  }, [src]);
+  }, [src, headers]);
 
   useEffect(() => {
     const root = host.current;
