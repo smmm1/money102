@@ -122,8 +122,9 @@ function validateOfficeArchive(bytes, requiredDocumentPath) {
     const extraLength = read16(cursor + 30);
     const commentLength = read16(cursor + 32);
     const localOffset = read32(cursor + 42);
-    if ([flags, method, compressedSize, uncompressedSize, nameLength, extraLength, commentLength, localOffset].some(value => value === null)) {
-      throw new Error("ข้อมูล ZIP ของไฟล์ Office ไม่ครบถ้วน");
+    if ([flags, method, compressedSize, uncompressedSize, nameLength, extraLength, commentLength, localOffset].some(value => value === null)
+        || compressedSize === 0xffffffff || uncompressedSize === 0xffffffff) {
+      throw new Error("ข้อมูล ZIP ของไฟล์ Office ไม่ครบถ้วนหรือใช้ ZIP64");
     }
     const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
     if (recordEnd > centralOffset + centralSize || recordEnd < cursor
@@ -134,6 +135,17 @@ function validateOfficeArchive(bytes, requiredDocumentPath) {
       throw new Error("ไฟล์ Office ใช้การเข้ารหัสหรือวิธีบีบอัดที่ไม่รองรับ");
     }
     const name = new TextDecoder().decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+    const localFlags = read16(localOffset + 6);
+    const localMethod = read16(localOffset + 8);
+    const localNameLength = read16(localOffset + 26);
+    const localExtraLength = read16(localOffset + 28);
+    const localNameStart = localOffset + 30;
+    const dataStart = localNameStart + localNameLength + localExtraLength;
+    if (localFlags !== flags || localMethod !== method || localNameLength !== nameLength
+        || dataStart + compressedSize > centralOffset
+        || new TextDecoder().decode(bytes.subarray(localNameStart, localNameStart + localNameLength)) !== name) {
+      throw new Error("ส่วนหัว ZIP ของไฟล์ Office ไม่ตรงกับสารบัญ");
+    }
     if (!name || name.startsWith("/") || name.includes("\\\\") || name.split("/").includes("..") || names.has(name)) {
       throw new Error("พบชื่อรายการ ZIP ที่ไม่ปลอดภัยหรือซ้ำกัน");
     }
