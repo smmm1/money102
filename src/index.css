@@ -1879,3 +1879,81 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+
+/* Backupmilky usability pass — clearer navigation, feedback and touch targets */
+.nav-section-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:19px 13px 7px;padding:0 4px;
+  color:#829087;font-size:10px;font-weight:700;letter-spacing:.045em;
+}
+.nav-section-heading button{
+  border:1px solid #dce9df;border-radius:7px;background:#f3f8f4;
+  color:#286b4a;padding:5px 8px;font:inherit;font-size:10px;font-weight:650;
+  cursor:pointer;transition:background .15s,border-color .15s,transform .15s;
+}
+.nav-section-heading button:hover{background:#e6f1e9;border-color:#bfd8c7;transform:translateY(-1px)}
+.sidebar-account-caption{padding:12px 4px 5px;color:#9aa69f;font-size:9px}
+.sidebar .nav-item{min-height:39px;margin:2px 8px;padding:0 11px;border-radius:8px;font-size:11px}
+.sidebar .nav-item.active{font-weight:650;box-shadow:inset 2px 0 0 var(--archive-accent)}
+.sidebar .nav-item em{font-size:10px;font-variant-numeric:tabular-nums}
+.sidebar-folder-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-search{position:relative}
+.topbar-search .search-clear{
+  flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;
+  border:0;border-radius:6px;background:transparent;color:#87958c;
+  font-size:17px;line-height:1;cursor:pointer;
+}
+.topbar-search .search-clear:hover{background:#edf4ef;color:#286b4a}
+.topbar-search:has(.search-clear) kbd{display:none}
+.filter-row{align-items:center}
+.filter-chip{display:inline-flex;align-items:center;gap:8px;min-height:31px;transition:background .15s,border-color .15s,color .15s}
+.filter-chip span{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:5px;background:#f1f5f2;color:#849188;font-size:9px;font-variant-numeric:tabular-nums}
+.filter-chip.selected span{background:#dcece1;color:#286b4a}
+.dashboard-stat-button{cursor:pointer;text-align:left;transition:transform .16s,box-shadow .16s,border-color .16s}
+.dashboard-stat-button:hover{transform:translateY(-2px);border-color:#cbded0;box-shadow:0 8px 24px rgba(34,72,49,.09)}
+.dashboard-stat-button:active{transform:translateY(0)}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:210px;padding:30px 18px;text-align:center}
+.empty-state>div{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#edf5ef;color:#4e8060;font-size:25px}
+.empty-state strong{color:#344b3d;font-size:13px}
+.empty-state p{max-width:340px;margin:0 0 5px;color:#89978e;font-size:11px;line-height:1.65}
+.empty-state .primary-button,.empty-state .filter-button{min-height:36px;padding:0 13px;border-radius:8px;font-size:11px}
+.archive-table .file-row-badge{flex:0 0 auto;display:grid;place-items:center;min-width:40px;height:36px;padding:0 5px;border-radius:8px;background:#edf4ef;color:#52745e;font-size:9px;font-weight:750;letter-spacing:.02em}
+.archive-table .file-name{display:flex;align-items:center;gap:10px;text-align:left}
+.archive-table .file-row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#344b3d;font-weight:600}
+.archive-table .row-actions button,.document-view-actions button{width:32px;height:32px;border:1px solid transparent;border-radius:8px;transition:background .15s,border-color .15s,color .15s}
+.archive-table .row-actions button:hover,.document-view-actions button:hover{border-color:#d9e8dd;background:#edf5ef;color:#286b4a}
+.folder-move-button{min-height:30px;padding:0 9px;border:1px solid #e2ebe4;border-radius:7px;background:#fff;color:#6c8072;font-size:10px;white-space:nowrap}
+.folder-move-button:hover:not(:disabled){border-color:#c9dfd0;background:#f1f7f2;color:#286b4a}
+.primary-button,.filter-button,.download-button,.close-preview-button{min-height:36px;border-radius:8px;font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
+  outline:3px solid rgba(62,132,87,.28);outline-offset:2px;
+}
+.profile-trigger,.topbar-refresh,.mobile-menu,.mobile-close{min-width:36px;min-height:36px}
+.upload-modal{max-width:min(760px,calc(100vw - 28px));border-radius:16px}
+.upload-modal-head{padding:20px 22px}
+.upload-modal-head h3{font-size:16px;letter-spacing:-.2px}
+.upload-modal-head p{font-size:11px;line-height:1.6}
+.modal-backdrop{backdrop-filter:blur(3px)}
+.rename-modal,.account-panel,.preview-modal{box-shadow:0 22px 70px rgba(25,43,32,.18)}
+.folder-card,.document-card,.document-view-item{transition:border-color .15s,box-shadow .15s,transform .15s}
+.folder-card:hover,.document-card:hover,.document-view-item:hover{border-color:#cbded0;box-shadow:0 7px 20px rgba(34,72,49,.07)}
+.folder-page-heading p,.page-heading p{line-height:1.65}
+.topbar-sync{font-variant-numeric:tabular-nums}
+.topbar-sync:has(i){color:#718278}
+.topbar-sync:has(i)::first-letter{color:inherit}
+.topbar-sync i{flex:0 0 auto}
+@media(max-width:720px){
+  .nav-section-heading{margin-top:16px}
+  .sidebar .nav-item{min-height:42px}
+  .empty-state{min-height:190px}
+  .filter-chip{padding:6px 10px}
+  .filter-chip span{min-width:17px;height:17px}
+  .archive-table .file-row-badge{min-width:35px;height:33px}
+  .mobile-bottom{padding-bottom:max(7px,env(safe-area-inset-bottom))}
+  .content{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .upload-modal-head{padding:15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-stat-button,.folder-card,.document-card,.document-view-item{transition:none}
+}
