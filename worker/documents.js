@@ -248,19 +248,97 @@ async function verifyB2Credentials(env) {
     throw new Error("Backblaze B2 credential verification failed (" + response.status + ")");
   }
   const allowedBuckets = payload.apiInfo?.storageApi?.allowed?.buckets || [];
-  const bucketAllowed = allowedBuckets.some(bucket => bucket.name === env.B2_BUCKET_NAME);
-  if (!bucketAllowed) {
+  const allowedBucket = allowedBuckets.find(bucket => bucket.name === env.B2_BUCKET_NAME);
+  if (!allowedBucket) {
     b2CredentialCheck = null;
     b2CredentialCheckUntil = 0;
     throw new Error("Backblaze B2 key is valid but does not have access to the configured bucket");
   }
   const result = {
     bucketAllowed: true,
+    bucketId: allowedBucket.id || allowedBucket.bucketId || null,
+    apiUrl: payload.apiUrl || null,
+    authorizationToken: payload.authorizationToken,
+    capabilities: payload.apiInfo?.storageApi?.allowed?.capabilities || [],
     s3ApiUrl: payload.apiInfo?.storageApi?.s3ApiUrl || null,
   };
   b2CredentialCheck = result;
   b2CredentialCheckUntil = Date.now() + 10 * 60 * 1000;
-  console.log("b2_credentials_verified", result);
+  console.log("b2_credentials_verified", { bucketAllowed: true, bucketName: env.B2_BUCKET_NAME });
+  return result;
+}
+
+let b2StorageUsageCache = null;
+let b2StorageUsageCacheUntil = 0;
+const B2_FREE_STORAGE_BYTES = 10 * 1024 * 1024 * 1024;
+
+async function b2NativeRequest(env, operation, params, method = "GET") {
+  const credentials = await verifyB2Credentials(env);
+  if (!credentials.apiUrl || !credentials.authorizationToken || !credentials.bucketId) {
+    throw new Error("Backblaze B2 authorization did not include the configured bucket API details");
+  }
+  const url = new URL(credentials.apiUrl.replace(/\/+$/, "") + "/b2api/v4/" + operation);
+  const headers = { Authorization: credentials.authorizationToken };
+  const init = { method, headers };
+  if (method === "GET") {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
+    }
+  } else {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(params);
+  }
+  const response = await fetch(url.toString(), init);
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload) {
+    const detail = payload?.message || payload?.code || "request rejected";
+    throw new Error("Backblaze B2 " + operation + " failed (" + response.status + "): " + detail);
+  }
+  return payload;
+}
+
+async function getB2StorageUsage(env) {
+  if (!b2Ready(env)) throw new Error("Backblaze B2 storage is not configured");
+  if (b2StorageUsageCache && b2StorageUsageCache.bucketName === env.B2_BUCKET_NAME && Date.now() < b2StorageUsageCacheUntil) {
+    return b2StorageUsageCache;
+  }
+  const credentials = await verifyB2Credentials(env);
+  let startFileName = null;
+  let startFileId = null;
+  let usedBytes = 0;
+  let fileVersions = 0;
+  let pages = 0;
+  while (true) {
+    const page = await b2NativeRequest(env, "b2_list_file_versions", {
+      bucketId: credentials.bucketId,
+      maxFileCount: 10000,
+      startFileName,
+      startFileId,
+    });
+    for (const file of page.files || []) {
+      if (file.action !== "upload") continue;
+      usedBytes += Math.max(0, Number(file.contentLength) || 0);
+      fileVersions += 1;
+    }
+    if (!page.nextFileName || !page.nextFileId) break;
+    startFileName = page.nextFileName;
+    startFileId = page.nextFileId;
+    pages += 1;
+    if (pages > 1000) throw new Error("Backblaze B2 bucket contains too many file versions to calculate in one request");
+  }
+  const freeRemainingBytes = Math.max(0, B2_FREE_STORAGE_BYTES - usedBytes);
+  const result = {
+    bucketName: env.B2_BUCKET_NAME,
+    usedBytes,
+    fileVersions,
+    freeLimitBytes: B2_FREE_STORAGE_BYTES,
+    freeRemainingBytes,
+    overFreeBytes: Math.max(0, usedBytes - B2_FREE_STORAGE_BYTES),
+    freeUsagePercent: Math.round((usedBytes / B2_FREE_STORAGE_BYTES) * 1000) / 10,
+    measuredAt: new Date().toISOString(),
+  };
+  b2StorageUsageCache = result;
+  b2StorageUsageCacheUntil = Date.now() + 5 * 60 * 1000;
   return result;
 }
 
@@ -268,6 +346,8 @@ async function putStoredObject(env, key, bytes, options = {}) {
   await verifyB2Credentials(env);
   const response = await b2Request(env, "PUT", key, bytes, options.contentType || "application/octet-stream");
   if (!response.ok) throw await b2ResponseError(response, "upload");
+  b2StorageUsageCache = null;
+  b2StorageUsageCacheUntil = 0;
 }
 async function getStoredObject(env, key) {
   const response = await b2Request(env, "GET", key);
@@ -276,8 +356,33 @@ async function getStoredObject(env, key) {
   return { body: response.body, size: Number(response.headers.get("Content-Length") || 0) };
 }
 async function deleteStoredObject(env, key) {
-  const response = await b2Request(env, "DELETE", key);
-  if (!response.ok && response.status !== 404) throw await b2ResponseError(response, "delete");
+  const versions = [];
+  let startFileName = key;
+  let startFileId = null;
+  let pages = 0;
+  while (true) {
+    const page = await b2NativeRequest(env, "b2_list_file_versions", {
+      bucketId: (await verifyB2Credentials(env)).bucketId,
+      startFileName,
+      startFileId,
+      maxFileCount: 1000,
+    });
+    for (const version of page.files || []) {
+      if (version.fileName === key && version.fileId && (version.action === "upload" || version.action === "hide")) {
+        versions.push({ fileName: key, fileId: version.fileId });
+      }
+    }
+    if (page.nextFileName !== key || !page.nextFileId) break;
+    startFileName = page.nextFileName;
+    startFileId = page.nextFileId;
+    pages += 1;
+    if (pages > 1000) throw new Error("Too many versions of this file to delete safely");
+  }
+  for (const version of versions) {
+    await b2NativeRequest(env, "b2_delete_file_version", version, "POST");
+  }
+  b2StorageUsageCache = null;
+  b2StorageUsageCacheUntil = 0;
 }
 
 async function purgeExpiredDocuments(env, batchSize = 100) {
@@ -317,6 +422,18 @@ async function handleDocumentRequest(request, env, user) {
   }
   const now = new Date().toISOString();
 
+  if (path === "/api/documents/storage" && request.method === "GET") {
+    try {
+      return responseJson(request, env, await getB2StorageUsage(env));
+    } catch (error) {
+      console.error("b2_storage_usage_failed", { requestId, error: error instanceof Error ? error.message : String(error) });
+      return responseJson(request, env, {
+        error: "อ่านข้อมูลพื้นที่จาก Backblaze B2 ไม่สำเร็จ กรุณาตรวจสอบสิทธิ listFiles ของ Application Key",
+        code: "B2_STORAGE_USAGE_FAILED",
+        requestId,
+      }, 502);
+    }
+  }
 
   if (path === "/api/folders" && request.method === "GET") {
     const rows = await db.prepare("SELECT f.*,(SELECT COUNT(*) FROM document_folder_items i JOIN documents d ON d.id=i.document_id WHERE i.folder_id=f.id AND i.owner_id=f.owner_id AND d.deleted_at IS NULL) AS file_count FROM document_folders f WHERE f.owner_id=? ORDER BY f.name COLLATE NOCASE").bind(user.id).all();
