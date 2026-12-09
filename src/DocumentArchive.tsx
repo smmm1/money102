@@ -156,7 +156,7 @@ export default function DocumentArchive() {
   const token = typeof window === "undefined" ? "" : sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const documents = useDocuments(apiBase, user ? token : "");
   const csvPreviewRows = useMemo(
-    () => previewText !== null && selected?.name.toLowerCase().endsWith(".csv") ? parseCsvRows(previewText) : [],
+    () => previewText !== null && ["csv", "tsv"].includes(fileExtension(selected?.name || "")) ? parseCsvRows(previewText) : [],
     [previewText, selected?.name],
   );
 
@@ -235,7 +235,7 @@ export default function DocumentArchive() {
         const result = await mammoth.convertToHtml({ arrayBuffer });
         if (!cancelled) setPreviewHtml(DOMPurify.sanitize(result.value));
       }
-      if (["txt", "md", "csv", "json", "xml", "log", "html"].includes(extension)) {
+      if (["txt", "md", "csv", "tsv", "json", "log", "yaml", "yml", "ini", "conf", "sql", "env"].includes(extension)) {
         let textContent = await readTextBlob(blob);
         if (extension === "json") { try { textContent = JSON.stringify(JSON.parse(textContent), null, 2); } catch { /* keep original source for invalid JSON */ } }
         if (!cancelled) setPreviewText(textContent);
