@@ -942,9 +942,20 @@ async function handleDocumentRequest(request, env, user) {
         const target = await db.prepare("SELECT id FROM document_folders WHERE id=? AND owner_id=?").bind(body.folderId,user.id).first();
         if (!target) return responseJson(request,env,{error:"ไม่พบโฟลเดอร์ปลายทาง"},404);
       }
-      await db.prepare("DELETE FROM document_folder_items WHERE document_id=? AND owner_id=?").bind(id,user.id).run();
-      if (body.folderId) await db.prepare("INSERT INTO document_folder_items(document_id,folder_id,owner_id,created_at) VALUES(?,?,?,?)").bind(id,body.folderId,user.id,now).run();
-      await db.prepare("UPDATE documents SET updated_at=? WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(now,id,user.id).run();
+      // Keep the folder association change atomic: a failed insert must not
+      // leave the document unexpectedly detached from its current folder.
+      const statements = [
+        db.prepare("DELETE FROM document_folder_items WHERE document_id=? AND owner_id=?").bind(id,user.id),
+      ];
+      if (body.folderId) {
+        statements.push(
+          db.prepare("INSERT INTO document_folder_items(document_id,folder_id,owner_id,created_at) VALUES(?,?,?,?)").bind(id,body.folderId,user.id,now)
+        );
+      }
+      statements.push(
+        db.prepare("UPDATE documents SET updated_at=? WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(now,id,user.id)
+      );
+      await db.batch(statements);
     }
     if (!updates.length) {
       const current = await db.prepare("SELECT documents.*,(SELECT folder_id FROM document_folder_items i WHERE i.document_id=documents.id AND i.owner_id=documents.owner_id) AS folder_id FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
