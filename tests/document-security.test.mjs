@@ -12,6 +12,7 @@ function zip(entries) {
     const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data ?? "x");
     const method = entry.method ?? 8;
     const compressed = method === 8 ? deflateRawSync(data) : data;
+    const compressedSize = entry.compressedSize ?? compressed.length;
     const declaredSize = entry.declaredSize ?? data.length;
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
@@ -19,7 +20,7 @@ function zip(entries) {
     local.writeUInt16LE(0, 6);
     local.writeUInt16LE(method, 8);
     local.writeUInt32LE(0, 14);
-    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(compressedSize, 18);
     local.writeUInt32LE(declaredSize, 22);
     local.writeUInt16LE(name.length, 26);
     local.writeUInt16LE(0, 28);
@@ -32,7 +33,7 @@ function zip(entries) {
     central.writeUInt16LE(0, 8);
     central.writeUInt16LE(method, 10);
     central.writeUInt32LE(0, 16);
-    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(compressedSize, 20);
     central.writeUInt32LE(declaredSize, 24);
     central.writeUInt16LE(name.length, 28);
     central.writeUInt16LE(0, 30);
@@ -98,7 +99,7 @@ test("rejects unsafe archive paths", async () => {
 });
 
 test("rejects entries whose declared decompressed size exceeds the limit", async () => {
-  const bytes = asBytes(officeFile("docx", [{ name: "word/media/huge.bin", data: "tiny", declaredSize: 50 * 1024 * 1024 + 1 }]));
+  const bytes = asBytes(officeFile("docx", [{ name: "word/media/huge.bin", data: "tiny", compressedSize: 300_000, declaredSize: 50 * 1024 * 1024 + 1 }]));
   await assert.rejects(classifyFile({ name: "bomb.docx" }, bytes), /ขนาดหลังคลาย ZIP/);
 });
 
