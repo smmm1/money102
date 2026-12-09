@@ -56,7 +56,7 @@
 - Add ZIP entry-count, decompressed-size, multipart-stream, and XLSX XML range safeguards before Office Open XML parsing.
 - Reject oversized defined-name, merge, data-validation, drawing-anchor, and worksheet cell references before ExcelJS can expand them.
 - Add mocked B2 transaction tests for upload success and cleanup after metadata failure; keep live tests against a dedicated non-production B2 bucket outstanding.
-- Triage the current npm audit report (upstream ExcelJS tree: 2 high, 6 moderate). The feature branch now pins `exceljs-hardened@5.1.1` instead of upstream `exceljs@4.4.0`; verify the new full and production-only audit totals before treating the dependency issue as resolved. Do not use `npm audit fix --force` blindly.
+- The feature branch pins `exceljs-hardened@5.1.1` and overrides its `archiver → readdir-glob → minimatch` path to `minimatch@11.0.11`. Latest CI `npm audit` totals are zero for both the full dependency tree and production-only dependencies. CI also fails on any future high/critical npm advisory. Do not use `npm audit fix --force` blindly.
 - Verify D1 metadata and B2 object consistency; never use production objects as test fixtures.
 
 ### Phase 3 — upload resilience
