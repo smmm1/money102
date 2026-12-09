@@ -16,6 +16,8 @@ async function mountPreview() {
       if (cell.value == null) cell.value = `R${row}C${column}`;
     }
   }
+  for (let column = 1; column <= 45; column += 1) firstSheet.getCell(200, column).value = null;
+  firstSheet.getCell(621, 45).value = "SPARSE_AS_621";
   const expandedBlob = new Blob([await workbook.xlsx.writeBuffer()], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
