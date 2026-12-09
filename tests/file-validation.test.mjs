@@ -199,3 +199,36 @@ test("rejects a HEIC extension when the file does not contain a valid HEIF brand
   const bytes = makeHeifFile("xxxx");
   await assert.rejects(classifyFile({ name: "not-a-photo.heic" }, bytes), /ชนิดไฟล์ไม่ตรง/);
 });
+
+function makeMediaHeader(bytes) {
+  return new Uint8Array(bytes);
+}
+
+test("recognizes MP4 video only from its ISO-BMFF ftyp signature", async () => {
+  const bytes = makeMediaHeader([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0]);
+  assert.deepEqual(await classifyFile({ name: "clip.mp4" }, bytes), { kind: "อื่นๆ", mime: "video/mp4" });
+});
+
+test("recognizes QuickTime MOV and M4A audio containers", async () => {
+  const mov = makeMediaHeader([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x71, 0x74, 0x20, 0x20]);
+  const m4a = makeMediaHeader([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]);
+  assert.deepEqual(await classifyFile({ name: "clip.mov" }, mov), { kind: "อื่นๆ", mime: "video/quicktime" });
+  assert.deepEqual(await classifyFile({ name: "voice.m4a" }, m4a), { kind: "อื่นๆ", mime: "audio/mp4" });
+});
+
+test("recognizes WebM, MP3, WAV, FLAC and Ogg media signatures", async () => {
+  const fixtures = [
+    ["movie.webm", [0x1a, 0x45, 0xdf, 0xa3], "video/webm"],
+    ["voice.mp3", [0x49, 0x44, 0x33, 0x04], "audio/mpeg"],
+    ["voice.wav", [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45], "audio/wav"],
+    ["voice.flac", [0x66, 0x4c, 0x61, 0x43], "audio/flac"],
+    ["voice.ogg", [0x4f, 0x67, 0x67, 0x53], "audio/ogg"],
+  ];
+  for (const [name, header, mime] of fixtures) {
+    assert.deepEqual(await classifyFile({ name }, makeMediaHeader(header)), { kind: "อื่นๆ", mime }, name);
+  }
+});
+
+test("rejects media extensions whose content signature does not match", async () => {
+  await assert.rejects(classifyFile({ name: "fake.mp4" }, new Uint8Array([1, 2, 3, 4])), /ชนิดไฟล์ไม่ตรง/);
+});
