@@ -151,7 +151,7 @@ export default function DocumentArchive() {
   const [folderColor, setFolderColor] = useState("#D69A36");
   const [folderIcon, setFolderIcon] = useState("folder");
   type DisplayMode = "table";
-  const [displayMode, setDisplayMode] = useState<DisplayMode>("table");
+  const [displayMode] = useState<DisplayMode>("table");
   useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
   const renderDisplayModeMenu = () => null;
   const fileInput = useRef<HTMLInputElement>(null);
