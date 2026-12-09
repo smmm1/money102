@@ -260,3 +260,18 @@
   .papra-folder-icon-picker button{min-height:62px}
   .papra-folder-icon-picker button span{font-size:9px}
 }
+
+
+/* Folder cards include a compact, clickable preview of their real contents. */
+.papra-folder-card-file-list{display:grid;gap:2px;padding:0 10px 8px}
+.papra-folder-card-file{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:31px;padding:4px 5px;border:0;border-radius:6px;background:transparent;text-align:left;cursor:pointer;transition:background .14s ease}
+.papra-folder-card-file:hover{background:var(--hover)}
+.papra-folder-file-type{display:grid;place-items:center;flex:0 0 29px;height:21px;border:1px solid var(--line);border-radius:5px;background:var(--hover);color:var(--mute);font-size:8px;font-weight:700;letter-spacing:.2px}
+.papra-folder-file-name{flex:1;min-width:0;overflow:hidden;color:var(--ink);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.papra-folder-file-size{flex:0 0 auto;color:var(--mute);font-size:9px;font-variant-numeric:tabular-nums}
+.papra-folder-card-no-files{margin:0;padding:8px 5px 10px;color:var(--mute);font-size:10px}
+.papra-folder-card-file-list+.papra-folder-card-foot{margin-top:auto}
+.papra-folder-card-redesigned{min-height:164px}
+.papra-folder-open-redesigned{min-height:68px}
+.papra-folder-toolbar-title>span{font-variant-numeric:tabular-nums}
+[data-theme="dark"] .papra-folder-card-file:hover{background:#2a352d}
