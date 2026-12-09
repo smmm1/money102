@@ -146,11 +146,11 @@ function validateOfficeArchive(bytes, requiredDocumentPath) {
         || new TextDecoder().decode(bytes.subarray(localNameStart, localNameStart + localNameLength)) !== name) {
       throw new Error("ส่วนหัว ZIP ของไฟล์ Office ไม่ตรงกับสารบัญ");
     }
-    if (!name || name.startsWith("/") || name.includes("\\\\") || name.split("/").includes("..") || names.has(name)) {
+    if (!name || name.startsWith("/") || name.includes("\\") || name.split("/").includes("..") || names.has(name)) {
       throw new Error("พบชื่อรายการ ZIP ที่ไม่ปลอดภัยหรือซ้ำกัน");
     }
     names.add(name);
-    if (name.toLowerCase() === "vbaproject.bin") throw new Error("ไม่อนุญาตไฟล์ Office ที่มี Macro");
+    if (name.toLowerCase() === "vbaproject.bin" || name.toLowerCase().endsWith("/vbaproject.bin")) throw new Error("ไม่อนุญาตไฟล์ Office ที่มี Macro");
     if (name === requiredDocumentPath) foundDocument = true;
     if (name === "[Content_Types].xml") foundContentTypes = true;
 
