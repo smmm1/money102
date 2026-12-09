@@ -215,3 +215,76 @@ test("B2 helpers surface upload/download/delete failures and treat missing objec
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("expired document metadata is retained when B2 deletion fails and purged after success", async () => {
+  const { purgeExpiredDocuments } = await import("../worker/documents.js");
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  let failDelete = true;
+  const deletedMetadata = [];
+  const expiredRow = {
+    id: "expired-doc",
+    owner_id: "test-user",
+    storage_key: "private/test-user/expired-doc",
+  };
+
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    if (url.hostname === "api.backblazeb2.com" && url.pathname.includes("b2_authorize_account")) {
+      return new Response(JSON.stringify({
+        authorizationToken: "mock-b2-auth-token",
+        apiUrl: "https://api.backblazeb2.com",
+        apiInfo: { storageApi: { allowed: {
+          buckets: [{ name: credentials.B2_BUCKET_NAME, id: "mock-bucket-id" }],
+          capabilities: ["listFiles", "readFiles", "writeFiles", "deleteFiles"],
+        }, s3ApiUrl: credentials.B2_ENDPOINT } },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.pathname.endsWith("/b2api/v4/b2_list_file_versions")) {
+      return new Response(JSON.stringify({
+        files: [{ fileName: expiredRow.storage_key, fileId: "expired-version", action: "upload" }],
+        nextFileName: null, nextFileId: null,
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.pathname.endsWith("/b2api/v4/b2_delete_file_version")) {
+      if (failDelete) {
+        return new Response(JSON.stringify({ code: "service_unavailable", message: "temporary outage" }), {
+          status: 503, headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ fileName: expiredRow.storage_key, fileId: "expired-version" }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      });
+    }
+    throw new Error("Unexpected mocked B2 request: " + url.toString());
+  };
+
+  const db = {
+    prepare(sql) {
+      return {
+        bind() { return this; },
+        async run() {
+          if (sql.includes("DELETE FROM documents")) deletedMetadata.push(expiredRow.id);
+          return { success: true };
+        },
+        async all() { return { results: [expiredRow] }; },
+      };
+    },
+  };
+
+  try {
+    console.error = () => {};
+    const failed = await purgeExpiredDocuments({ ...credentials, DB: db });
+    assert.equal(failed.purged, 0);
+    assert.deepEqual(deletedMetadata, []);
+
+    failDelete = false;
+    const succeeded = await purgeExpiredDocuments({ ...credentials, DB: db });
+    assert.equal(succeeded.purged, 1);
+    assert.deepEqual(deletedMetadata, [expiredRow.id]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
+});
