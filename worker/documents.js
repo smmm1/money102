@@ -430,9 +430,17 @@ async function handleDocumentRequest(request, env, user) {
     try {
       return responseJson(request, env, await getB2StorageUsage(env));
     } catch (error) {
-      console.error("b2_storage_usage_failed", { requestId, error: error instanceof Error ? error.message : String(error) });
+      const detail = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+      console.error("b2_storage_usage_failed", { requestId, error: detail });
+      const friendlyError = detail.includes("listFiles")
+        ? "Application Key ของ B2 ยังไม่มีสิทธิ listFiles จึงอ่านพื้นที่ไม่ได้"
+        : detail.toLowerCase().includes("bucket")
+          ? "Application Key ของ B2 ไม่มีสิทธิ์เข้าถึง bucket ที่ตั้งค่าไว้"
+          : detail.includes("failed (")
+            ? "Backblaze B2 ปฏิเสธคำขอ: " + detail
+            : "อ่านข้อมูลพื้นที่จาก Backblaze B2 ไม่สำเร็จ: " + detail;
       return responseJson(request, env, {
-        error: "อ่านข้อมูลพื้นที่จาก Backblaze B2 ไม่สำเร็จ กรุณาตรวจสอบสิทธิ listFiles ของ Application Key",
+        error: friendlyError,
         code: "B2_STORAGE_USAGE_FAILED",
         requestId,
       }, 502);

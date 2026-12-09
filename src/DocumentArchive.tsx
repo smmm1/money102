@@ -527,7 +527,7 @@ export default function DocumentArchive() {
               <span className="dashboard-stat-note">เทียบโควตาฟรี 10 GB · พื้นที่เกินโควตายังใช้งานต่อได้</span>
               <div className="dashboard-stat-track" role="progressbar" aria-label="ใช้พื้นที่ฟรีของ Backblaze B2" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storageProgress}><i style={{ width: `${storageProgress}%` }} /></div>
               {storageUsage && <span className="dashboard-stat-note">นับทุกเวอร์ชันไฟล์ใน bucket · อัปเดต {new Date(storageUsage.measuredAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</span>}
-              {!storageUsage && documents.storageError && <button className="filter-button" onClick={() => void documents.refreshStorage()}>ลองอ่านพื้นที่อีกครั้ง</button>}
+              {!storageUsage && documents.storageError && <span className="dashboard-stat-note" role="status">ระบบจะลองอ่านข้อมูลให้อัตโนมัติทุก 15 วินาที</span>}
             </article>
             {filters.filter((item) => item !== "ทั้งหมด").map((item) => {
               const bytes = bytesByKind[item];
