@@ -17,6 +17,7 @@ const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
 import AccountPanel from "./AccountPanel";
 import UploadDashboard from "./UploadDashboard";
+import ImagePreview from "./ImagePreview";
 import DOMPurify from "dompurify";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
 
