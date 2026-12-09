@@ -132,6 +132,7 @@ export default function DocumentArchive() {
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  const [previewPdfSource, setPreviewPdfSource] = useState<{ url: string; headers: Record<string, string> } | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [previewHtml, setPreviewHtml] = useState("");
@@ -264,12 +265,14 @@ export default function DocumentArchive() {
     if (!selected) {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl("");
+      setPreviewPdfSource(null);
       setPreviewBlob(null);
       return;
     }
     let currentUrl = "";
     let cancelled = false;
     setPreviewUrl("");
+    setPreviewPdfSource(null);
     setPreviewBlob(null);
     setPreviewText(null);
     setPreviewHtml("");
@@ -294,6 +297,11 @@ export default function DocumentArchive() {
     };
     const open = async () => {
       try {
+        if (!source && selected.name.toLowerCase().endsWith(".pdf")) {
+          const stream = documents.openContentStream(selected.id);
+          if (!cancelled) setPreviewPdfSource(stream);
+          return;
+        }
         let blob: Blob;
         if (source) {
           const response = await fetch(source);
@@ -808,7 +816,7 @@ export default function DocumentArchive() {
       {selected && <><button type="button" className="papra-drawer-scrim" onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด" /><aside className="papra-drawer" role="dialog" aria-modal="true" aria-label="รายละเอียดเอกสาร">
         <header><div><small>DOCUMENT PREVIEW</small><h2>{selected.name}</h2></div><button type="button" onClick={() => setSelected(null)} aria-label="ปิด">×</button></header>
         <div className="papra-preview-body">
-          {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && (selected.kind === "รูปภาพ" || /\.(?:heic|heif)$/i.test(selected.name)) ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="papra-preview-message"><strong>ไม่มีตัวแสดงตัวอย่างสำหรับไฟล์นี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดู</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
+          {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && (selected.kind === "รูปภาพ" || /\.(?:heic|heif)$/i.test(selected.name)) ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} /> : previewPdfSource ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewPdfSource.url} headers={previewPdfSource.headers} /></Suspense> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="papra-preview-message"><strong>ไม่มีตัวแสดงตัวอย่างสำหรับไฟล์นี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดู</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
         </div>
         <dl className="papra-file-details"><div><dt>ประเภท</dt><dd>{selected.kind}</dd></div><div><dt>ขนาด</dt><dd>{formatDocumentSize(selected.size)}</dd></div><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">
@@ -816,7 +824,7 @@ export default function DocumentArchive() {
           <button type="button" className="papra-button" onClick={() => { openMoveDialog(selected); setSelected(null); }}>ย้ายโฟลเดอร์</button>
           {!selected.id.startsWith("sample-") && section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
           {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, selected.id])]); else void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
-          {previewUrl && <a className="papra-button papra-primary" href={previewUrl} download={selected.name}>ดาวน์โหลด</a>}
+          {previewPdfSource ? <button type="button" className="papra-button papra-primary" onClick={() => void (async () => { try { const blob = await documents.openContentBlob(selected.id); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = selected.name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1500); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : "ดาวน์โหลดไฟล์ไม่สำเร็จ"); } })()}>ดาวน์โหลด</button> : previewUrl && <a className="papra-button papra-primary" href={previewUrl} download={selected.name}>ดาวน์โหลด</a>}
         </div>
       </aside></>}
 
