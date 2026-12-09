@@ -231,3 +231,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
  .papra-folder-toolbar-actions>.papra-button{white-space:nowrap}
  .papra-theme-control span{display:none}
 }
+
+
+/* Keep the current folder visible at the file table, even when the page heading scrolls away. */
+.papra-table-folder-context { display:flex; align-items:center; gap:8px; min-height:36px; padding:7px 15px; border-bottom:1px solid var(--line); background:var(--panel); color:var(--mute); font-size:10px; }
+.papra-table-folder-context strong { min-width:0; overflow:hidden; color:var(--ink); font-size:11px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
