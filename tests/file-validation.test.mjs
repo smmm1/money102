@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyFile, inspectZipArchive } from "../worker/documents.js";
+import { classifyFile, inspectZipArchive, readBoundedRequestBody } from "../worker/documents.js";
 
 function makeZip(entries) {
   const localParts = [];
@@ -107,4 +107,28 @@ test("rejects macro-enabled OOXML even when the extension is DOCX", async () => 
 
 test("continues to reject executable signatures regardless of file extension", async () => {
   await assert.rejects(classifyFile({ name: "photo.jpg" }, new Uint8Array([0x4d, 0x5a, 0x90, 0x00])));
+});
+
+
+function requestFromChunks(chunks) {
+  let index = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (index < chunks.length) controller.enqueue(new Uint8Array(chunks[index++]));
+      else controller.close();
+    },
+  });
+  return new Request("https://archive.test/api/documents", { method: "POST", body, duplex: "half" });
+}
+
+test("reads multipart bodies that stay within the configured byte limit", async () => {
+  const body = await readBoundedRequestBody(requestFromChunks([[1, 2], [3, 4, 5]]), 5);
+  assert.deepEqual(Array.from(body), [1, 2, 3, 4, 5]);
+});
+
+test("stops reading a streamed multipart body as soon as it exceeds the limit", async () => {
+  await assert.rejects(
+    readBoundedRequestBody(requestFromChunks([[1, 2, 3], [4, 5, 6]]), 5),
+    /เกินกำหนด/,
+  );
 });
