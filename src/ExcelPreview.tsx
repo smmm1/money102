@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import ExcelJS from "exceljs";
+import ExcelJS, { type Worksheet } from "exceljs";
 
+type SheetData = {
+  name: string;
+  worksheet: Worksheet;
+  rowCount: number;
+  columnCount: number;
+  state: string;
+};
 type SheetRow = { number: number; cells: string[] };
-type SheetData = { name: string; rows: SheetRow[] };
 const ROWS_PER_PAGE = 500;
 
 export default function ExcelPreview({ src, file }: { src: string; file?: Blob }) {
@@ -31,18 +37,13 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
         }
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(workbookBytes);
-        const parsed: SheetData[] = workbook.worksheets.map((worksheet) => {
-          const rows: SheetRow[] = [];
-          const maxColumns = Math.max(worksheet.columnCount, 1);
-          worksheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-            const cells = Array.from({ length: maxColumns }, (_, index) => {
-              const cell = row.getCell(index + 1);
-              return cell.text || (cell.value == null ? "" : String(cell.value));
-            });
-            if (cells.some((value) => value !== "")) rows.push({ number: rowNumber, cells });
-          });
-          return { name: worksheet.name, rows };
-        });
+        const parsed: SheetData[] = workbook.worksheets.map((worksheet) => ({
+          name: worksheet.name,
+          worksheet,
+          rowCount: worksheet.rowCount,
+          columnCount: worksheet.columnCount,
+          state: worksheet.state,
+        }));
         if (!cancelled) setSheets(parsed);
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "อ่านไฟล์ Excel ไม่สำเร็จ");
@@ -54,31 +55,42 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
   }, [src, file]);
 
   const current = sheets[activeSheet];
-  const columnCount = useMemo(() => Math.max(0, ...(current?.rows || []).map((row) => row.cells.length)), [current]);
-  const totalPages = Math.max(1, Math.ceil((current?.rows.length || 0) / ROWS_PER_PAGE));
-  const visibleRows = (current?.rows || []).slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
-  const firstRow = current?.rows.length ? page * ROWS_PER_PAGE + 1 : 0;
-  const lastRow = Math.min((page + 1) * ROWS_PER_PAGE, current?.rows.length || 0);
+  const columnCount = current?.columnCount || 0;
+  const rowCount = current?.rowCount || 0;
+  const totalPages = Math.max(1, Math.ceil(rowCount / ROWS_PER_PAGE));
+  const firstRow = rowCount ? page * ROWS_PER_PAGE + 1 : 0;
+  const lastRow = Math.min((page + 1) * ROWS_PER_PAGE, rowCount);
+  const visibleRows = useMemo<SheetRow[]>(() => {
+    if (!current || !current.rowCount) return [];
+    return Array.from({ length: Math.max(0, lastRow - firstRow + 1) }, (_, index) => {
+      const number = firstRow + index;
+      const row = current.worksheet.findRow(number);
+      const cells = Array.from({ length: current.columnCount }, (_, colIndex) =>
+        formatCell(row?.getCell(colIndex + 1)),
+      );
+      return { number, cells };
+    });
+  }, [current, firstRow, lastRow]);
 
-  if (loading) return <div className="preview-placeholder"><strong>กำลังอ่านสมุดงาน Excel…</strong><p>กำลังประมวลผลทุกแถวและทุกคอลัมน์ภายในไฟล์</p></div>;
+  if (loading) return <div className="preview-placeholder"><strong>กำลังอ่านสมุดงาน Excel…</strong><p>กำลังประมวลผลทุกแผ่นงาน ทุกแถว และทุกคอลัมน์</p></div>;
   if (error) return <div className="preview-placeholder"><strong>เปิดไฟล์ Excel ไม่สำเร็จ</strong><p>{error}</p><small>ไฟล์ต้นฉบับยังสามารถดาวน์โหลดได้</small></div>;
   if (!sheets.length) return <div className="preview-placeholder"><strong>ไม่พบแผ่นงานในไฟล์นี้</strong><p>ไฟล์อาจไม่มีข้อมูลตาราง</p></div>;
 
   return <section className="excel-preview">
     <div className="excel-toolbar">
       <div className="excel-sheet-tabs" role="tablist" aria-label="แผ่นงาน Excel">
-        {sheets.map((sheet, index) => <button key={sheet.name} type="button" role="tab" aria-selected={activeSheet === index} className={activeSheet === index ? "active" : ""} onClick={() => { setActiveSheet(index); setPage(0); }}>{sheet.name}</button>)}
+        {sheets.map((sheet, index) => <button key={sheet.name} type="button" role="tab" aria-selected={activeSheet === index} className={activeSheet === index ? "active" : ""} onClick={() => { setActiveSheet(index); setPage(0); }}>{sheet.name}{sheet.state !== "visible" ? " (ซ่อน)" : ""}</button>)}
       </div>
-      <span>{(current?.rows.length || 0).toLocaleString("th-TH")} แถวข้อมูล · {columnCount} คอลัมน์</span>
+      <span>{rowCount.toLocaleString("th-TH")} แถว · {columnCount.toLocaleString("th-TH")} คอลัมน์</span>
     </div>
-    <div className="excel-table-wrap">
+    <div className="excel-table-wrap" tabIndex={0} aria-label="ตารางตัวอย่าง Excel เลื่อนแนวนอนและแนวตั้งเพื่อดูข้อมูลทั้งหมด">
       <table className="excel-table">
         <thead><tr><th className="excel-row-number">แถว</th>{Array.from({ length: columnCount }, (_, index) => <th key={index}>{columnLabel(index + 1)}</th>)}</tr></thead>
-        <tbody>{visibleRows.map((row) => <tr key={row.number}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{Array.from({ length: columnCount }, (_, colIndex) => <td key={colIndex}>{row.cells[colIndex] || ""}</td>)}</tr>)}</tbody>
+        <tbody>{visibleRows.map((row) => <tr key={row.number}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((value, colIndex) => <td key={colIndex}>{value}</td>)}</tr>)}</tbody>
       </table>
     </div>
     <div className="excel-pagination">
-      <span>แสดงแถว {firstRow.toLocaleString("th-TH")}–{lastRow.toLocaleString("th-TH")} จาก {current?.rows.length.toLocaleString("th-TH")} แถว</span>
+      <span>แสดงแถว {firstRow.toLocaleString("th-TH")}–{lastRow.toLocaleString("th-TH")} จาก {rowCount.toLocaleString("th-TH")} แถว</span>
       <div>
         <button type="button" disabled={page === 0} onClick={() => setPage(0)}>หน้าแรก</button>
         <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>ก่อนหน้า</button>
@@ -87,8 +99,30 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
         <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(totalPages - 1)}>หน้าสุดท้าย</button>
       </div>
     </div>
-    <p className="excel-preview-note">โหมดดูตัวอย่าง · แสดงข้อมูลทุกแถวและทุกคอลัมน์ที่มีข้อมูล · ไม่แก้ไขไฟล์ต้นฉบับหรือคำนวณสูตรใหม่</p>
+    <p className="excel-preview-note">โหมดดูตัวอย่าง · คงตำแหน่งแถวและคอลัมน์เดิม รวมแถวว่างที่คั่นกลาง · แสดงผลสูตรจากค่าที่บันทึกในไฟล์ · ไม่แก้ไขไฟล์ต้นฉบับ</p>
   </section>;
+}
+
+function formatCell(cell: { value: unknown; text: string } | undefined): string {
+  if (!cell || cell.value == null) return "";
+  if (cell.text !== "") return cell.text;
+  const value = cell.value;
+  if (typeof value !== "object") return String(value);
+  const record = value as Record<string, unknown>;
+  if (Array.isArray(record.richText)) {
+    return record.richText.map((part) => {
+      if (!part || typeof part !== "object") return "";
+      const text = (part as Record<string, unknown>).text;
+      return text == null ? "" : String(text);
+    }).join("");
+  }
+  if (typeof record.text === "string") return record.text;
+  if (record.result != null) return String(record.result);
+  if (typeof record.formula === "string") return "=" + record.formula;
+  if (typeof record.sharedFormula === "string") return "=shared:" + record.sharedFormula;
+  if (typeof record.hyperlink === "string") return record.hyperlink;
+  if (typeof record.error === "string") return record.error;
+  try { return JSON.stringify(value); } catch { return ""; }
 }
 
 function columnLabel(number: number): string {
