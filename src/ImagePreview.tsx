@@ -29,7 +29,7 @@ export default function ImagePreview({ src, blob, name }: ImagePreviewProps) {
 
     const convert = async () => {
       try {
-        const sourceBlob = blob || await fetch(src).then((response) => {
+        const sourceBlob: Blob = blob ?? await fetch(src).then((response) => {
           if (!response.ok) throw new Error("อ่านไฟล์ภาพไม่สำเร็จ");
           return response.blob();
         });
