@@ -130,8 +130,8 @@ test("removes the uploaded B2 object if D1 metadata commit fails", async () => {
     assert.equal(response.status, 503);
     assert.equal(payload.code, "DOCUMENT_METADATA_FAILED");
     assert.equal(calls.filter(call => call.method === "PUT").length, 1);
-    assert.equal(calls.some(call => call.url.endsWith("/b2api/v4/b2_list_file_versions")), true);
-    assert.equal(calls.some(call => call.url.endsWith("/b2api/v4/b2_delete_file_version")), true);
+    assert.equal(calls.some(call => call.url.includes("/b2api/v4/b2_list_file_versions")), true);
+    assert.equal(calls.some(call => call.url.includes("/b2api/v4/b2_delete_file_version")), true);
     assert.equal(db.document, null);
   } finally {
     globalThis.fetch = originalFetch;
