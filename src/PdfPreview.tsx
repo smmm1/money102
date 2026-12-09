@@ -6,7 +6,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type PdfDocument = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
 
-export default function PdfPreview({ src }: { src: string }) {
+export default function PdfPreview({ src, headers = {} }: { src: string; headers?: Record<string, string> }) {
   const host = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<PdfDocument | null>(null);
   const renderedPages = useRef(new Set<number>());
@@ -25,9 +25,16 @@ export default function PdfPreview({ src }: { src: string }) {
 
     const load = async () => {
       try {
-        // The source is already an authenticated, locally-created object URL.
-        // Read only the document catalog here; page content is fetched on demand.
-        loadingTask = pdfjs.getDocument({ url: src, isEvalSupported: false });
+        // Use the authenticated API URL directly. PDF.js requests byte ranges
+        // from the Worker/B2 instead of waiting for the entire file to download.
+        loadingTask = pdfjs.getDocument({
+          url: src,
+          httpHeaders: headers,
+          rangeChunkSize: 64 * 1024,
+          disableAutoFetch: true,
+          disableStream: true,
+          isEvalSupported: false,
+        });
         const pdf = await loadingTask.promise;
         if (cancelled) {
           await pdf.destroy();
