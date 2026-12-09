@@ -808,6 +808,23 @@ export default function DocumentArchive() {
           </>}
           <footer className="papra-footer"><span>Archive · Private Document Library</span><span>{user.email}</span></footer>
         </main>
+        <nav className="papra-mobile-bottom-nav" aria-label="เมนูหลักบนมือถือ">
+          <button type="button" className={section === "ภาพรวม" ? "is-active" : ""} aria-current={section === "ภาพรวม" ? "page" : undefined} onClick={() => { setSection("ภาพรวม"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}>
+            <span aria-hidden="true">▦</span><small>ภาพรวม</small>
+          </button>
+          <button type="button" className={section === "ทั้งหมด" && kind === "ทั้งหมด" ? "is-active" : ""} aria-current={section === "ทั้งหมด" && kind === "ทั้งหมด" ? "page" : undefined} onClick={() => { setSection("ทั้งหมด"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}>
+            <span aria-hidden="true">▤</span><small>ทั้งหมด</small>
+          </button>
+          <button type="button" className={section === "เอกสาร" || section === "โฟลเดอร์" ? "is-active" : ""} aria-current={section === "เอกสาร" || section === "โฟลเดอร์" ? "page" : undefined} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}>
+            <span aria-hidden="true">▱</span><small>โฟลเดอร์</small>
+          </button>
+          <button type="button" className={section === "ปักหมุด" ? "is-active" : ""} aria-current={section === "ปักหมุด" ? "page" : undefined} onClick={() => { setSection("ปักหมุด"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}>
+            <span aria-hidden="true">☆</span><small>ปักหมุด</small>
+          </button>
+          <button type="button" className={section === "ล่าสุด" ? "is-active" : ""} aria-current={section === "ล่าสุด" ? "page" : undefined} onClick={() => { setSection("ล่าสุด"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}>
+            <span aria-hidden="true">◷</span><small>ล่าสุด</small>
+          </button>
+        </nav>
       </div>
 
       {dragActive && <div className="papra-drop-overlay"><div><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเพิ่มเอกสาร</p></div></div>}
