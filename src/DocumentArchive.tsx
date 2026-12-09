@@ -522,7 +522,7 @@ export default function DocumentArchive() {
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▦</span><span className="dashboard-stat-label">ไฟล์ทั้งหมด</span></div>
               <strong className="dashboard-stat-value"><NumberFlow value={libraryTotal} locales="th-TH" /></strong>
               <span className="dashboard-stat-note">เอกสารในคลังส่วนตัว</span>
-            </article>
+            </button>
             <button type="button" className="dashboard-stat dashboard-stat-storage dashboard-stat-button" aria-label="เปิดรายการไฟล์ที่ใช้พื้นที่จัดเก็บ" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setQuery(""); }}>
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่จัดเก็บ Backblaze B2</span></div>
               <strong className="dashboard-stat-value">{storageUsage ? `${(storageUsage.usedBytes / 1_000_000_000).toFixed(4)} GB` : "—"} <small>ใช้ไป</small></strong>
