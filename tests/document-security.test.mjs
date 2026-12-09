@@ -100,7 +100,7 @@ test("rejects unsafe archive paths", async () => {
 
 test("rejects entries whose declared decompressed size exceeds the limit", async () => {
   const bytes = asBytes(officeFile("docx", [{ name: "word/media/huge.bin", data: "tiny", compressedSize: 300_000, declaredSize: 50 * 1024 * 1024 + 1 }]));
-  await assert.rejects(classifyFile({ name: "bomb.docx" }, bytes), /ขนาดหลังคลาย ZIP/);
+  await assert.rejects(classifyFile({ name: "bomb.docx" }, bytes), /ขนาดหลังคลายเกินกำหนด/);
 });
 
 test("rejects mismatched Office extension and archive content", async () => {
