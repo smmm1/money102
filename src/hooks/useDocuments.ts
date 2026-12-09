@@ -30,6 +30,7 @@ export type DocumentState = {
   deletePermanently: (id: string) => Promise<void>;
   openContent: (id: string) => Promise<string>;
   openContentBlob: (id: string) => Promise<Blob>;
+  openContentStream: (id: string) => { url: string; headers: Record<string, string> };
 };
 
 function messageOf(error: unknown): string {
@@ -228,6 +229,11 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     }
   }, [api]);
 
+  const openContentStream = useCallback((id: string) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    return api.contentStream(id);
+  }, [api]);
+
   const openContentBlob = useCallback(async (id: string) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
     try {
@@ -262,5 +268,6 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     deletePermanently,
     openContent,
     openContentBlob,
+    openContentStream,
   };
 }
