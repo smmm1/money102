@@ -56,7 +56,7 @@ export default function UploadDashboard({
         },
       },
     }).use(XHRUpload, {
-      endpoint: `${apiBase.replace(/\\/+$/, "")}/api/documents`,
+      endpoint: `${apiBase.replace(/\/+$/, "")}/api/documents`,
       fieldName: "file",
       formData: true,
       limit: 1,
@@ -65,6 +65,9 @@ export default function UploadDashboard({
       allowedMetaFields: ["name"],
     });
 
+    instance.on("file-added", (file) => {
+      if (!file.meta.name) instance.setFileMeta(file.id, { name: file.name });
+    });
     instance.on("upload", () => onUploadingChangeRef.current(true));
     instance.on("complete", (result) => {
       onUploadingChangeRef.current(false);
@@ -89,6 +92,7 @@ export default function UploadDashboard({
           name: file.name,
           type: file.type,
           data: file,
+          meta: { name: file.name },
           source: "backupmilky-drop",
         });
       } catch {
