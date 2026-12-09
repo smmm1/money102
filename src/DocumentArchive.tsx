@@ -563,7 +563,7 @@ export default function DocumentArchive() {
   return (
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
       <header className="papra-top">
-        <div className="papra-brand"><span className="papra-brand-mark">A</span><span>Archive</span></div>
+        <div className="papra-brand" aria-label="คลังเอกสาร"><span className="papra-brand-mark" aria-hidden="true">▤</span></div>
         <button className="papra-mobile-menu" type="button" onClick={() => setMobileMenu((open) => !open)} aria-label="เมนู">☰</button>
         <label className="papra-search">
           <span aria-hidden="true">⌕</span>
@@ -572,10 +572,10 @@ export default function DocumentArchive() {
           <kbd>Ctrl K</kbd>
         </label>
         <div className="papra-top-actions">
-          <button className={advancedFiltersOpen ? "papra-button is-active" : "papra-button"} type="button" onClick={() => setAdvancedFiltersOpen((open) => !open)}>ตัวกรอง</button>
-          <button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: " + themeLabel + " (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: " + themeLabel + " · กดเพื่อเปลี่ยน"}>{themeMode === "system" ? "◑" : darkMode ? "☀" : "◐"}<span>{themeLabel}</span></button>
-          <button className="papra-button papra-primary" type="button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ อัปโหลด</button>
-          <button className="papra-avatar" type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="บัญชี">{user.email.slice(0, 1).toUpperCase()}</button>
+          <button className={advancedFiltersOpen ? "papra-icon-button is-active" : "papra-icon-button"} type="button" onClick={() => setAdvancedFiltersOpen((open) => !open)} aria-label="ตัวกรอง" title="ตัวกรอง">☷</button>
+          <button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: " + themeLabel + " (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: " + themeLabel + " · กดเพื่อเปลี่ยน"}>{themeMode === "system" ? "◑" : darkMode ? "☀" : "☾"}</button>
+          <button className="papra-button papra-primary papra-upload-icon" type="button" onClick={() => fileInput.current?.click()} disabled={documents.busy} aria-label="อัปโหลดไฟล์" title="อัปโหลดไฟล์">↑</button>
+          <button className="papra-avatar" type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="บัญชี" title="บัญชี">♙</button>
           {profileMenuOpen && <div className="papra-account-menu"><strong>{user.email}</strong><button type="button" onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button type="button" onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}>หลังบ้านเว็บไซต์</button>}<button type="button" onClick={() => void logout()}>ออกจากระบบ</button></div>}
         </div>
         <input ref={fileInput} type="file" hidden multiple onChange={uploadSelected} />
@@ -593,7 +593,7 @@ export default function DocumentArchive() {
           </div>
           <div className="papra-sidebar-section">
             <div className="papra-sidebar-heading papra-folder-heading"><span>โฟลเดอร์</span><small>{documents.folders.length}</small></div>
-            <button type="button" className={section === "เอกสาร" && !activeFolderId ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span>ทุกโฟลเดอร์</span><small>{documents.folders.length}</small></button>
+            <button type="button" className={section === "เอกสาร" && !activeFolderId ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection("เอกสาร"); setActiveFolderId(null); setKind("ทั้งหมด"); setMobileMenu(false); }}><span>จัดการ</span></button>
             {documents.folders.length === 0 && <div className="papra-folder-sidebar-empty">ยังไม่มีโฟลเดอร์</div>}
             {documents.folders.map((folder) => <div className="papra-folder-nav-row" key={folder.id}>
               <button type="button" className={section === "โฟลเดอร์" && activeFolderId === folder.id ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection("โฟลเดอร์"); setActiveFolderId(folder.id); setKind("ทั้งหมด"); setMobileMenu(false); }}><span className="papra-folder-dot" style={{ background: folder.color || "#888" }}></span><span className="papra-folder-label">{folder.name}</span><small>{folderCount(folder.id)}</small></button>
