@@ -10,6 +10,7 @@ type UploadDashboardProps = {
   token: string;
   initialFiles: File[];
   onUploaded: (count: number) => void;
+  onUploadingChange: (uploading: boolean) => void;
 };
 
 export default function UploadDashboard({
@@ -17,11 +18,14 @@ export default function UploadDashboard({
   token,
   initialFiles,
   onUploaded,
+  onUploadingChange,
 }: UploadDashboardProps) {
   const [uppy, setUppy] = useState<Uppy | null>(null);
   const onUploadedRef = useRef(onUploaded);
+  const onUploadingChangeRef = useRef(onUploadingChange);
 
   useEffect(() => { onUploadedRef.current = onUploaded; }, [onUploaded]);
+  useEffect(() => { onUploadingChangeRef.current = onUploadingChange; }, [onUploadingChange]);
 
   useEffect(() => {
     if (!apiBase || !token) return;
@@ -61,13 +65,16 @@ export default function UploadDashboard({
       allowedMetaFields: ["name"],
     });
 
+    instance.on("upload", () => onUploadingChangeRef.current(true));
     instance.on("complete", (result) => {
+      onUploadingChangeRef.current(false);
       if (result.successful.length > 0 && result.failed.length === 0) {
         onUploadedRef.current(result.successful.length);
       }
     });
     setUppy(instance);
     return () => {
+      onUploadingChangeRef.current(false);
       instance.destroy();
       setUppy(null);
     };
