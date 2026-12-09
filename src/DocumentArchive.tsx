@@ -8,6 +8,7 @@ import {
   getApiBaseUrl,
   getAuthApiBaseUrl,
   SESSION_STORAGE_KEY,
+  isExpiredSessionError,
   signIn,
   signOut,
   validateSession,
@@ -36,7 +37,7 @@ function isXlsxFile(name: string): boolean {
   return /\.(xlsx|xlxs)$/i.test(name);
 }
 
-function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
+function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (email: string, password: string) => Promise<void>; sessionError?: string; onRetrySession?: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,6 +63,7 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
         <div className="eyebrow">PERSONAL DOCUMENT ARCHIVE</div>
         <h1>เข้าสู่คลังเอกสาร</h1>
         <p>ลงชื่อเข้าใช้เพื่อเข้าถึงเอกสารส่วนตัวของคุณ</p>
+        {sessionError && <div className="login-error" role="alert">{sessionError}<button className="text-button" type="button" onClick={onRetrySession}>ลองตรวจสอบ Session อีกครั้ง</button></div>}
         <label htmlFor="login-email">อีเมล</label>
         <input id="login-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
         <label htmlFor="login-password">รหัสผ่าน</label>
@@ -77,6 +79,7 @@ function LoginScreen({ onLogin }: { onLogin: (email: string, password: string) =
 export default function DocumentArchive() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [sessionCheckError, setSessionCheckError] = useState("");
   const [section, setSection] = useState<Section>("ภาพรวม");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
   const [query, setQuery] = useState("");
@@ -204,7 +207,15 @@ export default function DocumentArchive() {
     let mounted = true;
     validateSession()
       .then((nextUser) => { if (mounted) setUser(nextUser); })
-      .catch(() => { sessionStorage.removeItem(SESSION_STORAGE_KEY); })
+      .catch((cause) => {
+        if (!mounted) return;
+        if (isExpiredSessionError(cause)) {
+          sessionStorage.removeItem(SESSION_STORAGE_KEY);
+          setSessionCheckError("");
+        } else {
+          setSessionCheckError(cause instanceof Error ? cause.message : "ตรวจสอบ Session ไม่สำเร็จ กรุณาลองอีกครั้ง");
+        }
+      })
       .finally(() => { if (mounted) setCheckingSession(false); });
     return () => { mounted = false; };
   }, []);
@@ -410,7 +421,25 @@ export default function DocumentArchive() {
   if (checkingSession) {
     return <main className="login-shell"><div className="login-card"><div className="brand-mark">b.</div><p>กำลังตรวจสอบบัญชี…</p></div></main>;
   }
-  if (!user) return <LoginScreen onLogin={login} />;
+  const retrySessionValidation = async () => {
+    setCheckingSession(true);
+    setSessionCheckError("");
+    try {
+      const nextUser = await validateSession();
+      setUser(nextUser);
+    } catch (cause) {
+      if (isExpiredSessionError(cause)) {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        setSessionCheckError("");
+      } else {
+        setSessionCheckError(cause instanceof Error ? cause.message : "ตรวจสอบ Session ไม่สำเร็จ กรุณาลองอีกครั้ง");
+      }
+    } finally {
+      setCheckingSession(false);
+    }
+  };
+
+  if (!user) return <LoginScreen onLogin={login} sessionError={sessionCheckError} onRetrySession={retrySessionValidation} />;
 
   const navItems: { label: Section; icon: string; count?: number }[] = [
     { label: "ภาพรวม", icon: "▦", count: libraryTotal },
