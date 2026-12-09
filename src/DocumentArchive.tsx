@@ -84,6 +84,12 @@ export default function DocumentArchive() {
   const [section, setSection] = useState<Section>("ภาพรวม");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
   const [query, setQuery] = useState("");
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [minSizeKb, setMinSizeKb] = useState("");
+  const [maxSizeKb, setMaxSizeKb] = useState("");
+  const [folderFilter, setFolderFilter] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
@@ -311,12 +317,19 @@ export default function DocumentArchive() {
       }).sort((a, b) => Date.parse(b.createdAt || b.updatedAt || "") - Date.parse(a.createdAt || a.updatedAt || ""));
     }
     if (kind !== "ทั้งหมด") rows = rows.filter((item) => item.kind === kind);
+    if (dateFrom || dateTo) rows = rows.filter((item) => {
+      const day = (item.updatedAt || item.createdAt || "").slice(0, 10);
+      return (!dateFrom || day >= dateFrom) && (!dateTo || day <= dateTo);
+    });
+    if (minSizeKb !== "") rows = rows.filter((item) => item.size >= Number(minSizeKb) * 1024);
+    if (maxSizeKb !== "") rows = rows.filter((item) => item.size <= Number(maxSizeKb) * 1024);
+    if (folderFilter) rows = rows.filter((item) => item.folderId === folderFilter);
     if (query.trim()) rows = rows.filter((item) => item.name.toLocaleLowerCase("th").includes(query.trim().toLocaleLowerCase("th")));
     if (sort === "ชื่อ A–Z") rows = [...rows].sort((a, b) => a.name.localeCompare(b.name, "th"));
     if (sort === "ขนาดไฟล์") rows = [...rows].sort((a, b) => b.size - a.size);
     if (sort === "เก่าสุด") rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return rows;
-  }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort]);
+  }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort, dateFrom, dateTo, minSizeKb, maxSizeKb, folderFilter]);
 
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
@@ -604,9 +617,17 @@ export default function DocumentArchive() {
             })}
           </section>}
           <section className="documents-panel studio-documents">
-            <div className="panel-heading"><div><h2>{section === "ภาพรวม" || section === "ล่าสุด" ? "รายการล่าสุด" : "รายการเอกสาร"}</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions">{renderDisplayModeMenu()}<button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
+            <div className="panel-heading"><div><h2>{section === "ภาพรวม" || section === "ล่าสุด" ? "รายการล่าสุด" : "รายการเอกสาร"}</h2><p>{documents.loading ? "กำลังโหลดรายการ…" : `แสดง ${visible.length} รายการ รวมไฟล์ตัวอย่างทดสอบ ${sampleFiles.length} ไฟล์`}</p></div><div className="panel-actions">{renderDisplayModeMenu()}<button className="filter-button" onClick={() => openFolderDialog()}>＋ โฟลเดอร์ใหม่</button><button className="filter-button" aria-expanded={advancedFiltersOpen} onClick={() => setAdvancedFiltersOpen((open) => !open)}>⌘ ตัวกรอง</button><button className="filter-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div></div>
             {selectedVisible.length > 0 && <div className="bulk-toolbar" role="region" aria-label="การจัดการไฟล์ที่เลือก"><div><strong>เลือกแล้ว {selectedVisible.length} ไฟล์</strong><button type="button" onClick={() => setSelectedIds([])}>ยกเลิกการเลือก</button></div><div>{section === "ถังขยะ" ? <button type="button" onClick={() => void runBulkAction("restore")} disabled={documents.busy}>↶ กู้คืนที่เลือก</button> : <><button type="button" onClick={() => void runBulkAction("pin")} disabled={documents.busy}>☆ ปักหมุด / เอาหมุดออก</button><button type="button" className="bulk-danger" onClick={() => void runBulkAction("trash")} disabled={documents.busy}>♲ ย้ายไปถังขยะ</button></>}</div></div>}
             <div className="toolbar toolbar-reference"><div className="toolbar-summary"><strong>{section === "ถังขยะ" ? "รายการที่ลบแล้ว" : section === "ปักหมุด" ? "เอกสารที่บันทึกไว้" : section === "ล่าสุด" ? "รายการล่าสุด" : "ไฟล์ทั้งหมด"}</strong><span>จัดเรียงและกรองเอกสารตามต้องการ</span></div><div className="toolbar-right"><label className="sort-control"><span>เรียงตาม</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="เรียงลำดับ"><option>ใหม่ล่าสุด</option><option>เก่าสุด</option><option>ชื่อ A–Z</option><option>ขนาดไฟล์</option></select></label><button className="filter-button" onClick={() => { setKind("ทั้งหมด"); setQuery(""); setSection("ภาพรวม"); }}>↺ <span>ล้างตัวกรอง</span></button></div></div>
+            {advancedFiltersOpen && <div className="papra-advanced-filters" role="region" aria-label="ตัวกรองขั้นสูง">
+              <label>วันที่แก้ไขตั้งแต่<input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+              <label>ถึงวันที่<input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+              <label>ขนาดขั้นต่ำ (KB)<input type="number" min="0" value={minSizeKb} onChange={(event) => setMinSizeKb(event.target.value)} placeholder="ไม่กำหนด" /></label>
+              <label>ขนาดสูงสุด (KB)<input type="number" min="0" value={maxSizeKb} onChange={(event) => setMaxSizeKb(event.target.value)} placeholder="ไม่จำกัด" /></label>
+              <label>โฟลเดอร์<select value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="">ทุกโฟลเดอร์</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
+              <div className="papra-filter-actions"><button type="button" className="filter-button" onClick={() => { setDateFrom(""); setDateTo(""); setMinSizeKb(""); setMaxSizeKb(""); setFolderFilter(""); }}>ล้างตัวกรอง</button><button type="button" className="primary-button" onClick={() => setAdvancedFiltersOpen(false)}>เสร็จสิ้น</button></div>
+            </div>}
             <div className="filter-row">{filters.map((filter) => <button key={filter} className={kind === filter ? "filter-chip selected" : "filter-chip"} onClick={() => setKind(filter)}>{filter}<span>{typeCounts[filter]}</span></button>)}</div>
             {displayMode === "table" ? <div className="table-wrap table-wrap-reference"><table className="archive-table"><thead><tr><th className="file-col"><span>ชื่อไฟล์</span><input className="archive-select-checkbox" type="checkbox" aria-label="เลือกไฟล์ที่แสดงทั้งหมด" checked={visible.length > 0 && visible.every((doc) => selectedIds.includes(doc.id))} onChange={(event) => selectVisible(event.target.checked)} /></th><th>ประเภท</th><th>แก้ไขล่าสุด</th><th>ขนาดไฟล์</th><th>โฟลเดอร์</th><th className="action-col">การดำเนินการ</th></tr></thead><tbody ref={tableListRef}>
               {visible.map((doc) => <tr key={doc.id}>
