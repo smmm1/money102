@@ -302,7 +302,7 @@ test("document content route streams authorized byte ranges with CORS metadata",
       { ...credentials, APP_ORIGIN: "https://app.test", DB: db },
       { id: "test-user", email: "test@example.com" },
     );
-    assert.equal(response.status, 206);
+    assert.equal(response.status, 206, await response.clone().text());
     assert.equal(response.headers.get("Content-Range"), "bytes 0-4/100");
     assert.equal(response.headers.get("Accept-Ranges"), "bytes");
     assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://app.test");
