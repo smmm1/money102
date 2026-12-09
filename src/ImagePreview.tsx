@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { ComponentType } from "react";
 import heicWasmUrl from "@keeratita/heic-converter/wasm?url";
 
 type ImagePreviewProps = {
