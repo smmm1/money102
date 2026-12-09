@@ -88,3 +88,18 @@
  .papra-reference-table .papra-type-cell{gap:5px}
  .papra-reference-table .papra-reference-file-cell strong{font-size:12px}
 }
+
+
+/* Compact navigation and icon-first top bar refinement. */
+.papra-brand{min-width:42px;width:42px;justify-content:flex-start}
+.papra-brand-mark{width:30px;height:30px;font-size:17px}
+.papra-sidebar-heading{font-size:14px;font-weight:650;color:var(--ink);margin-bottom:9px}
+.papra-nav-item{font-size:13px}
+.papra-nav-item small{font-size:11px}
+.papra-top-actions{gap:8px}
+.papra-top-actions .papra-icon-button,.papra-top-actions .papra-upload-icon{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;font-size:18px}
+.papra-top-actions .papra-upload-icon{font-size:22px}
+.papra-theme-control span{display:none}
+@media(max-width:680px){.papra-brand{width:30px;min-width:30px}.papra-top-actions .papra-icon-button,.papra-top-actions .papra-upload-icon{width:34px;min-width:34px;height:34px;min-height:34px}}
+
+.papra-icon-button.is-active{border-color:var(--ink);background:var(--hover)}
