@@ -641,7 +641,7 @@ export default function DocumentArchive() {
               </button>
               <div className="papra-folder-card-foot"><span><i /> พื้นที่ส่วนตัว</span><button type="button" className="papra-folder-settings papra-folder-settings-redesigned" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button></div>
             </article>)}</div>}
-          </section>>
+          </section> : <>
             <section className={"papra-filters " + (advancedFiltersOpen ? "is-open" : "")} aria-label="ตัวกรองขั้นสูง">
               <label>ประเภทไฟล์<select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{filters.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
               <label>โฟลเดอร์<select value={folderFilter} onChange={(event) => setFolderFilter(event.target.value)}><option value="">ทั้งหมด</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
