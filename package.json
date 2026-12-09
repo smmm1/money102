@@ -28,10 +28,10 @@
     "motion": "^15.0.1",
     "sonner": "^2.0.8",
     "exceljs-hardened": "5.1.1",
-    "@uppy/core": "^6.0.8",
-    "@uppy/dashboard": "^6.0.8",
-    "@uppy/react": "^6.0.8",
-    "@uppy/xhr-upload": "^6.0.8"
+    "@uppy/core": "6.3.2",
+    "@uppy/dashboard": "6.0.3",
+    "@uppy/react": "6.0.0",
+    "@uppy/xhr-upload": "6.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
