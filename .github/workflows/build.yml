@@ -22,6 +22,8 @@ jobs:
         run: npm run build
       - name: Verify session expiry regression behavior
         run: npm run test:auth-session
+      - name: Verify file and OOXML archive validation
+        run: npm run test:file-validation
       - name: Install Chromium for XLSX browser test
         run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
       - name: Verify XLSX preview in a real browser
