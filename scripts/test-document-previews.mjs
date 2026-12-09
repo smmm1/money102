@@ -30,6 +30,7 @@ try {
   assert.ok(await page.locator('[data-testid="text"] .text-preview').textContent(), "TXT contents must render");
   assert.ok(await page.locator('[data-testid="docx"] .word-preview').textContent(), "DOCX contents must render");
   await page.waitForSelector('[data-testid="pdf"] .pdf-page-count', { timeout: 30000 });
+  await page.locator('[data-testid="pdf"]').scrollIntoViewIfNeeded();
   await page.waitForSelector('[data-testid="pdf"] canvas.pdf-page-canvas', { timeout: 30000 });
   await page.waitForFunction(() => {
     const img = document.querySelector('[data-testid="image"] img');
