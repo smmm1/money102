@@ -82,7 +82,7 @@ test("accepts a structurally valid macro-free XLSX archive", async () => {
 
 test("rejects ZIP signatures without a valid central directory", async () => {
   await assert.rejects(
-    classifyFile({ name: "fake.docx" }, asBytes(Buffer.from("PK\\x03\\x04word/document.xml[Content_Types].xml"))),
+    classifyFile({ name: "fake.docx" }, asBytes(Buffer.from([0x50, 0x4b, 0x03, 0x04, ...Buffer.from("word/document.xml[Content_Types].xml")]))),
     /ZIP ที่สมบูรณ์|โครงสร้าง ZIP/,
   );
 });
