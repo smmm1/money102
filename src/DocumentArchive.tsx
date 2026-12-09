@@ -116,14 +116,11 @@ export default function DocumentArchive() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [commandQuery, setCommandQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   useEffect(() => {
     const handleWorkspaceKeys = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = Boolean(target?.closest("input, textarea, select, [contenteditable='true']"));
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "p") { event.preventDefault(); setCommandOpen(true); setCommandQuery(""); return; }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         searchInputRef.current?.focus();
@@ -137,7 +134,6 @@ export default function DocumentArchive() {
       if (event.key === "Escape") {
         setProfileMenuOpen(false);
         setMobileMenu(false);
-        setCommandOpen(false);
       }
     };
     window.addEventListener("keydown", handleWorkspaceKeys);
@@ -150,34 +146,10 @@ export default function DocumentArchive() {
   const [folderName, setFolderName] = useState("");
   const [folderColor, setFolderColor] = useState("#D69A36");
   const [folderIcon, setFolderIcon] = useState("folder");
-  type DisplayMode = "table" | "list" | "compact" | "cards" | "gallery" | "grouped";
-  const [displayMode, setDisplayMode] = useState<DisplayMode>(() => {
-    try {
-      const saved = localStorage.getItem("backupmilky.display-mode") || localStorage.getItem("backupmilky.folder-view");
-      return saved === "list" || saved === "compact" || saved === "cards" || saved === "gallery" || saved === "grouped" ? saved : "table";
-    } catch { return "table"; }
-  });
+  type DisplayMode = "table";
+  const [displayMode] = useState<DisplayMode>("table");
   useEffect(() => { setSelectedIds([]); }, [section, kind, query, activeFolderId, displayMode]);
-
-  const displayModes: { id: DisplayMode; label: string; icon: string; description: string }[] = [
-    { id: "table", label: "ตาราง", icon: "☷", description: "ข้อมูลครบทุกคอลัมน์" },
-    { id: "list", label: "รายการ", icon: "≡", description: "เรียงเป็นแถวอ่านง่าย" },
-    { id: "compact", label: "แบบย่อ", icon: "▤", description: "แสดงหลายรายการในพื้นที่น้อย" },
-    { id: "cards", label: "การ์ด", icon: "▦", description: "แยกแต่ละรายการเป็นการ์ด" },
-    { id: "gallery", label: "แกลเลอรี", icon: "▧", description: "เน้นภาพและไอคอนไฟล์" },
-    { id: "grouped", label: "แยกหมวด", icon: "▥", description: "จัดกลุ่มตามประเภทไฟล์" },
-  ];
-  const renderDisplayModeMenu = () => (
-    <details className="display-mode-menu">
-      <summary title="เลือกรูปแบบการแสดงผล"><span className="display-mode-current-icon">{displayModes.find((mode) => mode.id === displayMode)?.icon || "☷"}</span><span>มุมมอง</span><b>⌄</b></summary>
-      <div className="display-mode-popover">
-        <strong>รูปแบบการแสดงผล</strong>
-        {displayModes.map((mode) => <button type="button" key={mode.id} className={displayMode === mode.id ? "display-mode-choice selected" : "display-mode-choice"} onClick={(event) => { setDisplayMode(mode.id); const details = event.currentTarget.closest("details"); if (details) details.open = false; }}>
-          <span className="display-mode-choice-icon">{mode.icon}</span><span><b>{mode.label}</b><small>{mode.description}</small></span>{displayMode === mode.id && <span className="display-mode-check">✓</span>}
-        </button>)}
-      </div>
-    </details>
-  );
+  const renderDisplayModeMenu = () => null;
   const fileInput = useRef<HTMLInputElement>(null);
   const [tableListRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180, easing: "ease-out" });
   const [documentListRef] = useAutoAnimate<HTMLDivElement>({ duration: 180, easing: "ease-out" });
@@ -383,26 +355,6 @@ export default function DocumentArchive() {
     }
   };
 
-  const commandItems = [
-    { id: "upload", label: "อัปโหลดไฟล์", detail: "เลือกไฟล์จากอุปกรณ์ หรือวางไฟล์ลงในหน้าต่าง", icon: "↑" },
-    { id: "overview", label: "ไปหน้าภาพรวม", detail: "สรุปคลังเอกสารและพื้นที่จัดเก็บ", icon: "▦" },
-    { id: "all", label: "ดูไฟล์ทั้งหมด", detail: "ค้นหา จัดเรียง และจัดการเอกสาร", icon: "▤" },
-    { id: "pinned", label: "เปิดรายการโปรด", detail: "ไฟล์ที่ปักหมุดไว้", icon: "☆" },
-    { id: "recent", label: "เปิดไฟล์ล่าสุด", detail: "ไฟล์ที่เพิ่มหรือแก้ไขใน 7 วัน", icon: "◷" },
-    { id: "trash", label: "เปิดถังขยะ", detail: "กู้คืนหรือลบไฟล์ถาวร", icon: "♲" },
-    { id: "folders", label: "จัดการโฟลเดอร์", detail: "สร้างและจัดระเบียบหมวดเอกสาร", icon: "▰" },
-    { id: "refresh", label: "ซิงก์ข้อมูลล่าสุด", detail: "ดึงรายการและสถานะพื้นที่จัดเก็บใหม่", icon: "↻" },
-  ];
-  const runCommand = (id: string) => {
-    setCommandOpen(false);
-    setCommandQuery("");
-    setQuery(""); setKind("ทั้งหมด"); setActiveFolderId(null);
-    if (id === "upload") fileInput.current?.click();
-    else if (id === "refresh") void documents.refresh();
-    else if (id === "folders") setSection("เอกสาร");
-    else setSection(({ overview: "ภาพรวม", all: "ทั้งหมด", pinned: "ปักหมุด", recent: "ล่าสุด", trash: "ถังขยะ" } as Record<string, Section>)[id] || "ภาพรวม");
-  };
-
   const doAction = async (action: () => Promise<void>, success: string) => {
     try {
       await action();
@@ -597,7 +549,7 @@ export default function DocumentArchive() {
       </aside>
       {mobileMenu && <button className="scrim" aria-label="ปิดเมนู" onClick={() => setMobileMenu(false)} />}
       <main className="main" onDragEnter={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (event.dataTransfer.files.length) addUploadFiles(event.dataTransfer.files); }}>
-        <header className="topbar topbar-reference"><div className="topbar-leading"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><span className="topbar-context">คลังเอกสาร <i>/</i> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</b></span></div><label className="topbar-search"><span>⌕</span><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาไฟล์หรือเอกสาร..." aria-label="ค้นหาไฟล์หรือเอกสาร" />{query && <button type="button" className="search-clear" aria-label="ล้างคำค้น" title="ล้างคำค้น" onClick={() => { setQuery(""); searchInputRef.current?.focus(); }}>×</button>}<kbd>Ctrl K</kbd></label><div className="top-actions"><button type="button" className="command-trigger" onClick={() => { setCommandOpen(true); setCommandQuery(""); }} title="เปิดศูนย์คำสั่ง (Ctrl + Shift + P)"><span>⌘</span><span>คำสั่ง</span><kbd>Ctrl ⇧ P</kbd></button><span className="topbar-sync"><i />{documents.error ? "ซิงก์ไม่สำเร็จ" : documents.loading ? "กำลังซิงก์" : "อัปเดตแล้ว"}</span><button className="topbar-refresh" onClick={() => void documents.refresh()} title="รีเฟรชรายการ">↻</button><div className="profile-menu-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="เมนูบัญชี" aria-expanded={profileMenuOpen} title="บัญชีและหลังบ้าน"><span className="profile-trigger-avatar">{user.email.slice(0, 1).toUpperCase()}</span></button>{profileMenuOpen && <><button className="profile-menu-dismiss" aria-label="ปิดเมนู" onClick={() => setProfileMenuOpen(false)} /><div className="profile-menu"><div className="profile-menu-user">{user.email}</div><button onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}><span>▦</span> หลังบ้านเว็บไซต์</button>}</div></>}</div></div></header>
+        <header className="topbar topbar-reference"><div className="topbar-leading"><button className="mobile-menu" onClick={() => setMobileMenu(true)}>☰</button><span className="topbar-context">คลังเอกสาร <i>/</i> <b>{section === "เอกสาร" ? "เอกสาร" : section === "ภาพรวม" ? "ภาพรวม" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</b></span></div><label className="topbar-search"><span>⌕</span><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาไฟล์หรือเอกสาร..." aria-label="ค้นหาไฟล์หรือเอกสาร" />{query && <button type="button" className="search-clear" aria-label="ล้างคำค้น" title="ล้างคำค้น" onClick={() => { setQuery(""); searchInputRef.current?.focus(); }}>×</button>}<kbd>Ctrl K</kbd></label><div className="top-actions"><span className="topbar-sync"><i />{documents.error ? "ซิงก์ไม่สำเร็จ" : documents.loading ? "กำลังซิงก์" : "อัปเดตแล้ว"}</span><button className="topbar-refresh" onClick={() => void documents.refresh()} title="รีเฟรชรายการ">↻</button><div className="profile-menu-wrap"><button className="profile-trigger" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="เมนูบัญชี" aria-expanded={profileMenuOpen} title="บัญชีและหลังบ้าน"><span className="profile-trigger-avatar">{user.email.slice(0, 1).toUpperCase()}</span></button>{profileMenuOpen && <><button className="profile-menu-dismiss" aria-label="ปิดเมนู" onClick={() => setProfileMenuOpen(false)} /><div className="profile-menu"><div className="profile-menu-user">{user.email}</div><button onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button>{user.email.toLowerCase() === "s2mtha16@gmail.com" && <button onClick={() => { setProfileMenuOpen(false); window.location.assign("/backoffice"); }}><span>▦</span> หลังบ้านเว็บไซต์</button>}</div></>}</div></div></header>
         <div className="content">
           <div className="page-heading"><div><div className="eyebrow">DOCUMENT LIBRARY</div><h1>{section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "เอกสาร" ? "จัดการโฟลเดอร์และเปิดดูเอกสารของคุณ" : "จัดเก็บและค้นหาเอกสารสำคัญของคุณได้ในที่เดียว"}</p></div>{section === "ภาพรวม" && <button className="primary-button" onClick={() => fileInput.current?.click()} disabled={documents.busy}>＋ <span>อัปโหลดเอกสาร</span></button>}</div>
           {documents.error && <div className="demo-banner"><span className="demo-icon">!</span><div><strong>ระบบแจ้งเตือน</strong><p>{documents.error}</p><button className="filter-button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div></div>}
@@ -673,7 +625,6 @@ export default function DocumentArchive() {
           <footer className="page-footer"><span>backupmilky <b>·</b> คลังเอกสารส่วนตัว</span><span>Private Document Archive</span></footer>
         </div>
       </main>
-      {commandOpen && <div className="command-backdrop" onClick={() => setCommandOpen(false)}><section className="command-dialog" role="dialog" aria-modal="true" aria-label="ศูนย์คำสั่ง" onClick={(event) => event.stopPropagation()}><div className="command-dialog-search"><span>⌕</span><input autoFocus value={commandQuery} onChange={(event) => setCommandQuery(event.target.value)} placeholder="พิมพ์เพื่อค้นหาคำสั่ง..." onKeyDown={(event) => { if (event.key === "Escape") setCommandOpen(false); if (event.key === "Enter") { const first = commandItems.find((item) => `${item.label} ${item.detail}`.toLocaleLowerCase("th").includes(commandQuery.trim().toLocaleLowerCase("th"))); if (first) runCommand(first.id); } }} /><kbd>ESC</kbd></div><div className="command-list">{commandItems.filter((item) => `${item.label} ${item.detail}`.toLocaleLowerCase("th").includes(commandQuery.trim().toLocaleLowerCase("th"))).map((item) => <button type="button" key={item.id} onClick={() => runCommand(item.id)}><span className="command-item-icon">{item.icon}</span><span><strong>{item.label}</strong><small>{item.detail}</small></span><span className="command-enter">↵</span></button>)}{commandItems.every((item) => !`${item.label} ${item.detail}`.toLocaleLowerCase("th").includes(commandQuery.trim().toLocaleLowerCase("th"))) && <div className="command-empty">ไม่พบคำสั่งที่ตรงกับคำค้น</div>}</div><footer>เคล็ดลับ: กด <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> เพื่อเปิดศูนย์คำสั่ง</footer></section></div>}
       {dragActive && <div className="upload-drop-overlay" aria-live="polite"><div className="upload-drop-card"><span className="upload-drop-icon">↓</span><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเลือกเอกสารเข้าคิวอัปโหลด</p></div></div>}
       {uploadOpen && <div className="modal-backdrop upload-modal-backdrop" onClick={() => { if (!uploading) setUploadOpen(false); }}><motion.section className="upload-modal upload-modal-uppy" initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 360, damping: 30 }} role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" onClick={(event) => event.stopPropagation()}><header className="upload-modal-head"><div><h3 id="upload-modal-title">อัปโหลดเอกสาร</h3><p>เพิ่มหลายไฟล์พร้อมติดตามสถานะและลองส่งใหม่เมื่อมีข้อผิดพลาด</p></div><button type="button" aria-label="ปิด" disabled={uploading} onClick={() => setUploadOpen(false)}>×</button></header><div className="uppy-upload-content"><UploadDashboard apiBase={apiBase} token={token} initialFiles={uploadFiles} onUploadingChange={setUploading} onUploaded={async (count, hasFailures) => { if (count > 0) await documents.refresh(); if (hasFailures) { setNotice(`อัปโหลดสำเร็จ ${count} ไฟล์ · ยังมีไฟล์ที่ไม่สำเร็จ กรุณาลองใหม่ในหน้าต่างนี้`); return; } setUploadOpen(false); setUploadFiles([]); setNotice(`อัปโหลดสำเร็จ ${count} ไฟล์ · แสดงในรายการล่าสุดแล้ว`); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }} /></div></motion.section></div>}{accountOpen && user && <AccountPanel user={user} token={sessionStorage.getItem(SESSION_STORAGE_KEY) || ""} onClose={() => setAccountOpen(false)} onLogout={() => { setAccountOpen(false); void logout(); }} />}
       {selected && <div className="modal-backdrop preview-backdrop" onClick={() => setSelected(null)}><div className="preview-modal" onClick={(event) => event.stopPropagation()}><div className="modal-head"><div><span className={`file-icon large ${kindColor(selected.kind)}`}>▤</span><div><strong>{selected.name}</strong><small>{selected.kind} · {formatDocumentSize(selected.size)}</small></div></div><button onClick={() => setSelected(null)}>×</button></div><div className="preview-body">{previewError ? <div className="preview-placeholder"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && selected.kind === "รูปภาพ" ? <img className="document-image-preview" src={previewUrl} alt={selected.name} /> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง PDF…</strong></div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="preview-placeholder"><strong>กำลังโหลดตัวแสดง Excel…</strong></div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl ? <div className="preview-placeholder"><strong>ยังไม่มีตัวแสดงตัวอย่างสำหรับไฟล์ชนิดนี้</strong><p>คุณสามารถดาวน์โหลดไฟล์ต้นฉบับได้</p></div> : <div className="preview-placeholder"><strong>กำลังเปิดตัวอย่าง…</strong></div>}</div><div className="modal-foot"><span>เพิ่มเมื่อ {dateLabel(selected.createdAt)}</span><a className="download-button" href={previewUrl || undefined} download={selected.name} aria-disabled={!previewUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" /></svg> ดาวน์โหลด</a><button className="close-preview-button" onClick={() => setSelected(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> ปิดหน้าต่าง</button></div></div></div>}
