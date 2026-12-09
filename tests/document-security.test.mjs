@@ -104,5 +104,5 @@ test("rejects entries whose declared decompressed size exceeds the limit", async
 
 test("rejects mismatched Office extension and archive content", async () => {
   const bytes = asBytes(officeFile("xlsx"));
-  await assert.rejects(classifyFile({ name: "not-a-word.docx" }, bytes), /ชนิดไฟล์ไม่ตรง/);
+  await assert.rejects(classifyFile({ name: "not-a-word.docx" }, bytes), /โครงสร้างไฟล์ Office ไม่ครบถ้วน/);
 });
