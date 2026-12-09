@@ -249,6 +249,10 @@ async function verifyB2Credentials(env) {
   }
   const allowedBuckets = payload.apiInfo?.storageApi?.allowed?.buckets || [];
   const allowedBucket = allowedBuckets.find(bucket => bucket.name === env.B2_BUCKET_NAME);
+  const capabilities = payload.apiInfo?.storageApi?.allowed?.capabilities || [];
+  if (allowedBucket && !capabilities.includes("listFiles")) {
+    throw new Error("Backblaze B2 Application Key must include the listFiles capability to calculate bucket storage usage");
+  }
   if (!allowedBucket) {
     b2CredentialCheck = null;
     b2CredentialCheckUntil = 0;
@@ -259,7 +263,7 @@ async function verifyB2Credentials(env) {
     bucketId: allowedBucket.id || allowedBucket.bucketId || null,
     apiUrl: payload.apiUrl || null,
     authorizationToken: payload.authorizationToken,
-    capabilities: payload.apiInfo?.storageApi?.allowed?.capabilities || [],
+    capabilities,
     s3ApiUrl: payload.apiInfo?.storageApi?.s3ApiUrl || null,
   };
   b2CredentialCheck = result;
@@ -270,7 +274,7 @@ async function verifyB2Credentials(env) {
 
 let b2StorageUsageCache = null;
 let b2StorageUsageCacheUntil = 0;
-const B2_FREE_STORAGE_BYTES = 10 * 1024 * 1024 * 1024;
+const B2_FREE_STORAGE_BYTES = 10_000_000_000;
 
 async function b2NativeRequest(env, operation, params, method = "GET") {
   const credentials = await verifyB2Credentials(env);
