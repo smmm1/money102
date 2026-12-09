@@ -54,3 +54,37 @@
  .papra-drawer{width:100%}
  .papra-file-details{grid-template-columns:90px 1fr}
 }
+
+
+/* Exact file-list structure from the supplied Papra HTML reference. */
+.papra-reference-table{overflow:hidden}
+.papra-reference-table .papra-table-head,
+.papra-reference-table .papra-table-row{grid-template-columns:70px minmax(0,1fr) 120px 110px 90px;gap:14px;padding:0 16px}
+.papra-reference-table .papra-table-head{min-height:36px;height:36px}
+.papra-reference-table .papra-table-head>span:nth-child(3){display:block}
+.papra-reference-table .papra-table-row{min-height:52px;cursor:pointer}
+.papra-reference-table .papra-table-row:hover{background:var(--hover)}
+.papra-reference-table .papra-type-heading,.papra-reference-table .papra-type-cell{display:flex;align-items:center;gap:7px;min-width:0}
+.papra-reference-table .papra-type-heading{white-space:nowrap}
+.papra-reference-table .papra-type-heading input,.papra-reference-table .papra-type-cell input{width:13px;height:13px;margin:0;accent-color:var(--ink);flex:0 0 13px}
+.papra-reference-table .papra-ext-label{font-size:10px;font-weight:700;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
+.papra-reference-table .papra-ext-label.green{color:var(--xlsx,#16a34a)}
+.papra-reference-table .papra-ext-label.blue{color:var(--docx,#2563eb)}
+.papra-reference-table .papra-ext-label.red{color:var(--pdf,#dc2626)}
+.papra-reference-table .papra-ext-label.amber,.papra-reference-table .papra-ext-label.gray{color:var(--mute)}
+.papra-reference-table .papra-reference-file-cell{display:block;width:100%;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);text-align:left;overflow:hidden}
+.papra-reference-table .papra-reference-file-cell strong{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:500}
+.papra-reference-table .papra-location-cell{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.papra-reference-table .papra-date-cell,.papra-reference-table .papra-size-cell{display:block;white-space:nowrap}
+.papra-reference-table .papra-size-cell{text-align:right}
+@media(max-width:900px){
+ .papra-reference-table .papra-table-head,.papra-reference-table .papra-table-row{grid-template-columns:62px minmax(0,1fr) 90px 80px 75px;gap:8px;padding:0 10px}
+}
+@media(max-width:680px){
+ .papra-reference-table .papra-table-head{display:none}
+ .papra-reference-table .papra-table-row{grid-template-columns:52px minmax(0,1fr) 80px;gap:7px;min-height:52px;padding:0 9px}
+ .papra-reference-table .papra-location-cell,.papra-reference-table .papra-date-cell{display:none}
+ .papra-reference-table .papra-size-cell{display:block;text-align:right;font-size:11px}
+ .papra-reference-table .papra-type-cell{gap:5px}
+ .papra-reference-table .papra-reference-file-cell strong{font-size:12px}
+}
