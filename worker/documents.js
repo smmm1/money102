@@ -412,11 +412,16 @@ async function ensureFolderSchema(db) {
 function folderDto(row) { return { id: row.id, name: row.name, color: row.color, icon: row.icon, fileCount: Number(row.file_count || 0), createdAt: row.created_at, updatedAt: row.updated_at }; }
 
 function documentDto(row) {
+  // Older HEIC/HEIF uploads were stored as opaque downloads before native
+  // format detection was added. Recover their display category from the
+  // extension + opaque MIME without changing the stored object in B2.
+  const ext = extension(row.name || "");
+  const legacyHeif = (ext === "heic" || ext === "heif") && row.mime_type === "application/octet-stream";
   return {
     id: row.id,
     name: row.name,
-    kind: row.kind,
-    mimeType: row.mime_type,
+    kind: legacyHeif ? "รูปภาพ" : row.kind,
+    mimeType: legacyHeif ? (ext === "heic" ? "image/heic" : "image/heif") : row.mime_type,
     size: Number(row.size_bytes),
     sha256: row.sha256,
     pinned: Boolean(row.pinned),
