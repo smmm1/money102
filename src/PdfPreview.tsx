@@ -19,6 +19,7 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
   useEffect(() => {
     let cancelled = false;
     let loadingTask: ReturnType<typeof pdfjs.getDocument> | null = null;
+    const fetchController = new AbortController();
     renderedPages.current.clear();
     renderTasks.current.clear();
     pdfRef.current = null;
@@ -27,16 +28,41 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
 
     const load = async () => {
       try {
-        // Use the authenticated API URL directly. PDF.js requests byte ranges
-        // from the Worker/B2 instead of waiting for the entire file to download.
-        loadingTask = pdfjs.getDocument({
-          url: src,
-          httpHeaders: headers,
-          rangeChunkSize: 64 * 1024,
-          disableAutoFetch: true,
-          isEvalSupported: false,
-        });
-        const pdf = await loadingTask.promise;
+        let pdf: PdfDocument;
+        try {
+          // Prefer authenticated byte-range loading so large PDFs can display
+          // their first page without downloading the entire file.
+          loadingTask = pdfjs.getDocument({
+            url: src,
+            httpHeaders: headers,
+            rangeChunkSize: 64 * 1024,
+            disableAutoFetch: true,
+            isEvalSupported: false,
+          });
+          pdf = await loadingTask.promise;
+        } catch (rangeError) {
+          if (cancelled) return;
+          // Some storage proxies/CDNs do not preserve byte-range responses
+          // consistently. Retry once with an authenticated full-file request
+          // instead of leaving the user with a blank preview.
+          if (!Object.keys(headers).length) throw rangeError;
+          setStatus("กำลังโหลด PDF อีกวิธีหนึ่ง…");
+          await loadingTask?.destroy().catch(() => {});
+          loadingTask = null;
+          const response = await fetch(src, {
+            headers,
+            cache: "no-store",
+            signal: fetchController.signal,
+          });
+          if (!response.ok) {
+            throw new Error(`โหลด PDF ไม่สำเร็จ (HTTP ${response.status})`);
+          }
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (cancelled) return;
+          loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false });
+          pdf = await loadingTask.promise;
+        }
+
         if (cancelled) {
           await pdf.destroy();
           return;
@@ -45,13 +71,17 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
         setPageCount(pdf.numPages);
         setStatus("");
       } catch (error) {
-        if (!cancelled) setStatus(error instanceof Error ? error.message : "ไม่สามารถแสดง PDF ได้");
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : "ไม่สามารถแสดง PDF ได้";
+          setStatus(message || "ไม่สามารถแสดง PDF ได้");
+        }
       }
     };
 
     void load();
     return () => {
       cancelled = true;
+      fetchController.abort();
       for (const task of renderTasks.current.values()) task.cancel();
       renderTasks.current.clear();
       pdfRef.current = null;
