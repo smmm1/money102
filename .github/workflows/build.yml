@@ -37,6 +37,8 @@ jobs:
         run: npm run test:file-validation
       - name: Verify mocked Backblaze B2 upload transaction
         run: npm run test:b2-upload-mock
+      - name: Verify Backblaze B2 storage usage and pagination
+        run: npm run test:b2-storage-usage
       - name: Install Chromium for XLSX browser test
         run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
       - name: Verify XLSX preview in a real browser
