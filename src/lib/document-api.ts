@@ -211,6 +211,13 @@ export class DocumentApi {
     return this.request<OkResponse>(`/api/documents/${encodeURIComponent(id)}/permanent`, { method: "DELETE" });
   }
 
+  contentStream(id: string): { url: string; headers: Record<string, string> } {
+    return {
+      url: `${this.baseUrl}/api/documents/${encodeURIComponent(id)}/content`,
+      headers: { Authorization: `Bearer ${this.token}` },
+    };
+  }
+
   async contentBlob(id: string): Promise<Blob> {
     let response: Response;
     try {
