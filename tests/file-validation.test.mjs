@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { deflateRawSync } from "node:zlib";
 import { classifyFile, inspectZipArchive, readBoundedRequestBody } from "../worker/documents.js";
 
 function makeZip(entries) {
@@ -8,11 +9,12 @@ function makeZip(entries) {
   let localOffset = 0;
   for (const entry of entries) {
     const name = Buffer.from(entry.name, "utf8");
-    const data = Buffer.from(entry.data || "");
-    const compressedSize = entry.compressedSize ?? data.length;
-    const uncompressedSize = entry.uncompressedSize ?? data.length;
-    const flags = entry.flags || 0;
+    const rawData = Buffer.from(entry.data || "");
     const method = entry.method ?? 0;
+    const data = method === 8 ? deflateRawSync(rawData) : rawData;
+    const compressedSize = entry.compressedSize ?? data.length;
+    const uncompressedSize = entry.uncompressedSize ?? rawData.length;
+    const flags = entry.flags || 0;
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
@@ -131,4 +133,46 @@ test("stops reading a streamed multipart body as soon as it exceeds the limit", 
     readBoundedRequestBody(requestFromChunks([[1, 2, 3], [4, 5, 6]]), 5),
     /เกินกำหนด/,
   );
+});
+
+
+function makeXlsx(sheetXml = "<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row></sheetData></worksheet>", workbookXml = "<workbook><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>", extra = []) {
+  return makeZip([
+    { name: "[Content_Types].xml", data: "<Types/>", method: 8 },
+    { name: "xl/workbook.xml", data: workbookXml, method: 8 },
+    { name: "xl/worksheets/sheet1.xml", data: sheetXml, method: 8 },
+    ...extra,
+  ]);
+}
+
+test("accepts a bounded XLSX workbook with deflated XML entries", async () => {
+  const result = await classifyFile({ name: "safe.xlsx" }, makeXlsx());
+  assert.equal(result.kind, "Excel");
+});
+
+test("rejects oversized defined-name ranges before ExcelJS can expand them", async () => {
+  const workbook = "<workbook><definedNames><definedName name=\"Print_Area\">Sheet1!$A$1:$XFD$1048576</definedName></definedNames></workbook>";
+  await assert.rejects(classifyFile({ name: "defined-name-bomb.xlsx" }, makeXlsx(undefined, workbook)), /Defined Name/);
+});
+
+test("rejects oversized merged-cell ranges before ExcelJS can allocate cells", async () => {
+  const sheet = "<worksheet><mergeCells><mergeCell ref=\"A1:XFD1048576\"/></mergeCells><sheetData/></worksheet>";
+  await assert.rejects(classifyFile({ name: "merge-bomb.xlsx" }, makeXlsx(sheet)), /Merge\/Data Validation/);
+});
+
+test("rejects oversized data-validation ranges before ExcelJS expands sqref", async () => {
+  const sheet = "<worksheet><dataValidations><dataValidation sqref=\"A1:XFD1048576\"/></dataValidations><sheetData/></worksheet>";
+  await assert.rejects(classifyFile({ name: "validation-bomb.xlsx" }, makeXlsx(sheet)), /Merge\/Data Validation/);
+});
+
+test("rejects out-of-range drawing anchors before ExcelJS allocates columns", async () => {
+  const drawing = "<xdr:wsDr><xdr:oneCellAnchor><xdr:from><xdr:col>300000000</xdr:col><xdr:row>0</xdr:row></xdr:from></xdr:oneCellAnchor></xdr:wsDr>";
+  await assert.rejects(classifyFile({ name: "drawing-bomb.xlsx" }, makeXlsx(undefined, undefined, [
+    { name: "xl/drawings/drawing1.xml", data: drawing, method: 8 },
+  ])), /หมายเลขคอลัมน์สูงผิดปกติ/);
+});
+
+test("rejects worksheet cell references beyond the preview resource limits", async () => {
+  const sheet = "<worksheet><sheetData><row r=\"1048576\"><c r=\"XFD1048576\"><v>1</v></c></row></sheetData></worksheet>";
+  await assert.rejects(classifyFile({ name: "cell-bomb.xlsx" }, makeXlsx(sheet)), /อยู่นอกขอบเขต/);
 });
