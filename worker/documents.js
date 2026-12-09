@@ -266,7 +266,7 @@ async function inspectXlsxSafety(bytes, entries) {
     assertSafeXlsxRanges(match[1], "Defined Name", XLSX_LIMITS.expandedRangeCells);
   }
 
-  const sheetFiles = Array.from(entries).filter(name => /^xl\/worksheets\/sheet\d+\.xml$/i.test(name));
+  const sheetFiles = Array.from(entries).filter(name => /^xl\/worksheets\/[^/]+\.xml$/i.test(name));
   if (sheetFiles.length > XLSX_LIMITS.worksheets) throw new Error("ไฟล์ XLSX มีจำนวนแผ่นงานมากเกินกำหนด");
   let cellCount = 0;
   for (const name of sheetFiles) {
