@@ -527,7 +527,7 @@ export default function DocumentArchive() {
     : documents.storageError ? "อ่านข้อมูลจาก B2 ไม่สำเร็จ" : "กำลังอ่านข้อมูลจาก B2…";
 
   return (
-    <div className="app-shell">
+    <div className="app-shell archive-studio">
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand"><div className="brand-mark">▤</div><div><strong>backupmilky</strong><span>คลังเอกสารส่วนตัว</span></div><button className="mobile-close" onClick={() => setMobileMenu(false)}>×</button></div>
         <input ref={fileInput} type="file" hidden multiple onChange={uploadSelected} />
