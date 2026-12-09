@@ -9,7 +9,7 @@ type UploadDashboardProps = {
   apiBase: string;
   token: string;
   initialFiles: File[];
-  onUploaded: (count: number) => void;
+  onUploaded: (count: number, hasFailures: boolean) => void;
   onUploadingChange: (uploading: boolean) => void;
 };
 
@@ -23,6 +23,7 @@ export default function UploadDashboard({
   const [uppy, setUppy] = useState<Uppy | null>(null);
   const onUploadedRef = useRef(onUploaded);
   const onUploadingChangeRef = useRef(onUploadingChange);
+  const successfulIdsRef = useRef(new Set<string>());
 
   useEffect(() => { onUploadedRef.current = onUploaded; }, [onUploaded]);
   useEffect(() => { onUploadingChangeRef.current = onUploadingChange; }, [onUploadingChange]);
@@ -74,9 +75,10 @@ export default function UploadDashboard({
       onUploadingChangeRef.current(false);
       const successful = result.successful ?? [];
       const failed = result.failed ?? [];
-      if (successful.length > 0 && failed.length === 0) {
-        onUploadedRef.current(successful.length);
-      }
+      for (const file of successful) successfulIdsRef.current.add(file.id);
+      // Refresh the archive after partial success too, but keep the dashboard
+      // open while failed files remain so the user can retry them.
+      onUploadedRef.current(successfulIdsRef.current.size, failed.length > 0);
     });
     setUppy(instance);
     return () => {
