@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Uppy from "@uppy/core";
 import XHRUpload from "@uppy/xhr-upload";
 import Dashboard from "@uppy/react/dashboard";
@@ -19,6 +19,9 @@ export default function UploadDashboard({
   onUploaded,
 }: UploadDashboardProps) {
   const [uppy, setUppy] = useState<Uppy | null>(null);
+  const onUploadedRef = useRef(onUploaded);
+
+  useEffect(() => { onUploadedRef.current = onUploaded; }, [onUploaded]);
 
   useEffect(() => {
     if (!apiBase || !token) return;
@@ -34,15 +37,10 @@ export default function UploadDashboard({
           dropHereOr: "วางไฟล์ที่นี่ หรือ %{browse}",
           browse: "เลือกไฟล์",
           upload: "อัปโหลด",
-          uploading: "กำลังอัปโหลด",
           complete: "อัปโหลดเสร็จแล้ว",
           done: "เสร็จสิ้น",
           cancel: "ยกเลิก",
           retry: "ลองอีกครั้ง",
-          pause: "พัก",
-          resume: "ทำต่อ",
-          files: "ไฟล์",
-          file: "ไฟล์",
           xFilesSelected: {
             0: "%{smart_count} ไฟล์ที่เลือก",
             1: "%{smart_count} ไฟล์ที่เลือก",
@@ -65,7 +63,7 @@ export default function UploadDashboard({
 
     instance.on("complete", (result) => {
       if (result.successful.length > 0 && result.failed.length === 0) {
-        onUploaded(result.successful.length);
+        onUploadedRef.current(result.successful.length);
       }
     });
     setUppy(instance);
@@ -73,7 +71,7 @@ export default function UploadDashboard({
       instance.destroy();
       setUppy(null);
     };
-  }, [apiBase, token, onUploaded]);
+  }, [apiBase, token]);
 
   useEffect(() => {
     if (!uppy) return;
