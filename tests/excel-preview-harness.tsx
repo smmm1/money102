@@ -6,7 +6,7 @@ async function mountPreview() {
   const response = await fetch("/sample-files/16-sales-register.xlsx");
   if (!response.ok) throw new Error("Unable to fetch sample workbook for browser test");
   const workbookBlob = await response.blob();
-  const ExcelJS = (await import("exceljs")).default;
+  const ExcelJS = (await import("exceljs-hardened")).default;
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(await workbookBlob.arrayBuffer());
   const firstSheet = workbook.worksheets[0];
