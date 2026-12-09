@@ -523,8 +523,9 @@ export default function DocumentArchive() {
             <article className="dashboard-stat dashboard-stat-storage">
               <div className="dashboard-stat-heading"><span className="dashboard-stat-icon">▤</span><span className="dashboard-stat-label">พื้นที่ที่ใช้ (Backblaze B2)</span></div>
               <strong className="dashboard-stat-value">{storageUsage ? `${storagePercent.toFixed(1)}%` : "—"} <small>ใช้ไป</small></strong>
-              <span className="dashboard-stat-note">{storageUsage ? `${formatDocumentSize(storageUsage.usedBytes)} ใช้แล้ว · เหลือฟรี ${formatDocumentSize(storageUsage.freeRemainingBytes)}` : storageRemainingText}</span>
-              <span className="dashboard-stat-note">เทียบโควตาฟรี 10 GB · พื้นที่เกินโควตายังใช้งานต่อได้</span>
+              <span className="dashboard-stat-note">{storageUsage ? `ใช้ไป ${(storageUsage.usedBytes / 1_000_000_000).toFixed(3)} GB` : storageRemainingText}</span>
+              <span className="dashboard-stat-note">{storageUsage ? `เหลือ ${(storageUsage.freeRemainingBytes / 1_000_000_000).toFixed(3)} GB · จากทั้งหมด 10.000 GB` : "ความจุฟรีทั้งหมด 10.000 GB"}</span>
+              <span className="dashboard-stat-note">พื้นที่เกินโควตาฟรียังใช้งานต่อได้</span>
               <div className="dashboard-stat-track" role="progressbar" aria-label="ใช้พื้นที่ฟรีของ Backblaze B2" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storageProgress}><i style={{ width: `${storageProgress}%` }} /></div>
               {storageUsage && <span className="dashboard-stat-note">นับทุกเวอร์ชันไฟล์ใน bucket · อัปเดต {new Date(storageUsage.measuredAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</span>}
               {!storageUsage && documents.storageError && <span className="dashboard-stat-note" role="status">ระบบจะลองอ่านข้อมูลให้อัตโนมัติทุก 15 วินาที</span>}
