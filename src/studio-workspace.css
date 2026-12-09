@@ -567,3 +567,39 @@
   .archive-studio .filter-row { padding:9px 13px !important; }
   .archive-studio .archive-table { min-width:720px; }
 }
+
+/* Sign-in is part of the same product, not a disconnected template. */
+.login-shell {
+  min-height:100vh !important; display:grid !important; place-items:center !important;
+  padding:28px !important; color:#282520 !important;
+  background:
+    radial-gradient(ellipse at 16% 12%, rgba(230,111,50,.08), transparent 30%),
+    linear-gradient(135deg,#f7f5f1 0%,#efede8 100%) !important;
+}
+.login-card {
+  width:min(100%,430px) !important; padding:42px !important;
+  border:1px solid #e6dfd5 !important; border-radius:18px !important;
+  background:#fffefa !important; box-shadow:0 24px 70px rgba(40,34,26,.09) !important;
+}
+.login-card .brand-mark {
+  width:48px !important; height:48px !important; display:grid; place-items:center;
+  margin:0 0 28px !important; border-radius:14px !important;
+  background:#e66f32 !important; color:white !important; font-size:21px !important;
+  box-shadow:0 8px 18px rgba(230,111,50,.2);
+}
+.login-card .eyebrow { color:#d66a31 !important; font-size:9px !important; letter-spacing:.16em !important; font-weight:800 !important; }
+.login-card h1 { margin:9px 0 7px !important; color:#292620 !important; font-size:27px !important; letter-spacing:-.8px !important; }
+.login-card > p { margin:0 0 28px !important; color:#8b8379 !important; font-size:12px !important; }
+.login-card label { margin:15px 0 7px !important; color:#615a51 !important; font-size:10px !important; font-weight:700 !important; }
+.login-card input {
+  height:44px !important; padding:0 12px !important; border:1px solid #e6dfd5 !important;
+  border-radius:9px !important; background:#fffefa !important; color:#292620 !important; font-size:12px !important;
+}
+.login-card input:focus { border-color:#dc9a76 !important; box-shadow:0 0 0 3px rgba(230,111,50,.09) !important; outline:0; }
+.login-card .primary-button { width:100% !important; margin-top:22px !important; }
+.login-card > small { display:block; margin-top:18px !important; color:#a29a90 !important; font-size:9px !important; text-align:center; }
+@media (max-width:760px) {
+  .archive-studio .sidebar { z-index:60 !important; }
+  .login-shell { padding:18px !important; }
+  .login-card { padding:30px 24px !important; }
+}
