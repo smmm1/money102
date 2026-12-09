@@ -14,7 +14,7 @@ import {
   validateSession,
   type SessionUser,
 } from "./lib/auth-api";
-import { DocumentApiError, formatDocumentSize, type DocumentRecord } from "./lib/document-api";
+import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
 import AccountPanel from "./AccountPanel";
@@ -150,13 +150,9 @@ export default function DocumentArchive() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [tableListRef] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180, easing: "ease-out" });
   const [documentListRef] = useAutoAnimate<HTMLDivElement>({ duration: 180, easing: "ease-out" });
-  const [uploadListRef] = useAutoAnimate<HTMLDivElement>({ duration: 160, easing: "ease-out" });
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadFileProgress, setUploadFileProgress] = useState(0);
-  const [uploadCurrentFile, setUploadCurrentFile] = useState("");
   const [dragActive, setDragActive] = useState(false);
 
   const apiBase = getApiBaseUrl();
@@ -353,23 +349,6 @@ export default function DocumentArchive() {
   const uploadSelected = (event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) addUploadFiles(event.target.files);
     event.target.value = "";
-  };
-
-  const confirmUpload = async () => {
-    if (!uploadFiles.length || uploading) return;
-    const queue = [...uploadFiles];
-    setUploading(true); setUploadProgress(0); setUploadFileProgress(0);
-    let completed = 0; const failed: File[] = []; const failureReasons: string[] = [];
-    for (const file of queue) {
-      setUploadCurrentFile(file.name); setUploadFileProgress(0);
-      try { await documents.upload(file, undefined, setUploadFileProgress); }
-      catch (cause) { failed.push(file); failureReasons.push(cause instanceof DocumentApiError && cause.requestId ? `${cause.message} · รหัสติดตาม ${cause.requestId}` : cause instanceof Error ? cause.message : "ไม่ทราบสาเหตุ"); }
-      completed += 1; setUploadProgress(completed);
-    }
-    await documents.refresh();
-    setUploading(false); setUploadCurrentFile(""); setUploadFileProgress(0); setUploadFiles(failed);
-    if (!failed.length) { setUploadOpen(false); setNotice(`อัปโหลดสำเร็จ ${completed} ไฟล์ · แสดงในรายการล่าสุดแล้ว`); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }
-    else setNotice(`อัปโหลดสำเร็จ ${completed - failed.length} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์: ${failureReasons[0] || "ไม่ทราบสาเหตุ"}`);
   };
 
   const openFolderDialog = (folder?: { id: string; name: string; color: string; icon: string }) => {
