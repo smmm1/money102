@@ -374,7 +374,7 @@ async function classifyFile(file, bytes) {
   }
 
   const extensionKind = {
-    pdf: "PDF", png: "รูปภาพ", jpg: "รูปภาพ", jpeg: "รูปภาพ", gif: "รูปภาพ", webp: "รูปภาพ",
+    pdf: "PDF", png: "รูปภาพ", jpg: "รูปภาพ", jpeg: "รูปภาพ", gif: "รูปภาพ", webp: "รูปภาพ", heic: "รูปภาพ", heif: "รูปภาพ",
     docx: "Word", xlsx: "Excel", xlxs: "Excel",
   };
   if (Object.hasOwn(extensionKind, ext) && detected?.kind !== extensionKind[ext]) {
