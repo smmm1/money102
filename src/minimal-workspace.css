@@ -196,3 +196,44 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+/* Owner backoffice — same minimal language */
+.backoffice-shell { min-height: 100dvh; padding: 26px clamp(14px, 3vw, 36px); background: #fff; color: var(--bm-ink); }
+.backoffice-container { max-width: 1120px; margin: 0 auto; }
+.backoffice-top { margin-bottom: 32px; padding-bottom: 14px; border-bottom: 1px solid var(--bm-line); }
+.backoffice-brand { gap: 10px; }
+.backoffice-brand-mark { width: 34px; height: 34px; border-radius: 8px; background: var(--bm-accent); font-size: 16px; }
+.backoffice-brand small { color: #9aa49c; font-size: 9px; letter-spacing: .6px; }
+.backoffice-brand strong { color: #344037; font-size: 13px; font-weight: 650; }
+.backoffice-back { border: 1px solid var(--bm-line); border-radius: 6px; padding: 7px 10px; background: #fff; color: #68746b; font-size: 10px; }
+.backoffice-back:hover { border-color: #d2dfd4; background: var(--bm-soft); }
+.backoffice-heading { margin-bottom: 20px; }
+.backoffice-heading .eyebrow { color: #9aa49c; letter-spacing: .8px; }
+.backoffice-heading h1 { color: #2d3930; font-size: 22px; font-weight: 650; }
+.backoffice-heading p { color: #8c978f; font-size: 11px; }
+.backoffice-stats { gap: 10px; margin-bottom: 18px; }
+.backoffice-stat { border: 1px solid var(--bm-line); border-radius: 7px; padding: 14px 16px; background: #fff; }
+.backoffice-stat span { color: #818c83; font-size: 10px; }
+.backoffice-stat strong { margin-top: 7px; color: #344037; font-size: 23px; font-weight: 650; letter-spacing: -.5px; }
+.backoffice-stat small { color: #9aa49c; font-size: 9px; }
+.backoffice-log-card { border: 0; border-top: 1px solid var(--bm-line); border-radius: 0; background: #fff; }
+.backoffice-log-head { padding: 13px 0; border-bottom: 1px solid var(--bm-line); }
+.backoffice-log-head strong { color: #3e4a41; font-size: 12px; font-weight: 650; }
+.backoffice-log-head span { color: #9aa49c; font-size: 9px; }
+.backoffice-table { min-width: 700px; }
+.backoffice-table th { background: #fff; color: #9aa49c; font-size: 9px; font-weight: 600; }
+.backoffice-table td { border-top: 1px solid #f0f2f0; color: #69756c; font-size: 10px; }
+.backoffice-table td strong { color: #3f4b42; font-size: 10px; }
+.backoffice-table td small { color: #9aa49c; font-size: 9px; }
+.backoffice-event { border-radius: 4px; padding: 3px 6px; background: var(--bm-accent-soft); color: var(--bm-accent-strong); font-size: 9px; }
+.backoffice-event.login, .backoffice-event.logout { background: #f4f6f4; color: #707b72; }
+.backoffice-state { padding: 34px 14px; color: #8c978f; font-size: 11px; }
+.backoffice-note { color: #9aa49c; font-size: 9px; }
+@media (max-width: 700px) {
+  .backoffice-shell { padding: 18px 13px 28px; }
+  .backoffice-top { margin-bottom: 22px; }
+  .backoffice-heading h1 { font-size: 20px; }
+  .backoffice-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .backoffice-stat { padding: 11px; }
+  .backoffice-stat strong { font-size: 20px; }
+  .backoffice-log-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
