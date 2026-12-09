@@ -71,8 +71,12 @@ export default function UploadDashboard({
       limit: 1,
       timeout: 120_000,
       headers: { Authorization: `Bearer ${token}` },
-      allowedMetaFields: ["name"],
-    });
+        allowedMetaFields: ["name"],
+      });
+    } catch (error) {
+      setInitError(error instanceof Error ? error.message : "เตรียมระบบอัปโหลดไม่สำเร็จ");
+      return;
+    }
 
     instance.on("file-added", (file) => {
       if (!file.meta.name) instance.setFileMeta(file.id, { name: file.name });
