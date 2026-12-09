@@ -15,6 +15,11 @@ export class AuthApiError extends Error {
 
 export const SESSION_STORAGE_KEY = "backupmilky.session";
 
+/** Only an explicit 401 means the stored session is invalid. Network and server errors are retryable. */
+export function isExpiredSessionError(error: unknown): boolean {
+  return error instanceof AuthApiError && error.status === 401;
+}
+
 type ApiEnvironment = {
   VITE_CLOUDFLARE_API_URL?: string;
   VITE_AUTH_API_URL?: string;
