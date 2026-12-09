@@ -117,6 +117,7 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
             const natural = page.getViewport({ scale: 1 });
             const cssWidth = Math.min(root.clientWidth || 820, 1100);
             const viewport = page.getViewport({ scale: cssWidth / natural.width });
+            wrapper.style.aspectRatio = `${natural.width} / ${natural.height}`;
 
             const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
             const canvas = document.createElement("canvas");
