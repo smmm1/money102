@@ -635,32 +635,35 @@ export default function DocumentArchive() {
           {documents.error && <div className="papra-alert" role="alert"><strong>ไม่สามารถโหลดข้อมูลบางส่วนได้</strong><span>{documents.error}</span><button type="button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div>}
 
           {section === "เอกสาร" ? <section className="papra-folder-page papra-folder-workspace">
-            <div className="papra-folder-hero">
-              <div className="papra-folder-hero-copy">
-                <span className="papra-folder-hero-mark"><FolderGlyph name="folder" size={25} /></span>
-                <div><span className="papra-folder-kicker">YOUR WORKSPACE</span><h2>พื้นที่จัดเก็บของคุณ</h2><p>จัดระเบียบเอกสารให้เป็นหมวดหมู่ แล้วกลับมาค้นหาได้ง่ายทุกเวลา</p></div>
-              </div>
-              <div className="papra-folder-hero-stats">
-                <div><strong>{documents.folders.length.toLocaleString("th-TH")}</strong><span>โฟลเดอร์</span></div>
-                <i aria-hidden="true" />
-                <div><strong>{libraryItems.length.toLocaleString("th-TH")}</strong><span>เอกสารทั้งหมด</span></div>
-              </div>
-            </div>
             <div className="papra-folder-toolbar papra-folder-toolbar-redesigned">
-              <div className="papra-folder-toolbar-title"><h3>โฟลเดอร์ทั้งหมด</h3><span>{documents.folders.length.toLocaleString("th-TH")} รายการ</span></div>
+              <div className="papra-folder-toolbar-title"><h3>โฟลเดอร์</h3><span>{documents.folders.length.toLocaleString("th-TH")} โฟลเดอร์ · {libraryItems.length.toLocaleString("th-TH")} ไฟล์</span></div>
               <div className="papra-folder-toolbar-actions">
                 <label className="papra-folder-search"><span aria-hidden="true">⌕</span><input type="search" value={folderSearch} onChange={(event) => setFolderSearch(event.target.value)} placeholder="ค้นหาโฟลเดอร์" aria-label="ค้นหาโฟลเดอร์" />{folderSearch && <button type="button" onClick={() => setFolderSearch("")} aria-label="ล้างคำค้น">×</button>}</label>
                 <button type="button" className="papra-button papra-primary papra-folder-create" onClick={() => openFolderDialog()}><span aria-hidden="true">＋</span> สร้างโฟลเดอร์</button>
               </div>
             </div>
-            {documents.folders.length === 0 ? <div className="papra-folder-empty-state"><span><FolderGlyph name="folder" size={24} /></span><strong>เริ่มต้นจัดระเบียบเอกสาร</strong><p>สร้างโฟลเดอร์แรกเพื่อแยกเอกสารตามหมวดหมู่ที่คุณต้องการ</p><button type="button" className="papra-button papra-primary" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์แรก</button></div> : documents.folders.filter((folder) => folder.name.toLocaleLowerCase("th").includes(folderSearch.trim().toLocaleLowerCase("th"))).length === 0 ? <div className="papra-folder-empty-state is-search-empty"><span aria-hidden="true">⌕</span><strong>ไม่พบโฟลเดอร์ที่ค้นหา</strong><p>ลองใช้คำค้นอื่น หรือ ล้างคำค้นหาเพื่อดูโฟลเดอร์ทั้งหมด</p><button type="button" className="papra-button" onClick={() => setFolderSearch("")}>ล้างคำค้นหา</button></div> : <div className="papra-folder-grid papra-folder-grid-redesigned">{documents.folders.filter((folder) => folder.name.toLocaleLowerCase("th").includes(folderSearch.trim().toLocaleLowerCase("th"))).map((folder) => <article className="papra-folder-card papra-folder-card-redesigned" key={folder.id} style={{ "--folder-accent": folder.color || "#7D9A87" } as React.CSSProperties}>
-              <button type="button" className="papra-folder-open papra-folder-open-redesigned" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
-                <span className="papra-folder-card-symbol"><FolderGlyph name={folder.icon || "folder"} size={22} /></span>
-                <span className="papra-folder-card-copy"><strong>{folder.name}</strong><small>{folderCount(folder.id).toLocaleString("th-TH")} เอกสาร</small></span>
-                <span className="papra-folder-card-arrow" aria-hidden="true">↗</span>
-              </button>
-              <div className="papra-folder-card-foot"><span><i /> พื้นที่ส่วนตัว</span><button type="button" className="papra-folder-settings papra-folder-settings-redesigned" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button></div>
-            </article>)}</div>}
+            {documents.folders.length === 0 ? <div className="papra-folder-empty-state"><span><FolderGlyph name="folder" size={24} /></span><strong>เริ่มต้นจัดระเบียบเอกสาร</strong><p>สร้างโฟลเดอร์แรกเพื่อแยกเอกสารตามหมวดหมู่ที่คุณต้องการ</p><button type="button" className="papra-button papra-primary" onClick={() => openFolderDialog()}>＋ สร้างโฟลเดอร์แรก</button></div> : documents.folders.filter((folder) => folder.name.toLocaleLowerCase("th").includes(folderSearch.trim().toLocaleLowerCase("th"))).length === 0 ? <div className="papra-folder-empty-state is-search-empty"><span aria-hidden="true">⌕</span><strong>ไม่พบโฟลเดอร์ที่ค้นหา</strong><p>ลองใช้คำค้นอื่น หรือ ล้างคำค้นหาเพื่อดูโฟลเดอร์ทั้งหมด</p><button type="button" className="papra-button" onClick={() => setFolderSearch("")}>ล้างคำค้นหา</button></div> : <div className="papra-folder-grid papra-folder-grid-redesigned">{documents.folders.filter((folder) => folder.name.toLocaleLowerCase("th").includes(folderSearch.trim().toLocaleLowerCase("th"))).map((folder) => {
+              const folderFiles = libraryItems
+                .filter((file) => file.folderId === folder.id)
+                .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || "") - Date.parse(a.updatedAt || a.createdAt || ""));
+              return <article className="papra-folder-card papra-folder-card-redesigned" key={folder.id} style={{ "--folder-accent": folder.color || "#7D9A87" } as React.CSSProperties}>
+                <button type="button" className="papra-folder-open papra-folder-open-redesigned" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
+                  <span className="papra-folder-card-symbol"><FolderGlyph name={folder.icon || "folder"} size={22} /></span>
+                  <span className="papra-folder-card-copy"><strong>{folder.name}</strong><small>{folderFiles.length.toLocaleString("th-TH")} ไฟล์</small></span>
+                  <span className="papra-folder-card-arrow" aria-hidden="true">↗</span>
+                </button>
+                <div className="papra-folder-card-file-list" aria-label={"ไฟล์ในโฟลเดอร์ " + folder.name}>
+                  {folderFiles.length === 0 ? <p className="papra-folder-card-no-files">ยังไม่มีไฟล์ในโฟลเดอร์นี้</p> : folderFiles.slice(0, 3).map((file) => (
+                    <button type="button" className="papra-folder-card-file" key={file.id} onClick={() => setSelected(file)} title={file.name}>
+                      <span className={"papra-folder-file-type papra-kind-" + kindColor(file.kind)}>{file.name.split(".").pop()?.slice(0, 4).toUpperCase()}</span>
+                      <span className="papra-folder-file-name">{file.name}</span>
+                      <span className="papra-folder-file-size">{formatDocumentSize(file.size)}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="papra-folder-card-foot"><span><i /> {folderFiles.length > 3 ? "แสดง 3 จาก " + folderFiles.length + " ไฟล์" : folderFiles.length + " ไฟล์"}</span><button type="button" className="papra-folder-settings papra-folder-settings-redesigned" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button></div>
+              </article>;
+            })}</div>}
           </section> : <>
             <section className={"papra-filters " + (advancedFiltersOpen ? "is-open" : "")} aria-label="ตัวกรองขั้นสูง">
               <label>ประเภทไฟล์<select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{filters.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
