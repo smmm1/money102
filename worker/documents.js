@@ -68,6 +68,81 @@ function containsAscii(bytes, value) {
   return false;
 }
 
+const ZIP_LIMITS = Object.freeze({
+  entries: 10_000,
+  entryUncompressedBytes: 50 * 1024 * 1024,
+  totalUncompressedBytes: 100 * 1024 * 1024,
+  compressionRatio: 200,
+});
+
+function inspectZipArchive(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const minEocd = Math.max(0, bytes.length - 22 - 65_535);
+  let eocd = -1;
+  for (let offset = bytes.length - 22; offset >= minEocd; offset--) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      const commentLength = view.getUint16(offset + 20, true);
+      if (offset + 22 + commentLength === bytes.length) { eocd = offset; break; }
+    }
+  }
+  if (eocd < 0) throw new Error("ไฟล์ ZIP/Office เสียหายหรือไม่มี Central Directory");
+  const disk = view.getUint16(eocd + 4, true);
+  const centralDisk = view.getUint16(eocd + 6, true);
+  const entriesOnDisk = view.getUint16(eocd + 8, true);
+  const entryCount = view.getUint16(eocd + 10, true);
+  const centralSize = view.getUint32(eocd + 12, true);
+  const centralOffset = view.getUint32(eocd + 16, true);
+  if (disk !== 0 || centralDisk !== 0 || entriesOnDisk !== entryCount) throw new Error("ไม่รองรับ ZIP แบบหลายดิสก์");
+  if (entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) throw new Error("ไม่รองรับ ZIP64 ในตัวแสดงเอกสารนี้");
+  if (entryCount > ZIP_LIMITS.entries || centralOffset + centralSize > eocd || centralOffset + centralSize < centralOffset) {
+    throw new Error("โครงสร้าง ZIP ไม่ถูกต้องหรือมีจำนวนรายการมากเกินไป");
+  }
+  const names = new Set();
+  let offset = centralOffset;
+  let totalUncompressed = 0;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  for (let index = 0; index < entryCount; index++) {
+    if (offset + 46 > centralOffset + centralSize || view.getUint32(offset, true) !== 0x02014b50) throw new Error("รายการใน ZIP ไม่สมบูรณ์");
+    const flags = view.getUint16(offset + 8, true);
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const uncompressedSize = view.getUint32(offset + 24, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const end = offset + 46 + nameLength + extraLength + commentLength;
+    if (end > centralOffset + centralSize || nameLength === 0) throw new Error("ชื่อรายการใน ZIP ไม่ถูกต้อง");
+    let name;
+    try { name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength)); }
+    catch { throw new Error("ชื่อไฟล์ภายใน ZIP ต้องเป็น UTF-8 ที่ถูกต้อง"); }
+    if (name.includes("\\") || name.includes("\0") || name.startsWith("/") || /^[a-z]:/i.test(name) || name.split("/").some(part => part === "..")) {
+      throw new Error("พบเส้นทางไฟล์ที่ไม่ปลอดภัยภายใน ZIP");
+    }
+    if (names.has(name)) throw new Error("พบชื่อไฟล์ซ้ำภายใน ZIP");
+    names.add(name);
+    if ((flags & 0x0001) !== 0) throw new Error("ไม่รองรับ ZIP ที่เข้ารหัส");
+    if (method !== 0 && method !== 8) throw new Error("ไม่รองรับวิธีบีบอัด ZIP นี้");
+    if (uncompressedSize > ZIP_LIMITS.entryUncompressedBytes) throw new Error("ไฟล์ภายใน ZIP มีขนาดหลังคลายเกินกำหนด");
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > ZIP_LIMITS.totalUncompressedBytes) throw new Error("ขนาดรวมหลังคลาย ZIP เกิน 100 MB");
+    if (uncompressedSize > 0 && (compressedSize === 0 || uncompressedSize / compressedSize > ZIP_LIMITS.compressionRatio)) {
+      throw new Error("ตรวจพบอัตราการบีบอัด ZIP สูงผิดปกติ");
+    }
+    if (localOffset + 30 > centralOffset || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("Local Header ของ ZIP ไม่ถูกต้อง");
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const localNameStart = localOffset + 30;
+    const localDataStart = localNameStart + localNameLength + localExtraLength;
+    if (localDataStart + compressedSize > centralOffset) throw new Error("ข้อมูล ZIP อยู่นอกขอบเขตไฟล์");
+    const localName = decoder.decode(bytes.subarray(localNameStart, localNameStart + localNameLength));
+    if (localName !== name) throw new Error("ชื่อไฟล์ใน ZIP ไม่ตรงกับ Central Directory");
+    offset = end;
+  }
+  if (offset !== centralOffset + centralSize) throw new Error("Central Directory ของ ZIP มีข้อมูลเกินหรือไม่ครบ");
+  return names;
+}
+
 async function classifyFile(file, bytes) {
   const ext = extension(file.name);
   const head = bytes.subarray(0, 16);
@@ -98,16 +173,15 @@ async function classifyFile(file, bytes) {
   else if (head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
     && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50) {
     detected = { kind: "รูปภาพ", mime: "image/webp" };
-  } else if (starts(0x50, 0x4b, 0x03, 0x04) && ext === "docx"
-    && containsAscii(bytes, "word/document.xml") && containsAscii(bytes, "[Content_Types].xml")
-    && !containsAscii(bytes, "vbaProject.bin")) {
-    detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
-  } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "xlsx" || ext === "xlxs")
-    && containsAscii(bytes, "xl/workbook.xml") && containsAscii(bytes, "[Content_Types].xml")
-    && !containsAscii(bytes, "vbaProject.bin")) {
-    // Accept the common transposed-extension typo (.xlxs) only when the bytes
-    // prove this is a macro-free OOXML workbook. Store it as the standard XLSX MIME type.
-    detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
+  } else if (starts(0x50, 0x4b, 0x03, 0x04) && (ext === "docx" || ext === "xlsx" || ext === "xlxs")) {
+    const entries = inspectZipArchive(bytes);
+    const hasContentTypes = entries.has("[Content_Types].xml");
+    const hasMacros = Array.from(entries).some(name => /(^|\/)vbaProject\.bin$/i.test(name));
+    if (ext === "docx" && hasContentTypes && entries.has("word/document.xml") && !hasMacros) {
+      detected = { kind: "Word", mime: SAFE_MIME_BY_KIND.word };
+    } else if ((ext === "xlsx" || ext === "xlxs") && hasContentTypes && entries.has("xl/workbook.xml") && !hasMacros) {
+      detected = { kind: "Excel", mime: SAFE_MIME_BY_KIND.excel };
+    }
   }
 
   const extensionKind = {
@@ -683,4 +757,4 @@ async function handleDocumentRequest(request, env, user) {
   return responseJson(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
 }
 
-export { handleDocumentRequest, purgeExpiredDocuments, classifyFile };
+export { handleDocumentRequest, purgeExpiredDocuments, classifyFile, inspectZipArchive };
