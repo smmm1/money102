@@ -173,6 +173,24 @@ export default function DocumentArchive() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "compact" | "gallery">(() => {
+    try {
+      const saved = localStorage.getItem("backupmilky.view-mode");
+      return saved === "grid" || saved === "compact" || saved === "gallery" ? saved : "list";
+    } catch { return "list"; }
+  });
+  const [contextMenu, setContextMenu] = useState<
+    | { type: "file"; doc: DocumentRecord; x: number; y: number }
+    | { type: "folder"; folder: (typeof documents.folders)[number]; x: number; y: number }
+    | null
+  >(null);
+  useEffect(() => { try { localStorage.setItem("backupmilky.view-mode", viewMode); } catch {} }, [viewMode]);
+  useEffect(() => {
+    if (!contextMenu) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setContextMenu(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [contextMenu]);
   useEffect(() => {
     const handleWorkspaceKeys = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -392,6 +410,66 @@ export default function DocumentArchive() {
   };
 
   const selectedVisible = visible.filter((doc) => selectedIds.includes(doc.id));
+  const showFileContextMenu = (event: React.MouseEvent, doc: DocumentRecord) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ type: "file", doc, x: event.clientX, y: event.clientY });
+  };
+  const showFolderContextMenu = (event: React.MouseEvent, folder: (typeof documents.folders)[number]) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ type: "folder", folder, x: event.clientX, y: event.clientY });
+  };
+  const openContextMenuAt = (event: React.MouseEvent, item: DocumentRecord | (typeof documents.folders)[number], type: "file" | "folder") => {
+    event.stopPropagation();
+    const x = Math.min(event.clientX || 24, window.innerWidth - 236);
+    const y = Math.min(event.clientY || 80, window.innerHeight - 330);
+    setContextMenu(type === "file"
+      ? { type, doc: item as DocumentRecord, x: Math.max(8, x), y: Math.max(8, y) }
+      : { type, folder: item as (typeof documents.folders)[number], x: Math.max(8, x), y: Math.max(8, y) });
+  };
+  const downloadDocument = async (doc: DocumentRecord) => {
+    try {
+      const sample = sampleFiles.find((item) => item.id === doc.id);
+      const blob = sample ? await (await fetch(sample.publicUrl)).blob() : await documents.openContentBlob(doc.id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = doc.name;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "ดาวน์โหลดไฟล์ไม่สำเร็จ");
+    }
+  };
+  const runFileContextAction = async (action: "open" | "pin" | "rename" | "move" | "download" | "trash" | "restore" | "permanent", doc: DocumentRecord) => {
+    setContextMenu(null);
+    if (action === "open") { setSelected(doc); return; }
+    if (action === "rename") { setRenameTarget(doc); setRenameValue(doc.name); return; }
+    if (action === "move") { openMoveDialog(doc); return; }
+    if (action === "download") { await downloadDocument(doc); return; }
+    if (action === "pin") {
+      if (doc.id.startsWith("sample-")) setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]);
+      else await doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว");
+      return;
+    }
+    if (action === "trash") {
+      if (!window.confirm(`ย้าย "${doc.name}" ไปถังขยะหรือไม่?`)) return;
+      if (doc.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]);
+      else await doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว");
+      return;
+    }
+    if (action === "restore") {
+      if (doc.id.startsWith("sample-")) setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id));
+      else await doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว");
+      return;
+    }
+    if (action === "permanent") {
+      if (!window.confirm(`ลบ "${doc.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
+      if (doc.id.startsWith("sample-")) { setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); }
+      else await doAction(() => documents.deletePermanently(doc.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
+    }
+  };
   const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const selectVisible = (checked: boolean) => setSelectedIds((current) => checked ? [...new Set([...current, ...visible.map((doc) => doc.id)])] : current.filter((id) => !visible.some((doc) => doc.id === id)));
   const runBulkAction = async (action: "pin" | "trash" | "restore" | "permanent") => {
@@ -755,7 +833,7 @@ export default function DocumentArchive() {
               const folderFiles = libraryItems
                 .filter((file) => file.folderId === folder.id)
                 .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || "") - Date.parse(a.updatedAt || a.createdAt || ""));
-              return <article className="papra-folder-card papra-folder-card-redesigned" key={folder.id} onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }} style={{ "--folder-accent": folder.color || "#7D9A87" } as React.CSSProperties}>
+              return <article className="papra-folder-card papra-folder-card-redesigned" key={folder.id} onContextMenu={(event) => showFolderContextMenu(event, folder)} onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }} style={{ "--folder-accent": folder.color || "#7D9A87" } as React.CSSProperties}>
                 <button type="button" className="papra-folder-open papra-folder-open-redesigned" onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
                   <span className="papra-folder-card-symbol"><FolderGlyph name={folder.icon || "folder"} size={22} /></span>
                   <span className="papra-folder-card-copy"><strong>{folder.name}</strong><small>{folderFiles.length.toLocaleString("th-TH")} ไฟล์</small></span>
@@ -795,26 +873,29 @@ export default function DocumentArchive() {
               {query && <button type="button" className="papra-chip" onClick={() => setQuery("")}>ค้นหา: {query} ×</button>}
             </div>
 
-            <div className="papra-results-bar"><span>{visible.length.toLocaleString("th-TH")} รายการ</span><span>รวม {formatDocumentSize(visible.reduce((sum, file) => sum + file.size, 0))}</span></div>
+            <div className="papra-results-bar"><span>{visible.length.toLocaleString("th-TH")} รายการ</span><span>รวม {formatDocumentSize(visible.reduce((sum, file) => sum + file.size, 0))}</span><div className="papra-view-switcher" role="group" aria-label="รูปแบบการแสดงผล">{([{id:"grid",label:"Grid",icon:"▦"},{id:"list",label:"List",icon:"☷"},{id:"compact",label:"Compact",icon:"≡"},{id:"gallery",label:"Gallery",icon:"▧"}] as const).map((mode) => <button key={mode.id} type="button" className={viewMode === mode.id ? "is-active" : ""} aria-pressed={viewMode === mode.id} title={mode.label} onClick={() => setViewMode(mode.id)}><span aria-hidden="true">{mode.icon}</span><small>{mode.label}</small></button>)}</div></div>
 
             {selectedIds.length > 0 && <div className="papra-bulk-bar"><span>เลือกแล้ว {selectedIds.length} รายการ</span>{section !== "ถังขยะ" && <button type="button" onClick={() => { setBulkMoveFolderId(""); setBulkMoveError(""); setBulkMoveOpen(true); }}>↗ ย้ายไปโฟลเดอร์</button>}<button type="button" onClick={() => void runBulkAction("pin")}>☆ ปักหมุด</button><button type="button" onClick={() => void runBulkAction(section === "ถังขยะ" ? "restore" : "trash")}>{section === "ถังขยะ" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button>{section === "ถังขยะ" && <button type="button" className="papra-danger" onClick={() => void runBulkAction("permanent")} disabled={documents.busy}>ลบถาวรจาก B2</button>}<button type="button" onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
 
-            <section className="papra-table papra-reference-table" aria-label="รายการเอกสาร">
+            <section className={"papra-table papra-reference-table papra-view-" + viewMode} aria-label="รายการเอกสาร">
               {section === "โฟลเดอร์" && activeFolder && <div className="papra-table-folder-context"><span>กำลังดูในโฟลเดอร์</span><strong>{activeFolder.name}</strong></div>}
               <div className="papra-table-head">
                 <span className="papra-type-heading"><input type="checkbox" aria-label="เลือกทั้งหมด" checked={visible.length > 0 && visible.every((doc) => selectedIds.includes(doc.id))} onChange={(event) => selectVisible(event.target.checked)} />ประเภท</span>
                 <span>ชื่อไฟล์</span><span>พื้นที่</span><span>วันที่</span><span className="papra-size-heading">ขนาด</span>
               </div>
-              {visible.map((doc) => <article className="papra-table-row papra-reference-row" key={doc.id} onClick={() => setSelected(doc)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(doc); } }}>
-                <span className="papra-type-cell">
-                  <input type="checkbox" aria-label={"เลือก " + doc.name} checked={selectedIds.includes(doc.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelected(doc.id)} />
-                  <span className={"papra-ext-label " + kindColor(doc.kind)}>{(doc.name.split(".").pop() || "FILE").toUpperCase()}</span>
-                </span>
-                <button type="button" className="papra-file-cell papra-reference-file-cell" onClick={(event) => { event.stopPropagation(); setSelected(doc); }}><strong title={doc.name}>{doc.name}</strong></button>
-                <span className="papra-muted papra-location-cell">{doc.folderId ? documents.folders.find((folder) => folder.id === doc.folderId)?.name || "โฟลเดอร์" : "—"}</span>
-                <span className="papra-muted papra-date-cell">{dateLabel(doc.updatedAt)}</span>
-                <span className="papra-muted papra-size-cell">{formatDocumentSize(doc.size)}</span>
-              </article>)}
+              <div className={"papra-file-collection is-" + viewMode}>
+                {visible.map((doc) => <article className={"papra-table-row papra-reference-row papra-file-tile " + (selectedIds.includes(doc.id) ? "is-selected" : "")} key={doc.id} onContextMenu={(event) => showFileContextMenu(event, doc)} onClick={() => setSelected(doc)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(doc); } if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) showFileContextMenu(event as unknown as React.MouseEvent, doc); }}>
+                  <span className="papra-type-cell">
+                    <input type="checkbox" aria-label={"เลือก " + doc.name} checked={selectedIds.includes(doc.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelected(doc.id)} />
+                    <span className={"papra-ext-label " + kindColor(doc.kind)}>{(doc.name.split(".").pop() || "FILE").toUpperCase()}</span>
+                  </span>
+                  <button type="button" className="papra-file-cell papra-reference-file-cell" onClick={(event) => { event.stopPropagation(); setSelected(doc); }}><strong title={doc.name}>{doc.name}</strong></button>
+                  <span className="papra-muted papra-location-cell">{doc.folderId ? documents.folders.find((folder) => folder.id === doc.folderId)?.name || "โฟลเดอร์" : "—"}</span>
+                  <span className="papra-muted papra-date-cell">{dateLabel(doc.updatedAt)}</span>
+                  <span className="papra-muted papra-size-cell">{formatDocumentSize(doc.size)}</span>
+                  <button type="button" className="papra-file-context-trigger" aria-label={"เมนู " + doc.name} title="คำสั่งเพิ่มเติม" onClick={(event) => openContextMenuAt(event, doc, "file")}>···</button>
+                </article>)}
+              </div>
               {documents.loading && <div className="papra-loading-list" role="status" aria-label="กำลังโหลดเอกสาร">{Array.from({ length: 5 }, (_, index) => <div className="papra-skeleton-row" key={index}><i /><i /><i /><i /><i /></div>)}</div>}
               {!documents.loading && visible.length === 0 && <div className="papra-empty"><strong>ไม่พบเอกสาร</strong><p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์ใหม่</p><button type="button" className="papra-button papra-primary" onClick={() => fileInput.current?.click()}>＋ อัปโหลดเอกสาร</button></div>}
             </section>
@@ -886,6 +967,24 @@ export default function DocumentArchive() {
 
       {renameTarget && <div className="papra-modal-backdrop" onClick={() => setRenameTarget(null)}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-rename-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-rename-title">เปลี่ยนชื่อเอกสาร</h2><p>ชื่อใหม่จะแสดงในคลังเอกสาร</p></div><button type="button" onClick={() => setRenameTarget(null)}>×</button></header><label>ชื่อไฟล์<input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /></label><footer><button type="button" className="papra-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></footer></section></div>}
 
+      {contextMenu && <><button type="button" className="papra-context-dismiss" aria-label="ปิดเมนูคำสั่ง" onClick={() => setContextMenu(null)} /><div className="papra-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} role="menu" aria-label="คำสั่งเพิ่มเติม">
+        {contextMenu.type === "file" ? <>
+          <div className="papra-context-heading" title={contextMenu.doc.name}>{contextMenu.doc.name}</div>
+          <button type="button" role="menuitem" onClick={() => void runFileContextAction("open", contextMenu.doc)}>เปิดตัวอย่าง</button>
+          {section === "ถังขยะ" ? <button type="button" role="menuitem" onClick={() => void runFileContextAction("restore", contextMenu.doc)}>กู้คืน</button> : <>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("pin", contextMenu.doc)}>{contextMenu.doc.pinned ? "นำออกจากรายการปักหมุด" : "ปักหมุด"}</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("rename", contextMenu.doc)} disabled={contextMenu.doc.id.startsWith("sample-")}>เปลี่ยนชื่อ</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("move", contextMenu.doc)}>ย้ายโฟลเดอร์</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("download", contextMenu.doc)}>ดาวน์โหลด</button>
+            <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("trash", contextMenu.doc)}>ย้ายไปถังขยะ</button>
+          </>}
+          {section === "ถังขยะ" && <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("permanent", contextMenu.doc)}>ลบถาวรจาก B2</button>}
+        </> : <>
+          <div className="papra-context-heading">{contextMenu.folder.name}</div>
+          <button type="button" role="menuitem" onClick={() => { setActiveFolderId(contextMenu.folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); setContextMenu(null); }}>เปิดโฟลเดอร์</button>
+          <button type="button" role="menuitem" onClick={() => { openFolderDialog(contextMenu.folder); setContextMenu(null); }}>ตั้งค่าโฟลเดอร์</button>
+        </>}
+      </div></>}
       <ArchiveAssistantPopup documents={documents.active} onOpenDocument={(id) => { const doc = documents.active.find((item) => item.id === id); if (doc) { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setSelected(doc); } }} />
       <Toaster position="bottom-center" duration={3000} closeButton theme={darkMode ? "dark" : "light"} />
     </div>
