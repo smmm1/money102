@@ -6,7 +6,7 @@ export type ArchiveIconName =
   | "arrow-up-right" | "arrow-left" | "arrow-down" | "chevron-right" | "more" | "menu" | "grid"
   | "list" | "compact" | "download" | "activity" | "inbox" | "share" | "database" | "route"
   | "check" | "alert" | "close" | "eye" | "edit" | "pin" | "undo" | "ban" | "history"
-  | "file-text" | "image" | "briefcase" | "copy";
+  | "file-text" | "image" | "briefcase" | "copy" | "sparkles" | "send" | "plus";
 
 type Props = SVGProps<SVGSVGElement> & { name: ArchiveIconName; size?: number; strokeWidth?: number };
 
@@ -56,6 +56,9 @@ const shapes: Record<ArchiveIconName, ReactNode> = {
   image: <><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3.5 3 2.5-2 5 4"/></>,
   briefcase: <><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3 12h18M10 12v2h4v-2"/></>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></>,
+  sparkles: <><path d="m12 3 1.4 5.6L19 10l-5.6 1.4L12 17l-1.4-5.6L5 10l5.6-1.4L12 3Z"/><path d="m19 15 .7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7L19 15ZM5 3l.6 1.9L7.5 5.5l-1.9.6L5 8l-.6-1.9L2.5 5.5l1.9-.6L5 3Z"/></>,
+  send: <><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></>,
+  plus: <path d="M12 5v14M5 12h14"/>,
 };
 
 export default function ArchiveIcon({ name, size = 18, strokeWidth = 1.8, className, ...props }: Props) {
