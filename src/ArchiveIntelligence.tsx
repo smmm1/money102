@@ -64,7 +64,7 @@ export default function ArchiveIntelligence() {
   },[base,token]);
 
   const refresh = useCallback(async () => {
-    if(!base || !token) { window.location.replace("/"); return; }
+    if(!base || !token) throw new Error("ไม่พบการตั้งค่า API หรือเซสชันเข้าสู่ระบบ กรุณากลับไปคลังเอกสารและเข้าสู่ระบบใหม่");
     const [tagData,activityData,analyticsData,shareData,docData,storageResult] = await Promise.all([
       request<{tags:Tag[]}>("/api/archive/tags"),
       request<{activity:Activity[]}>("/api/archive/activity"),
@@ -84,7 +84,7 @@ export default function ArchiveIntelligence() {
     setDocuments((docData.documents || []).map(d=>({id:d.id,name:d.name,kind:d.kind,size_bytes:d.size,folder_id:d.folderId})));
   },[base,token,request]);
 
-  useEffect(()=>{ void validateSession().then(()=>refresh()).catch(()=>window.location.replace("/")); },[refresh]);
+  useEffect(()=>{ void validateSession().then(()=>refresh()).catch(e=>setError(e instanceof Error ? e.message : "ตรวจสอบเซสชันไม่สำเร็จ")); },[refresh]);
 
   const search = async () => {
     setBusy(true); setError("");
