@@ -146,7 +146,12 @@ export default {
         return await fetch(new Request(target, request));
       }
 
-      if (url.pathname.startsWith("/api/public-upload-requests/")) {\n        const uploadRequestResponse = await handlePublicUploadRequest(request, env);\n        if (uploadRequestResponse) return uploadRequestResponse;\n      }\n\n      if (url.pathname.startsWith("/api/public-shares/")) {
+      if (url.pathname.startsWith("/api/public-upload-requests/")) {
+        const uploadRequestResponse = await handlePublicUploadRequest(request, env);
+        if (uploadRequestResponse) return uploadRequestResponse;
+      }
+
+      if (url.pathname.startsWith("/api/public-shares/")) {
         const publicShareResponse = await handlePublicShareRequest(request, env);
         if (publicShareResponse) return publicShareResponse;
       }
