@@ -504,7 +504,7 @@ export default function DocumentArchive() {
         sourceBlob = await documents.openContentBlob(downloadTarget.id);
       }
       const result = await convertDocument(sourceBlob, downloadTarget.name, downloadFormat);
-      if ("printHtml" in result && result.printHtml) {
+      if (result.printHtml) {
         printDocumentAsPdf(result.printHtml);
         setDownloadTarget(null);
         setNotice("เปิดหน้าพิมพ์แล้ว เลือก “บันทึกเป็น PDF” เพื่อดาวน์โหลด");
