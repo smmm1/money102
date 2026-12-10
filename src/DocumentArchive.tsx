@@ -34,17 +34,8 @@ const folderIconOptions = [
   { value: "star", label: "รายการโปรด" },
 ] as const;
 
-function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: string; className?: string; size?: number }) {
-  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...common}>
-      {name === "briefcase" ? <><rect x="3" y="7" width="18" height="13" rx="2.2" /><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3 12h18M10 12v2h4v-2" /></>
-        : name === "image" ? <><rect x="3" y="4" width="18" height="16" rx="2.2" /><circle cx="8.5" cy="9" r="1.5" /><path d="m4 17 5-5 3.5 3 2.5-2 5 4" /></>
-        : name === "file-text" ? <><path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5a1.5 1.5 0 0 1 1-1.5Z" /><path d="M14 4v4h4M9 12h6M9 16h6" /></>
-        : name === "star" ? <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
-        : <><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-11Z" /><path d="M3.5 10h17" /></>}
-    </svg>
-  );
+function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: "folder" | "briefcase" | "image" | "file-text" | "star"; className?: string; size?: number }) {
+  return <ArchiveIcon name={name} className={className} size={size} />;
 }
 type Section = "ภาพรวม" | "ทั้งหมด" | "เอกสาร" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
@@ -1064,11 +1055,11 @@ export default function DocumentArchive() {
                   <span className="papra-muted papra-location-cell">{doc.folderId ? documents.folders.find((folder) => folder.id === doc.folderId)?.name || "โฟลเดอร์" : "—"}</span>
                   <span className="papra-muted papra-date-cell">{dateLabel(doc.updatedAt)}</span>
                   <span className="papra-muted papra-size-cell">{formatDocumentSize(doc.size)}</span>
-                  <button type="button" className="papra-file-context-trigger" aria-label={"เมนู " + doc.name} title="คำสั่งเพิ่มเติม" onClick={(event) => openContextMenuAt(event, doc, "file")}>···</button>
+                  <button type="button" className="papra-file-context-trigger" aria-label={"เมนู " + doc.name} title="คำสั่งเพิ่มเติม" onClick={(event) => openContextMenuAt(event, doc, "file")}><ArchiveIcon name="more" size={17} /></button>
                 </article>)}
               </div>
               {documents.loading && <div className="papra-loading-list" role="status" aria-label="กำลังโหลดเอกสาร">{Array.from({ length: 5 }, (_, index) => <div className="papra-skeleton-row" key={index}><i /><i /><i /><i /><i /></div>)}</div>}
-              {!documents.loading && visible.length === 0 && <div className="papra-empty"><strong>ไม่พบเอกสาร</strong><p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์ใหม่</p><button type="button" className="papra-button papra-primary" onClick={() => fileInput.current?.click()}>＋ อัปโหลดเอกสาร</button></div>}
+              {!documents.loading && visible.length === 0 && <div className="papra-empty"><strong>ไม่พบเอกสาร</strong><p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์ใหม่</p><button type="button" className="papra-button papra-primary" onClick={() => fileInput.current?.click()}><ArchiveIcon name="upload" size={16} /> อัปโหลดเอกสาร</button></div>}
             </section>
           </>}
           <footer className="papra-footer"><span>Archive · Private Document Library</span><span>{user.email}</span></footer>
@@ -1103,17 +1094,17 @@ export default function DocumentArchive() {
             <h2 title={selected.name}>{selected.name}</h2>
             <div className="papra-preview-meta"><span className="papra-preview-extension">{fileExtension(selected.name).toUpperCase() || "FILE"}</span><span>{formatDocumentSize(selected.size)}</span><span>{selected.kind}</span></div>
           </div>
-          <button type="button" className="papra-preview-close" onClick={() => setSelected(null)} aria-label="ปิดหน้าต่างพรีวิว" title="ปิด (Esc)"><span aria-hidden="true">×</span><small>ปิด</small></button>
+          <button type="button" className="papra-preview-close" onClick={() => setSelected(null)} aria-label="ปิดหน้าต่างพรีวิว" title="ปิด (Esc)"><ArchiveIcon name="close" size={18} /><small>ปิด</small></button>
         </header>
         <div className="papra-preview-body">
           {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && (selected.kind === "รูปภาพ" || /\.(?:heic|heif)$/i.test(selected.name)) ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} cacheKey={`${selected.id}:${selected.updatedAt}:${selected.sha256}`} /> : previewPdfSource ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewPdfSource.url} headers={previewPdfSource.headers} /></Suspense> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl && (selected.mimeType.startsWith("audio/") || selected.mimeType.startsWith("video/")) ? <MediaPreview src={previewUrl} mimeType={selected.mimeType} name={selected.name} /> : previewUrl ? <div className="papra-preview-message"><strong>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับรูปแบบนี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดูด้วยโปรแกรมที่รองรับ</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
         </div>
         <div className="papra-gallery-strip" aria-label="ไฟล์อื่นในรายการ">
-          <button type="button" className="papra-gallery-nav" onClick={() => { const previous = visible[selectedIndex - 1]; if (previous) setSelected(previous); }} disabled={selectedIndex <= 0} aria-label="ไฟล์ก่อนหน้า">‹</button>
+          <button type="button" className="papra-gallery-nav" onClick={() => { const previous = visible[selectedIndex - 1]; if (previous) setSelected(previous); }} disabled={selectedIndex <= 0} aria-label="ไฟล์ก่อนหน้า"><ArchiveIcon name="arrow-left" size={17} /></button>
           <div className="papra-gallery-thumbnails">
             {visible.map((doc, index) => <GalleryThumbnail key={doc.id} doc={doc} active={doc.id === selected.id} enabled={Math.abs(index - selectedIndex) <= 3} load={() => loadGalleryThumbnail(doc)} onClick={() => setSelected(doc)} />)}
           </div>
-          <button type="button" className="papra-gallery-nav" onClick={() => { const next = visible[selectedIndex + 1]; if (next) setSelected(next); }} disabled={selectedIndex < 0 || selectedIndex >= visible.length - 1} aria-label="ไฟล์ถัดไป">›</button>
+          <button type="button" className="papra-gallery-nav" onClick={() => { const next = visible[selectedIndex + 1]; if (next) setSelected(next); }} disabled={selectedIndex < 0 || selectedIndex >= visible.length - 1} aria-label="ไฟล์ถัดไป"><ArchiveIcon name="chevron-right" size={17} /></button>
         </div>
         <dl className="papra-file-details"><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">
@@ -1139,7 +1130,7 @@ export default function DocumentArchive() {
 
       {downloadTarget && <div className="papra-modal-backdrop papra-export-backdrop" onClick={() => { if (!exporting) setDownloadTarget(null); }}>
         <section className="papra-modal papra-export-modal" role="dialog" aria-modal="true" aria-labelledby="papra-export-title" onClick={(event) => event.stopPropagation()}>
-          <header><div><h2 id="papra-export-title">ดาวน์โหลด / แปลงไฟล์</h2><p>{downloadTarget.name}</p></div><button type="button" onClick={() => setDownloadTarget(null)} disabled={exporting}>×</button></header>
+          <header><div><h2 id="papra-export-title">ดาวน์โหลด / แปลงไฟล์</h2><p>{downloadTarget.name}</p></div><button type="button" onClick={() => setDownloadTarget(null)} disabled={exporting} aria-label="ปิดหน้าต่าง"><ArchiveIcon name="close" size={17} /></button></header>
           <div className="papra-export-options">
             <label htmlFor="papra-export-format">เลือกนามสกุลไฟล์</label>
             <select id="papra-export-format" value={downloadFormat} onChange={(event) => setDownloadFormat(event.target.value)} disabled={exporting}>
