@@ -24,6 +24,26 @@ function bytesToBase64Url(bytes) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function randomToken(size = 32) { return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size))); }
+async function encryptShareToken(token, secret) {
+  if (!secret || secret.length < 32) throw new Error("SHARE_TOKEN_ENCRYPTION_KEY is not configured");
+  const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+  const key = await crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, encoder.encode(token)));
+  const packed = new Uint8Array(iv.length + encrypted.length);
+  packed.set(iv); packed.set(encrypted,iv.length);
+  return bytesToBase64Url(packed);
+}
+async function decryptShareToken(value, secret) {
+  if (!value || !secret || secret.length < 32) return null;
+  try {
+    const packed = Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)), c=>c.charCodeAt(0));
+    const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+    const key = await crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
+    return new TextDecoder().decode(plain);
+  } catch { return null; }
+}
 async function digest(value) {
   const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return bytesToBase64Url(new Uint8Array(bytes));
@@ -62,6 +82,8 @@ async function ensureSchema(db) {
       for (const [column, definition] of [["page_view_count","INTEGER NOT NULL DEFAULT 0"],["preview_count","INTEGER NOT NULL DEFAULT 0"],["download_count","INTEGER NOT NULL DEFAULT 0"]]) {
         if (!existingShareColumns.has(column)) await db.prepare("ALTER TABLE document_shares ADD COLUMN "+column+" "+definition).run();
       }
+      if (!existingShareColumns.has("token_encrypted")) await db.prepare("ALTER TABLE document_shares ADD COLUMN token_encrypted TEXT").run();
+      if (!existingShareColumns.has("share_origin")) await db.prepare("ALTER TABLE document_shares ADD COLUMN share_origin TEXT").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_owner ON document_shares(owner_id,created_at DESC)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_expiry ON document_shares(expires_at) WHERE revoked_at IS NULL").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_access (token_hash TEXT PRIMARY KEY,share_id TEXT NOT NULL,expires_at TEXT NOT NULL)").run();
@@ -329,9 +351,15 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   }
 
   if (path === "/api/archive/shares" && request.method === "GET") {
-    const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.page_view_count,s.preview_count,s.download_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
-    return json(request,env,{shares:rows.results || []});
+    const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.page_view_count,s.preview_count,s.download_count,s.last_accessed_at,s.token_encrypted,s.share_origin,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
+    const shares = await Promise.all((rows.results || []).map(async row => {
+      const token = await decryptShareToken(row.token_encrypted,env.SHARE_TOKEN_ENCRYPTION_KEY);
+      const {token_encrypted,share_origin,...safeRow} = row;
+      return {...safeRow,share_url:token ? (share_origin || env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\\/+$/,"")+"/share/"+token : null};
+    }));
+    return json(request,env,{shares});
   }
+
   if (path === "/api/archive/shares" && request.method === "POST") {
     const body = await request.json().catch(() => null);
     const documentId = typeof body?.documentId === "string" ? body.documentId : "";
@@ -346,18 +374,6 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     const id = uuid();
     const token = randomToken(32);
     const tokenHash = await digest(token);
-    let salt = null, passHash = null;
-    if (password) {
-      salt = randomToken(16);
-      passHash = bytesToBase64Url(await passwordDigest(password,Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-salt.length%4)%4)),c=>c.charCodeAt(0))));
-    }
-    const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
-    await db.prepare("INSERT INTO document_shares(id,owner_id,document_id,token_hash,password_salt,password_hash,expires_at,allow_download,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
-      .bind(id,user.id,documentId,tokenHash,salt,passHash,expiresAt,allowDownload?1:0,now).run();
-    await addActivity(db,user.id,documentId,doc.name,"share_created",{expiresAt,allowDownload,passwordProtected:Boolean(password)});
-    const requestOrigin = request.headers.get("Origin") || "";
-    const allowedShareOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
-    const base = (requestOrigin && allowedShareOrigins.has(requestOrigin) ? requestOrigin : env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"");
     return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
   }
 
