@@ -130,7 +130,7 @@ export async function convertDocument(blob: Blob, filename: string, targetExtens
   }
 
   if (sourceExtension === "docx" && target === "txt") {
-    const mammoth = await import("mammoth");
+    const { default: mammoth } = await import("mammoth");
     const result = await mammoth.extractRawText({ arrayBuffer: await blob.arrayBuffer() });
     return { blob: new Blob([result.value], { type: "text/plain;charset=utf-8" }), filename: replaceExtension(filename, "txt") };
   }
