@@ -210,5 +210,13 @@ export default function ArchiveIntelligence() {
       </article>
       <article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>ลิงก์ที่สร้างไว้</h2>{shares.map(s=><div key={s.id} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"12px 0",borderBottom:"1px solid #eee"}}><div><strong>{s.document_name}</strong><div style={{fontSize:12,opacity:.65}}>หมดอายุ {new Date(s.expires_at).toLocaleString("th-TH")} · เปิด {s.access_count} ครั้ง · {s.password_protected?"มีรหัสผ่าน":"ไม่มีรหัสผ่าน"}</div></div>{s.revoked_at?<small>เพิกถอนแล้ว</small>:<button className="papra-button" type="button" onClick={()=>void revoke(s.id)} disabled={busy}>เพิกถอน</button>}</div>)}</article></section>}
     </section>
+      {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:200,background:"#111b",display:"grid",placeItems:"center",padding:16}}>
+        <div onClick={e=>e.stopPropagation()} style={{width:"min(1000px,100%)",height:"85vh",background:"white",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+          <header style={{display:"flex",justifyContent:"space-between",padding:14,borderBottom:"1px solid #eee"}}><strong>{preview.doc.name}</strong><button type="button" onClick={closePreview}>ปิด</button></header>
+          <div style={{flex:1,minHeight:0,padding:12}}>
+            {preview.doc.mime_type?.startsWith("image/") ? <img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/> : preview.doc.mime_type==="application/pdf" ? <iframe title={preview.doc.name} src={preview.url} style={{width:"100%",height:"100%",border:0}}/> : <a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a>}
+          </div>
+        </div>
+      </div>}
   </main>;
 }
