@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
 
 type Tag = { id: string; name: string; color: string; file_count?: number };
-type Doc = { id: string; name: string; kind: string; size_bytes: number; folder_id?: string | null; tags?: string };
+type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; folder_id?: string | null; tags?: string };
 type Activity = { id: string; document_id: string | null; document_name: string; action: string; created_at: string; details?: Record<string, unknown> };
 type Share = { id: string; document_id: string; document_name: string; expires_at: string; allow_download: number; password_protected: number; revoked_at: string | null; access_count: number; url?: string };
 type Storage = { usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
@@ -36,6 +36,7 @@ export default function ArchiveIntelligence() {
   const [minSizeMb,setMinSizeMb] = useState("");
   const [maxSizeMb,setMaxSizeMb] = useState("");
   const [results,setResults] = useState<Doc[]>([]);
+  const [preview,setPreview] = useState<{doc:Doc;url:string}|null>(null);
   const [tags,setTags] = useState<Tag[]>([]);
   const [activity,setActivity] = useState<Activity[]>([]);
   const [analytics,setAnalytics] = useState<Analytics | null>(null);
@@ -97,6 +98,26 @@ export default function ArchiveIntelligence() {
     catch(e){setError(e instanceof Error?e.message:"ค้นหาไม่สำเร็จ");}
     finally{setBusy(false);}
   };
+
+  const openResult = async (doc:Doc) => {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(base+"/api/documents/"+encodeURIComponent(doc.id)+"/content",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      if(!response.ok) {
+        const payload=await response.json().catch(()=>({}));
+        throw new Error(payload.error || "เปิดไฟล์ไม่สำเร็จ");
+      }
+      const source=await response.blob();
+      const blob=new Blob([source],{type:doc.mime_type || source.type || "application/octet-stream"});
+      const url=URL.createObjectURL(blob);
+      setPreview(old=>{if(old)URL.revokeObjectURL(old.url);return {doc,url};});
+    } catch(e) { setError(e instanceof Error?e.message:"เปิดไฟล์ไม่สำเร็จ"); }
+    finally { setBusy(false); }
+  };
+
+  const closePreview = () => setPreview(old=>{if(old)URL.revokeObjectURL(old.url);return null;});
+
+  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview.url);},[preview]);
 
   const createTag = async () => {
     if(!tagName.trim()) return;
@@ -163,7 +184,7 @@ export default function ArchiveIntelligence() {
         </form>
         <div style={{marginTop:16,display:"grid",gap:8}}>{results.map(doc=><article key={doc.id} style={{padding:12,border:"1px solid #e7e7e2",borderRadius:10,display:"grid",gap:8}}>
           <strong>{doc.name}</strong><small style={{opacity:.65}}>{doc.kind} · {bytesLabel(doc.size_bytes)} · {doc.tags || "ไม่มีป้ายกำกับ"}</small>
-          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><select aria-label={"ป้ายกำกับของ "+doc.name} multiple value={selectedTagsByDoc[doc.id] ?? tags.filter(t=>(doc.tags || "").split(", ").includes(t.name)).map(t=>t.id)} onChange={e=>setSelectedTagsByDoc(old=>({...old,[doc.id]:Array.from(e.target.selectedOptions,o=>o.value)}))} style={{minWidth:220,padding:8,border:"1px solid #ddd",borderRadius:8}}>{tags.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="papra-button" type="button" onClick={()=>void applyTags(doc)} disabled={busy}>บันทึกป้ายกำกับ</button><a className="papra-button" href={"/"}>เปิดในคลัง</a></div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><select aria-label={"ป้ายกำกับของ "+doc.name} multiple value={selectedTagsByDoc[doc.id] ?? tags.filter(t=>(doc.tags || "").split(", ").includes(t.name)).map(t=>t.id)} onChange={e=>setSelectedTagsByDoc(old=>({...old,[doc.id]:Array.from(e.target.selectedOptions,o=>o.value)}))} style={{minWidth:220,padding:8,border:"1px solid #ddd",borderRadius:8}}>{tags.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="papra-button" type="button" onClick={()=>void applyTags(doc)} disabled={busy}>บันทึกป้ายกำกับ</button><button className="papra-button" type="button" onClick={()=>void openResult(doc)} disabled={busy}>ดูตัวอย่าง</button></div>
         </article>)}</div>
       </section>}
       {tab==="ป้ายกำกับ" && <section style={{padding:20,borderRadius:16,background:"white"}}><h2 style={{marginTop:0}}>ป้ายกำกับอัจฉริยะ</h2><p style={{opacity:.7}}>ป้ายกำกับช่วยจัดกลุ่มเอกสารข้ามโฟลเดอร์ โดยไม่ต้องย้ายไฟล์ต้นฉบับ</p>
