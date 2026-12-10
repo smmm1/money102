@@ -21,7 +21,7 @@ function AppLoading() {
 export default function App() {
   const route = window.location.pathname.replace(/\/+$/, "");
   const isBackoffice = route === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice";
-  const isIntelligence = route === "/intelligence";
+  const isIntelligence = route === "/intelligence" || new URLSearchParams(window.location.search).get("page") === "intelligence";
   const isAssistant = route === "/assistant";
   const isShare = route.startsWith("/share/");
   const isUploadRequest = route.startsWith("/request/");
