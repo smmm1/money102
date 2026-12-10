@@ -21,6 +21,41 @@ function showNotice(message: string) {
   window.setTimeout(() => notice?.classList.remove("is-visible"), 2800);
 }
 
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
+function showInstallPrompt(event: InstallPromptEvent) {
+  let notice = document.getElementById("bm-web-notice");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "bm-web-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    document.body.appendChild(notice);
+  }
+  const install = document.createElement("button");
+  install.type = "button";
+  install.className = "bm-install-action";
+  install.textContent = "ติดตั้ง";
+  install.addEventListener("click", async () => {
+    install.disabled = true;
+    try {
+      await event.prompt();
+      const result = await event.userChoice;
+      notice?.classList.remove("is-installable", "is-visible");
+      if (result.outcome === "accepted") showNotice("ติดตั้ง Backupmilky แล้ว");
+    } catch {
+      install.disabled = false;
+      showNotice("ไม่สามารถเปิดหน้าต่างติดตั้งได้ในขณะนี้");
+    }
+  }, { once: true });
+  notice.replaceChildren(document.createTextNode("เพิ่ม Backupmilky ลงในหน้าจออุปกรณ์"), install);
+  notice.classList.add("is-installable", "is-visible");
+}
+
 export default function WebPolish() {
   useEffect(() => {
     const updateTitle = () => {
@@ -62,6 +97,27 @@ export default function WebPolish() {
     };
     window.addEventListener("keydown", onKeyDown);
 
+    let deferredInstallPrompt: InstallPromptEvent | null = null;
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event as InstallPromptEvent;
+      showInstallPrompt(deferredInstallPrompt);
+    };
+    const onAppInstalled = () => {
+      deferredInstallPrompt = null;
+      showNotice("ติดตั้ง Backupmilky แล้ว");
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+
+    const onThemeClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(".papra-theme-control")) return;
+      document.documentElement.classList.add("bm-theme-transition");
+      window.setTimeout(() => document.documentElement.classList.remove("bm-theme-transition"), 320);
+    };
+    document.addEventListener("click", onThemeClick, true);
+
     const online = () => showNotice("กลับมาเชื่อมต่ออินเทอร์เน็ตแล้ว");
     const offline = () => showNotice("ขณะนี้อินเทอร์เน็ตขาดการเชื่อมต่อ");
     window.addEventListener("online", online);
@@ -102,6 +158,9 @@ export default function WebPolish() {
       tooltipObserver.disconnect();
       window.removeEventListener("popstate", updateTitle);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+      document.removeEventListener("click", onThemeClick, true);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
       window.removeEventListener("scroll", onScroll);
