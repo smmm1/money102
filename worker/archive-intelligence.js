@@ -40,8 +40,7 @@ function equalBytes(a, b) {
   return diff === 0;
 }
 function uuid() { return crypto.randomUUID(); }
-function safeFileName(value) { return String(value || "document").replace(/[\/\r
-"]/g, "_").slice(0, 180); }
+function safeFileName(value) { return String(value || "document").split(String.fromCharCode(92)).join("_").replace(/[\/"]/g, "_").replace(/[\x00-\x1f\x7f]/g, "_").slice(0, 180); }
 
 async function ensureSchema(db) {
   let ready = schemaReady.get(db);
