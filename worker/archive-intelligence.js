@@ -40,7 +40,7 @@ function equalBytes(a, b) {
   return diff === 0;
 }
 function uuid() { return crypto.randomUUID(); }
-function safeFileName(value) { return String(value || "document").replace(/[\\/\r\n"]/g, "_").slice(0, 180); }
+function safeFileName(value) { return String(value || "document").replace(/[\/\r\n"]/g, "_").slice(0, 180); }
 
 async function ensureSchema(db) {
   let ready = schemaReady.get(db);
@@ -283,11 +283,11 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     await db.prepare("INSERT INTO archive_upload_requests(id,owner_id,folder_id,token_hash,title,description,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,user.id,folderId,tokenHash,title,description,expiresAt,now).run();
     const origin=request.headers.get("Origin")||"";
     const allowed=new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS==="string"?env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()):[])].filter(Boolean));
-    const base=(origin&&allowed.has(origin)?origin:env.APP_ORIGIN||"https://back-up-mewkki.pages.dev").replace(/\\/+$/,"");
+    const base=(origin&&allowed.has(origin)?origin:env.APP_ORIGIN||"https://back-up-mewkki.pages.dev").replace(/\/+$/,"");
     await addActivity(db,user.id,null,title,"upload_request_created",{expiresAt,folderId});
     return json(request,env,{uploadRequest:{id,title,description,folderId,expiresAt,url:base+"/request/"+token}},201);
   }
-  const uploadRequestMatch=path.match(/^\\/api\\/archive\\/upload-requests\\/([0-9a-f-]{36})(?:\\/(close|reopen))?$/i);
+  const uploadRequestMatch=path.match(/^\/api\/archive\/upload-requests\/([0-9a-f-]{36})(?:\/(close|reopen))?$/i);
   if (uploadRequestMatch && ["DELETE","POST"].includes(request.method)) {
     const [,id,action]=uploadRequestMatch;
     const row=await db.prepare("SELECT id,closed_at,expires_at FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
@@ -439,7 +439,7 @@ export async function handlePublicShareRequest(request, env) {
 \n
 export async function handlePublicUploadRequest(request, env) {
   const url=new URL(request.url);
-  const match=url.pathname.match(/^\\/api\\/public-upload-requests\\/([A-Za-z0-9_-]{30,80})(?:\\/(upload))?$/);
+  const match=url.pathname.match(/^\/api\/public-upload-requests\/([A-Za-z0-9_-]{30,80})(?:\/(upload))?$/);
   if(!match) return null;
   if(!env.DB) return json(request,env,{error:"ระบบรับไฟล์ยังไม่พร้อม"},503);
   await ensureSchema(env.DB);
@@ -464,7 +464,7 @@ export async function handlePublicUploadRequest(request, env) {
     const file=form.get("file");
     if(!(file instanceof File)||file.size<1) return json(request,env,{error:"ไม่พบไฟล์หรือไฟล์ว่าง"},400);
     if(file.size>maxBytes) return json(request,env,{error:"ไฟล์มีขนาดเกิน 20 MB"},413);
-    const name=String(file.name||"").normalize("NFC").replace(/[\\/\\u0000-\\u001f\\u007f]/g,"_").trim().slice(0,180);
+    const name=String(file.name||"").normalize("NFC").replace(/[\/\\u0000-\\u001f\\u007f]/g,"_").trim().slice(0,180);
     if(!name) return json(request,env,{error:"ชื่อไฟล์ไม่ถูกต้อง"},400);
     const bytes=new Uint8Array(await file.arrayBuffer());
     let detected;
