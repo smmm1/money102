@@ -175,7 +175,13 @@ export default function ArchiveIntelligence() {
         request<{ results: ArchiveDocument[] }>("/api/archive/search"),
       ]);
       setActivity(activityData.activity || []);
-      setActivityTimeline(activityData.timeline || []);
+      const timelineMap = new Map((activityData.timeline || []).map(point=>[point.day,Number(point.count)||0]));
+      const todayUtc = new Date();
+      const dailyTimeline = Array.from({length:365},(_,index)=>{
+        const day = new Date(Date.UTC(todayUtc.getUTCFullYear(),todayUtc.getUTCMonth(),todayUtc.getUTCDate())-(364-index)*86400000).toISOString().slice(0,10);
+        return {day,count:timelineMap.get(day)||0};
+      });
+      setActivityTimeline(dailyTimeline);
 
       setUploadRequests(uploadRequestData.requests || []);
       setShares(shareData.shares || []);
