@@ -1065,3 +1065,83 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-copy-v2 small{display:none}
   .archive-tools-v2 .archive-tool-content-v2.archive-tool-layout-v4{max-width:none}
 }
+
+
+/* Backupmilky shared icon system: consistent outline weight and optical alignment. */
+.archive-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
+  vertical-align: middle;
+}
+.papra-brand-mark .archive-icon { width: 16px; height: 16px; }
+.papra-search>span { display: grid; place-items: center; }
+.papra-search>span .archive-icon { width: 18px; height: 18px; }
+.papra-nav-item .papra-nav-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+}
+.papra-nav-item.is-active .papra-nav-icon { color: var(--ink); }
+.papra-overview-stat-icon .archive-icon { width: 19px; height: 19px; }
+.papra-overview-stat-arrow .archive-icon { width: 14px; height: 14px; }
+.papra-mobile-bottom-nav button>.archive-icon { width: 20px; height: 20px; }
+.papra-folder-edit .archive-icon { width: 17px; height: 17px; }
+.archive-tool-tab-icon-v2 .archive-icon { width: 18px; height: 18px; }
+.archive-section-mark-v2 .archive-icon { width: 20px; height: 20px; }
+.archive-stat-icon-v2 .archive-icon { width: 17px; height: 17px; }
+.archive-activity-icon-v2 .archive-icon { width: 15px; height: 15px; }
+.archive-share-item-icon-v2 .archive-icon { width: 16px; height: 16px; }
+.admin-console-nav button>span:first-child .archive-icon { width: 19px; height: 19px; }
+.papra-button>.archive-icon,.papra-icon-button>.archive-icon { width: 15px; height: 15px; }
+.papra-mobile-menu .archive-icon { width: 19px; height: 19px; }
+@media (prefers-reduced-motion: reduce) {
+  .archive-icon { transition: none !important; }
+}
+
+
+/* Shared icon alignment for the remaining workspace surfaces. */
+.archive-icon { pointer-events: none; }
+.papra-button:has(> .archive-icon),
+.papra-chip:has(> .archive-icon),
+.archive-share-copy-v2 button:has(> .archive-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.papra-chip > .archive-icon { width: 12px; height: 12px; opacity: .72; }
+.papra-file-context-trigger > .archive-icon { width: 16px; height: 16px; }
+.archive-tool-tab-arrow-v2 { display: inline-flex; align-items: center; justify-content: center; }
+.archive-tool-tab-arrow-v2 .archive-icon { width: 15px; height: 15px; }
+.archive-activity-expand-v3 { display: inline-flex; align-items: center; gap: 4px; }
+.archive-activity-expand-v3 .archive-icon { width: 13px; height: 13px; transition: transform 160ms ease; }
+.archive-activity-detail-v3[open] .archive-activity-expand-v3 .archive-icon { transform: rotate(90deg); }
+.backupmilky-ai-popup-mark,
+.backupmilky-ai-popup-actions a,
+.backupmilky-ai-popup-actions button,
+.backupmilky-ai-popup-form button,
+.backupmilky-ai-fab > span,
+.account-panel-head > button,
+.account-log-icon,
+.bm-metric-icon,
+.bm-error-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.backupmilky-ai-popup-actions .archive-icon,
+.backupmilky-ai-popup-form .archive-icon { width: 16px; height: 16px; }
+.backupmilky-ai-fab .archive-icon { width: 22px; height: 22px; }
+.account-panel-head > button .archive-icon { width: 17px; height: 17px; }
+.account-log-icon .archive-icon { width: 16px; height: 16px; }
+.bm-metric-icon .archive-icon { width: 19px; height: 19px; }
+.bm-error-icon .archive-icon { width: 17px; height: 17px; }
+@media (prefers-reduced-motion: reduce) {
+  .archive-activity-expand-v3 .archive-icon { transition: none; }
+}

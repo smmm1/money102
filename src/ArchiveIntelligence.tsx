@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ArchiveIcon, { type ArchiveIconName } from "./ArchiveIcon";
 
 function AnimatedCount({ value }: { value: number }) {
   const [display, setDisplay] = useState(0);
@@ -83,9 +84,9 @@ type SharedLink = {
 type ArchiveDocument = { id: string; name: string; kind: string; size_bytes: number };
 
 const tabs = [
-  { id: "กิจกรรม", icon: "◷", title: "กิจกรรม", description: "ติดตามความเคลื่อนไหวในคลัง" },
-  { id: "รับไฟล์", icon: "↓", title: "รับไฟล์จากภายนอก", description: "เปิดรับไฟล์เข้าคลัง" },
-  { id: "แชร์ไฟล์", icon: "↗", title: "แชร์ไฟล์ให้ดู/โหลด", description: "จัดการลิงก์และสถิติการเข้าถึง" },
+  { id: "กิจกรรม", icon: "activity", title: "กิจกรรม", description: "ติดตามความเคลื่อนไหวในคลัง" },
+  { id: "รับไฟล์", icon: "inbox", title: "รับไฟล์จากภายนอก", description: "เปิดรับไฟล์เข้าคลัง" },
+  { id: "แชร์ไฟล์", icon: "share", title: "แชร์ไฟล์ให้ดู/โหลด", description: "จัดการลิงก์และสถิติการเข้าถึง" },
 ] as const;
 type Tab = typeof tabs[number]["id"];
 
@@ -109,17 +110,17 @@ const actionLabel: Record<string, string> = {
   share_reopened: "เปิดลิงก์แชร์",
 };
 
-const actionIcon: Record<string, string> = {
-  uploaded: "↑",
-  viewed: "◉",
-  renamed: "✎",
-  pin_changed: "⌖",
-  moved: "↗",
-  moved_to_trash: "⌫",
-  restored: "↶",
-  permanently_deleted: "×",
-  share_created: "↗",
-  share_revoked: "⊘",
+const actionIcon: Record<string, ArchiveIconName> = {
+  uploaded: "upload",
+  viewed: "eye",
+  renamed: "edit",
+  pin_changed: "pin",
+  moved: "folder-open",
+  moved_to_trash: "trash",
+  restored: "undo",
+  permanently_deleted: "close",
+  share_created: "share",
+  share_revoked: "ban",
 };
 
 const dateKey = (value: string) => {
@@ -388,13 +389,13 @@ export default function ArchiveIntelligence() {
     <main className="papra-app archive-intelligence archive-tools-v2" data-theme={darkMode ? "dark" : "light"}>
       <header className="archive-tool-header archive-tool-header-v2">
         <div className="archive-tool-heading-v2">
-          <a className="archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><span aria-hidden="true">←</span><strong>กลับคลังเอกสาร</strong></a>
+          <a className="archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><ArchiveIcon name="arrow-left" size={16} /><strong>กลับคลังเอกสาร</strong></a>
           <span className="archive-tool-kicker-v2">WORKSPACE / TOOLS</span>
           <h1>เครื่องมือคลัง</h1>
           <p>ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ทั้งหมดในที่เดียว</p>
         </div>
         <button className="archive-tool-refresh-v2" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>
-          <span className={refreshing ? "is-spinning" : ""}>↻</span>
+          <ArchiveIcon name="refresh" size={16} className={refreshing ? "is-spinning" : ""} />
           {refreshing ? "กำลังอัปเดต" : "รีเฟรชข้อมูล"}
         </button>
       </header>
@@ -408,29 +409,29 @@ export default function ArchiveIntelligence() {
               aria-current={tab === item.id ? "page" : undefined}
               onClick={() => setTab(item.id)}
             >
-              <span className="archive-tool-tab-icon-v2">{item.icon}</span>
+              <span className="archive-tool-tab-icon-v2"><ArchiveIcon name={item.icon} size={18} /></span>
               <span className="archive-tool-tab-copy-v2"><strong>{item.title}</strong><small>{item.description}</small></span>
-              <span className="archive-tool-tab-arrow-v2">›</span>
+              <span className="archive-tool-tab-arrow-v2"><ArchiveIcon name="chevron-right" size={15} /></span>
             </button>
           ))}
       </nav>
 
       <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v4">
         <div className="archive-tool-main-v3">
-        {error && <div className="archive-tool-error-v2" role="alert"><span>!</span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน">×</button></div>}
+        {error && <div className="archive-tool-error-v2" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
 
         {tab === "กิจกรรม" && (
           <section className="archive-activity-page-v2 archive-activity-center-v3">
             <div className="archive-section-heading-v2">
               <div><span className="archive-tool-kicker-v2">ACTIVITY DASHBOARD / AUDIT TRAIL</span><h2>แดชบอร์ดกิจกรรม</h2><p>ภาพรวมจากบันทึกจริงในระบบ พร้อมประวัติที่ตรวจสอบรายละเอียดและค้นหาย้อนหลังได้</p></div>
-              <span className="archive-section-mark-v2">◷</span>
+              <span className="archive-section-mark-v2"><ArchiveIcon name="activity" size={20} /></span>
             </div>
             <div className="archive-activity-stats-v2 archive-activity-stats-dashboard-v3">
-              <article><span className="archive-stat-icon-v2">≡</span><div><small>ประวัติที่โหลดได้</small><strong><AnimatedCount value={activity.length} /></strong><em>รายการจริง · สูงสุด 1,000 รายการ</em></div></article>
-              <article><span className="archive-stat-icon-v2">◷</span><div><small>กิจกรรมวันนี้</small><strong><AnimatedCount value={todayCount} /></strong><em>นับจากเวลาของอุปกรณ์</em></div></article>
-              <article><span className="archive-stat-icon-v2">↗</span><div><small>ลิงก์แชร์ที่ยังใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่นับลิงก์หมดอายุ/ถูกปิด</em></div></article>
-              <article><span className="archive-stat-icon-v2">↓</span><div><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่นับคำขอหมดอายุ/ถูกปิด</em></div></article>
-              <article><span className="archive-stat-icon-v2">▤</span><div><small>หมวดกิจกรรมที่บันทึก</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีเหตุการณ์</em></div></article>
+              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="history" /></span><div><small>ประวัติที่โหลดได้</small><strong><AnimatedCount value={activity.length} /></strong><em>รายการจริง · สูงสุด 1,000 รายการ</em></div></article>
+              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="clock" /></span><div><small>กิจกรรมวันนี้</small><strong><AnimatedCount value={todayCount} /></strong><em>นับจากเวลาของอุปกรณ์</em></div></article>
+              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="share" /></span><div><small>ลิงก์แชร์ที่ยังใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่นับลิงก์หมดอายุ/ถูกปิด</em></div></article>
+              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="inbox" /></span><div><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่นับคำขอหมดอายุ/ถูกปิด</em></div></article>
+              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="files" /></span><div><small>หมวดกิจกรรมที่บันทึก</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีเหตุการณ์</em></div></article>
             </div>
             <div className="archive-activity-category-grid-v3">
               {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"archive-activity-category-v3 "+(activityCategory===meta.id?"is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
@@ -445,7 +446,7 @@ export default function ArchiveIntelligence() {
                 <button type="button" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
               </div>
               {!loaded ? (
-                <div className="archive-activity-empty-v2"><span>◷</span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานและสถิติรายวัน"}</p></div>
+                <div className="archive-activity-empty-v2"><span><ArchiveIcon name="activity" size={18} /></span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานและสถิติรายวัน"}</p></div>
               ) : filteredActivityGroups.length ? (
                 <div className="archive-activity-groups-v2 archive-activity-groups-v3">
                   {filteredActivityGroups.map(([day, items]) => (
@@ -457,13 +458,13 @@ export default function ArchiveIntelligence() {
                           const details=Object.entries(item.details||{});
                           return <details className="archive-activity-detail-v3" key={item.id}>
                             <summary className="archive-activity-item-v2">
-                              <span className={"archive-activity-icon-v2 action-"+(item.action||"other")}>{actionIcon[item.action]||"•"}</span>
+                              <span className={"archive-activity-icon-v2 action-"+(item.action||"other")}><ArchiveIcon name={actionIcon[item.action] || "activity"} size={16} /></span>
                               <div className="archive-activity-copy-v2">
                                 <strong>{actionLabel[item.action]||item.action||"กิจกรรมไม่ระบุประเภท"}</strong>
                                 <span>{item.document_name||"รายการในคลัง"} · {category?.label||"กิจกรรมอื่น"}</span>
                               </div>
                               <time>{dateTimeLabel(item.created_at)}</time>
-                              <span className="archive-activity-expand-v3">รายละเอียด⌄</span>
+                              <span className="archive-activity-expand-v3">รายละเอียด <ArchiveIcon name="chevron-right" size={13} /></span>
                             </summary>
                             <div className="archive-activity-detail-body-v3">
                               <div className="archive-activity-detail-grid-v3">
@@ -484,7 +485,7 @@ export default function ArchiveIntelligence() {
                   ))}
                 </div>
               ) : (
-                <div className="archive-activity-empty-v2"><span>⌕</span><strong>ไม่พบกิจกรรมตามตัวกรอง</strong><p>ลองเปลี่ยนหมวดหมู่ ช่วงเวลา หรือคำค้นหา</p></div>
+                <div className="archive-activity-empty-v2"><span><ArchiveIcon name="search" size={18} /></span><strong>ไม่พบกิจกรรมตามตัวกรอง</strong><p>ลองเปลี่ยนหมวดหมู่ ช่วงเวลา หรือคำค้นหา</p></div>
               )}
             </div>
             <ActivityTrendChart data={activityTimeline}/>
@@ -495,17 +496,17 @@ export default function ArchiveIntelligence() {
           <section className="archive-share-page-v2">
             <div className="archive-section-heading-v2">
               <div><span className="archive-tool-kicker-v2">INBOUND SHARING</span><h2>รับไฟล์จากภายนอก</h2><p>สร้างลิงก์ให้บุคคลภายนอกส่งไฟล์เข้าคลัง โดยไม่ต้องสมัครบัญชี</p></div>
-              <span className="archive-section-mark-v2">↙</span>
+              <span className="archive-section-mark-v2"><ArchiveIcon name="inbox" size={20} /></span>
             </div>
 
             <div className="archive-share-overview-v2">
-              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2">↓</span><div><strong>รับไฟล์เข้าคลังอย่างเป็นระเบียบ</strong><p>กำหนดปลายทางและวันหมดอายุได้ ผู้ส่งจะเห็นเฉพาะหน้าส่งไฟล์ ไม่สามารถเปิดดูเอกสารอื่นในคลัง</p></div></article>
+              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2"><ArchiveIcon name="inbox" size={20} /></span><div><strong>รับไฟล์เข้าคลังอย่างเป็นระเบียบ</strong><p>กำหนดปลายทางและวันหมดอายุได้ ผู้ส่งจะเห็นเฉพาะหน้าส่งไฟล์ ไม่สามารถเปิดดูเอกสารอื่นในคลัง</p></div></article>
               <article className="archive-share-limit-v2"><span>ขนาดไฟล์สูงสุด</span><strong>20 <small>MB</small></strong><p>ต่อไฟล์ · ใช้ได้โดยไม่ต้องมีบัญชี</p></article>
             </div>
 
             <div className="archive-share-workspace-v2">
               <article className="archive-share-create-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">NEW REQUEST</span><h3>สร้างลิงก์รับไฟล์</h3><p>ตั้งชื่อและกำหนดปลายทางสำหรับไฟล์ที่ผู้ส่งจะอัปโหลด</p></div><span className="archive-create-mark-v2">＋</span></div>
+                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">NEW REQUEST</span><h3>สร้างลิงก์รับไฟล์</h3><p>ตั้งชื่อและกำหนดปลายทางสำหรับไฟล์ที่ผู้ส่งจะอัปโหลด</p></div><span className="archive-create-mark-v2"><ArchiveIcon name="plus" size={20} /></span></div>
                 <div className="archive-share-form-v2">
                   <label>ชื่อคำขอ <span>จำเป็น</span><input value={requestTitle} onChange={e => setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น เอกสารประกอบการสมัคร" /></label>
                   <label>คำอธิบายสำหรับผู้ส่ง <small>ไม่บังคับ</small><textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} maxLength={500} rows={3} placeholder="แจ้งรายละเอียดหรือเอกสารที่ต้องการให้ส่ง" /></label>
@@ -514,11 +515,11 @@ export default function ArchiveIntelligence() {
                     <label>ลิงก์หมดอายุ<select value={requestExpiry} onChange={e => setRequestExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
                   </div>
                 </div>
-                <div className="archive-share-create-footer-v2"><span>ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span><button className="papra-button papra-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : "＋ สร้างลิงก์รับไฟล์"}</button></div>
+                <div className="archive-share-create-footer-v2"><span>ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span><button className="papra-button papra-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : <><ArchiveIcon name="plus" size={15} /> สร้างลิงก์รับไฟล์</>}</button></div>
                 {createdUploadRequest && (
                   <div className="archive-share-created-v2" role="status">
-                    <div className="archive-share-created-heading-v2"><span>✓</span><div><strong>สร้างลิงก์สำเร็จ</strong><small>ลิงก์หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</small></div></div>
-                    <div className="archive-share-copy-v2"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} /><button type="button" onClick={() => void copyCreatedLink()}>{copied ? "คัดลอกแล้ว ✓" : "คัดลอกลิงก์"}</button></div>
+                    <div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์สำเร็จ</strong><small>ลิงก์หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</small></div></div>
+                    <div className="archive-share-copy-v2"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} /><button type="button" onClick={() => void copyCreatedLink()}>{copied ? <>คัดลอกแล้ว <ArchiveIcon name="check" size={14} /></> : "คัดลอกลิงก์"}</button></div>
                   </div>
                 )}
               </article>
@@ -527,7 +528,7 @@ export default function ArchiveIntelligence() {
                 <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">YOUR LINKS</span><h3>ลิงก์รับไฟล์ของคุณ</h3><p>จัดการลิงก์ที่สร้างไว้และตรวจสอบไฟล์ที่ได้รับ</p></div><span className="archive-share-total-v2">{uploadRequests.length.toLocaleString("th-TH")}</span></div>
                 <div className="archive-share-summary-v2"><span><i className="is-open" />เปิดรับอยู่ <strong>{activeRequestCount}</strong></span><span><i className="is-total" />ทั้งหมด <strong>{uploadRequests.length}</strong></span></div>
                 {!loaded ? (
-                  <div className="archive-share-empty-v2"><span>↙</span><strong>{error ? "โหลดรายการลิงก์ไม่สำเร็จ" : "กำลังโหลดรายการลิงก์…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังตรวจสอบลิงก์รับไฟล์ของคุณ"}</p></div>
+                  <div className="archive-share-empty-v2"><span><ArchiveIcon name="inbox" size={20} /></span><strong>{error ? "โหลดรายการลิงก์ไม่สำเร็จ" : "กำลังโหลดรายการลิงก์…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังตรวจสอบลิงก์รับไฟล์ของคุณ"}</p></div>
                 ) : uploadRequests.length ? (
                   <div className="archive-share-list-v2">
                     {uploadRequests.map(item => {
@@ -536,7 +537,7 @@ export default function ArchiveIntelligence() {
                       const status = closed ? "closed" : expired ? "expired" : "open";
                       return (
                         <article className="archive-share-item-v2" key={item.id}>
-                          <div className="archive-share-item-top-v2"><span className="archive-share-item-icon-v2">↙</span><span className={"archive-share-status-v2 is-" + status}>{closed ? "ปิดรับแล้ว" : expired ? "หมดอายุ" : "เปิดรับอยู่"}</span></div>
+                          <div className="archive-share-item-top-v2"><span className="archive-share-item-icon-v2"><ArchiveIcon name="inbox" size={16} /></span><span className={"archive-share-status-v2 is-" + status}>{closed ? "ปิดรับแล้ว" : expired ? "หมดอายุ" : "เปิดรับอยู่"}</span></div>
                           <strong className="archive-share-item-title-v2" title={item.title}>{item.title}</strong>
                           <p className="archive-share-item-description-v2">{item.description || "ไม่มีคำอธิบายเพิ่มเติม"}</p>
                           <div className="archive-share-item-meta-v2"><span>โฟลเดอร์ <b>{item.folder_id ? (folders.find(f => f.id === item.folder_id)?.name || "โฟลเดอร์ที่เลือก") : "คลังหลัก"}</b></span><span>รับแล้ว <b>{item.upload_count} ไฟล์</b></span><span>หมดอายุ <b>{dateTimeLabel(item.expires_at)}</b></span></div>
@@ -550,7 +551,7 @@ export default function ArchiveIntelligence() {
                     })}
                   </div>
                 ) : (
-                  <div className="archive-share-empty-v2"><span>↙</span><strong>ยังไม่มีลิงก์รับไฟล์</strong><p>สร้างลิงก์แรกของคุณจากแบบฟอร์มด้านซ้าย เมื่อมีคนส่งไฟล์เข้ามา จำนวนไฟล์จะอัปเดตที่นี่</p><button type="button" onClick={() => document.querySelector<HTMLInputElement>(".archive-share-form-v2 input")?.focus()}>เริ่มสร้างลิงก์ <span>→</span></button></div>
+                  <div className="archive-share-empty-v2"><span><ArchiveIcon name="inbox" size={20} /></span><strong>ยังไม่มีลิงก์รับไฟล์</strong><p>สร้างลิงก์แรกของคุณจากแบบฟอร์มด้านซ้าย เมื่อมีคนส่งไฟล์เข้ามา จำนวนไฟล์จะอัปเดตที่นี่</p><button type="button" onClick={() => document.querySelector<HTMLInputElement>(".archive-share-form-v2 input")?.focus()}>เริ่มสร้างลิงก์ <span>→</span></button></div>
                 )}
               </article>
             </div>
@@ -561,15 +562,15 @@ export default function ArchiveIntelligence() {
           <section className="archive-share-page-v2 archive-outbound-v3">
             <div className="archive-section-heading-v2">
               <div><span className="archive-tool-kicker-v2">OUTBOUND SHARING</span><h2>แชร์ไฟล์ให้ดูหรือดาวน์โหลด</h2><p>สร้างลิงก์จากไฟล์ในคลัง แล้วกลับมาปรับสิทธิ์หรือวันหมดอายุได้ตลอด</p></div>
-              <span className="archive-section-mark-v2">↗</span>
+              <span className="archive-section-mark-v2"><ArchiveIcon name="share" size={20} /></span>
             </div>
             <div className="archive-share-overview-v2">
-              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2">↗</span><div><strong>คุณเป็นผู้ควบคุมลิงก์</strong><p>ปิดชั่วคราว เปิดกลับ ต่ออายุ และเปิด/ปิดสิทธิ์ดาวน์โหลดได้ โดยไม่ต้องสร้างลิงก์ใหม่</p></div></article>
+              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2"><ArchiveIcon name="share" size={20} /></span><div><strong>คุณเป็นผู้ควบคุมลิงก์</strong><p>ปิดชั่วคราว เปิดกลับ ต่ออายุ และเปิด/ปิดสิทธิ์ดาวน์โหลดได้ โดยไม่ต้องสร้างลิงก์ใหม่</p></div></article>
               <article className="archive-share-limit-v2"><span>ลิงก์ที่เปิดใช้งาน</span><strong><AnimatedCount value={activeShareCount} /></strong><p>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</p></article>
             </div>
             <div className="archive-share-workspace-v2">
               <article className="archive-share-create-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">CREATE PUBLIC LINK</span><h3>สร้างลิงก์แชร์ไฟล์</h3><p>เลือกไฟล์และกำหนดสิทธิ์ก่อนส่งลิงก์</p></div><span className="archive-create-mark-v2">＋</span></div>
+                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">CREATE PUBLIC LINK</span><h3>สร้างลิงก์แชร์ไฟล์</h3><p>เลือกไฟล์และกำหนดสิทธิ์ก่อนส่งลิงก์</p></div><span className="archive-create-mark-v2"><ArchiveIcon name="plus" size={20} /></span></div>
                 <div className="archive-share-form-v2">
                   <label>เลือกไฟล์ในคลัง<select value={shareDocumentId} onChange={e=>setShareDocumentId(e.target.value)}><option value="">เลือกเอกสาร…</option>{documents.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></label>
                   <div className="archive-share-form-row-v2">
@@ -578,8 +579,8 @@ export default function ArchiveIntelligence() {
                   </div>
                   <label className="archive-share-check-v3"><input type="checkbox" checked={shareAllowDownload} onChange={e=>setShareAllowDownload(e.target.checked)}/> อนุญาตให้ดาวน์โหลดไฟล์ต้นฉบับ</label>
                 </div>
-                <div className="archive-share-create-footer-v2"><span>ลิงก์จะเปิดดูตัวอย่างได้ตามชนิดไฟล์</span><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":"＋ สร้างลิงก์แชร์"}</button></div>
-                {createdShare&&<div className="archive-share-created-v2" role="status"><div className="archive-share-created-heading-v2"><span>✓</span><div><strong>สร้างลิงก์แชร์สำเร็จ</strong><small>คัดลอกเก็บไว้ก่อนปิดหน้านี้</small></div></div><div className="archive-share-copy-v2"><input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์"/><button type="button" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอกลิงก์</button></div></div>}
+                <div className="archive-share-create-footer-v2"><span>ลิงก์จะเปิดดูตัวอย่างได้ตามชนิดไฟล์</span><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":<><ArchiveIcon name="plus" size={15}/> สร้างลิงก์แชร์</>}</button></div>
+                {createdShare&&<div className="archive-share-created-v2" role="status"><div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์แชร์สำเร็จ</strong><small>คัดลอกเก็บไว้ก่อนปิดหน้านี้</small></div></div><div className="archive-share-copy-v2"><input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์"/><button type="button" onClick={()=>void copyShareLink(createdShare.url)}><ArchiveIcon name="copy" size={14} /> คัดลอกลิงก์</button></div></div>}
               </article>
               <article className="archive-share-list-card-v2">
                 <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">LINK MANAGEMENT</span><h3>ลิงก์แชร์ของคุณ</h3><p>สถิติการเปิดหน้า ดูตัวอย่าง และดาวน์โหลด แยกตามลิงก์</p></div><span className="archive-share-total-v2">{shares.length}</span></div>
@@ -590,7 +591,7 @@ export default function ArchiveIntelligence() {
                     const paused=!!item.revoked_at;
                     const active=!paused&&!expired;
                     return <article className="archive-share-item-v2" key={item.id}>
-                      <div className="archive-share-item-top-v2"><span className="archive-share-item-icon-v2">↗</span><span className={"archive-share-status-v2 is-"+(active?"open":expired?"expired":"closed")}>{active?"เปิดใช้งาน":expired?"หมดอายุ":"ปิดชั่วคราว"}</span></div>
+                      <div className="archive-share-item-top-v2"><span className="archive-share-item-icon-v2"><ArchiveIcon name="share" size={16} /></span><span className={"archive-share-status-v2 is-"+(active?"open":expired?"expired":"closed")}>{active?"เปิดใช้งาน":expired?"หมดอายุ":"ปิดชั่วคราว"}</span></div>
                       <strong className="archive-share-item-title-v2">{item.document_name}</strong>
                       <div className="archive-share-metrics-v3">
                         <div><strong>{Number(item.page_view_count||0).toLocaleString("th-TH")}</strong><span>เข้าหน้าลิงก์</span></div>
@@ -603,12 +604,12 @@ export default function ArchiveIntelligence() {
                         <button className={"archive-share-toggle-v2 "+(active?"":"is-reopen")} type="button" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุตามเวลาที่เลือก</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
-                        {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอกลิงก์</button>}
+                        {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}><ArchiveIcon name="copy" size={14} /> คัดลอกลิงก์</button>}
                         <button className="archive-share-toggle-v2 is-danger" type="button" disabled={busy} onClick={()=>void deleteShare(item)}>ลบลิงก์ถาวร</button>
                       </div>
                     </article>;
                   })}
-                </div>:<div className="archive-share-empty-v2"><span>↗</span><strong>ยังไม่มีลิงก์แชร์</strong><p>เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p></div>}
+                </div>:<div className="archive-share-empty-v2"><span><ArchiveIcon name="share" size={20} /></span><strong>ยังไม่มีลิงก์แชร์</strong><p>เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p></div>}
               </article>
             </div>
           </section>
