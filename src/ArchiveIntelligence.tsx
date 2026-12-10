@@ -351,7 +351,7 @@ export default function ArchiveIntelligence() {
     <main className="archive-intelligence archive-tools-v2">
       <header className="archive-tool-header archive-tool-header-v2">
         <div className="archive-tool-heading-v2">
-          <a className="archive-tool-back-v2" href="/">← กลับคลังเอกสาร</a>
+          <a className="archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><span aria-hidden="true">←</span><strong>กลับคลังเอกสาร</strong></a>
           <span className="archive-tool-kicker-v2">WORKSPACE / TOOLS</span>
           <h1>เครื่องมือคลัง</h1>
           <p>ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ทั้งหมดในที่เดียว</p>
@@ -362,8 +362,8 @@ export default function ArchiveIntelligence() {
         </button>
       </header>
 
-      <section className="archive-tool-content archive-tool-content-v2">
-        <nav className="archive-tool-tabs archive-tool-tabs-v2" aria-label="เครื่องมือคลัง">
+      <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v3">
+        <nav className="archive-tool-tabs archive-tool-tabs-v2 archive-tool-sidebar-v3" aria-label="เมนูเครื่องมือคลัง">
           {tabs.map(item => (
             <button
               key={item.id}
@@ -379,18 +379,21 @@ export default function ArchiveIntelligence() {
           ))}
         </nav>
 
+        <div className="archive-tool-main-v3">
         {error && <div className="archive-tool-error-v2" role="alert"><span>!</span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน">×</button></div>}
 
         {tab === "กิจกรรม" && (
           <section className="archive-activity-page-v2 archive-activity-center-v3">
             <div className="archive-section-heading-v2">
-              <div><span className="archive-tool-kicker-v2">ACTIVITY CENTER / AUDIT TRAIL</span><h2>ศูนย์กิจกรรมและประวัติการใช้งาน</h2><p>แยกประเภทเหตุการณ์ ค้นหาย้อนหลัง ตรวจรายละเอียดแต่ละรายการ และดูแนวโน้มตลอด 365 วัน</p></div>
+              <div><span className="archive-tool-kicker-v2">ACTIVITY DASHBOARD / AUDIT TRAIL</span><h2>แดชบอร์ดกิจกรรม</h2><p>ภาพรวมจากบันทึกจริงในระบบ พร้อมประวัติที่ตรวจสอบรายละเอียดและค้นหาย้อนหลังได้</p></div>
               <span className="archive-section-mark-v2">◷</span>
             </div>
-            <div className="archive-activity-stats-v2">
-              <article><span className="archive-stat-icon-v2">≡</span><div><small>กิจกรรมที่โหลดมา</small><strong>{activity.length.toLocaleString("th-TH")}</strong></div></article>
-              <article><span className="archive-stat-icon-v2">◷</span><div><small>วันนี้</small><strong>{todayCount.toLocaleString("th-TH")}</strong></div></article>
-              <article><span className="archive-stat-icon-v2">↻</span><div><small>อัปเดตล่าสุด</small><strong className="archive-stat-latest-v2">{activity[0] ? dateTimeLabel(activity[0].created_at) : "ยังไม่มีข้อมูล"}</strong></div></article>
+            <div className="archive-activity-stats-v2 archive-activity-stats-dashboard-v3">
+              <article><span className="archive-stat-icon-v2">≡</span><div><small>ประวัติที่โหลดได้</small><strong>{activity.length.toLocaleString("th-TH")}</strong><em>รายการจริง · สูงสุด 1,000 รายการ</em></div></article>
+              <article><span className="archive-stat-icon-v2">◷</span><div><small>กิจกรรมวันนี้</small><strong>{todayCount.toLocaleString("th-TH")}</strong><em>นับจากเวลาของอุปกรณ์</em></div></article>
+              <article><span className="archive-stat-icon-v2">↗</span><div><small>ลิงก์แชร์ที่ยังใช้งาน</small><strong>{activeShareCount.toLocaleString("th-TH")}</strong><em>ไม่นับลิงก์หมดอายุ/ถูกปิด</em></div></article>
+              <article><span className="archive-stat-icon-v2">↓</span><div><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong>{activeRequestCount.toLocaleString("th-TH")}</strong><em>ไม่นับคำขอหมดอายุ/ถูกปิด</em></div></article>
+              <article><span className="archive-stat-icon-v2">▤</span><div><small>หมวดกิจกรรมที่บันทึก</small><strong>{activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length.toLocaleString("th-TH")} / 6</strong><em>นับเฉพาะหมวดที่มีเหตุการณ์</em></div></article>
             </div>
             <div className="archive-activity-category-grid-v3">
               {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"archive-activity-category-v3 "+(activityCategory===meta.id?"is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
@@ -573,6 +576,7 @@ export default function ArchiveIntelligence() {
             </div>
           </section>
         )}
+        </div>
       </section>
     </main>
   );
