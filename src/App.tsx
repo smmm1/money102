@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 const DocumentArchive = lazy(() => import("./DocumentArchive"));
 const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
 const ArchiveAI = lazy(() => import("./ArchiveAI"));
-const PublicShare = lazy(() => import("./PublicShare"));
+const PublicShare = lazy(() => import("./PublicShare"));\nconst PublicUploadRequest = lazy(() => import("./PublicUploadRequest"));
 const OwnerBackoffice = lazy(() => import("./OwnerBackoffice"));
 
 function AppLoading() {
@@ -22,10 +22,10 @@ export default function App() {
   const isBackoffice = route === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice";
   const isIntelligence = route === "/intelligence";
   const isAssistant = route === "/assistant";
-  const isShare = route.startsWith("/share/");
+  const isShare = route.startsWith("/share/");\n  const isUploadRequest = route.startsWith("/request/");
   return (
     <Suspense fallback={<AppLoading />}>
-      {isBackoffice ? <OwnerBackoffice /> : isAssistant ? <ArchiveAI /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : <DocumentArchive />}
+      {isBackoffice ? <OwnerBackoffice /> : isAssistant ? <ArchiveAI /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : isUploadRequest ? <PublicUploadRequest /> : <DocumentArchive />}
 
     </Suspense>
   );
