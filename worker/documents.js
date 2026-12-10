@@ -799,21 +799,12 @@ async function readBoundedRequestBody(request, maxBytes) {
   return result;
 }
 
-async function verifyBackofficeOwner(request, env) {
-  if (!env.AUTH_API_URL) return { allowed: false, unavailable: true };
-  const authorization = request.headers.get("Authorization") || "";
-  if (!authorization.startsWith("Bearer ")) return { allowed: false, status: 401 };
-  const target = new URL("/api/auth/owner/overview", env.AUTH_API_URL);
-  const response = await fetch(new Request(target, {
-    method: "GET",
-    headers: { Authorization: authorization, Accept: "application/json" },
-    cache: "no-store",
-  }));
-  if (response.status === 403) { await response.body?.cancel(); return { allowed: false, status: 403 }; }
-  if (response.status === 401) { await response.body?.cancel(); return { allowed: false, status: 401 }; }
-  if (!response.ok) { await response.body?.cancel(); return { allowed: false, unavailable: true }; }
-  await response.body?.cancel();
-  return { allowed: true };
+function verifyBackofficeOwner(user) {
+  // getAuthenticatedUser() has already validated this bearer session against
+  // the AUTH_DB binding, which is the same D1 database used by the auth Worker.
+  // Do not call /api/auth/owner/overview here: that endpoint also loads site
+  // analytics and can fail independently, incorrectly blocking storage admin.
+  return Boolean(user?.email && String(user.email).trim().toLowerCase() === "s2mtha16@gmail.com");
 }
 
 async function handleBackofficeStorageRequest(request, env, user) {
@@ -821,10 +812,8 @@ async function handleBackofficeStorageRequest(request, env, user) {
   const path = url.pathname;
   if (!path.startsWith("/api/admin/storage")) return null;
   if (!user) return responseJson(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
-  const owner = await verifyBackofficeOwner(request, env);
-  if (!owner.allowed) {
-    if (owner.unavailable) return responseJson(request, env, { error: "ตรวจสอบสิทธิ์เจ้าของระบบไม่สำเร็จ" }, 502);
-    return responseJson(request, env, { error: "ไม่มีสิทธิ์เข้าถึงข้อมูลหลังบ้าน" }, owner.status || 403);
+  if (!verifyBackofficeOwner(user)) {
+    return responseJson(request, env, { error: "ไม่มีสิทธิ์เข้าถึงข้อมูลหลังบ้าน" }, 403);
   }
   if (!env.DB) return responseJson(request, env, { error: "ฐานข้อมูลยังไม่พร้อม" }, 503);
 
