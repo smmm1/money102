@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
 import type { DocumentRecord } from "./lib/document-api";
+import ArchiveIcon from "./ArchiveIcon";
 
 type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number; verified: boolean };
 type Result = { answer: string; matches: Match[]; notFound: boolean; indexedDocuments?: number; totalDocuments?: number };
@@ -62,8 +63,8 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
   return <>
     {open && <section role="dialog" aria-label="AI ผู้ช่วยเอกสาร" className="backupmilky-ai-popup">
       <header className="backupmilky-ai-popup-header">
-        <div className="backupmilky-ai-popup-brand"><span className="backupmilky-ai-popup-mark">✦</span><span><strong>AI ผู้ช่วยเอกสาร</strong><small>ค้นหาจากคลังส่วนตัวของคุณ</small></span></div>
-        <div className="backupmilky-ai-popup-actions"><a href="/assistant" title="เปิดผู้ช่วยเต็มหน้า">↗</a><button type="button" onClick={() => setOpen(false)} aria-label="ปิดแชต">×</button></div>
+        <div className="backupmilky-ai-popup-brand"><span className="backupmilky-ai-popup-mark"><ArchiveIcon name="sparkles" size={18} /></span><span><strong>AI ผู้ช่วยเอกสาร</strong><small>ค้นหาจากคลังส่วนตัวของคุณ</small></span></div>
+        <div className="backupmilky-ai-popup-actions"><a href="/assistant" title="เปิดผู้ช่วยเต็มหน้า" aria-label="เปิดผู้ช่วยเต็มหน้า"><ArchiveIcon name="arrow-up-right" size={16} /></a><button type="button" onClick={() => setOpen(false)} aria-label="ปิดแชต"><ArchiveIcon name="close" size={16} /></button></div>
       </header>
       <div className="backupmilky-ai-mode" role="group" aria-label="โหมด AI">
         <button type="button" className={mode === "chat" ? "is-active" : ""} onClick={() => { setMode("chat"); setError(""); }}>คุยทั่วไป</button>
@@ -72,7 +73,7 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
       <div className="backupmilky-ai-popup-messages" aria-live="polite">
         {messages.map((message, index) => <article key={index} className={"backupmilky-ai-message " + (message.role === "user" ? "is-user" : "is-assistant")}>
           <p>{message.text}</p>
-          {message.error && message.text.includes("จัดทำดัชนี") && <a className="backupmilky-ai-full-link" href="/assistant">เปิดผู้ช่วยเต็มหน้าเพื่อเตรียมเอกสาร ↗</a>}
+          {message.error && message.text.includes("จัดทำดัชนี") && <a className="backupmilky-ai-full-link" href="/assistant">เปิดผู้ช่วยเต็มหน้าเพื่อเตรียมเอกสาร <ArchiveIcon name="arrow-up-right" size={13} /></a>}
           {message.matches?.length ? <div className="backupmilky-ai-matches">{message.matches.map((match, matchIndex) => <button type="button" key={match.documentId + "-" + matchIndex} onClick={() => { onOpenDocument(match.documentId); setOpen(false); }}><strong>{docName(match.documentId)}</strong><span>{match.page ? "หน้า " + match.page : match.location || "พบข้อมูลที่เกี่ยวข้อง"} · {Math.round(match.confidence * 100)}%</span>{match.quote && <small>“{match.quote}”</small>}</button>)}</div> : null}
         </article>)}
         {busy && <div className="backupmilky-ai-typing"><i/><i/><i/> กำลังค้นเอกสาร…</div>}
@@ -81,12 +82,12 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
       {error && <div className="backupmilky-ai-popup-error">{error}</div>}
       <form className="backupmilky-ai-popup-form" onSubmit={event => { event.preventDefault(); void send(); }}>
         <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} placeholder={mode === "chat" ? "พิมพ์ข้อความเพื่อคุยกับ AI…" : "ถามเกี่ยวกับเอกสารในคลัง…"} rows={1} maxLength={1200} disabled={busy}/>
-        <button type="submit" disabled={busy || !input.trim()} aria-label="ส่งข้อความ">↑</button>
+        <button type="submit" disabled={busy || !input.trim()} aria-label="ส่งข้อความ"><ArchiveIcon name="send" size={16} /></button>
       </form>
       <footer className="backupmilky-ai-popup-foot">{mode === "chat" ? "แชตทั่วไป · ไม่ต้องเลือกเอกสาร" : "โหมดเอกสาร · อ้างอิงจากไฟล์ในคลังของคุณ"}</footer>
     </section>}
     <button type="button" className={"backupmilky-ai-fab " + (open ? "is-open" : "")} onClick={() => { setOpen(value => !value); setError(""); }} aria-label={open ? "ปิด AI ผู้ช่วยเอกสาร" : "เปิด AI ผู้ช่วยเอกสาร"} title="AI ผู้ช่วยเอกสาร">
-      <span aria-hidden="true">{open ? "×" : "✦"}</span><small>AI</small>
+      <span aria-hidden="true"><ArchiveIcon name={open ? "close" : "sparkles"} size={22} /></span><small>AI</small>
     </button>
     <style>{`
       .backupmilky-ai-fab{position:fixed;right:22px;bottom:24px;z-index:1200;width:62px;height:62px;border:0;border-radius:50%;background:#385b43;color:#fff;box-shadow:0 8px 28px #1c382b40;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;font:inherit}
