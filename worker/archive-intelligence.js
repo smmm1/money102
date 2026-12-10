@@ -25,7 +25,7 @@ function bytesToBase64Url(bytes) {
 }
 function randomToken(size = 32) { return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size))); }
 async function encryptShareToken(token, secret) {
-  if (!secret || secret.length < 32) throw new Error("B2_APPLICATION_KEY is not configured");
+  if (!secret || secret.length < 16) throw new Error("B2_APPLICATION_KEY is not configured or is too short");
   const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
   const key = await crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -35,7 +35,7 @@ async function encryptShareToken(token, secret) {
   return bytesToBase64Url(packed);
 }
 async function decryptShareToken(value, secret) {
-  if (!value || !secret || secret.length < 32) return null;
+  if (!value || !secret || secret.length < 16) return null;
   try {
     const packed = Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)), c=>c.charCodeAt(0));
     const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
