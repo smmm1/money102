@@ -100,3 +100,8 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 @media (prefers-reduced-motion: reduce) {
   .papra-empty, .archive-activity-empty-v2, .archive-share-empty-v2 { animation: none; }
 }
+
+/* Uppy already reports byte-level upload progress; animate only its existing progress width. */
+.uppy-StatusBar-progress, .uppy-Dashboard-Item-progress {
+  transition: width 180ms ease;
+}
