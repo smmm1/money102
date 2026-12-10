@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
-const pages = [
+type InventoryRow = { path:string; title?:string; purpose:string; access:string; link?:string; note?:string; alias?:boolean; method?:string };
+const pages: InventoryRow[] = [
   { path:"/", title:"คลังเอกสาร / ภาพรวม", purpose:"หน้าหลักสำหรับเข้าสู่ระบบ ดู ค้นหา อัปโหลด จัดหมวดหมู่ และจัดการเอกสาร", access:"ต้องเข้าสู่ระบบ", link:"/" },
   { path:"/intelligence", title:"เครื่องมือคลัง", purpose:"แดชบอร์ดกิจกรรม จัดการลิงก์รับไฟล์ และลิงก์แชร์ไฟล์", access:"ต้องเข้าสู่ระบบ", link:"/intelligence" },
   { path:"/assistant", title:"ผู้ช่วย AI", purpose:"ค้นหาและวิเคราะห์เอกสาร ดึงข้อมูล และจัดการความสัมพันธ์ของเอกสาร", access:"ต้องเข้าสู่ระบบ", link:"/assistant" },
@@ -10,7 +11,7 @@ const pages = [
   { path:"/?page=intelligence", title:"ทางลัดเครื่องมือคลัง", purpose:"เปิดเครื่องมือคลังผ่าน query parameter", access:"ต้องเข้าสู่ระบบ", link:"/?page=intelligence", alias:true },
   { path:"/?view=backoffice", title:"ทางลัดระบบหลังบ้าน", purpose:"เปิดระบบหลังบ้านผ่าน query parameter", access:"เจ้าของระบบเท่านั้น", link:"/?view=backoffice", alias:true },
 ];
-const endpoints = [
+const endpoints: Array<[string,string,string,string]> = [
   ["GET","/health","ตรวจสอบสถานะ Worker API","สาธารณะ"],
   ["GET / POST","/api/auth/*","ส่งต่อการยืนยันตัวตนไป Auth API เช่น เข้าสู่ระบบ ตรวจ session และออกจากระบบ","ตาม endpoint"],
   ["GET / POST","/api/documents","อ่านรายการเอกสารและอัปโหลดเอกสารใหม่","ต้องเข้าสู่ระบบ"],
@@ -43,7 +44,7 @@ export default function RouteInventory() {
   const [copied,setCopied] = useState("");
   const origin = window.location.origin;
   const records = useMemo(() => {
-    const source = mode === "pages" ? pages : endpoints.map(([method,path,purpose,access])=>({method,path,purpose,access}));
+    const source: InventoryRow[] = mode === "pages" ? pages : endpoints.map(([method,path,purpose,access])=>({method,path,purpose,access}));
     const q=query.trim().toLocaleLowerCase("th-TH");
     return source.filter(row=>[row.path,row.title||"",row.purpose,row.access,row.method||""].join(" ").toLocaleLowerCase("th-TH").includes(q));
   },[mode,query]);
