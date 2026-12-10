@@ -5,6 +5,12 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 import { classifyFile } from "../worker/documents.js";
 
+const workerSource = await readFile(new URL("../src/excel-preview.worker.ts", import.meta.url), "utf8");
+const previewSource = await readFile(new URL("../src/ExcelPreview.tsx", import.meta.url), "utf8");
+assert.match(previewSource, /new Worker\(new URL\("\.\/excel-preview\.worker\.ts", import\.meta\.url\)/, "Excel parser must run in a dedicated module worker");
+assert.doesNotMatch(previewSource, /from ["']exceljs-hardened["']/, "ExcelJS must not be imported into the UI thread");
+assert.match(workerSource, /from ["']exceljs-hardened["']/, "the worker must own the ExcelJS dependency");
+
 const sampleBytes = new Uint8Array(await readFile(new URL("../public/sample-files/16-sales-register.xlsx", import.meta.url)));
 const typoNamedFile = new File([sampleBytes], "sales-register.xlxs");
 const typoClassification = await classifyFile(typoNamedFile, sampleBytes);
@@ -51,6 +57,7 @@ try {
 
   const tabs = page.locator(".excel-sheet-tabs button");
   assert.equal(await tabs.count(), 3, "workbook must render all three worksheets");
+  await page.waitForFunction(() => document.querySelectorAll(".excel-table tbody tr").length === 500, null, { timeout: 30000 });
   assert.equal(await page.locator(".excel-table tbody tr").count(), 500, "first page must render 500 actual worksheet rows");
   assert.ok(await page.locator(".excel-table thead").getByText("AS").count(), "preview must include columns beyond the previous 40-column limit");
   const blankRow = page.locator(".excel-table tbody tr").nth(199);
@@ -58,13 +65,16 @@ try {
   assert.equal(await blankRow.locator("td").first().textContent(), "", "blank rows must not be collapsed out of the worksheet");
 
   await page.getByRole("button", { name: "ถัดไป" }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".excel-table tbody tr").length === 121, null, { timeout: 30000 });
   assert.equal(await page.locator(".excel-table tbody tr").count(), 121, "second page must include every remaining worksheet row");
   assert.ok(await page.getByText("R620C45").count(), "last dense row and last column must be accessible");
   assert.ok(await page.getByText("SPARSE_AS_621").count(), "sparse far-right column values must be accessible");
 
   await tabs.nth(1).click();
+  await page.waitForFunction(() => document.querySelectorAll(".excel-table tbody tr").length > 0, null, { timeout: 30000 });
   assert.ok(await page.locator(".excel-table tbody tr").count() > 0, "second worksheet must render data rows");
   await tabs.nth(2).click();
+  await page.waitForFunction(() => document.querySelectorAll(".excel-table tbody tr").length > 0, null, { timeout: 30000 });
   assert.ok(await page.locator(".excel-table tbody tr").count() > 0, "third worksheet must render data rows");
   assert.deepEqual(pageErrors, [], "browser must not throw while loading the Excel preview");
 
