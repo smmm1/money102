@@ -116,7 +116,9 @@ async function callGemini(request, env, contents, generationConfig = {}, systemI
   let raw = "";
   let payload = {};
   const requestBody = JSON.stringify({ contents, generationConfig, systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 4000) }] } });
-  const maxAttempts = 3;
+  // Gemini 503/429 overloads are transient. Retry with bounded exponential
+  // backoff so short capacity spikes do not immediately fail the user's chat.
+  const maxAttempts = 4;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       if (env.AI_SERVICE?.fetch) {
@@ -135,7 +137,7 @@ async function callGemini(request, env, contents, generationConfig = {}, systemI
     } catch (error) {
       console.error("archive_ai_upstream_fetch_failed", { host: new URL(authUrl).host, name: error?.name || "Error", attempt });
       if (attempt < maxAttempts) {
-        await new Promise(resolve => setTimeout(resolve, 350 * attempt));
+        await new Promise(resolve => setTimeout(resolve, Math.min(4000, 800 * (2 ** (attempt - 1)))));
         continue;
       }
       throw Object.assign(new Error("เชื่อมต่อ AI Worker ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อระหว่างระบบ"), { status: 502, code: "AI_WORKER_FETCH_FAILED" });
@@ -150,14 +152,19 @@ async function callGemini(request, env, contents, generationConfig = {}, systemI
     );
     if (!response.ok && overloaded && attempt < maxAttempts) {
       console.warn("archive_ai_gemini_overloaded_retry", { status: response.status, attempt, code: payload.code || null });
-      await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+      const retryAfter = Number(response.headers.get("Retry-After") || 0);
+      const backoff = Math.min(5000, retryAfter > 0 ? retryAfter * 1000 : 1000 * (2 ** (attempt - 1)));
+      await new Promise(resolve => setTimeout(resolve, backoff));
       continue;
     }
     break;
   }
   if (!response.ok) {
     const upstreamError = typeof payload.error === "string" ? payload.error : typeof payload.error?.message === "string" ? payload.error.message : "";
-    const safeMessage = upstreamError.slice(0, 300);
+    const isGeminiOverload = response.status === 429 || response.status === 503 || /high demand|temporarily unavailable|overloaded|resource exhausted|try again later/i.test(upstreamError);
+    const safeMessage = isGeminiOverload
+      ? "Gemini กำลังมีผู้ใช้งานหนาแน่น ระบบลองเชื่อมต่อซ้ำแล้วแต่ยังไม่สำเร็จ กรุณารอสักครู่แล้วส่งข้อความเดิมอีกครั้ง"
+      : upstreamError.slice(0, 300);
     const message = safeMessage || (response.status === 404
       ? "ไม่พบเส้นทาง AI บน AI Worker"
       : response.status === 401 ? "เซสชันไม่ผ่านการตรวจสอบที่ AI Worker"
