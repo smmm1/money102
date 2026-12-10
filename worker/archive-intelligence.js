@@ -141,7 +141,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
         (SELECT GROUP_CONCAT(t.name, ', ') FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id AND t.owner_id=ti.owner_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id) AS tags
       FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id
       WHERE d.owner_id=? AND d.deleted_at IS NULL AND
-        (d.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\\' COLLATE NOCASE))
+        (d.name LIKE ? ESCAPE '\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\' COLLATE NOCASE))
       ORDER BY d.updated_at DESC LIMIT 100
     `).bind(user.id,like,like,like,like,like).all();
     return json(request,env,{results:rows.results || [],query:q});
@@ -262,6 +262,14 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   }
 
   return json(request,env,{error:"ไม่รองรับคำขอนี้"},404);
+}
+
+export async function cleanupExpiredArchiveShares(env) {
+  if (!env.DB) return;
+  const now = new Date().toISOString();
+  await ensureSchema(env.DB);
+  await env.DB.prepare("DELETE FROM document_share_access WHERE expires_at<=?").bind(now).run();
+  await env.DB.prepare("DELETE FROM document_activity WHERE created_at<?").bind(new Date(Date.now()-365*86400000).toISOString()).run();
 }
 
 export async function handlePublicShareRequest(request, env) {
