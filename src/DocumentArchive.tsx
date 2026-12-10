@@ -22,7 +22,7 @@ import ImagePreview from "./ImagePreview";
 import MediaPreview from "./MediaPreview";
 import DOMPurify from "dompurify";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
-import { convertDocument, getExportOptions } from "./lib/file-converter";
+import { convertDocument, getExportOptions, printDocumentAsPdf } from "./lib/file-converter";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
 const folderIconOptions = [
@@ -504,6 +504,12 @@ export default function DocumentArchive() {
         sourceBlob = await documents.openContentBlob(downloadTarget.id);
       }
       const result = await convertDocument(sourceBlob, downloadTarget.name, downloadFormat);
+      if ("printHtml" in result && result.printHtml) {
+        printDocumentAsPdf(result.printHtml);
+        setDownloadTarget(null);
+        setNotice("เปิดหน้าพิมพ์แล้ว เลือก “บันทึกเป็น PDF” เพื่อดาวน์โหลด");
+        return;
+      }
       const url = URL.createObjectURL(result.blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -1052,8 +1058,11 @@ export default function DocumentArchive() {
             <select id="papra-export-format" value={downloadFormat} onChange={(event) => setDownloadFormat(event.target.value)} disabled={exporting}>
               {getExportOptions(downloadTarget.name).map((option) => <option key={option.extension} value={option.extension}>{option.label} · {option.description}</option>)}
             </select>
-            {downloadFormat === "png" && fileExtension(downloadTarget.name) === "pdf" && <p className="papra-export-note">PDF หลายหน้าจะส่งออกเฉพาะหน้าแรกเป็น PNG</p>}
+            {fileExtension(downloadTarget.name) === "pdf" && ["png", "jpg"].includes(downloadFormat) && <p className="papra-export-note">PDF หลายหน้าจะส่งออกเฉพาะหน้าแรกเป็นภาพ</p>}
+            {fileExtension(downloadTarget.name) === "pdf" && ["docx", "txt"].includes(downloadFormat) && <p className="papra-export-note">ดึงเฉพาะข้อความที่เลือกได้จาก PDF รูปแบบ ตาราง และภาพสแกนอาจไม่ถูกถอดออกมาครบ</p>}
             {downloadFormat === "csv" && ["xlsx", "xlsm"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">ส่งออกเฉพาะชีตแรกของ Excel เป็น CSV</p>}
+            {downloadFormat === "pdf" && ["xlsx", "xlsm", "csv", "tsv", "docx", "txt", "md", "json", "log", "yaml", "yml", "ini", "conf", "sql", "env"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">จะเปิดหน้าพิมพ์ของเบราว์เซอร์ จากนั้นเลือก “บันทึกเป็น PDF” รูปแบบอาจต่างจากต้นฉบับบางส่วน</p>}
+            {["gif"].includes(fileExtension(downloadTarget.name)) && ["png", "jpg", "webp", "pdf"].includes(downloadFormat) && <p className="papra-export-note">ภาพเคลื่อนไหวจะถูกแปลงเป็นภาพนิ่งเฟรมแรก</p>}
             <p className="papra-export-note">ไฟล์ต้นฉบับจะไม่ถูกแก้ไข การแปลงจะสร้างไฟล์ใหม่ให้ดาวน์โหลด</p>
           </div>
           <footer><button type="button" className="papra-button" onClick={() => setDownloadTarget(null)} disabled={exporting}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void performExport()} disabled={exporting}>{exporting ? "กำลังแปลงไฟล์…" : "ดาวน์โหลดไฟล์"}</button></footer>
