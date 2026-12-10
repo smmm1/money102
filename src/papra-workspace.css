@@ -330,3 +330,11 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .papra-mobile-bottom-nav button.is-active>small { font-weight:700; }
   .papra-main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
 }
+
+
+/* Owner backoffice navigation */
+.backoffice-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.backoffice-tabs button{appearance:none;border:1px solid var(--papra-border,#e3e5df);background:var(--papra-surface,#fff);color:var(--papra-text,#292d29);border-radius:10px;padding:10px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.backoffice-tabs button:hover{border-color:var(--papra-accent,#78927b)}
+.backoffice-tabs button.is-active{background:var(--papra-accent-soft,#e8eee8);border-color:var(--papra-accent,#78927b);color:var(--papra-text,#292d29)}
+@media(max-width:640px){.backoffice-tabs{display:grid;grid-template-columns:1fr 1fr}.backoffice-tabs button{padding:10px 8px;font-size:12px}}
