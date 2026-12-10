@@ -198,13 +198,35 @@ export default {
         if (generationConfig.responseMimeType && config.responseSchema && typeof config.responseSchema === "object") generationConfig.responseSchema = config.responseSchema;
         const model = typeof env.GEMINI_MODEL === "string" && /^[a-zA-Z0-9._-]{3,80}$/.test(env.GEMINI_MODEL) ? env.GEMINI_MODEL : "gemini-3.8-flash";
         const target = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(env.AI_API_KEY);
-        const upstream = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: safeContents, ...(systemInstructionText ? { systemInstruction: { parts: [{ text: systemInstructionText }] } } : {}), generationConfig }) });
-        const result = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) {
-          console.error("Gemini request failed", { status: upstream.status, userId: user.id, message: result?.error?.message?.slice(0, 300) });
-          return json(request, env, { error: upstream.status === 429 ? "โควตา Gemini เต็มหรือใช้งานถี่เกินไป" : "Gemini ประมวลผลไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า API Key และสิทธิ์ของโมเดล" }, upstream.status === 429 ? 429 : 502);
+        let upstream;
+        try {
+          upstream = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: safeContents, ...(systemInstructionText ? { systemInstruction: { parts: [{ text: systemInstructionText }] } } : {}), generationConfig }) });
+        } catch (error) {
+          const requestId = crypto.randomUUID();
+          console.error("Gemini network failure", { requestId, userId: user.id, model, name: error?.name || "Error" });
+          return json(request, env, { error: "เชื่อมต่อ Google Gemini ไม่สำเร็จ ตรวจสอบการเชื่อมต่อจาก AI Worker", code: "GEMINI_FETCH_FAILED", requestId }, 502);
         }
-        return json(request, env, { candidates: result.candidates || [], usageMetadata: result.usageMetadata || null });
+        const raw = await upstream.text();
+        let result = {};
+        try { result = raw ? JSON.parse(raw) : {}; } catch {}
+        if (!upstream.ok) {
+          const providerMessage = typeof result?.error?.message === "string" ? result.error.message.slice(0, 300) : "";
+          const code = upstream.status === 429 ? "GEMINI_QUOTA" : upstream.status === 403 ? "GEMINI_PERMISSION_DENIED" : upstream.status === 401 ? "GEMINI_API_KEY_REJECTED" : upstream.status === 404 ? "GEMINI_MODEL_NOT_FOUND" : upstream.status === 400 ? "GEMINI_INVALID_REQUEST" : "GEMINI_HTTP_ERROR";
+          const safeMessage = upstream.status === 429 ? "โควตา Gemini เต็มหรือใช้งานถี่เกินไป" : upstream.status === 403 ? "Google Gemini ปฏิเสธสิทธิ์ของ API Key หรือโปรเจกต์" : upstream.status === 401 ? "Google Gemini ไม่ยอมรับ API Key" : upstream.status === 404 ? "ไม่พบโมเดล Gemini ที่ตั้งค่าไว้: " + model : upstream.status === 400 ? "รูปแบบคำขอไม่ตรงกับ Gemini API" : "Gemini ตอบกลับด้วยข้อผิดพลาด";
+          console.error("Gemini request failed", { status: upstream.status, userId: user.id, model, code, providerMessage });
+          return json(request, env, { error: safeMessage + " (HTTP " + upstream.status + ")" + (providerMessage ? ": " + providerMessage : ""), code, model }, upstream.status === 429 ? 429 : 502);
+        }
+        if (!raw || !Array.isArray(result?.candidates)) {
+          const requestId = crypto.randomUUID();
+          console.error("Gemini returned invalid payload", { requestId, userId: user.id, model, contentType: upstream.headers.get("content-type") || "", bytes: raw.length });
+          return json(request, env, { error: "Gemini ส่งข้อมูลตอบกลับที่อ่านไม่ได้", code: "GEMINI_INVALID_RESPONSE", requestId }, 502);
+        }
+        if (!result.candidates.length) {
+          const requestId = crypto.randomUUID();
+          console.error("Gemini returned no candidates", { requestId, userId: user.id, model, promptFeedback: result.promptFeedback?.blockReason || null });
+          return json(request, env, { error: "Gemini ไม่ได้สร้างคำตอบ อาจติดตัวกรองความปลอดภัยหรือคำขอว่าง", code: "GEMINI_EMPTY_CANDIDATES", requestId }, 502);
+        }
+        return json(request, env, { candidates: result.candidates, usageMetadata: result.usageMetadata || null, modelVersion: result.modelVersion || model });
       }
 
       if (url.pathname === "/api/site/visit" && request.method === "POST") {
