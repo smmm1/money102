@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
 
 type Tag = { id: string; name: string; color: string; file_count?: number };
-type Doc = { id: string; name: string; kind: string; size_bytes: number; folder_id?: string | null; tags?: string };
+type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; folder_id?: string | null; tags?: string };
 type Activity = { id: string; document_id: string | null; document_name: string; action: string; created_at: string; details?: Record<string, unknown> };
 type Share = { id: string; document_id: string; document_name: string; expires_at: string; allow_download: number; password_protected: number; revoked_at: string | null; access_count: number; url?: string };
 type Storage = { usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
@@ -29,7 +29,14 @@ export default function ArchiveIntelligence() {
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [tab,setTab] = useState<Tab>("ค้นหา");
   const [query,setQuery] = useState("");
+  const [kindFilter,setKindFilter] = useState("");
+  const [extensionFilter,setExtensionFilter] = useState("");
+  const [dateFrom,setDateFrom] = useState("");
+  const [dateTo,setDateTo] = useState("");
+  const [minSizeMb,setMinSizeMb] = useState("");
+  const [maxSizeMb,setMaxSizeMb] = useState("");
   const [results,setResults] = useState<Doc[]>([]);
+  const [preview,setPreview] = useState<{doc:Doc;url:string}|null>(null);
   const [tags,setTags] = useState<Tag[]>([]);
   const [activity,setActivity] = useState<Activity[]>([]);
   const [analytics,setAnalytics] = useState<Analytics | null>(null);
@@ -76,10 +83,41 @@ export default function ArchiveIntelligence() {
 
   const search = async () => {
     setBusy(true); setError("");
-    try { const data=await request<{results:Doc[]}>("/api/archive/search?q="+encodeURIComponent(query)); setResults(data.results || []); }
+    try {
+      const params = new URLSearchParams();
+      if(query.trim()) params.set("q",query.trim());
+      if(kindFilter) params.set("kind",kindFilter);
+      if(extensionFilter.trim()) params.set("ext",extensionFilter.trim().replace(/^\./,""));
+      if(dateFrom) params.set("from",dateFrom);
+      if(dateTo) params.set("to",dateTo);
+      if(minSizeMb) params.set("minBytes",String(Math.round(Number(minSizeMb)*1024*1024)));
+      if(maxSizeMb) params.set("maxBytes",String(Math.round(Number(maxSizeMb)*1024*1024)));
+      const data=await request<{results:Doc[]}>("/api/archive/search?"+params.toString());
+      setResults(data.results || []);
+    }
     catch(e){setError(e instanceof Error?e.message:"ค้นหาไม่สำเร็จ");}
     finally{setBusy(false);}
   };
+
+  const openResult = async (doc:Doc) => {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(base+"/api/documents/"+encodeURIComponent(doc.id)+"/content",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+      if(!response.ok) {
+        const payload=await response.json().catch(()=>({}));
+        throw new Error(payload.error || "เปิดไฟล์ไม่สำเร็จ");
+      }
+      const source=await response.blob();
+      const blob=new Blob([source],{type:doc.mime_type || source.type || "application/octet-stream"});
+      const url=URL.createObjectURL(blob);
+      setPreview(old=>{if(old)URL.revokeObjectURL(old.url);return {doc,url};});
+    } catch(e) { setError(e instanceof Error?e.message:"เปิดไฟล์ไม่สำเร็จ"); }
+    finally { setBusy(false); }
+  };
+
+  const closePreview = () => setPreview(old=>{if(old)URL.revokeObjectURL(old.url);return null;});
+
+  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview.url);},[preview]);
 
   const createTag = async () => {
     if(!tagName.trim()) return;
@@ -133,10 +171,20 @@ export default function ArchiveIntelligence() {
       {error && <p role="alert" style={{padding:12,borderRadius:10,background:"#fff0ed",color:"#9b3528"}}>{error}</p>}
       {tab==="ค้นหา" && <section className="papra-card" style={{padding:20,borderRadius:16,background:"white"}}>
         <h2 style={{marginTop:0}}>ค้นหาเอกสาร</h2><p style={{opacity:.7}}>ค้นจากชื่อไฟล์ ประเภท MIME และป้ายกำกับ พร้อมรองรับข้อความที่มีการจัดทำดัชนีไว้</p>
-        <form onSubmit={e=>{e.preventDefault();void search();}} style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="พิมพ์ชื่อไฟล์ คำ หรือประเภท..." style={{flex:"1 1 260px",padding:12,border:"1px solid #ddd",borderRadius:9}}/><button className="papra-button papra-primary" disabled={busy||!query.trim()}>ค้นหา</button></form>
+        <form onSubmit={e=>{e.preventDefault();void search();}} style={{display:"grid",gap:10}}>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาชื่อ เนื้อหา ป้ายกำกับ หรือโฟลเดอร์..." style={{flex:"1 1 260px",padding:12,border:"1px solid #ddd",borderRadius:9}}/><button className="papra-button papra-primary" disabled={busy}>ค้นหา</button></div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8}}>
+            <select aria-label="ประเภทไฟล์" value={kindFilter} onChange={e=>setKindFilter(e.target.value)} style={{padding:9,border:"1px solid #ddd",borderRadius:8}}><option value="">ทุกประเภท</option><option value="PDF">PDF</option><option value="Excel">Excel</option><option value="Word">Word</option><option value="รูปภาพ">รูปภาพ</option><option value="อื่นๆ">อื่นๆ</option></select>
+            <input aria-label="นามสกุลไฟล์" value={extensionFilter} onChange={e=>setExtensionFilter(e.target.value)} placeholder="นามสกุล เช่น pdf" style={{padding:9,border:"1px solid #ddd",borderRadius:8}}/>
+            <input aria-label="ตั้งแต่วันที่" type="date" value={dateFrom} onChange={e=>setDateFrom(e.target.value)} style={{padding:9,border:"1px solid #ddd",borderRadius:8}}/>
+            <input aria-label="ถึงวันที่" type="date" value={dateTo} onChange={e=>setDateTo(e.target.value)} style={{padding:9,border:"1px solid #ddd",borderRadius:8}}/>
+            <input aria-label="ขนาดขั้นต่ำ MB" type="number" min="0" step="0.1" value={minSizeMb} onChange={e=>setMinSizeMb(e.target.value)} placeholder="ขนาดขั้นต่ำ MB" style={{padding:9,border:"1px solid #ddd",borderRadius:8}}/>
+            <input aria-label="ขนาดสูงสุด MB" type="number" min="0" step="0.1" value={maxSizeMb} onChange={e=>setMaxSizeMb(e.target.value)} placeholder="ขนาดสูงสุด MB" style={{padding:9,border:"1px solid #ddd",borderRadius:8}}/>
+          </div>
+        </form>
         <div style={{marginTop:16,display:"grid",gap:8}}>{results.map(doc=><article key={doc.id} style={{padding:12,border:"1px solid #e7e7e2",borderRadius:10,display:"grid",gap:8}}>
           <strong>{doc.name}</strong><small style={{opacity:.65}}>{doc.kind} · {bytesLabel(doc.size_bytes)} · {doc.tags || "ไม่มีป้ายกำกับ"}</small>
-          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><select aria-label={"ป้ายกำกับของ "+doc.name} multiple value={selectedTagsByDoc[doc.id] ?? tags.filter(t=>(doc.tags || "").split(", ").includes(t.name)).map(t=>t.id)} onChange={e=>setSelectedTagsByDoc(old=>({...old,[doc.id]:Array.from(e.target.selectedOptions,o=>o.value)}))} style={{minWidth:220,padding:8,border:"1px solid #ddd",borderRadius:8}}>{tags.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="papra-button" type="button" onClick={()=>void applyTags(doc)} disabled={busy}>บันทึกป้ายกำกับ</button><a className="papra-button" href={"/"}>เปิดในคลัง</a></div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><select aria-label={"ป้ายกำกับของ "+doc.name} multiple value={selectedTagsByDoc[doc.id] ?? tags.filter(t=>(doc.tags || "").split(", ").includes(t.name)).map(t=>t.id)} onChange={e=>setSelectedTagsByDoc(old=>({...old,[doc.id]:Array.from(e.target.selectedOptions,o=>o.value)}))} style={{minWidth:220,padding:8,border:"1px solid #ddd",borderRadius:8}}>{tags.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="papra-button" type="button" onClick={()=>void applyTags(doc)} disabled={busy}>บันทึกป้ายกำกับ</button><button className="papra-button" type="button" onClick={()=>void openResult(doc)} disabled={busy}>ดูตัวอย่าง</button></div>
         </article>)}</div>
       </section>}
       {tab==="ป้ายกำกับ" && <section style={{padding:20,borderRadius:16,background:"white"}}><h2 style={{marginTop:0}}>ป้ายกำกับอัจฉริยะ</h2><p style={{opacity:.7}}>ป้ายกำกับช่วยจัดกลุ่มเอกสารข้ามโฟลเดอร์ โดยไม่ต้องย้ายไฟล์ต้นฉบับ</p>
@@ -146,7 +194,12 @@ export default function ArchiveIntelligence() {
       {tab==="กิจกรรม" && <section style={{padding:20,borderRadius:16,background:"white"}}><h2 style={{marginTop:0}}>ประวัติการใช้งาน</h2><div style={{display:"grid",gap:10}}>{activity.map(item=><article key={item.id} style={{display:"flex",justifyContent:"space-between",gap:12,borderBottom:"1px solid #eee",paddingBottom:10}}><div><strong>{item.document_name}</strong><div style={{opacity:.68,fontSize:13}}>{actionLabel[item.action]||item.action}</div></div><time style={{fontSize:12,opacity:.65}}>{new Date(item.created_at).toLocaleString("th-TH")}</time></article>)}{!activity.length&&<p>ยังไม่มีประวัติการใช้งาน</p>}</div></section>}
       {tab==="พื้นที่จัดเก็บ" && analytics && <section style={{display:"grid",gap:14}}><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12}}>{[{label:"ไฟล์ทั้งหมด",value:analytics.summary.files},{label:"พื้นที่ตามข้อมูลไฟล์",value:bytesLabel(analytics.summary.bytes)},{label:"พื้นที่จริงใน B2",value:storage?bytesLabel(storage.usedBytes):"—"},{label:"B2 file versions",value:storage?storage.fileVersions.toLocaleString("th-TH"):"—"},{label:"ขนาดเฉลี่ย",value:bytesLabel(analytics.summary.average_bytes)},{label:"ไฟล์ใหญ่ที่สุด",value:bytesLabel(analytics.summary.largest_bytes)}].map(x=><article key={x.label} style={{background:"white",padding:18,borderRadius:14}}><small style={{opacity:.65}}>{x.label}</small><h2 style={{margin:"8px 0 0"}}>{x.value}</h2></article>)}</div>
         <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>แยกตามประเภท</h2>{analytics.kinds.map(k=><div key={k.kind} style={{display:"grid",gridTemplateColumns:"90px 1fr auto",gap:10,alignItems:"center",margin:"12px 0"}}><strong>{k.kind}</strong><div style={{height:9,background:"#eee",borderRadius:10,overflow:"hidden"}}><div style={{height:"100%",width:(analytics.summary.bytes?Math.min(100,k.bytes/analytics.summary.bytes*100):0)+"%",background:"#78927B"}}/></div><small>{bytesLabel(k.bytes)} · {k.files} ไฟล์</small></div>)}</article>
-        <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>ไฟล์ที่ใช้พื้นที่มาก</h2>{analytics.largest.map(d=><div key={d.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{d.name}</span><strong>{bytesLabel(d.size_bytes)}</strong></div>)}<p style={{opacity:.65,fontSize:13}}>ระบบป้องกันไฟล์ซ้ำด้วย SHA-256 ตั้งแต่ขั้นตอนอัปโหลดอยู่แล้ว · B2 ใช้พื้นที่ {storage?storage.freeUsagePercent+"% ของโควตาฟรี":"ยังอ่านข้อมูลไม่ได้"}</p></article>
+        <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>ไฟล์ที่ใช้พื้นที่มาก</h2>{analytics.largest.map(d=><div key={d.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{d.name}</span><strong>{bytesLabel(d.size_bytes)}</strong></div>)}<p style={{opacity:.65,fontSize:13}}>ระบบป้องกันไฟล์ซ้ำด้วย SHA-256 ตั้งแต่ขั้นตอนอัปโหลดอยู่แล้ว · B2 ใช้พื้นที่ {storage?storage.freeUsagePercent+"% ของโควตาฟรี":"ยังอ่านข้อมูลไม่ได้"}</p>
+        <h3>ตรวจพบไฟล์ซ้ำในข้อมูลเดิม</h3>
+        <p>พื้นที่ที่อาจประหยัดได้ประมาณ <strong>{bytesLabel(analytics.potentialDuplicateBytes)}</strong> โดยนับเฉพาะสำเนาส่วนเกิน</p>
+        {analytics.duplicateGroups.map(group=><div key={group.sha256} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"8px 0",borderBottom:"1px solid #eee"}}><span>{group.copies} สำเนา</span><strong>{bytesLabel(group.bytes)} รวม</strong></div>)}
+        {!analytics.duplicateGroups.length&&<small>ไม่พบไฟล์ซ้ำในคลังปัจจุบัน</small>}
+        </article>
       </section>}
       {tab==="แชร์ไฟล์" && <section style={{display:"grid",gap:14}}><article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>สร้างลิงก์แชร์ที่ปลอดภัย</h2><label style={{display:"grid",gap:6,marginBottom:12}}>เลือกเอกสาร<select value={selectedDoc} onChange={e=>setSelectedDoc(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="">เลือกไฟล์</option>{activeDocs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label style={{display:"grid",gap:6,marginBottom:12}}>หมดอายุ<select value={expiry} onChange={e=>setExpiry(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
@@ -157,5 +210,13 @@ export default function ArchiveIntelligence() {
       </article>
       <article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>ลิงก์ที่สร้างไว้</h2>{shares.map(s=><div key={s.id} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"12px 0",borderBottom:"1px solid #eee"}}><div><strong>{s.document_name}</strong><div style={{fontSize:12,opacity:.65}}>หมดอายุ {new Date(s.expires_at).toLocaleString("th-TH")} · เปิด {s.access_count} ครั้ง · {s.password_protected?"มีรหัสผ่าน":"ไม่มีรหัสผ่าน"}</div></div>{s.revoked_at?<small>เพิกถอนแล้ว</small>:<button className="papra-button" type="button" onClick={()=>void revoke(s.id)} disabled={busy}>เพิกถอน</button>}</div>)}</article></section>}
     </section>
+      {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:200,background:"#111b",display:"grid",placeItems:"center",padding:16}}>
+        <div onClick={e=>e.stopPropagation()} style={{width:"min(1000px,100%)",height:"85vh",background:"white",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+          <header style={{display:"flex",justifyContent:"space-between",padding:14,borderBottom:"1px solid #eee"}}><strong>{preview.doc.name}</strong><button type="button" onClick={closePreview}>ปิด</button></header>
+          <div style={{flex:1,minHeight:0,padding:12}}>
+            {preview.doc.mime_type?.startsWith("image/") ? <img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",objectFit:"contain"}}/> : preview.doc.mime_type==="application/pdf" ? <iframe title={preview.doc.name} src={preview.url} style={{width:"100%",height:"100%",border:0}}/> : <a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a>}
+          </div>
+        </div>
+      </div>}
   </main>;
 }
