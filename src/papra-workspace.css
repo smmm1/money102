@@ -373,3 +373,6 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .admin-console>section[style] button{transition:background .15s,border-color .15s}
 .admin-console-footer{max-width:1480px;margin:34px auto 0;padding-top:14px;border-top:1px solid #dce4dc;color:#879389;font-size:9px;font-weight:700;letter-spacing:1.4px;text-align:right}
 @media(max-width:640px){.admin-console{padding:0 12px 26px}.admin-console-header{min-height:66px}.admin-console-access{font-size:8px;padding:6px 7px}.admin-console-intro{padding:24px 0 18px}}
+
+.papra-account-menu-link{display:flex;align-items:center;justify-content:space-between;padding:8px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;text-decoration:none;font-size:12px;cursor:pointer}
+.papra-account-menu-link:hover{background:var(--hover)}
