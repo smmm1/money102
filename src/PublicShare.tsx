@@ -26,6 +26,7 @@ export default function PublicShare() {
   const [previewText,setPreviewText]=useState<string|null>(null);
   const [previewHtml,setPreviewHtml]=useState("");
   const [previewLoading,setPreviewLoading]=useState(false);
+  const [docxPreviewDone,setDocxPreviewDone]=useState(false);
   const [previewError,setPreviewError]=useState("");
 
   useEffect(()=>{
@@ -54,7 +55,7 @@ export default function PublicShare() {
   const csvRows=useMemo(()=>previewText!==null&&["csv","tsv"].includes(extension)?parseCsvRows(previewText):[],[previewText,extension]);
 
   const openFile=async (access=accessToken)=>{
-    setBusy(true);setError("");setPreviewError("");setPreviewText(null);setPreviewHtml("");setPreviewLoading(false);
+    setBusy(true);setError("");setPreviewError("");setPreviewText(null);setPreviewHtml("");setPreviewLoading(false);setDocxPreviewDone(false);
     try {
       const response=await fetch(base+"/api/public-shares/"+encodeURIComponent(token)+"/content",{headers:access?{Authorization:"Bearer "+access}:{},cache:"no-store"});
       if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"เปิดไฟล์ไม่สำเร็จ");}
@@ -70,7 +71,7 @@ export default function PublicShare() {
         try{
           const {default:mammoth}=await import("mammoth");
           const result=await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});
-          setPreviewHtml(DOMPurify.sanitize(result.value));
+          setPreviewHtml(DOMPurify.sanitize(result.value));setDocxPreviewDone(true);
         }catch(e){setPreviewError(e instanceof Error?e.message:"อ่านเอกสาร Word ไม่สำเร็จ");}
         finally{setPreviewLoading(false);}
       }
@@ -109,7 +110,7 @@ export default function PublicShare() {
               :isPdf?<Suspense fallback={<div style={{padding:24,textAlign:"center"}}>กำลังโหลด PDF…</div>}><PdfPreview src={fileUrl}/></Suspense>
               :isExcel?<Suspense fallback={<div style={{padding:24,textAlign:"center"}}>กำลังโหลด Excel…</div>}><ExcelPreview src={fileUrl} file={fileBlob||undefined}/></Suspense>
               :isMedia?<MediaPreview src={fileUrl} mimeType={share.mimeType} name={share.name}/>
-              :isDocx?<div style={{padding:24,textAlign:"center"}}>กำลังเตรียมตัวอย่าง Word…</div>
+              :isDocx?<div style={{padding:24,textAlign:"center",color:"#758077"}}>{docxPreviewDone?"เอกสารนี้ไม่มีเนื้อหาที่แสดงตัวอย่างได้":"กำลังเตรียมตัวอย่าง Word…"}</div>
               :<div style={{padding:24,textAlign:"center",color:"#758077"}}>ไฟล์ชนิดนี้ยังไม่มีตัวแสดงตัวอย่างในเบราว์เซอร์ สามารถดาวน์โหลดไฟล์ต้นฉบับได้หากเจ้าของอนุญาต</div>}
           </div>
           <div style={{display:"flex",gap:10,marginTop:14,flexWrap:"wrap"}}>
