@@ -12,7 +12,7 @@ import {
   validateSession,
   type SessionUser,
 } from "./lib/auth-api";
-import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
+import { formatDocumentSize, type DocumentRecord, type FolderRecord } from "./lib/document-api";
 import ArchiveAssistantPopup from "./ArchiveAssistantPopup";
 const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
@@ -181,7 +181,7 @@ export default function DocumentArchive() {
   });
   const [contextMenu, setContextMenu] = useState<
     | { type: "file"; doc: DocumentRecord; x: number; y: number }
-    | { type: "folder"; folder: (typeof documents.folders)[number]; x: number; y: number }
+    | { type: "folder"; folder: FolderRecord; x: number; y: number }
     | null
   >(null);
   useEffect(() => { try { localStorage.setItem("backupmilky.view-mode", viewMode); } catch {} }, [viewMode]);
@@ -415,7 +415,7 @@ export default function DocumentArchive() {
     event.stopPropagation();
     setContextMenu({ type: "file", doc, x: event.clientX, y: event.clientY });
   };
-  const showFolderContextMenu = (event: React.MouseEvent, folder: (typeof documents.folders)[number]) => {
+  const showFolderContextMenu = (event: React.MouseEvent, folder: FolderRecord) => {
     event.preventDefault();
     event.stopPropagation();
     setContextMenu({ type: "folder", folder, x: event.clientX, y: event.clientY });
@@ -426,7 +426,7 @@ export default function DocumentArchive() {
     const y = Math.min(event.clientY || 80, window.innerHeight - 330);
     setContextMenu(type === "file"
       ? { type, doc: item as DocumentRecord, x: Math.max(8, x), y: Math.max(8, y) }
-      : { type, folder: item as (typeof documents.folders)[number], x: Math.max(8, x), y: Math.max(8, y) });
+      : { type, folder: item as FolderRecord, x: Math.max(8, x), y: Math.max(8, y) });
   };
   const downloadDocument = async (doc: DocumentRecord) => {
     try {
