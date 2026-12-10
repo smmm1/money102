@@ -22,6 +22,7 @@ import ImagePreview from "./ImagePreview";
 import MediaPreview from "./MediaPreview";
 import DOMPurify from "dompurify";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
+import { convertDocument, getExportOptions } from "./lib/file-converter";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
 const folderIconOptions = [
@@ -163,6 +164,9 @@ export default function DocumentArchive() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
+  const [downloadTarget, setDownloadTarget] = useState<DocumentRecord | null>(null);
+  const [downloadFormat, setDownloadFormat] = useState("original");
+  const [exporting, setExporting] = useState(false);
   useEffect(() => {
     if (!selected) return;
     const previousOverflow = document.body.style.overflow;
@@ -483,17 +487,37 @@ export default function DocumentArchive() {
       : { type, folder: item as FolderRecord, x: Math.max(8, x), y: Math.max(8, y) });
   };
   const downloadDocument = async (doc: DocumentRecord) => {
+    setDownloadTarget(doc);
+    setDownloadFormat("original");
+  };
+  const performExport = async () => {
+    if (!downloadTarget || exporting) return;
+    setExporting(true);
     try {
-      const sample = sampleFiles.find((item) => item.id === doc.id);
-      const blob = sample ? await (await fetch(sample.publicUrl)).blob() : await documents.openContentBlob(doc.id);
-      const url = URL.createObjectURL(blob);
+      const sample = sampleFiles.find((item) => item.id === downloadTarget.id);
+      let sourceBlob: Blob;
+      if (sample) {
+        const response = await fetch(sample.publicUrl);
+        if (!response.ok) throw new Error("อ่านไฟล์ต้นฉบับไม่สำเร็จ");
+        sourceBlob = await response.blob();
+      } else {
+        sourceBlob = await documents.openContentBlob(downloadTarget.id);
+      }
+      const result = await convertDocument(sourceBlob, downloadTarget.name, downloadFormat);
+      const url = URL.createObjectURL(result.blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = doc.name;
+      anchor.download = result.filename;
+      document.body.appendChild(anchor);
       anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setDownloadTarget(null);
+      setNotice(downloadFormat === "original" || downloadFormat === fileExtension(downloadTarget.name) ? "เริ่มดาวน์โหลดไฟล์แล้ว" : "แปลงไฟล์และเริ่มดาวน์โหลดแล้ว");
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "ดาวน์โหลดไฟล์ไม่สำเร็จ");
+      setNotice(cause instanceof Error ? cause.message : "แปลงหรือดาวน์โหลดไฟล์ไม่สำเร็จ");
+    } finally {
+      setExporting(false);
     }
   };
   const runFileContextAction = async (action: "open" | "pin" | "rename" | "move" | "download" | "trash" | "restore" | "permanent", doc: DocumentRecord) => {
@@ -1016,9 +1040,25 @@ export default function DocumentArchive() {
           <button type="button" className="papra-button" onClick={() => { openMoveDialog(selected); setSelected(null); }}>ย้ายโฟลเดอร์</button>
           {!selected.id.startsWith("sample-") && section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
           {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, selected.id])]); else void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
-          {previewPdfSource ? <button type="button" className="papra-button papra-primary" onClick={() => void (async () => { try { const blob = await documents.openContentBlob(selected.id); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = selected.name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1500); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : "ดาวน์โหลดไฟล์ไม่สำเร็จ"); } })()}>ดาวน์โหลด</button> : previewUrl && <a className="papra-button papra-primary" href={previewUrl} download={selected.name}>ดาวน์โหลด</a>}
+          <button type="button" className="papra-button papra-primary" onClick={() => void downloadDocument(selected)}>ดาวน์โหลด</button>
         </div>
       </motion.aside></>}</AnimatePresence>
+
+      {downloadTarget && <div className="papra-modal-backdrop papra-export-backdrop" onClick={() => { if (!exporting) setDownloadTarget(null); }}>
+        <section className="papra-modal papra-export-modal" role="dialog" aria-modal="true" aria-labelledby="papra-export-title" onClick={(event) => event.stopPropagation()}>
+          <header><div><h2 id="papra-export-title">ดาวน์โหลด / แปลงไฟล์</h2><p>{downloadTarget.name}</p></div><button type="button" onClick={() => setDownloadTarget(null)} disabled={exporting}>×</button></header>
+          <div className="papra-export-options">
+            <label htmlFor="papra-export-format">เลือกนามสกุลไฟล์</label>
+            <select id="papra-export-format" value={downloadFormat} onChange={(event) => setDownloadFormat(event.target.value)} disabled={exporting}>
+              {getExportOptions(downloadTarget.name).map((option) => <option key={option.extension} value={option.extension}>{option.label} · {option.description}</option>)}
+            </select>
+            {downloadFormat === "png" && fileExtension(downloadTarget.name) === "pdf" && <p className="papra-export-note">PDF หลายหน้าจะส่งออกเฉพาะหน้าแรกเป็น PNG</p>}
+            {downloadFormat === "csv" && ["xlsx", "xlsm"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">ส่งออกเฉพาะชีตแรกของ Excel เป็น CSV</p>}
+            <p className="papra-export-note">ไฟล์ต้นฉบับจะไม่ถูกแก้ไข การแปลงจะสร้างไฟล์ใหม่ให้ดาวน์โหลด</p>
+          </div>
+          <footer><button type="button" className="papra-button" onClick={() => setDownloadTarget(null)} disabled={exporting}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void performExport()} disabled={exporting}>{exporting ? "กำลังแปลงไฟล์…" : "ดาวน์โหลดไฟล์"}</button></footer>
+        </section>
+      </div>}
 
       {bulkMoveOpen && <div className="papra-modal-backdrop" onClick={() => { if (!documents.busy) setBulkMoveOpen(false); }}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-bulk-move-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-bulk-move-title">ย้ายไฟล์ที่เลือก</h2><p>{selectedVisible.length} รายการ · เลือกโฟลเดอร์ปลายทาง</p></div><button type="button" onClick={() => setBulkMoveOpen(false)}>×</button></header><label>ปลายทาง<select value={bulkMoveFolderId} onChange={(event) => setBulkMoveFolderId(event.target.value)}><option value="">ไม่จัดหมวดหมู่</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name} · {folderCount(folder.id)} ไฟล์</option>)}</select></label>{bulkMoveError && <p className="papra-form-error">{bulkMoveError}</p>}<footer><button type="button" className="papra-button" onClick={() => setBulkMoveOpen(false)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveBulkMove()} disabled={documents.busy}>ย้าย {selectedVisible.length} ไฟล์</button></footer></section></div>}
 
