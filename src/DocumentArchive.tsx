@@ -34,8 +34,11 @@ const folderIconOptions = [
   { value: "star", label: "รายการโปรด" },
 ] as const;
 
-function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: ArchiveIconName; className?: string; size?: number }) {
-  return <ArchiveIcon name={name} className={className} size={size} />;
+const folderGlyphNames: readonly string[] = ["folder", "briefcase", "image", "file-text", "star"];
+
+function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: string; className?: string; size?: number }) {
+  const safeName: ArchiveIconName = folderGlyphNames.includes(name) ? name as ArchiveIconName : "folder";
+  return <ArchiveIcon name={safeName} className={className} size={size} />;
 }
 type Section = "ภาพรวม" | "ทั้งหมด" | "เอกสาร" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
