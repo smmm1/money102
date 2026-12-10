@@ -26,11 +26,11 @@ export default function App() {
   return (
     <Suspense fallback={<AppLoading />}>
       {isBackoffice ? <OwnerBackoffice /> : isAssistant ? <ArchiveAI /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : <DocumentArchive />}
-      {!isBackoffice && !isIntelligence && !isShare && Boolean(sessionStorage.getItem("backupmilky.session")) && (
-        <a href="/intelligence" aria-label="เปิดเครื่องมือจัดการคลัง"
-          style={{ position: "fixed", right: 18, bottom: 92, zIndex: 80, padding: "10px 14px", borderRadius: 999, background: "#35483a", color: "#fff", textDecoration: "none", fontSize: 13, fontWeight: 600, boxShadow: "0 4px 18px #0002" }}>
-          เครื่องมือคลัง ↗
-        </a>
+      {!isBackoffice && !isIntelligence && !isAssistant && !isShare && Boolean(sessionStorage.getItem("backupmilky.session")) && (
+        <>
+          <a href="/assistant" aria-label="เปิด AI ผู้ช่วยเอกสาร" style={{ position: "fixed", right: 18, bottom: 92, zIndex: 80, padding: "10px 14px", borderRadius: 999, background: "#385b43", color: "#fff", textDecoration: "none", fontSize: 13, fontWeight: 700, boxShadow: "0 4px 18px #0002" }}>AI เอกสาร ✦</a>
+          <a href="/intelligence" aria-label="เปิดเครื่องมือจัดการคลัง" style={{ position: "fixed", right: 18, bottom: 144, zIndex: 80, padding: "10px 14px", borderRadius: 999, background: "#35483a", color: "#fff", textDecoration: "none", fontSize: 13, fontWeight: 600, boxShadow: "0 4px 18px #0002" }}>เครื่องมือคลัง ↗</a>
+        </>
       )}
     </Suspense>
   );
