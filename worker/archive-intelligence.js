@@ -5,7 +5,7 @@ const encoder = new TextEncoder();
 
 function json(request, env, body, status = 200, extraHeaders = {}) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = new Set([env.APP_ORIGIN, "https://back-up-mewkki.pages.dev", ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v => v.trim()) : [])].filter(Boolean));
+  const allowed = new Set([env.APP_ORIGIN, "https://back-up-mewkki.pages.dev", "https://money102.onrender.com", "https://money102-cloudflare.pages.dev", ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v => v.trim()) : [])].filter(Boolean));
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -353,7 +353,7 @@ export async function handlePublicShareRequest(request, env) {
     if (!object?.body) return json(request,env,{error:"ไม่พบไฟล์ต้นฉบับ"},404);
     await env.DB.prepare("UPDATE document_shares SET access_count=access_count+1,last_accessed_at=? WHERE id=?").bind(now,share.id).run();
     const origin = request.headers.get("Origin") || "";
-    const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev","https://money102.onrender.com","https://money102-cloudflare.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
     return new Response(object.body,{status:object.status || 200,headers:{
       "Content-Type":share.mime_type || "application/octet-stream",
       "Content-Length":String(object.size || share.size_bytes),
