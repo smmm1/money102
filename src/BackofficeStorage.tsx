@@ -134,7 +134,9 @@ export default function BackofficeStorage() {
       {tabs.map(item=><button key={item.id} style={tab===item.id?selectedStyle:buttonStyle} onClick={()=>{setTab(item.id);setFilter("");}}>{item.label}</button>)}
     </nav>
     {error && <div role="alert" style={{...panel,borderColor:"#c77a62",color:"var(--papra-text,#252b25)"}}><strong>เกิดปัญหาในการอ่านข้อมูล</strong><p style={{margin:"6px 0 0"}}>{error}</p></div>}
-    {loading ? <div style={panel}>กำลังอ่านข้อมูลพื้นที่จัดเก็บจาก B2 และ D1…</div> : !overview ? <div style={panel}>ไม่มีข้อมูลภาพรวมให้แสดง</div> : tab==="summary" ? <>\n      {overview.storageError && <div role="alert" style={{...panel,borderColor:"#c65d4b"}}><strong>อ่านข้อมูล Backblaze B2 ไม่สำเร็จ</strong><p style={{margin:"6px 0 0",...muted}}>{overview.storageError}</p></div>}\n      {overview.databaseError && <div role="alert" style={{...panel,borderColor:"#c65d4b"}}><strong>อ่านข้อมูลฐานข้อมูล D1 ไม่สำเร็จ</strong><p style={{margin:"6px 0 0",...muted}}>{overview.databaseError}</p></div>}
+    {loading ? <div style={panel}>กำลังอ่านข้อมูลพื้นที่จัดเก็บจาก B2 และ D1…</div> : !overview ? <div style={panel}>ไม่มีข้อมูลภาพรวมให้แสดง</div> : tab==="summary" ? <>
+      {overview.storageError && <div role="alert" style={{...panel,borderColor:"#c65d4b"}}><strong>อ่านข้อมูล Backblaze B2 ไม่สำเร็จ</strong><p style={{margin:"6px 0 0",...muted}}>{overview.storageError}</p></div>}
+      {overview.databaseError && <div role="alert" style={{...panel,borderColor:"#c65d4b"}}><strong>อ่านข้อมูลฐานข้อมูล D1 ไม่สำเร็จ</strong><p style={{margin:"6px 0 0",...muted}}>{overview.databaseError}</p></div>}
       <div style={{...panel,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:18}}>
         <div><small style={muted}>B2 bucket</small><h3 style={{margin:"6px 0"}}>{s?.bucketName || (overview.storageError ? "ยังอ่านข้อมูลไม่ได้" : "—")}</h3><small style={muted}>{s ? "วัดเมื่อ "+date(overview.measuredAt) : "ตรวจสอบสถานะการเชื่อมต่อด้านล่าง"}</small></div>
         <div><small style={muted}>พื้นที่ที่ใช้ใน B2</small><h2 style={{margin:"6px 0",fontSize:27}}>{s ? bytes(s.usedBytes) : "—"}</h2><small style={muted}>{s ? number(s.fileVersions)+" upload versions" : "ไม่มีข้อมูลจาก B2"}</small></div>
@@ -142,19 +144,19 @@ export default function BackofficeStorage() {
         <div><small style={muted}>จำนวนชื่อ Object ไม่ซ้ำ</small><h2 style={{margin:"6px 0",fontSize:27}}>{s ? number(s.uniqueFileNames) : "—"}</h2><small style={muted}>{s ? number(s.versionRecords)+" version/action records · "+number(s.hiddenMarkers)+" hide markers" : "รอข้อมูลจาก B2"}</small></div>
       </div>
       <section style={panel}>
-        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>การใช้พื้นที่ B2</strong><strong>{number(s?.freeUsagePercent)}%</strong></div>
+        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>การใช้พื้นที่ B2</strong><strong>{s ? number(s.freeUsagePercent)+"%" : "—"}</strong></div>
         <div style={{height:10,background:"var(--line)",borderRadius:20,overflow:"hidden",marginTop:12}}>{s && <div style={{height:"100%",width:Math.min(100,Math.max(0,s.freeUsagePercent))+"%",background:"var(--ink)",borderRadius:20}}/>}</div>
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8,fontSize:12,...muted}}><span>ใช้ {s ? bytes(s.usedBytes) : "—"}</span><span>เพดานอ้างอิง {s ? bytes(s.freeLimitBytes) : "—"}</span><span>เหลือ {s ? bytes(s.freeRemainingBytes) : "—"}</span></div>
         <p style={{fontSize:12,...muted,margin:"12px 0 0"}}>ยอด B2 รวมเฉพาะเวอร์ชันที่เป็น upload รวมเวอร์ชันเก่าที่ยังเก็บอยู่ด้วย ไม่ใช่ขนาดเฉพาะไฟล์ล่าสุดในคลัง</p>
       </section>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12}}>
         {[
-          ["ไฟล์ปัจจุบันใน D1",number(t?.active),bytes(t?.active_bytes||0)],
-          ["ไฟล์ในถังขยะ",number(t?.trashed),bytes(t?.trash_bytes||0)],
-          ["ระเบียนทั้งหมด",number(t?.total),bytes(t?.all_bytes||0)],
-          ["ขนาดเฉลี่ยต่อไฟล์",bytes(t?.average_bytes||0), "ไฟล์ใหญ่สุด "+bytes(t?.largest_bytes||0)],
-          ["ส่วนต่าง B2 − D1",bytes((s?.usedBytes||0)-(t?.active_bytes||0)), "รวม old versions / object ที่ไม่อยู่ใน active D1 ได้"],
-          ["คิวลบถาวร",number(d?.deleteQueue?.pending),number(d?.deleteQueue?.attempts)+" attempts"],
+          ["ไฟล์ปัจจุบันใน D1",d ? number(t?.active) : "—",d ? bytes(t?.active_bytes||0) : "—"],
+          ["ไฟล์ในถังขยะ",d ? number(t?.trashed) : "—",d ? bytes(t?.trash_bytes||0) : "—"],
+          ["ระเบียนทั้งหมด",d ? number(t?.total) : "—",d ? bytes(t?.all_bytes||0) : "—"],
+          ["ขนาดเฉลี่ยต่อไฟล์",d ? bytes(t?.average_bytes||0) : "—", d ? "ไฟล์ใหญ่สุด "+bytes(t?.largest_bytes||0) : "—"],
+          ["ส่วนต่าง B2 − D1",s && d ? bytes(s.usedBytes-(t?.active_bytes||0)) : "—", "รวม old versions / object ที่ไม่อยู่ใน active D1 ได้"],
+          ["คิวลบถาวร",d ? number(d?.deleteQueue?.pending) : "—",d ? number(d?.deleteQueue?.attempts)+" attempts" : "—"],
         ].map(([label,value,sub])=><article key={label} style={panel}><small style={muted}>{label}</small><h2 style={{margin:"7px 0",fontSize:24}}>{value}</h2><small style={muted}>{sub}</small></article>)}
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:14}}>
