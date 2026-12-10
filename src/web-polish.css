@@ -66,3 +66,37 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 }
 .papra-app { transition: background-color 180ms ease, color 180ms ease; }
 @keyframes bm-loading-pulse { 0%,100% { transform: scaleX(.18); opacity: .12; } 50% { transform: scaleX(.78); opacity: .3; } }
+
+/* Follow-up motion: preserve all existing dimensions, colors, and component structure. */
+.archive-stat-icon-v2, .archive-tool-tab-icon-v2, .papra-brand-mark, .papra-folder-icon, .archive-activity-icon-v2 {
+  transition: transform 180ms ease;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .archive-activity-stats-v2 article:hover .archive-stat-icon-v2,
+  .archive-tool-tab:hover .archive-tool-tab-icon-v2,
+  .papra-folder-card:hover .papra-folder-icon {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+.papra-empty, .archive-activity-empty-v2, .archive-share-empty-v2 {
+  animation: bm-empty-in 240ms ease both;
+}
+@keyframes bm-empty-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bm-theme-transition, .bm-theme-transition * {
+  transition-property: color, background-color, border-color, fill, stroke !important;
+  transition-duration: 240ms !important;
+  transition-timing-function: ease !important;
+}
+#bm-web-notice.is-installable { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.bm-install-action {
+  flex: 0 0 auto; padding: 5px 10px; border: 1px solid currentColor;
+  border-radius: 6px; background: transparent; color: inherit;
+  font: inherit; white-space: nowrap;
+}
+.bm-install-action:disabled { opacity: .55; cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .papra-empty, .archive-activity-empty-v2, .archive-share-empty-v2 { animation: none; }
+}
