@@ -352,3 +352,24 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .backoffice-shell .backoffice-state{margin:12px 0;border:1px solid #e0e5dd;border-radius:10px;background:#fff}
 .backoffice-shell .backoffice-stats{margin-top:16px}
 @media(max-width:680px){.backoffice-shell{padding:16px 12px 40px}.backoffice-mode-label{font-size:9px}.backoffice-heading{padding:20px 0 14px}}
+
+
+/* Dedicated infrastructure console — intentionally not part of the public workspace UI. */
+.admin-console{--papra-surface:#fff;--papra-border:#dce4dc;--papra-text:#1e2a22;--papra-muted:#68766b;--papra-accent:#486b50;--papra-accent-soft:#eaf1e9;min-height:100vh;padding:0 clamp(14px,3vw,42px) 34px;background:#f1f4f0;color:#1e2a22;font-family:inherit}
+.admin-console-header{max-width:1480px;margin:0 auto;min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #d7e0d7}
+.admin-console-brand{display:flex;align-items:center;gap:12px}
+.admin-console-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:#233d2c;color:#fff;font-size:13px;font-weight:800;letter-spacing:.5px}
+.admin-console-brand strong,.admin-console-brand small{display:block}
+.admin-console-brand strong{font-size:13px;letter-spacing:1px}
+.admin-console-brand small{margin-top:3px;color:#718075;font-size:9px;letter-spacing:1.25px}
+.admin-console-access{padding:7px 10px;border:1px solid #cbd8cc;border-radius:6px;background:#e7eee7;color:#38543e;font-size:9px;font-weight:800;letter-spacing:1px}
+.admin-console-intro{max-width:1480px;margin:0 auto;padding:30px 0 22px}
+.admin-console-kicker{color:#63806a;font-size:10px;font-weight:750;letter-spacing:1.5px}
+.admin-console-intro h1{margin:8px 0 5px;font-size:clamp(25px,3vw,34px);font-weight:750;letter-spacing:-.8px}
+.admin-console-intro p{margin:0;color:#6a786d;font-size:13px}
+.admin-console>section[style]{max-width:1480px;margin-left:auto;margin-right:auto}
+.admin-console>section[style] header h2{font-size:18px!important;letter-spacing:-.3px}
+.admin-console>section[style] nav{padding-bottom:12px;border-bottom:1px solid #dce4dc}
+.admin-console>section[style] button{transition:background .15s,border-color .15s}
+.admin-console-footer{max-width:1480px;margin:34px auto 0;padding-top:14px;border-top:1px solid #dce4dc;color:#879389;font-size:9px;font-weight:700;letter-spacing:1.4px;text-align:right}
+@media(max-width:640px){.admin-console{padding:0 12px 26px}.admin-console-header{min-height:66px}.admin-console-access{font-size:8px;padding:6px 7px}.admin-console-intro{padding:24px 0 18px}}
