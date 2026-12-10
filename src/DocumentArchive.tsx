@@ -806,6 +806,48 @@ export default function DocumentArchive() {
   const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
     + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
 
+  // Breadcrumb actions deliberately update the existing workspace state; no URL
+  // changes or full-page reloads are needed for these in-app destinations.
+  const goToArchiveOverview = () => {
+    setSection("ภาพรวม");
+    setActiveFolderId(null);
+    setKind("ทั้งหมด");
+    setQuery("");
+    setFolderFilter("");
+    setMobileMenu(false);
+  };
+  const goToFolderManagement = () => {
+    setSection("เอกสาร");
+    setActiveFolderId(null);
+    setKind("ทั้งหมด");
+    setFolderFilter("");
+    setMobileMenu(false);
+  };
+  const breadcrumbItems: { label: string; onClick?: () => void }[] =
+    section === "ภาพรวม"
+      ? [{ label: "คลังเอกสาร" }]
+      : section === "โฟลเดอร์" && activeFolder
+        ? [
+            { label: "คลังเอกสาร", onClick: goToArchiveOverview },
+            { label: "โฟลเดอร์", onClick: goToFolderManagement },
+            { label: activeFolder.name },
+          ]
+        : section === "เอกสาร"
+          ? [
+              { label: "คลังเอกสาร", onClick: goToArchiveOverview },
+              { label: "โฟลเดอร์" },
+            ]
+          : section === "ทั้งหมด" && kind !== "ทั้งหมด"
+            ? [
+                { label: "คลังเอกสาร", onClick: goToArchiveOverview },
+                { label: "ทั้งหมด", onClick: () => setKind("ทั้งหมด") },
+                { label: kind },
+              ]
+            : [
+                { label: "คลังเอกสาร", onClick: goToArchiveOverview },
+                { label: section },
+              ];
+
   const dashboardRecentFiles = [...libraryItems]
     .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || "") - Date.parse(a.updatedAt || a.createdAt || ""))
     .slice(0, 5);
@@ -877,7 +919,7 @@ export default function DocumentArchive() {
 
         <main className="papra-main" onDragEnter={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragOver={(event) => { event.preventDefault(); if (event.dataTransfer.types.includes("Files")) setDragActive(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false); }} onDrop={(event) => { event.preventDefault(); setDragActive(false); if (event.dataTransfer.files.length) addUploadFiles(event.dataTransfer.files); }}>
           <div className="papra-page-heading">
-            <div><div className="papra-eyebrow">{section === "โฟลเดอร์" && activeFolder ? <>โฟลเดอร์ / <span className="papra-folder-context-name">{activeFolder.name}</span></> : section === "ภาพรวม" ? "YOUR ARCHIVE" : "DOCUMENT ARCHIVE"}</div><h1>{section === "ภาพรวม" ? "ภาพรวมคลังเอกสาร" : section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "ภาพรวม" ? "ภาพรวมพื้นที่จัดเก็บและเอกสารทั้งหมดของคุณ" : "จัดเก็บ ค้นหา และจัดการเอกสารของคุณในที่เดียว"}</p></div>
+            <div><nav className="papra-eyebrow papra-breadcrumbs" aria-label="เส้นทางนำทาง"><ol>{breadcrumbItems.map((item, index) => <li key={index}>{item.onClick ? <button type="button" onClick={item.onClick}>{item.label}</button> : <span aria-current="page">{item.label}</span>}</li>)}</ol></nav><h1>{section === "ภาพรวม" ? "ภาพรวมคลังเอกสาร" : section === "เอกสาร" ? "โฟลเดอร์" : section === "โฟลเดอร์" ? activeFolder?.name || "โฟลเดอร์" : section}</h1><p>{section === "ภาพรวม" ? "ภาพรวมพื้นที่จัดเก็บและเอกสารทั้งหมดของคุณ" : "จัดเก็บ ค้นหา และจัดการเอกสารของคุณในที่เดียว"}</p></div>
             <div className="papra-heading-actions"><span className="papra-sync">{documents.error ? "ซิงก์มีปัญหา" : documents.loading ? "กำลังซิงก์…" : "ซิงก์แล้ว"}</span><button type="button" className="papra-button" onClick={() => void documents.refresh()}>↻ รีเฟรช</button></div>
           </div>
 
