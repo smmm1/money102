@@ -112,7 +112,7 @@ export async function handleArchiveAIRequest(request, env, user) {
   if (path === "/api/archive/ai/assistant" && request.method === "POST") {
     const query = typeof body.query === "string" ? body.query.trim().slice(0, 1200) : "";
     if (!query) return json(request, env, { error: "พิมพ์คำถามก่อนส่ง" }, 400);
-    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.updated_at,COALESCE(si.extracted_text,'') AS extracted_text FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 500").bind(user.id).all();
+    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.updated_at,SUBSTR(COALESCE(si.extracted_text,''),1,16000) AS extracted_text FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 300").bind(user.id).all();
     const all = rows.results || [];
     const queryTokens = tokens(query);
     const ranked = all.map(doc => ({ doc, score: scoreDocument(doc, queryTokens) })).sort((a,b) => b.score-a.score || String(b.doc.updated_at).localeCompare(String(a.doc.updated_at)));
