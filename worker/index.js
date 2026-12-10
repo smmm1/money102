@@ -158,9 +158,10 @@ export default {
 
       if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {
         const user = await getAuthenticatedUser(request, env);
+        const activityRequest = request.clone();
         const documentResponse = await handleDocumentRequest(request, env, user);
         if (documentResponse) {
-          await recordDocumentActivity(request, env, user, documentResponse);
+          await recordDocumentActivity(activityRequest, env, user, documentResponse);
           return documentResponse;
         }
       }
