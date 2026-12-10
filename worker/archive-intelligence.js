@@ -1,4 +1,4 @@
-import { getStoredObject } from "./documents.js";
+import { getStoredObject, classifyFile, readBoundedRequestBody, putStoredObject } from "./documents.js";
 
 const schemaReady = new WeakMap();
 const encoder = new TextEncoder();
@@ -62,6 +62,10 @@ async function ensureSchema(db) {
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_access (token_hash TEXT PRIMARY KEY,share_id TEXT NOT NULL,expires_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_share_access_expiry ON document_share_access(expires_at)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_unlock_limits (key_hash TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS archive_upload_requests (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,folder_id TEXT,token_hash TEXT NOT NULL UNIQUE,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',expires_at TEXT NOT NULL,created_at TEXT NOT NULL,closed_at TEXT,upload_count INTEGER NOT NULL DEFAULT 0,last_uploaded_at TEXT)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_archive_upload_requests_owner ON archive_upload_requests(owner_id,created_at DESC)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_archive_upload_requests_expiry ON archive_upload_requests(expires_at,closed_at)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS archive_upload_request_limits (key_hash TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
     })();
     schemaReady.set(db, ready);
     ready.catch(() => schemaReady.delete(db));
@@ -259,7 +263,46 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     return json(request,env,{summary:summary || {files:0,bytes:0,average_bytes:0,largest_bytes:0},kinds:kinds.results || [],largest:largest.results || [],duplicateGroups:duplicates.results || [],potentialDuplicateBytes:dupes});
   }
 
-  if (path === "/api/archive/shares" && request.method === "GET") {
+
+  if (path === "/api/archive/upload-requests" && request.method === "GET") {
+    const rows = await db.prepare("SELECT r.id,r.folder_id,r.title,r.description,r.expires_at,r.created_at,r.closed_at,r.upload_count,r.last_uploaded_at,COALESCE(f.name,'คลังหลัก') AS folder_name FROM archive_upload_requests r LEFT JOIN document_folders f ON f.id=r.folder_id AND f.owner_id=r.owner_id WHERE r.owner_id=? ORDER BY r.created_at DESC LIMIT 100").bind(user.id).all();
+    return json(request,env,{requests:rows.results || []});
+  }
+  if (path === "/api/archive/upload-requests" && request.method === "POST") {
+    const body = await request.json().catch(()=>null);
+    const title = typeof body?.title === "string" ? body.title.trim().slice(0,100) : "";
+    const description = typeof body?.description === "string" ? body.description.trim().slice(0,500) : "";
+    const folderId = typeof body?.folderId === "string" && body.folderId ? body.folderId : null;
+    const hours = Number(body?.expiresInHours ?? 168);
+    if (!title || !Number.isInteger(hours) || hours < 1 || hours > 720) return json(request,env,{error:"กรุณาระบุชื่อคำขอและวันหมดอายุให้ถูกต้อง"},400);
+    if (folderId) {
+      const folder = await db.prepare("SELECT id FROM document_folders WHERE id=? AND owner_id=?").bind(folderId,user.id).first();
+      if (!folder) return json(request,env,{error:"ไม่พบโฟลเดอร์ปลายทาง"},404);
+    }
+    const id=uuid(), token=randomToken(32), tokenHash=await digest(token), expiresAt=new Date(Date.now()+hours*3600000).toISOString();
+    await db.prepare("INSERT INTO archive_upload_requests(id,owner_id,folder_id,token_hash,title,description,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,user.id,folderId,tokenHash,title,description,expiresAt,now).run();
+    const origin=request.headers.get("Origin")||"";
+    const allowed=new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS==="string"?env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()):[])].filter(Boolean));
+    const base=(origin&&allowed.has(origin)?origin:env.APP_ORIGIN||"https://back-up-mewkki.pages.dev").replace(/\\/+$/,"");
+    await addActivity(db,user.id,null,title,"upload_request_created",{expiresAt,folderId});
+    return json(request,env,{uploadRequest:{id,title,description,folderId,expiresAt,url:base+"/request/"+token}},201);
+  }
+  const uploadRequestMatch=path.match(/^\\/api\\/archive\\/upload-requests\\/([0-9a-f-]{36})(?:\\/(close|reopen))?$/i);
+  if (uploadRequestMatch && ["DELETE","POST"].includes(request.method)) {
+    const [,id,action]=uploadRequestMatch;
+    const row=await db.prepare("SELECT id,closed_at,expires_at FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    if(!row) return json(request,env,{error:"ไม่พบคำขอรับไฟล์"},404);
+    if(request.method==="DELETE"){
+      await db.prepare("UPDATE archive_upload_requests SET closed_at=COALESCE(closed_at,?) WHERE id=? AND owner_id=?").bind(now,id,user.id).run();
+    } else if(action==="close"){
+      await db.prepare("UPDATE archive_upload_requests SET closed_at=? WHERE id=? AND owner_id=?").bind(now,id,user.id).run();
+    } else if(action==="reopen"){
+      if(row.expires_at<=now) return json(request,env,{error:"ลิงก์หมดอายุแล้ว ไม่สามารถเปิดรับซ้ำได้"},409);
+      await db.prepare("UPDATE archive_upload_requests SET closed_at=NULL WHERE id=? AND owner_id=?").bind(id,user.id).run();
+    } else return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
+    return json(request,env,{ok:true});
+  }
+\n  if (path === "/api/archive/shares" && request.method === "GET") {
     const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
     return json(request,env,{shares:rows.results || []});
   }
@@ -390,6 +433,61 @@ export async function handlePublicShareRequest(request, env) {
       "Access-Control-Expose-Headers":"Content-Disposition, Content-Length",
       ...(origin && allowedOrigins.has(origin) ? {"Access-Control-Allow-Origin":origin} : {}),
     }});
+  }
+  return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
+}
+\n
+export async function handlePublicUploadRequest(request, env) {
+  const url=new URL(request.url);
+  const match=url.pathname.match(/^\\/api\\/public-upload-requests\\/([A-Za-z0-9_-]{30,80})(?:\\/(upload))?$/);
+  if(!match) return null;
+  if(!env.DB) return json(request,env,{error:"ระบบรับไฟล์ยังไม่พร้อม"},503);
+  await ensureSchema(env.DB);
+  const token=match[1], action=match[2]||"";
+  const tokenHash=await digest(token), now=new Date().toISOString();
+  const row=await env.DB.prepare("SELECT r.*,COALESCE(f.name,'คลังหลัก') AS folder_name FROM archive_upload_requests r LEFT JOIN document_folders f ON f.id=r.folder_id AND f.owner_id=r.owner_id WHERE r.token_hash=?").bind(tokenHash).first();
+  if(!row || row.closed_at || row.expires_at<=now) return json(request,env,{error:"ลิงก์รับไฟล์หมดอายุหรือปิดรับแล้ว"},404);
+  if(!action && request.method==="GET") return json(request,env,{request:{title:row.title,description:row.description,folderName:row.folder_name,expiresAt:row.expires_at,maxFileBytes:20*1024*1024}});
+  if(action==="upload" && request.method==="POST"){
+    const maxBytes=20*1024*1024, contentLength=Number(request.headers.get("Content-Length")||0);
+    if(contentLength>maxBytes+128*1024) return json(request,env,{error:"ไฟล์มีขนาดเกิน 20 MB"},413);
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+    const windowStartedAt=Math.floor(Date.now()/600000)*600000;
+    const limitKey=await digest("upload-request:"+row.id+":"+ip);
+    const limit=await env.DB.prepare("INSERT INTO archive_upload_request_limits(key_hash,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(key_hash) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts").bind(limitKey,windowStartedAt,windowStartedAt-600000,windowStartedAt-600000).first();
+    if(Number(limit?.attempts||0)>8) return json(request,env,{error:"อัปโหลดถี่เกินไป กรุณารอ 10 นาทีแล้วลองใหม่"},429,{"Retry-After":"600"});
+    let form;
+    try{
+      const bytes=await readBoundedRequestBody(request,maxBytes+128*1024);
+      form=await new Request(request.url,{method:"POST",headers:request.headers,body:bytes}).formData();
+    }catch(e){const large=e instanceof Error&&e.message.includes("เกินกำหนด");return json(request,env,{error:large?"ไฟล์มีขนาดเกิน 20 MB":"รูปแบบข้อมูลอัปโหลดไม่ถูกต้อง"},large?413:400);}
+    const file=form.get("file");
+    if(!(file instanceof File)||file.size<1) return json(request,env,{error:"ไม่พบไฟล์หรือไฟล์ว่าง"},400);
+    if(file.size>maxBytes) return json(request,env,{error:"ไฟล์มีขนาดเกิน 20 MB"},413);
+    const name=String(file.name||"").normalize("NFC").replace(/[\\/\\u0000-\\u001f\\u007f]/g,"_").trim().slice(0,180);
+    if(!name) return json(request,env,{error:"ชื่อไฟล์ไม่ถูกต้อง"},400);
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    let detected;
+    try{detected=await classifyFile(file,bytes);}catch(e){return json(request,env,{error:e instanceof Error?e.message:"ไม่อนุญาตไฟล์ชนิดนี้"},415);}
+    const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(v=>v.toString(16).padStart(2,"0")).join("");
+    const duplicate=await env.DB.prepare("SELECT id FROM documents WHERE owner_id=? AND sha256=? AND deleted_at IS NULL LIMIT 1").bind(row.owner_id,sha256).first();
+    if(duplicate) return json(request,env,{error:"ไฟล์นี้มีอยู่ในคลังแล้ว"},409);
+    const documentId=uuid(), storageKey="private/"+row.owner_id+"/"+documentId, createdAt=new Date().toISOString();
+    let stored=false;
+    try{
+      await putStoredObject(env,storageKey,bytes,{contentType:detected.mime}); stored=true;
+      await env.DB.prepare("INSERT INTO documents(id,owner_id,name,original_name,kind,mime_type,size_bytes,sha256,storage_key,pinned,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,0,?,?)").bind(documentId,row.owner_id,name,name,detected.kind,detected.mime,file.size,sha256,storageKey,createdAt,createdAt).run();
+      if(row.folder_id){
+        await env.DB.prepare("INSERT INTO document_folder_items(document_id,folder_id,owner_id,created_at) VALUES(?,?,?,?)").bind(documentId,row.folder_id,row.owner_id,createdAt).run();
+      }
+      await env.DB.prepare("UPDATE archive_upload_requests SET upload_count=upload_count+1,last_uploaded_at=? WHERE id=? AND closed_at IS NULL AND expires_at>?").bind(createdAt,row.id,createdAt).run();
+      await addActivity(env.DB,row.owner_id,documentId,name,"uploaded_via_request",{requestId:row.id,requestTitle:row.title,sizeBytes:file.size});
+      return json(request,env,{ok:true,name,size:file.size},201);
+    }catch(e){
+      if(stored) await deleteStoredObject(env,storageKey).catch(()=>{});
+      console.error("public_upload_request_failed",e instanceof Error?e.message:String(e));
+      return json(request,env,{error:"รับไฟล์ไม่สำเร็จ กรุณาลองใหม่"},502);
+    }
   }
   return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
 }
