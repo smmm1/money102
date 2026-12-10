@@ -848,7 +848,7 @@ export default function DocumentArchive() {
                     </div>
                   ))}
                 </div>
-                <div className="papra-folder-card-foot"><span><i /> {folderFiles.length > 3 ? "แสดง 3 จาก " + folderFiles.length + " ไฟล์" : folderFiles.length + " ไฟล์"}</span><button type="button" className="papra-folder-settings papra-folder-settings-redesigned" onClick={() => openFolderDialog(folder)} aria-label={"ตั้งค่า " + folder.name}>···</button></div>
+                <div className="papra-folder-card-foot"><span><i /> {folderFiles.length > 3 ? "แสดง 3 จาก " + folderFiles.length + " ไฟล์" : folderFiles.length + " ไฟล์"}</span><button type="button" className="papra-folder-settings papra-folder-settings-redesigned" onClick={(event) => openContextMenuAt(event, folder, "folder")} aria-label={"เมนู " + folder.name} title="คำสั่งเพิ่มเติม">···</button></div>
               </article>;
             })}</div>}
           </section> : <>
