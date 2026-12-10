@@ -17,7 +17,7 @@ type UploadRequest = {
 type SharedLink = {
   id: string; document_id: string; document_name: string; expires_at: string; allow_download: number;
   created_at: string; revoked_at: string | null; access_count: number; page_view_count: number;
-  preview_count: number; download_count: number; last_accessed_at: string | null; password_protected: number;
+  preview_count: number; download_count: number; last_accessed_at: string | null; password_protected: number; share_url: string | null;
 };
 type ArchiveDocument = { id: string; name: string; kind: string; size_bytes: number };
 
@@ -429,6 +429,7 @@ export default function ArchiveIntelligence() {
                         <div><strong>{Number(item.download_count||0).toLocaleString("th-TH")}</strong><span>ดาวน์โหลด</span></div>
                       </div>
                       <div className="archive-share-item-meta-v2"><span>หมดอายุ<b>{dateTimeLabel(item.expires_at)}</b></span><span>เข้าถึงล่าสุด<b>{item.last_accessed_at?dateTimeLabel(item.last_accessed_at):"ยังไม่มี"}</b></span><span>รหัสผ่าน<b>{item.password_protected?"ตั้งไว้":"ไม่มี"}</b></span><span>ดาวน์โหลด<b>{item.allow_download?"อนุญาต":"ไม่อนุญาต"}</b></span></div>
+                      {item.share_url ? <div className="archive-share-copy-v2 archive-share-saved-url-v3"><input readOnly value={item.share_url} onFocus={e=>e.currentTarget.select()} aria-label={"URL ของ "+item.document_name}/><button type="button" onClick={()=>void copyShareLink(item.share_url!)}>คัดลอก URL</button><button type="button" onClick={()=>window.open(item.share_url!,"_blank","noopener,noreferrer")}>เปิดลิงก์</button></div> : <p className="archive-share-legacy-note-v3">ลิงก์นี้สร้างก่อนระบบบันทึก URL แบบเข้ารหัส จึงเรียก URL เดิมคืนไม่ได้ หากยังมี URL ที่คัดลอกไว้ ให้ใช้ลิงก์เดิมต่อไป</p>}
                       <div className="archive-link-actions-v3">
                         <button className={"archive-share-toggle-v2 "+(active?"":"is-reopen")} type="button" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุตามเวลาที่เลือก</button>
