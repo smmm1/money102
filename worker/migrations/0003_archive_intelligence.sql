@@ -64,3 +64,9 @@ CREATE TABLE IF NOT EXISTS document_share_access (
   expires_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_document_share_access_expiry ON document_share_access(expires_at);
+
+CREATE TABLE IF NOT EXISTS document_share_unlock_limits (
+  key_hash TEXT PRIMARY KEY,
+  window_started_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL
+);
