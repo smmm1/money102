@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 
 const DocumentArchive = lazy(() => import("./DocumentArchive"));
 const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
+const ArchiveAI = lazy(() => import("./ArchiveAI"));
 const PublicShare = lazy(() => import("./PublicShare"));
 const OwnerBackoffice = lazy(() => import("./OwnerBackoffice"));
 
@@ -20,10 +21,11 @@ export default function App() {
   const route = window.location.pathname.replace(/\/+$/, "");
   const isBackoffice = route === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice";
   const isIntelligence = route === "/intelligence";
+  const isAssistant = route === "/assistant";
   const isShare = route.startsWith("/share/");
   return (
     <Suspense fallback={<AppLoading />}>
-      {isBackoffice ? <OwnerBackoffice /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : <DocumentArchive />}
+      {isBackoffice ? <OwnerBackoffice /> : isAssistant ? <ArchiveAI /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : <DocumentArchive />}
       {!isBackoffice && !isIntelligence && !isShare && Boolean(sessionStorage.getItem("backupmilky.session")) && (
         <a href="/intelligence" aria-label="เปิดเครื่องมือจัดการคลัง"
           style={{ position: "fixed", right: 18, bottom: 92, zIndex: 80, padding: "10px 14px", borderRadius: 999, background: "#35483a", color: "#fff", textDecoration: "none", fontSize: 13, fontWeight: 600, boxShadow: "0 4px 18px #0002" }}>
