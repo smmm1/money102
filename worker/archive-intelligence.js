@@ -467,7 +467,7 @@ export async function handlePublicUploadRequest(request, env) {
     const file=form.get("file");
     if(!(file instanceof File)||file.size<1) return json(request,env,{error:"ไม่พบไฟล์หรือไฟล์ว่าง"},400);
     if(file.size>maxBytes) return json(request,env,{error:"ไฟล์มีขนาดเกิน 20 MB"},413);
-    const name=String(file.name||"").normalize("NFC").replace(/[\/\\u0000-\\u001f\\u007f]/g,"_").trim().slice(0,180);
+    const name=String(file.name||"").normalize("NFC").replace(/[\/\r\n"]/g,"_").replace(/[\x00-\x1f\x7f]/g,"_").trim().slice(0,180);
     if(!name) return json(request,env,{error:"ชื่อไฟล์ไม่ถูกต้อง"},400);
     const bytes=new Uint8Array(await file.arrayBuffer());
     let detected;
