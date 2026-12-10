@@ -4,9 +4,14 @@ import App from "./App"
 import "./index.css"
 import "./papra-workspace.css"
 import "./papra-reference-fidelity.css"
+import "./web-polish.css"
+import WebPolish from "./WebPolish"
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <>
+      <WebPolish />
+      <App />
+    </>
   </React.StrictMode>,
 )

@@ -1,0 +1,68 @@
+
+/* Backupmilky interaction polish: additive only; inherits the existing theme and palette. */
+html { scroll-behavior: smooth; }
+body { scrollbar-gutter: stable; }
+button, a, input, select, textarea, [role="button"] {
+  transition-property: transform, box-shadow, opacity, border-color, background-color;
+  transition-duration: 160ms;
+  transition-timing-function: ease;
+}
+button:active:not(:disabled), [role="button"]:active { transform: scale(.985); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.papra-table-row, .papra-folder-card, .papra-button, .papra-icon-button, .papra-nav-item,
+.archive-tool-card, .archive-tool-panel, [class*="stat-card"], [class*="StatCard"] {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .papra-table-row:hover, .papra-folder-card:hover, .archive-tool-card:hover, [class*="stat-card"]:hover, [class*="StatCard"]:hover {
+    transform: translateY(-1px);
+  }
+  .papra-button:hover, .papra-icon-button:hover { transform: translateY(-1px); }
+}
+.papra-modal-backdrop, .papra-preview-backdrop { animation: bm-fade-in 150ms ease both; }
+.papra-modal, .papra-preview-modal { animation: bm-modal-in 190ms cubic-bezier(.2,.75,.25,1) both; }
+.papra-drop-overlay { animation: bm-fade-in 140ms ease both; }
+#root { animation: bm-page-in 180ms ease both; }
+#bm-scroll-top {
+  position: fixed; right: 20px; bottom: 22px; z-index: 80;
+  width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%;
+  background: Canvas; color: CanvasText; box-shadow: 0 3px 14px #0002;
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+}
+#bm-scroll-top.is-visible { opacity: .88; visibility: visible; transform: translateY(0); }
+#bm-web-notice {
+  position: fixed; left: 50%; bottom: 22px; z-index: 100;
+  max-width: min(90vw, 420px); padding: 10px 14px; border: 1px solid currentColor;
+  border-radius: 9px; background: Canvas; color: CanvasText; box-shadow: 0 5px 24px #0002;
+  opacity: 0; visibility: hidden; transform: translate(-50%, 8px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms;
+  pointer-events: none; font-size: 12px;
+}
+#bm-web-notice.is-visible { opacity: .96; visibility: visible; transform: translate(-50%, 0); }
+.bm-file-dragging body { outline: 2px dashed currentColor; outline-offset: -8px; }
+[title]:not(button):not(a) { cursor: help; }
+@keyframes bm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bm-modal-in { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes bm-page-in { from { opacity: .82; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Optional hooks for existing loading states, counters, breadcrumbs, and icons. */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: color-mix(in srgb, currentColor 26%, transparent); background-clip: padding-box; }
+[aria-busy="true"] { cursor: progress; }
+[aria-busy="true"]::after { content: ""; display: block; height: 2px; width: 100%; transform-origin: left; animation: bm-loading-pulse 1.15s ease-in-out infinite; background: currentColor; opacity: .22; }
+.papra-empty, [class*="empty-state"], [class*="EmptyState"] { animation: bm-page-in 220ms ease both; }
+.papra-breadcrumbs a, nav[aria-label*="breadcrumb"] a, nav[aria-label*="Breadcrumb"] a { transition: opacity 150ms ease, transform 150ms ease; }
+.papra-breadcrumbs a:hover, nav[aria-label*="breadcrumb"] a:hover, nav[aria-label*="Breadcrumb"] a:hover { opacity: .72; }
+button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  button:hover svg, a:hover svg, [role="button"]:hover svg { transform: scale(1.06); }
+}
+.papra-app { transition: background-color 180ms ease, color 180ms ease; }
+@keyframes bm-loading-pulse { 0%,100% { transform: scaleX(.18); opacity: .12; } 50% { transform: scaleX(.78); opacity: .3; } }
