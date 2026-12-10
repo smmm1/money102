@@ -198,14 +198,15 @@ export async function convertDocument(blob: Blob, filename: string, targetExtens
 export function printDocumentAsPdf(html: string): void {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0;pointer-events:none";
+  frame.title = "หน้าสำหรับบันทึก PDF";
+  frame.style.cssText = "position:fixed;width:100vw;height:100vh;left:0;top:0;border:0;opacity:0.01;z-index:-1;pointer-events:none";
+  const cleanup = () => window.setTimeout(() => frame.remove(), 1000);
+  frame.onload = () => window.setTimeout(() => { frame.contentWindow?.focus(); frame.contentWindow?.print(); }, 350);
   document.body.appendChild(frame);
   const frameDocument = frame.contentDocument;
   if (!frameDocument) { frame.remove(); throw new Error("เปิดหน้าสำหรับบันทึก PDF ไม่สำเร็จ"); }
-  frameDocument.open(); frameDocument.write(html); frameDocument.close();
-  const cleanup = () => window.setTimeout(() => frame.remove(), 1000);
   frame.contentWindow?.addEventListener("afterprint", cleanup, { once: true });
-  frame.onload = () => window.setTimeout(() => { frame.contentWindow?.focus(); frame.contentWindow?.print(); }, 250);
+  frameDocument.open(); frameDocument.write(html); frameDocument.close();
   window.setTimeout(cleanup, 120000);
 }
 
