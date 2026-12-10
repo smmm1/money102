@@ -4,4 +4,4 @@
 /backoffice /index.html 200
 /backoffice/ / 200
 /backoffice/* / 200
-/request/* /index.html 200
+/request/* / 200
