@@ -156,7 +156,7 @@ export class DocumentApi {
         if (xhr.status >= 200 && xhr.status < 300 && payload?.document) {
           onProgress?.(100);
           const created = payload.document;
-          if (file.size <= 2 * 1024 * 1024 && /\\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(name)) {
+          if (file.size <= 2 * 1024 * 1024 && /\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(name)) {
             void file.text().then((text) => this.request("/api/archive/index/" + encodeURIComponent(created.id), {
               method: "POST",
               body: JSON.stringify({ text }),
