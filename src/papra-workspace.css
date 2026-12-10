@@ -799,3 +799,102 @@ button:disabled { cursor: not-allowed; opacity: .55; }
  .archive-activity-trend-v3{padding:12px}
  .archive-activity-trend-foot-v3{flex-direction:column}
 }
+
+
+/* Archive tools sidebar + activity dashboard refresh */
+.archive-tool-content-v2.archive-tool-layout-v3{
+  display:grid;
+  grid-template-columns:248px minmax(0,1fr);
+  align-items:start;
+  gap:22px;
+  width:min(1380px,100%);
+  max-width:1380px;
+}
+.archive-tool-sidebar-v3{
+  position:sticky;
+  top:18px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  margin:0;
+  padding:10px;
+  border:1px solid var(--archive-line);
+  border-radius:14px;
+  background:#f8faf7;
+}
+.archive-tool-sidebar-v3 .archive-tool-tab-v2{
+  min-height:76px;
+  padding:13px 12px;
+  border-color:transparent;
+  background:transparent;
+}
+.archive-tool-sidebar-v3 .archive-tool-tab-v2.is-active{
+  border-color:#d5e1d4;
+  background:#fff;
+  box-shadow:0 2px 8px #2433260b;
+}
+.archive-tool-sidebar-v3 .archive-tool-tab-copy-v2 strong{font-size:13px}
+.archive-tool-sidebar-v3 .archive-tool-tab-copy-v2 small{font-size:10px;line-height:1.45}
+.archive-tool-sidebar-v3 .archive-tool-tab-arrow-v2{transform:rotate(0deg)}
+.archive-tool-main-v3{min-width:0}
+.archive-tool-back-v2{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  min-height:38px;
+  margin:0 0 12px;
+  padding:0 14px;
+  border:1px solid #d7e2d6;
+  border-radius:9px;
+  background:#f7faf6;
+  color:#526b56!important;
+  font-size:13px!important;
+  font-weight:700;
+  text-decoration:none!important;
+}
+.archive-tool-back-v2>span{font-size:19px;line-height:1}
+.archive-tool-back-v2:hover{border-color:#9caf9d;background:#edf4ec;color:#354f39!important}
+.archive-activity-stats-dashboard-v3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.archive-activity-stats-dashboard-v3 article{min-height:92px;align-items:flex-start}
+.archive-activity-stats-dashboard-v3 article>div{gap:4px}
+.archive-activity-stats-dashboard-v3 article em{
+  color:var(--archive-muted);
+  font-size:9px;
+  font-style:normal;
+  line-height:1.4;
+}
+.archive-activity-category-v3{min-height:116px;padding:15px}
+.archive-activity-category-v3>span{font-size:12px}
+.archive-activity-category-v3>strong{font-size:27px}
+.archive-activity-detail-v3>summary{min-height:72px;padding:13px 10px}
+.archive-activity-detail-v3>summary .archive-activity-copy-v2 strong{font-size:12px}
+.archive-activity-detail-v3>summary .archive-activity-copy-v2 span{font-size:11px}
+.archive-activity-detail-v3>summary time{font-size:11px}
+.archive-activity-expand-v3{padding:6px 9px;border:1px solid #dce7db;border-radius:7px;background:#f7faf6;font-size:10px;font-weight:700}
+.archive-activity-detail-v3[open] .archive-activity-expand-v3{background:#eaf2e9}
+.archive-activity-detail-body-v3{padding:17px 18px 18px 58px}
+.archive-activity-detail-grid-v3>div{min-height:64px;padding:11px}
+.archive-activity-detail-grid-v3 small{font-size:10px}
+.archive-activity-detail-grid-v3 strong{font-size:12px;line-height:1.5}
+.archive-activity-detail-data-v3 dl>div{padding:10px 12px}
+.archive-activity-detail-data-v3 dt,.archive-activity-detail-data-v3 dd{font-size:11px;line-height:1.5}
+.archive-activity-no-detail-v3{padding:12px;border:1px dashed #dce5db;border-radius:8px;background:#fff}
+@media(max-width:900px){
+  .archive-tool-content-v2.archive-tool-layout-v3{grid-template-columns:210px minmax(0,1fr);gap:15px}
+  .archive-activity-stats-dashboard-v3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .archive-tool-content-v2.archive-tool-layout-v3{grid-template-columns:1fr;gap:14px}
+  .archive-tool-sidebar-v3{position:static;display:grid;grid-template-columns:1fr;gap:5px;padding:7px}
+  .archive-tool-sidebar-v3 .archive-tool-tab-v2{min-height:58px;padding:9px 10px}
+  .archive-tool-sidebar-v3 .archive-tool-tab-icon-v2{width:34px;height:34px;flex-basis:34px}
+  .archive-tool-back-v2{min-height:42px;padding:0 15px;font-size:14px!important}
+  .archive-activity-stats-dashboard-v3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .archive-activity-detail-v3>summary{align-items:flex-start}
+  .archive-activity-detail-v3>summary time{font-size:10px}
+}
+@media(max-width:420px){
+  .archive-activity-stats-dashboard-v3{grid-template-columns:1fr 1fr;gap:7px}
+  .archive-activity-stats-dashboard-v3 article{min-height:88px;padding:10px}
+  .archive-activity-stats-dashboard-v3 article strong{font-size:17px}
+}
