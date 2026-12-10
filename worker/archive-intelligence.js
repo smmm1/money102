@@ -1,0 +1,369 @@
+import { getStoredObject } from "./documents.js";
+
+const schemaReady = new WeakMap();
+const encoder = new TextEncoder();
+
+function json(request, env, body, status = 200, extraHeaders = {}) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = new Set([env.APP_ORIGIN, "https://back-up-mewkki.pages.dev", ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v => v.trim()) : [])].filter(Boolean));
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Vary": "Origin",
+    ...extraHeaders,
+  };
+  if (origin && allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function randomToken(size = 32) { return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size))); }
+async function digest(value) {
+  const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return bytesToBase64Url(new Uint8Array(bytes));
+}
+async function passwordDigest(password, salt) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const result = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 160000 }, key, 256);
+  return new Uint8Array(result);
+}
+function equalBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+function uuid() { return crypto.randomUUID(); }
+function safeFileName(value) { return String(value || "document").replace(/[\\/\r\n"]/g, "_").slice(0, 180); }
+
+async function ensureSchema(db) {
+  let ready = schemaReady.get(db);
+  if (!ready) {
+    ready = (async () => {
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_tags (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,name TEXT NOT NULL,color TEXT NOT NULL DEFAULT '#78927B',created_at TEXT NOT NULL,UNIQUE(owner_id,name))").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_tags_owner ON document_tags(owner_id,name COLLATE NOCASE)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_tag_items (document_id TEXT NOT NULL,tag_id TEXT NOT NULL,owner_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(document_id,tag_id))").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_tag_items_tag ON document_tag_items(owner_id,tag_id)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_tag_items_document ON document_tag_items(owner_id,document_id)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_activity (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,document_id TEXT,document_name TEXT NOT NULL,action TEXT NOT NULL,details_json TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_activity_owner_created ON document_activity(owner_id,created_at DESC)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_activity_document ON document_activity(owner_id,document_id,created_at DESC)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_search_index (document_id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,extracted_text TEXT NOT NULL DEFAULT '',indexed_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_search_owner ON document_search_index(owner_id)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_shares (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,document_id TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,password_salt TEXT,password_hash TEXT,expires_at TEXT NOT NULL,allow_download INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,revoked_at TEXT,access_count INTEGER NOT NULL DEFAULT 0,last_accessed_at TEXT)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_owner ON document_shares(owner_id,created_at DESC)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_expiry ON document_shares(expires_at) WHERE revoked_at IS NULL").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_share_access (token_hash TEXT PRIMARY KEY,share_id TEXT NOT NULL,expires_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_share_access_expiry ON document_share_access(expires_at)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_share_unlock_limits (key_hash TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
+    })();
+    schemaReady.set(db, ready);
+    ready.catch(() => schemaReady.delete(db));
+  }
+  await ready;
+}
+
+async function addActivity(db, ownerId, documentId, documentName, action, details = {}) {
+  await db.prepare("INSERT INTO document_activity(id,owner_id,document_id,document_name,action,details_json,created_at) VALUES(?,?,?,?,?,?,?)")
+    .bind(uuid(), ownerId, documentId || null, String(documentName || "เอกสาร").slice(0, 180), action, JSON.stringify(details).slice(0, 2000), new Date().toISOString()).run();
+}
+
+export async function recordDocumentActivity(request, env, user, response) {
+  if (!user || !response?.ok || !env.DB) return;
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/documents")) return;
+  try {
+    await ensureSchema(env.DB);
+    const method = request.method;
+    const path = url.pathname;
+    if (path.endsWith("/content") && method === "GET") {
+      const id = path.split("/").filter(Boolean).at(-2);
+      const row = await env.DB.prepare("SELECT id,name FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
+      if (row) await addActivity(env.DB,user.id,row.id,row.name,"viewed");
+      return;
+    }
+    let payload = {};
+    if (method === "POST" && path === "/api/documents") payload = await response.clone().json().catch(() => ({}));
+    if (method === "PATCH") payload = await request.clone().json().catch(() => ({}));
+    const id = method === "POST" && path === "/api/documents" ? payload.document?.id : path.match(/^\/api\/documents\/([0-9a-f-]{36})/i)?.[1];
+    if (!id) return;
+    const row = await env.DB.prepare("SELECT id,name FROM documents WHERE id=? AND owner_id=? UNION SELECT id,name FROM (SELECT id,name FROM document_activity WHERE document_id=? AND owner_id=? ORDER BY created_at DESC LIMIT 1)").bind(id,user.id,id,user.id).first();
+    const name = payload.document?.name || row?.name || "เอกสาร";
+    let action = "";
+    if (method === "POST" && path === "/api/documents") action = "uploaded";
+    else if (path.endsWith("/restore")) action = "restored";
+    else if (path.endsWith("/permanent")) action = "permanently_deleted";
+    else if (method === "DELETE") action = "moved_to_trash";
+    else if (method === "PATCH") action = Object.hasOwn(payload,"name") ? "renamed" : Object.hasOwn(payload,"pinned") ? "pin_changed" : Object.hasOwn(payload,"folderId") ? "moved" : "updated";
+    if (action) await addActivity(env.DB,user.id,id,name,action,method === "PATCH" ? payload : {});
+    if (action === "permanently_deleted") {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM document_tag_items WHERE document_id=? AND owner_id=?").bind(id,user.id),
+        env.DB.prepare("DELETE FROM document_search_index WHERE document_id=? AND owner_id=?").bind(id,user.id),
+        env.DB.prepare("UPDATE document_shares SET revoked_at=? WHERE document_id=? AND owner_id=? AND revoked_at IS NULL").bind(new Date().toISOString(),id,user.id),
+        env.DB.prepare("DELETE FROM document_share_access WHERE share_id IN (SELECT id FROM document_shares WHERE document_id=? AND owner_id=?)").bind(id,user.id),
+      ]);
+    }
+  } catch (error) {
+    console.error("archive_activity_write_failed", error instanceof Error ? error.message : String(error));
+  }
+}
+
+export async function handleArchiveIntelligenceRequest(request, env, user) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (!path.startsWith("/api/archive/")) return null;
+  if (!user) return json(request,env,{error:"กรุณาเข้าสู่ระบบใหม่"},401);
+  if (!env.DB) return json(request,env,{error:"ฐานข้อมูลยังไม่พร้อม"},503);
+  const db = env.DB;
+  await ensureSchema(db);
+  const now = new Date().toISOString();
+
+  const indexMatch = path.match(/^\/api\/archive\/index\/([0-9a-f-]{36})$/i);
+  if (indexMatch && request.method === "POST") {
+    const documentId = indexMatch[1];
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > 1024 * 1024) return json(request,env,{error:"ข้อความสำหรับค้นหามีขนาดใหญ่เกินไป"},413);
+    const body = await request.json().catch(()=>null);
+    if (typeof body?.text !== "string" || body.text.length > 200000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้อง"},400);
+    const doc = await db.prepare("SELECT name FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
+    if (!doc) return json(request,env,{error:"ไม่พบเอกสาร"},404);
+    if (!/\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) return json(request,env,{error:"ยังไม่รองรับการจัดทำดัชนีเนื้อหาไฟล์ชนิดนี้"},415);
+    const extracted = body.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g," ").slice(0,200000);
+    await db.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
+      .bind(documentId,user.id,extracted,now).run();
+    return json(request,env,{ok:true,indexedCharacters:extracted.length});
+  }
+
+  if (path === "/api/archive/search" && request.method === "GET") {
+    const q = (url.searchParams.get("q") || "").trim().slice(0,100);
+    if (!q) return json(request,env,{results:[]});
+    const like = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+    const rows = await db.prepare(`
+      SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.sha256,d.created_at,d.updated_at,
+        (SELECT folder_id FROM document_folder_items i WHERE i.document_id=d.id AND i.owner_id=d.owner_id) AS folder_id,
+        (SELECT GROUP_CONCAT(t.name, ', ') FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id AND t.owner_id=ti.owner_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id) AS tags
+      FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id
+      WHERE d.owner_id=? AND d.deleted_at IS NULL AND
+        (d.name LIKE ? ESCAPE '\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\' COLLATE NOCASE) OR EXISTS (SELECT 1 FROM document_folder_items fi JOIN document_folders f ON f.id=fi.folder_id AND f.owner_id=fi.owner_id WHERE fi.document_id=d.id AND fi.owner_id=d.owner_id AND f.name LIKE ? ESCAPE '\' COLLATE NOCASE))
+      ORDER BY d.updated_at DESC LIMIT 100
+    `).bind(user.id,like,like,like,like,like,like).all();
+    return json(request,env,{results:rows.results || [],query:q});
+  }
+
+  if (path === "/api/archive/tags" && request.method === "GET") {
+    const rows = await db.prepare("SELECT t.*,COUNT(i.document_id) AS file_count FROM document_tags t LEFT JOIN document_tag_items i ON i.tag_id=t.id AND i.owner_id=t.owner_id WHERE t.owner_id=? GROUP BY t.id ORDER BY t.name COLLATE NOCASE").bind(user.id).all();
+    return json(request,env,{tags:rows.results || []});
+  }
+  if (path === "/api/archive/tags" && request.method === "POST") {
+    const body = await request.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim().normalize("NFC").slice(0,40) : "";
+    const color = typeof body?.color === "string" && /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : "#78927B";
+    if (!name || /[\u0000-\u001f\u007f]/.test(name)) return json(request,env,{error:"ชื่อป้ายกำกับไม่ถูกต้อง"},400);
+    const id = uuid();
+    try {
+      await db.prepare("INSERT INTO document_tags(id,owner_id,name,color,created_at) VALUES(?,?,?,?,?)").bind(id,user.id,name,color,now).run();
+    } catch { return json(request,env,{error:"มีป้ายกำกับชื่อนี้แล้ว"},409); }
+    return json(request,env,{tag:{id,name,color,file_count:0,created_at:now}},201);
+  }
+
+  const tagMatch = path.match(/^\/api\/archive\/tags\/([0-9a-f-]{36})$/i);
+  if (tagMatch) {
+    const id = tagMatch[1];
+    const tag = await db.prepare("SELECT * FROM document_tags WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    if (!tag) return json(request,env,{error:"ไม่พบป้ายกำกับ"},404);
+    if (request.method === "PATCH") {
+      const body = await request.json().catch(() => null);
+      const name = typeof body?.name === "string" ? body.name.trim().normalize("NFC").slice(0,40) : tag.name;
+      const color = typeof body?.color === "string" && /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : tag.color;
+      if (!name || /[\u0000-\u001f\u007f]/.test(name)) return json(request,env,{error:"ชื่อป้ายกำกับไม่ถูกต้อง"},400);
+      try { await db.prepare("UPDATE document_tags SET name=?,color=? WHERE id=? AND owner_id=?").bind(name,color,id,user.id).run(); }
+      catch { return json(request,env,{error:"มีป้ายกำกับชื่อนี้แล้ว"},409); }
+      return json(request,env,{tag:{...tag,name,color}});
+    }
+    if (request.method === "DELETE") {
+      await db.batch([
+        db.prepare("DELETE FROM document_tag_items WHERE tag_id=? AND owner_id=?").bind(id,user.id),
+        db.prepare("DELETE FROM document_tags WHERE id=? AND owner_id=?").bind(id,user.id),
+      ]);
+      return json(request,env,{ok:true});
+    }
+    return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
+  }
+
+  const tagDocs = path.match(/^\/api\/archive\/documents\/([0-9a-f-]{36})\/tags$/i);
+  if (tagDocs && request.method === "PUT") {
+    const documentId = tagDocs[1];
+    const doc = await db.prepare("SELECT id FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
+    if (!doc) return json(request,env,{error:"ไม่พบเอกสาร"},404);
+    const body = await request.json().catch(() => null);
+    if (!Array.isArray(body?.tagIds) || body.tagIds.length > 30 || body.tagIds.some(id => typeof id !== "string")) return json(request,env,{error:"รายการป้ายกำกับไม่ถูกต้อง"},400);
+    const ids = [...new Set(body.tagIds)];
+    if (ids.length) {
+      const placeholders = ids.map(() => "?").join(",");
+      const valid = await db.prepare(`SELECT id FROM document_tags WHERE owner_id=? AND id IN (${placeholders})`).bind(user.id,...ids).all();
+      if ((valid.results || []).length !== ids.length) return json(request,env,{error:"พบป้ายกำกับที่ไม่มีสิทธิ์ใช้งาน"},403);
+    }
+    const statements = [db.prepare("DELETE FROM document_tag_items WHERE document_id=? AND owner_id=?").bind(documentId,user.id)];
+    for (const id of ids) statements.push(db.prepare("INSERT INTO document_tag_items(document_id,tag_id,owner_id,created_at) VALUES(?,?,?,?)").bind(documentId,id,user.id,now));
+    await db.batch(statements);
+    return json(request,env,{ok:true,tagIds:ids});
+  }
+
+  if (path === "/api/archive/activity" && request.method === "GET") {
+    const limit = Math.min(200,Math.max(1,Number(url.searchParams.get("limit") || 100)));
+    const rows = await db.prepare("SELECT id,document_id,document_name,action,details_json,created_at FROM document_activity WHERE owner_id=? ORDER BY created_at DESC LIMIT ?").bind(user.id,limit).all();
+    return json(request,env,{activity:(rows.results || []).map(row=>({...row,details:JSON.parse(row.details_json || "{}")}))});
+  }
+
+  if (path === "/api/archive/analytics" && request.method === "GET") {
+    const [summary,kinds,largest,duplicates] = await Promise.all([
+      db.prepare("SELECT COUNT(*) AS files,COALESCE(SUM(size_bytes),0) AS bytes,COALESCE(AVG(size_bytes),0) AS average_bytes,COALESCE(MAX(size_bytes),0) AS largest_bytes FROM documents WHERE owner_id=? AND deleted_at IS NULL").bind(user.id).first(),
+      db.prepare("SELECT kind,COUNT(*) AS files,COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE owner_id=? AND deleted_at IS NULL GROUP BY kind ORDER BY bytes DESC").bind(user.id).all(),
+      db.prepare("SELECT id,name,kind,size_bytes,updated_at FROM documents WHERE owner_id=? AND deleted_at IS NULL ORDER BY size_bytes DESC LIMIT 10").bind(user.id).all(),
+      db.prepare("SELECT sha256,COUNT(*) AS copies,COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE owner_id=? AND deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1 ORDER BY bytes DESC LIMIT 20").bind(user.id).all(),
+    ]);
+    const dupes = (duplicates.results || []).reduce((sum,row)=>sum + Number(row.bytes || 0),0);
+    return json(request,env,{summary:summary || {files:0,bytes:0,average_bytes:0,largest_bytes:0},kinds:kinds.results || [],largest:largest.results || [],duplicateGroups:duplicates.results || [],potentialDuplicateBytes:dupes});
+  }
+
+  if (path === "/api/archive/shares" && request.method === "GET") {
+    const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
+    return json(request,env,{shares:rows.results || []});
+  }
+  if (path === "/api/archive/shares" && request.method === "POST") {
+    const body = await request.json().catch(() => null);
+    const documentId = typeof body?.documentId === "string" ? body.documentId : "";
+    const requestedHours = Number(body?.expiresInHours ?? 24);
+    if (!Number.isFinite(requestedHours)) return json(request,env,{error:"ระยะเวลาหมดอายุไม่ถูกต้อง"},400);
+    const hours = Math.min(720,Math.max(1,Math.floor(requestedHours)));
+    const password = typeof body?.password === "string" ? body.password : "";
+    const allowDownload = body?.allowDownload === true;
+    if (password && (password.length < 8 || password.length > 128)) return json(request,env,{error:"รหัสผ่านต้องมีความยาว 8–128 ตัวอักษร"},400);
+    const doc = await db.prepare("SELECT id,name FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
+    if (!doc) return json(request,env,{error:"ไม่พบเอกสารหรือเอกสารอยู่ในถังขยะ"},404);
+    const id = uuid();
+    const token = randomToken(32);
+    const tokenHash = await digest(token);
+    let salt = null, passHash = null;
+    if (password) {
+      salt = randomToken(16);
+      passHash = bytesToBase64Url(await passwordDigest(password,Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-salt.length%4)%4)),c=>c.charCodeAt(0))));
+    }
+    const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
+    await db.prepare("INSERT INTO document_shares(id,owner_id,document_id,token_hash,password_salt,password_hash,expires_at,allow_download,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
+      .bind(id,user.id,documentId,tokenHash,salt,passHash,expiresAt,allowDownload?1:0,now).run();
+    await addActivity(db,user.id,documentId,doc.name,"share_created",{expiresAt,allowDownload,passwordProtected:Boolean(password)});
+    const requestOrigin = request.headers.get("Origin") || "";
+    const allowedShareOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    const base = (requestOrigin && allowedShareOrigins.has(requestOrigin) ? requestOrigin : env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"");
+    return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
+  }
+
+  const shareMatch = path.match(/^\/api\/archive\/shares\/([0-9a-f-]{36})$/i);
+  if (shareMatch && request.method === "DELETE") {
+    const id = shareMatch[1];
+    const result = await db.prepare("UPDATE document_shares SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL").bind(now,id,user.id).run();
+    if (!result.meta?.changes) return json(request,env,{error:"ไม่พบลิงก์ที่ใช้งานอยู่"},404);
+    await addActivity(db,user.id,null,"ลิงก์แชร์","share_revoked",{shareId:id});
+    return json(request,env,{ok:true});
+  }
+
+  return json(request,env,{error:"ไม่รองรับคำขอนี้"},404);
+}
+
+export async function cleanupExpiredArchiveShares(env) {
+  if (!env.DB) return;
+  const now = new Date().toISOString();
+  await ensureSchema(env.DB);
+  await env.DB.prepare("DELETE FROM document_share_access WHERE expires_at<=?").bind(now).run();
+  await env.DB.prepare("DELETE FROM document_share_unlock_limits WHERE window_started_at<?").bind(Date.now()-86400000).run();
+  await env.DB.prepare("DELETE FROM document_activity WHERE created_at<?").bind(new Date(Date.now()-365*86400000).toISOString()).run();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM document_tag_items WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_tag_items.document_id AND d.owner_id=document_tag_items.owner_id)"),
+    env.DB.prepare("DELETE FROM document_search_index WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_search_index.document_id AND d.owner_id=document_search_index.owner_id)"),
+    env.DB.prepare("UPDATE document_shares SET revoked_at=? WHERE revoked_at IS NULL AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_shares.document_id AND d.owner_id=document_shares.owner_id)").bind(now),
+    env.DB.prepare("DELETE FROM document_share_access WHERE share_id IN (SELECT id FROM document_shares WHERE revoked_at IS NOT NULL)"),
+  ]);
+}
+
+export async function handlePublicShareRequest(request, env) {
+  const url = new URL(request.url);
+  const match = url.pathname.match(/^\/api\/public-shares\/([A-Za-z0-9_-]{30,80})(?:\/(unlock|content))?$/);
+  if (!match) return null;
+  if (!env.DB) return json(request,env,{error:"ระบบแชร์ยังไม่พร้อม"},503);
+  const token = match[1], action = match[2] || "";
+  await ensureSchema(env.DB);
+  const tokenHash = await digest(token);
+  const now = new Date().toISOString();
+  const share = await env.DB.prepare("SELECT s.*,d.name,d.mime_type,d.size_bytes,d.storage_key,d.deleted_at FROM document_shares s JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.token_hash=?").bind(tokenHash).first();
+  if (!share || share.revoked_at || share.expires_at <= now || share.deleted_at) return json(request,env,{error:"ลิงก์นี้หมดอายุหรือถูกเพิกถอนแล้ว"},404);
+
+  if (!action && request.method === "GET") {
+    await env.DB.prepare("UPDATE document_shares SET last_accessed_at=? WHERE id=?").bind(now,share.id).run();
+    return json(request,env,{share:{name:share.name,mimeType:share.mime_type,size:share.size_bytes,expiresAt:share.expires_at,passwordRequired:Boolean(share.password_hash),allowDownload:Boolean(share.allow_download)}});
+  }
+
+  if (action === "unlock" && request.method === "POST") {
+    if (!share.password_hash) return json(request,env,{error:"ลิงก์นี้ไม่ได้ตั้งรหัสผ่าน"},400);
+    const body = await request.json().catch(()=>null);
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (password.length < 8 || password.length > 128 || !share.password_salt) return json(request,env,{error:"รหัสผ่านไม่ถูกต้อง"},400);
+    const windowStartedAt = Math.floor(Date.now()/900000)*900000;
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const rateKey = await digest("share-unlock:"+share.id+":"+ip);
+    const rate = await env.DB.prepare("INSERT INTO document_share_unlock_limits(key_hash,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(key_hash) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts")
+      .bind(rateKey,windowStartedAt,windowStartedAt-900000,windowStartedAt-900000).first();
+    if (Number(rate?.attempts || 0) > 8) {
+      const retryAfter = Math.max(1,Math.ceil((windowStartedAt+900000-Date.now())/1000));
+      return json(request,env,{error:"ลองรหัสผ่านหลายครั้งเกินไป กรุณารอแล้วลองใหม่"},429,{"Retry-After":String(retryAfter)});
+    }
+    const salt = Uint8Array.from(atob(share.password_salt.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-share.password_salt.length%4)%4)),c=>c.charCodeAt(0));
+    const actual = await passwordDigest(password,salt);
+    const expected = Uint8Array.from(atob(share.password_hash.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-share.password_hash.length%4)%4)),c=>c.charCodeAt(0));
+    if (!equalBytes(actual,expected)) return json(request,env,{error:"รหัสผ่านไม่ถูกต้อง"},401);
+    await env.DB.prepare("DELETE FROM document_share_unlock_limits WHERE key_hash=?").bind(rateKey).run();
+    const access = randomToken(32);
+    const accessHash = await digest(access);
+    const expires = new Date(Date.now()+10*60*1000).toISOString();
+    await env.DB.prepare("INSERT INTO document_share_access(token_hash,share_id,expires_at) VALUES(?,?,?)").bind(accessHash,share.id,expires).run();
+    return json(request,env,{accessToken:access,expiresAt:expires});
+  }
+
+  if (action === "content" && request.method === "GET") {
+    if (share.password_hash) {
+      const authorization = request.headers.get("Authorization") || "";
+      const access = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+      if (!access) return json(request,env,{error:"กรุณาปลดล็อกลิงก์ก่อน"},401);
+      const accessHash = await digest(access);
+      const session = await env.DB.prepare("SELECT token_hash FROM document_share_access WHERE token_hash=? AND share_id=? AND expires_at>?").bind(accessHash,share.id,now).first();
+      if (!session) return json(request,env,{error:"สิทธิ์เข้าถึงหมดอายุ กรุณาปลดล็อกใหม่"},401);
+    }
+    const download = url.searchParams.get("download") === "1";
+    if (download && !share.allow_download) return json(request,env,{error:"เจ้าของลิงก์ไม่อนุญาตให้ดาวน์โหลด"},403);
+    const object = await getStoredObject(env,share.storage_key);
+    if (!object?.body) return json(request,env,{error:"ไม่พบไฟล์ต้นฉบับ"},404);
+    await env.DB.prepare("UPDATE document_shares SET access_count=access_count+1,last_accessed_at=? WHERE id=?").bind(now,share.id).run();
+    const origin = request.headers.get("Origin") || "";
+    const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    return new Response(object.body,{status:object.status || 200,headers:{
+      "Content-Type":share.mime_type || "application/octet-stream",
+      "Content-Length":String(object.size || share.size_bytes),
+      "Content-Disposition":(download?"attachment":"inline")+"; filename*=UTF-8''"+encodeURIComponent(safeFileName(share.name)),
+      "Cache-Control":"private, no-store",
+      "X-Content-Type-Options":"nosniff",
+      "Referrer-Policy":"no-referrer",
+      "Content-Security-Policy":"default-src 'none'; sandbox",
+      "Vary":"Origin",
+      "Access-Control-Expose-Headers":"Content-Disposition, Content-Length",
+      ...(origin && allowedOrigins.has(origin) ? {"Access-Control-Allow-Origin":origin} : {}),
+    }});
+  }
+  return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
+}

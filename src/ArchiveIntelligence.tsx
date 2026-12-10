@@ -1,0 +1,161 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
+
+type Tag = { id: string; name: string; color: string; file_count?: number };
+type Doc = { id: string; name: string; kind: string; size_bytes: number; folder_id?: string | null; tags?: string };
+type Activity = { id: string; document_id: string | null; document_name: string; action: string; created_at: string; details?: Record<string, unknown> };
+type Share = { id: string; document_id: string; document_name: string; expires_at: string; allow_download: number; password_protected: number; revoked_at: string | null; access_count: number; url?: string };
+type Storage = { usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
+type Analytics = { summary: { files: number; bytes: number; average_bytes: number; largest_bytes: number }; kinds: Array<{ kind: string; files: number; bytes: number }>; largest: Array<{ id: string; name: string; size_bytes: number }>; duplicateGroups: Array<{ sha256: string; copies: number; bytes: number }>; potentialDuplicateBytes: number };
+
+const tabs = ["ค้นหา", "ป้ายกำกับ", "กิจกรรม", "พื้นที่จัดเก็บ", "แชร์ไฟล์"] as const;
+type Tab = typeof tabs[number];
+const bytesLabel = (n: number) => {
+  if (!Number.isFinite(n) || n < 0) return "—";
+  if (n < 1024) return n + " B";
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = n / 1024, unit = units[0];
+  for (let i = 1; i < units.length && value >= 1024; i++) { value /= 1024; unit = units[i]; }
+  return value.toFixed(value >= 10 ? 0 : 1) + " " + unit;
+};
+const actionLabel: Record<string,string> = {
+  uploaded:"อัปโหลด", viewed:"เปิดดู", renamed:"เปลี่ยนชื่อ", pin_changed:"เปลี่ยนสถานะปักหมุด",
+  moved:"ย้ายโฟลเดอร์", moved_to_trash:"ย้ายไปถังขยะ", restored:"กู้คืน", permanently_deleted:"ลบถาวร",
+  share_created:"สร้างลิงก์แชร์", share_revoked:"เพิกถอนลิงก์แชร์",
+};
+
+export default function ArchiveIntelligence() {
+  const base = getApiBaseUrl();
+  const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
+  const [tab,setTab] = useState<Tab>("ค้นหา");
+  const [query,setQuery] = useState("");
+  const [results,setResults] = useState<Doc[]>([]);
+  const [tags,setTags] = useState<Tag[]>([]);
+  const [activity,setActivity] = useState<Activity[]>([]);
+  const [analytics,setAnalytics] = useState<Analytics | null>(null);
+  const [storage,setStorage] = useState<Storage | null>(null);
+  const [shares,setShares] = useState<Share[]>([]);
+  const [documents,setDocuments] = useState<Doc[]>([]);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [tagName,setTagName] = useState("");
+  const [tagColor,setTagColor] = useState("#78927B");
+  const [selectedDoc,setSelectedDoc] = useState("");
+  const [selectedTagsByDoc,setSelectedTagsByDoc] = useState<Record<string,string[]>>({});
+  const [expiry,setExpiry] = useState("24");
+  const [sharePassword,setSharePassword] = useState("");
+  const [allowDownload,setAllowDownload] = useState(false);
+  const [createdShare,setCreatedShare] = useState<{url:string;expiresAt:string}|null>(null);
+
+  const request = useCallback(async <T,>(path:string, init:RequestInit = {}):Promise<T> => {
+    const response = await fetch(base + path,{...init,headers:{Authorization:"Bearer "+token,...(init.body?{"Content-Type":"application/json"}:{}),...(init.headers || {})},cache:"no-store"});
+    const payload = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(payload.error || "คำขอไม่สำเร็จ ("+response.status+")");
+    return payload as T;
+  },[base,token]);
+
+  const refresh = useCallback(async () => {
+    if(!base || !token) { window.location.replace("/"); return; }
+    const [tagData,activityData,analyticsData,shareData,docData,storageData] = await Promise.all([
+      request<{tags:Tag[]}>("/api/archive/tags"),
+      request<{activity:Activity[]}>("/api/archive/activity"),
+      request<Analytics>("/api/archive/analytics"),
+      request<{shares:Share[]}>("/api/archive/shares"),
+      request<{documents:Array<{id:string;name:string;kind:string;size:number;folderId:string|null}>}>("/api/documents?limit=500"),
+      request<Storage>("/api/documents/storage").catch(() => null),
+    ]);
+    setTags(tagData.tags || []);
+    setActivity(activityData.activity || []);
+    setAnalytics(analyticsData);
+    setStorage(storageData);
+    setShares(shareData.shares || []);
+    setDocuments((docData.documents || []).map(d=>({id:d.id,name:d.name,kind:d.kind,size_bytes:d.size,folder_id:d.folderId})));
+  },[base,token,request]);
+
+  useEffect(()=>{ void validateSession().then(()=>refresh()).catch(()=>window.location.replace("/")); },[refresh]);
+
+  const search = async () => {
+    setBusy(true); setError("");
+    try { const data=await request<{results:Doc[]}>("/api/archive/search?q="+encodeURIComponent(query)); setResults(data.results || []); }
+    catch(e){setError(e instanceof Error?e.message:"ค้นหาไม่สำเร็จ");}
+    finally{setBusy(false);}
+  };
+
+  const createTag = async () => {
+    if(!tagName.trim()) return;
+    setBusy(true); setError("");
+    try { await request("/api/archive/tags",{method:"POST",body:JSON.stringify({name:tagName,color:tagColor})}); setTagName(""); await refresh(); }
+    catch(e){setError(e instanceof Error?e.message:"สร้างป้ายกำกับไม่สำเร็จ");}
+    finally{setBusy(false);}
+  };
+
+  const applyTags = async (doc:Doc) => {
+    setBusy(true); setError("");
+    try {
+      const current = await request<{tags:Tag[]}>("/api/archive/tags");
+      const ids = current.tags.filter(t=>(doc.tags || "").split(", ").includes(t.name)).map(t=>t.id);
+      const next = selectedTagsByDoc[doc.id] ?? ids;
+      await request("/api/archive/documents/"+encodeURIComponent(doc.id)+"/tags",{method:"PUT",body:JSON.stringify({tagIds:next})});
+      await refresh();
+      setResults(old=>old.map(item=>item.id===doc.id?{...item,tags:tags.filter(t=>next.includes(t.id)).map(t=>t.name).join(", ")}:item));
+    } catch(e){setError(e instanceof Error?e.message:"บันทึกป้ายกำกับไม่สำเร็จ");}
+    finally{setBusy(false);}
+  };
+
+  const createShare = async () => {
+    if(!selectedDoc) {setError("เลือกไฟล์ก่อนสร้างลิงก์");return;}
+    setBusy(true); setError(""); setCreatedShare(null);
+    try {
+      const data=await request<{share:{url:string;expiresAt:string}}>("/api/archive/shares",{method:"POST",body:JSON.stringify({documentId:selectedDoc,expiresInHours:Number(expiry),password:sharePassword,allowDownload})});
+      setCreatedShare(data.share); setSharePassword(""); await refresh();
+    } catch(e){setError(e instanceof Error?e.message:"สร้างลิงก์ไม่สำเร็จ");}
+    finally{setBusy(false);}
+  };
+
+  const revoke = async (id:string) => {
+    if(!window.confirm("เพิกถอนลิงก์นี้หรือไม่ ผู้ที่มีลิงก์จะเปิดไฟล์ไม่ได้อีก")) return;
+    setBusy(true); setError("");
+    try { await request("/api/archive/shares/"+encodeURIComponent(id),{method:"DELETE"}); await refresh(); }
+    catch(e){setError(e instanceof Error?e.message:"เพิกถอนลิงก์ไม่สำเร็จ");}
+    finally{setBusy(false);}
+  };
+
+  const activeDocs = useMemo(()=>documents,[documents]);
+  return <main className="archive-intelligence" style={{minHeight:"100vh",background:"var(--papra-bg,#f6f6f3)",color:"var(--papra-text,#292d29)",padding:"28px clamp(16px,4vw,56px) 64px"}}>
+    <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",maxWidth:1180,margin:"0 auto 28px"}}>
+      <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13}}>← กลับคลังเอกสาร</a><h1 style={{fontSize:28,margin:"10px 0 4px"}}>เครื่องมือจัดการคลัง</h1><p style={{margin:0,opacity:.68}}>ค้นหา จัดหมวดหมู่ ตรวจสอบกิจกรรม วิเคราะห์พื้นที่ และควบคุมลิงก์แชร์</p></div>
+      <button className="papra-button" type="button" onClick={()=>void refresh()} disabled={busy}>↻ รีเฟรชข้อมูล</button>
+    </header>
+    <section style={{maxWidth:1180,margin:"0 auto"}}>
+      <nav aria-label="เครื่องมือคลัง" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:20}}>
+        {tabs.map(item=><button key={item} type="button" className={"papra-button "+(tab===item?"papra-primary":"")} onClick={()=>setTab(item)}>{item}</button>)}
+      </nav>
+      {error && <p role="alert" style={{padding:12,borderRadius:10,background:"#fff0ed",color:"#9b3528"}}>{error}</p>}
+      {tab==="ค้นหา" && <section className="papra-card" style={{padding:20,borderRadius:16,background:"white"}}>
+        <h2 style={{marginTop:0}}>ค้นหาเอกสาร</h2><p style={{opacity:.7}}>ค้นจากชื่อไฟล์ ประเภท MIME และป้ายกำกับ พร้อมรองรับข้อความที่มีการจัดทำดัชนีไว้</p>
+        <form onSubmit={e=>{e.preventDefault();void search();}} style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="พิมพ์ชื่อไฟล์ คำ หรือประเภท..." style={{flex:"1 1 260px",padding:12,border:"1px solid #ddd",borderRadius:9}}/><button className="papra-button papra-primary" disabled={busy||!query.trim()}>ค้นหา</button></form>
+        <div style={{marginTop:16,display:"grid",gap:8}}>{results.map(doc=><article key={doc.id} style={{padding:12,border:"1px solid #e7e7e2",borderRadius:10,display:"grid",gap:8}}>
+          <strong>{doc.name}</strong><small style={{opacity:.65}}>{doc.kind} · {bytesLabel(doc.size_bytes)} · {doc.tags || "ไม่มีป้ายกำกับ"}</small>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><select aria-label={"ป้ายกำกับของ "+doc.name} multiple value={selectedTagsByDoc[doc.id] ?? tags.filter(t=>(doc.tags || "").split(", ").includes(t.name)).map(t=>t.id)} onChange={e=>setSelectedTagsByDoc(old=>({...old,[doc.id]:Array.from(e.target.selectedOptions,o=>o.value)}))} style={{minWidth:220,padding:8,border:"1px solid #ddd",borderRadius:8}}>{tags.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><button className="papra-button" type="button" onClick={()=>void applyTags(doc)} disabled={busy}>บันทึกป้ายกำกับ</button><a className="papra-button" href={"/"}>เปิดในคลัง</a></div>
+        </article>)}</div>
+      </section>}
+      {tab==="ป้ายกำกับ" && <section style={{padding:20,borderRadius:16,background:"white"}}><h2 style={{marginTop:0}}>ป้ายกำกับอัจฉริยะ</h2><p style={{opacity:.7}}>ป้ายกำกับช่วยจัดกลุ่มเอกสารข้ามโฟลเดอร์ โดยไม่ต้องย้ายไฟล์ต้นฉบับ</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}><input value={tagName} onChange={e=>setTagName(e.target.value)} placeholder="ชื่อป้ายกำกับใหม่" style={{padding:10,border:"1px solid #ddd",borderRadius:8}}/><input aria-label="สีป้ายกำกับ" type="color" value={tagColor} onChange={e=>setTagColor(e.target.value)}/><button className="papra-button papra-primary" type="button" onClick={()=>void createTag()} disabled={busy||!tagName.trim()}>＋ สร้างป้ายกำกับ</button></div>
+        <div style={{display:"grid",gap:8}}>{tags.map(t=><div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:12,border:"1px solid #eee",borderRadius:9}}><span><i style={{display:"inline-block",width:10,height:10,borderRadius:99,background:t.color,marginRight:9}}/>{t.name}</span><small>{t.file_count||0} ไฟล์ <button className="papra-button" type="button" onClick={async()=>{if(window.confirm("ลบป้ายกำกับ "+t.name+"?")){await request("/api/archive/tags/"+t.id,{method:"DELETE"});await refresh();}}}>ลบ</button></small></div>)}</div>
+      </section>}
+      {tab==="กิจกรรม" && <section style={{padding:20,borderRadius:16,background:"white"}}><h2 style={{marginTop:0}}>ประวัติการใช้งาน</h2><div style={{display:"grid",gap:10}}>{activity.map(item=><article key={item.id} style={{display:"flex",justifyContent:"space-between",gap:12,borderBottom:"1px solid #eee",paddingBottom:10}}><div><strong>{item.document_name}</strong><div style={{opacity:.68,fontSize:13}}>{actionLabel[item.action]||item.action}</div></div><time style={{fontSize:12,opacity:.65}}>{new Date(item.created_at).toLocaleString("th-TH")}</time></article>)}{!activity.length&&<p>ยังไม่มีประวัติการใช้งาน</p>}</div></section>}
+      {tab==="พื้นที่จัดเก็บ" && analytics && <section style={{display:"grid",gap:14}}><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12}}>{[{label:"ไฟล์ทั้งหมด",value:analytics.summary.files},{label:"พื้นที่ตามข้อมูลไฟล์",value:bytesLabel(analytics.summary.bytes)},{label:"พื้นที่จริงใน B2",value:storage?bytesLabel(storage.usedBytes):"—"},{label:"B2 file versions",value:storage?storage.fileVersions.toLocaleString("th-TH"):"—"},{label:"ขนาดเฉลี่ย",value:bytesLabel(analytics.summary.average_bytes)},{label:"ไฟล์ใหญ่ที่สุด",value:bytesLabel(analytics.summary.largest_bytes)}].map(x=><article key={x.label} style={{background:"white",padding:18,borderRadius:14}}><small style={{opacity:.65}}>{x.label}</small><h2 style={{margin:"8px 0 0"}}>{x.value}</h2></article>)}</div>
+        <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>แยกตามประเภท</h2>{analytics.kinds.map(k=><div key={k.kind} style={{display:"grid",gridTemplateColumns:"90px 1fr auto",gap:10,alignItems:"center",margin:"12px 0"}}><strong>{k.kind}</strong><div style={{height:9,background:"#eee",borderRadius:10,overflow:"hidden"}}><div style={{height:"100%",width:(analytics.summary.bytes?Math.min(100,k.bytes/analytics.summary.bytes*100):0)+"%",background:"#78927B"}}/></div><small>{bytesLabel(k.bytes)} · {k.files} ไฟล์</small></div>)}</article>
+        <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>ไฟล์ที่ใช้พื้นที่มาก</h2>{analytics.largest.map(d=><div key={d.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{d.name}</span><strong>{bytesLabel(d.size_bytes)}</strong></div>)}<p style={{opacity:.65,fontSize:13}}>ระบบป้องกันไฟล์ซ้ำด้วย SHA-256 ตั้งแต่ขั้นตอนอัปโหลดอยู่แล้ว · B2 ใช้พื้นที่ {storage?storage.freeUsagePercent+"% ของโควตาฟรี":"ยังอ่านข้อมูลไม่ได้"}</p></article>
+      </section>}
+      {tab==="แชร์ไฟล์" && <section style={{display:"grid",gap:14}}><article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>สร้างลิงก์แชร์ที่ปลอดภัย</h2><label style={{display:"grid",gap:6,marginBottom:12}}>เลือกเอกสาร<select value={selectedDoc} onChange={e=>setSelectedDoc(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="">เลือกไฟล์</option>{activeDocs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+        <label style={{display:"grid",gap:6,marginBottom:12}}>หมดอายุ<select value={expiry} onChange={e=>setExpiry(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
+        <label style={{display:"grid",gap:6,marginBottom:12}}>รหัสผ่าน (ไม่บังคับ)<input type="password" autoComplete="new-password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" style={{padding:10,border:"1px solid #ddd",borderRadius:8}}/></label>
+        <label style={{display:"flex",gap:8,alignItems:"center",marginBottom:14}}><input type="checkbox" checked={allowDownload} onChange={e=>setAllowDownload(e.target.checked)}/> อนุญาตให้ดาวน์โหลด</label>
+        <button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!selectedDoc}>สร้างลิงก์แชร์</button>
+        {createdShare&&<div style={{marginTop:14,padding:12,background:"#edf4ee",borderRadius:9}}><strong>สร้างลิงก์แล้ว</strong><p style={{wordBreak:"break-all"}}>{createdShare.url}</p><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdShare.url)}>คัดลอกลิงก์</button><small style={{display:"block",marginTop:8}}>หมดอายุ {new Date(createdShare.expiresAt).toLocaleString("th-TH")}</small></div>}
+      </article>
+      <article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>ลิงก์ที่สร้างไว้</h2>{shares.map(s=><div key={s.id} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"12px 0",borderBottom:"1px solid #eee"}}><div><strong>{s.document_name}</strong><div style={{fontSize:12,opacity:.65}}>หมดอายุ {new Date(s.expires_at).toLocaleString("th-TH")} · เปิด {s.access_count} ครั้ง · {s.password_protected?"มีรหัสผ่าน":"ไม่มีรหัสผ่าน"}</div></div>{s.revoked_at?<small>เพิกถอนแล้ว</small>:<button className="papra-button" type="button" onClick={()=>void revoke(s.id)} disabled={busy}>เพิกถอน</button>}</div>)}</article></section>}
+    </section>
+  </main>;
+}

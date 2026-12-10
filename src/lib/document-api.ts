@@ -155,7 +155,14 @@ export class DocumentApi {
         try { payload = JSON.parse(xhr.responseText) as DocumentResponse & ErrorResponse; } catch { /* response may be empty or non-JSON */ }
         if (xhr.status >= 200 && xhr.status < 300 && payload?.document) {
           onProgress?.(100);
-          resolve(payload.document);
+          const created = payload.document;
+          if (file.size <= 2 * 1024 * 1024 && /\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(name)) {
+            void file.text().then((text) => this.request("/api/archive/index/" + encodeURIComponent(created.id), {
+              method: "POST",
+              body: JSON.stringify({ text }),
+            })).catch(() => {});
+          }
+          resolve(created);
           return;
         }
         reject(new DocumentApiError(
