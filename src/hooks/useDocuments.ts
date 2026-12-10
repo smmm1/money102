@@ -88,7 +88,8 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
       setTrash(nextTrash);
       setFolders(nextFolders);
       setStats(nextStats);
-      await refreshStorage();
+      // Keep document navigation responsive; B2 usage can finish independently.
+      void refreshStorage();
     } catch (cause) {
       setError(messageOf(cause));
     } finally {
@@ -107,7 +108,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     };
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") void refreshStorage();
-    }, 15_000);
+    }, 60_000);
     window.addEventListener("focus", refreshWhenVisible);
     window.addEventListener("online", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
