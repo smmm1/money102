@@ -411,14 +411,14 @@ export default function ArchiveIntelligence() {
             >
               <span className="archive-tool-tab-icon-v2"><ArchiveIcon name={item.icon} size={18} /></span>
               <span className="archive-tool-tab-copy-v2"><strong>{item.title}</strong><small>{item.description}</small></span>
-              <span className="archive-tool-tab-arrow-v2">›</span>
+              <span className="archive-tool-tab-arrow-v2"><ArchiveIcon name="chevron-right" size={15} /></span>
             </button>
           ))}
       </nav>
 
       <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v4">
         <div className="archive-tool-main-v3">
-        {error && <div className="archive-tool-error-v2" role="alert"><span>!</span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน">×</button></div>}
+        {error && <div className="archive-tool-error-v2" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
 
         {tab === "กิจกรรม" && (
           <section className="archive-activity-page-v2 archive-activity-center-v3">
@@ -464,7 +464,7 @@ export default function ArchiveIntelligence() {
                                 <span>{item.document_name||"รายการในคลัง"} · {category?.label||"กิจกรรมอื่น"}</span>
                               </div>
                               <time>{dateTimeLabel(item.created_at)}</time>
-                              <span className="archive-activity-expand-v3">รายละเอียด⌄</span>
+                              <span className="archive-activity-expand-v3">รายละเอียด <ArchiveIcon name="chevron-right" size={13} /></span>
                             </summary>
                             <div className="archive-activity-detail-body-v3">
                               <div className="archive-activity-detail-grid-v3">
@@ -506,7 +506,7 @@ export default function ArchiveIntelligence() {
 
             <div className="archive-share-workspace-v2">
               <article className="archive-share-create-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">NEW REQUEST</span><h3>สร้างลิงก์รับไฟล์</h3><p>ตั้งชื่อและกำหนดปลายทางสำหรับไฟล์ที่ผู้ส่งจะอัปโหลด</p></div><span className="archive-create-mark-v2">＋</span></div>
+                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">NEW REQUEST</span><h3>สร้างลิงก์รับไฟล์</h3><p>ตั้งชื่อและกำหนดปลายทางสำหรับไฟล์ที่ผู้ส่งจะอัปโหลด</p></div><span className="archive-create-mark-v2"><ArchiveIcon name="plus" size={20} /></span></div>
                 <div className="archive-share-form-v2">
                   <label>ชื่อคำขอ <span>จำเป็น</span><input value={requestTitle} onChange={e => setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น เอกสารประกอบการสมัคร" /></label>
                   <label>คำอธิบายสำหรับผู้ส่ง <small>ไม่บังคับ</small><textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} maxLength={500} rows={3} placeholder="แจ้งรายละเอียดหรือเอกสารที่ต้องการให้ส่ง" /></label>
@@ -515,11 +515,11 @@ export default function ArchiveIntelligence() {
                     <label>ลิงก์หมดอายุ<select value={requestExpiry} onChange={e => setRequestExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
                   </div>
                 </div>
-                <div className="archive-share-create-footer-v2"><span>ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span><button className="papra-button papra-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : "＋ สร้างลิงก์รับไฟล์"}</button></div>
+                <div className="archive-share-create-footer-v2"><span>ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span><button className="papra-button papra-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : <><ArchiveIcon name="plus" size={15} /> สร้างลิงก์รับไฟล์</>}</button></div>
                 {createdUploadRequest && (
                   <div className="archive-share-created-v2" role="status">
                     <div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์สำเร็จ</strong><small>ลิงก์หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</small></div></div>
-                    <div className="archive-share-copy-v2"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} /><button type="button" onClick={() => void copyCreatedLink()}>{copied ? "คัดลอกแล้ว ✓" : "คัดลอกลิงก์"}</button></div>
+                    <div className="archive-share-copy-v2"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} /><button type="button" onClick={() => void copyCreatedLink()}>{copied ? <>คัดลอกแล้ว <ArchiveIcon name="check" size={14} /></> : "คัดลอกลิงก์"}</button></div>
                   </div>
                 )}
               </article>
@@ -570,7 +570,7 @@ export default function ArchiveIntelligence() {
             </div>
             <div className="archive-share-workspace-v2">
               <article className="archive-share-create-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">CREATE PUBLIC LINK</span><h3>สร้างลิงก์แชร์ไฟล์</h3><p>เลือกไฟล์และกำหนดสิทธิ์ก่อนส่งลิงก์</p></div><span className="archive-create-mark-v2">＋</span></div>
+                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">CREATE PUBLIC LINK</span><h3>สร้างลิงก์แชร์ไฟล์</h3><p>เลือกไฟล์และกำหนดสิทธิ์ก่อนส่งลิงก์</p></div><span className="archive-create-mark-v2"><ArchiveIcon name="plus" size={20} /></span></div>
                 <div className="archive-share-form-v2">
                   <label>เลือกไฟล์ในคลัง<select value={shareDocumentId} onChange={e=>setShareDocumentId(e.target.value)}><option value="">เลือกเอกสาร…</option>{documents.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></label>
                   <div className="archive-share-form-row-v2">
@@ -579,8 +579,8 @@ export default function ArchiveIntelligence() {
                   </div>
                   <label className="archive-share-check-v3"><input type="checkbox" checked={shareAllowDownload} onChange={e=>setShareAllowDownload(e.target.checked)}/> อนุญาตให้ดาวน์โหลดไฟล์ต้นฉบับ</label>
                 </div>
-                <div className="archive-share-create-footer-v2"><span>ลิงก์จะเปิดดูตัวอย่างได้ตามชนิดไฟล์</span><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":"＋ สร้างลิงก์แชร์"}</button></div>
-                {createdShare&&<div className="archive-share-created-v2" role="status"><div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์แชร์สำเร็จ</strong><small>คัดลอกเก็บไว้ก่อนปิดหน้านี้</small></div></div><div className="archive-share-copy-v2"><input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์"/><button type="button" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอกลิงก์</button></div></div>}
+                <div className="archive-share-create-footer-v2"><span>ลิงก์จะเปิดดูตัวอย่างได้ตามชนิดไฟล์</span><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":<><ArchiveIcon name="plus" size={15}/> สร้างลิงก์แชร์</>}</button></div>
+                {createdShare&&<div className="archive-share-created-v2" role="status"><div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์แชร์สำเร็จ</strong><small>คัดลอกเก็บไว้ก่อนปิดหน้านี้</small></div></div><div className="archive-share-copy-v2"><input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์"/><button type="button" onClick={()=>void copyShareLink(createdShare.url)}><ArchiveIcon name="copy" size={14} /> คัดลอกลิงก์</button></div></div>}
               </article>
               <article className="archive-share-list-card-v2">
                 <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">LINK MANAGEMENT</span><h3>ลิงก์แชร์ของคุณ</h3><p>สถิติการเปิดหน้า ดูตัวอย่าง และดาวน์โหลด แยกตามลิงก์</p></div><span className="archive-share-total-v2">{shares.length}</span></div>
@@ -604,7 +604,7 @@ export default function ArchiveIntelligence() {
                         <button className={"archive-share-toggle-v2 "+(active?"":"is-reopen")} type="button" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุตามเวลาที่เลือก</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
-                        {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอกลิงก์</button>}
+                        {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}><ArchiveIcon name="copy" size={14} /> คัดลอกลิงก์</button>}
                         <button className="archive-share-toggle-v2 is-danger" type="button" disabled={busy} onClick={()=>void deleteShare(item)}>ลบลิงก์ถาวร</button>
                       </div>
                     </article>;
