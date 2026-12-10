@@ -11,11 +11,15 @@ const pages: InventoryRow[] = [
   { path:"/?page=intelligence", title:"ทางลัดเครื่องมือคลัง", purpose:"เปิดเครื่องมือคลังผ่าน query parameter", access:"ต้องเข้าสู่ระบบ", link:"/?page=intelligence", alias:true },
   { path:"/?view=backoffice", title:"ทางลัดระบบหลังบ้าน", purpose:"เปิดระบบหลังบ้านผ่าน query parameter", access:"เจ้าของระบบเท่านั้น", link:"/?view=backoffice", alias:true },
 ];
-const endpoints: Array<[string,string,string,string]> = [
+const endpoints: Array<[string,string,string,string,string?]> = [
   ["GET","/health","ตรวจสอบสถานะ Worker API","สาธารณะ"],
-  ["GET / POST","/api/auth/*","ส่งต่อการยืนยันตัวตนไป Auth API เช่น เข้าสู่ระบบ ตรวจ session และออกจากระบบ","ตาม endpoint"],
+  ["POST","/api/auth/signin","เข้าสู่ระบบและรับ session","สาธารณะ"],
+  ["POST","/api/auth/signup","เส้นทางสมัครบัญชีที่ Worker ตรวจและควบคุมไว้","สาธารณะ / อาจถูกปิดตามนโยบาย"],
+  ["GET","/api/auth/me","ตรวจสอบ session และข้อมูลบัญชีปัจจุบัน","ต้องมี session"],
+  ["POST","/api/auth/logout","ออกจากระบบและยกเลิก session","ต้องมี session"],
   ["GET / POST","/api/documents","อ่านรายการเอกสารและอัปโหลดเอกสารใหม่","ต้องเข้าสู่ระบบ"],
-  ["GET / PATCH / DELETE","/api/documents/:id","อ่าน แก้ไข หรือจัดการเอกสารตาม action ที่รองรับ","ต้องเข้าสู่ระบบ"],
+  ["GET / PATCH / DELETE","/api/documents/:id","อ่าน แก้ไข หรือย้ายเอกสารไปถังขยะ","ต้องเข้าสู่ระบบ"],
+  ["POST","/api/documents/:id/restore","กู้คืนเอกสารจากถังขยะ","ต้องเข้าสู่ระบบ"],
   ["GET","/api/documents/:id/content","อ่านเนื้อหาไฟล์เพื่อ preview หรือดาวน์โหลด","ต้องเข้าสู่ระบบ"],
   ["POST","/api/documents/:id/permanent","ลบเอกสารอย่างถาวร","ต้องเข้าสู่ระบบ"],
   ["GET / POST","/api/folders","อ่านและสร้างโฟลเดอร์","ต้องเข้าสู่ระบบ"],
@@ -25,17 +29,27 @@ const endpoints: Array<[string,string,string,string]> = [
   ["GET","/api/admin/storage/objects","รายการ object/version ใน B2","เจ้าของระบบเท่านั้น"],
   ["GET","/api/admin/storage/documents","ทะเบียนเอกสารจาก D1","เจ้าของระบบเท่านั้น"],
   ["GET","/api/archive/search","ค้นหาเอกสารในเครื่องมือคลังและ AI","ต้องเข้าสู่ระบบ"],
+  ["GET / POST","/api/archive/tags","อ่านและจัดการป้ายกำกับเอกสาร","ต้องเข้าสู่ระบบ"],
+  ["POST","/api/archive/index/:id","หน้า AI เรียกใช้เพื่อจัดทำดัชนีเอกสาร แต่ยังไม่พบ handler ที่ตรงกันใน Worker source ที่ตรวจ","ต้องเข้าสู่ระบบ","ต้องตรวจสอบ: พบการเรียกจากหน้าเว็บ แต่ไม่พบ route handler ใน Worker ปัจจุบัน"],
   ["GET","/api/archive/activity","ประวัติกิจกรรมและแนวโน้มรายวัน","ต้องเข้าสู่ระบบ"],
   ["GET","/api/archive/analytics","ข้อมูลวิเคราะห์การใช้งานคลัง","ต้องเข้าสู่ระบบ"],
   ["GET / POST","/api/archive/upload-requests","อ่านและสร้างลิงก์รับไฟล์","ต้องเข้าสู่ระบบ"],
   ["PATCH / DELETE","/api/archive/upload-requests/:id","ปิด เปิด ต่ออายุ หรือลบลิงก์รับไฟล์","ต้องเข้าสู่ระบบ"],
   ["GET / POST","/api/archive/shares","อ่านและสร้างลิงก์แชร์","ต้องเข้าสู่ระบบ"],
   ["PATCH / DELETE","/api/archive/shares/:id","ปรับสิทธิ์ ปิด เปิด ต่ออายุ หรือลบลิงก์แชร์","ต้องเข้าสู่ระบบ"],
-  ["GET / POST","/api/public-shares/:token","ตรวจสอบลิงก์แชร์และปลดล็อกด้วยรหัสผ่าน","สาธารณะโดยใช้ token"],
+  ["GET","/api/public-shares/:token","ตรวจสอบสถานะลิงก์แชร์","สาธารณะโดยใช้ token"],
+  ["POST","/api/public-shares/:token/unlock","ปลดล็อกลิงก์แชร์ด้วยรหัสผ่าน","สาธารณะโดยใช้ token"],
   ["GET","/api/public-shares/:token/content","ส่งไฟล์สำหรับ preview หรือ download ตามสิทธิ์","สาธารณะโดยใช้ token / อาจใช้รหัสผ่าน"],
   ["GET","/api/public-upload-requests/:token","ตรวจสอบสถานะลิงก์รับไฟล์","สาธารณะโดยใช้ token"],
   ["POST","/api/public-upload-requests/:token/upload","รับไฟล์จากบุคคลภายนอก","สาธารณะโดยใช้ token"],
-  ["GET / POST / DELETE","/api/archive/ai/*","API ผู้ช่วย AI การดึงข้อมูล เปรียบเทียบ และความสัมพันธ์เอกสาร","ต้องเข้าสู่ระบบ"],
+  ["POST","/api/archive/ai/chat","ส่งข้อความสนทนากับ AI","ต้องเข้าสู่ระบบ"],
+  ["GET","/api/archive/ai/status","ตรวจสถานะการจัดทำดัชนีเอกสาร","ต้องเข้าสู่ระบบ"],
+  ["POST","/api/archive/ai/assistant","ถามผู้ช่วย AI ให้ค้นและตอบจากเอกสาร","ต้องเข้าสู่ระบบ"],
+  ["POST","/api/archive/ai/extract","สั่งดึงข้อมูลจากเอกสาร","ต้องเข้าสู่ระบบ"],
+  ["GET","/api/archive/ai/extractions","อ่านผลการดึงข้อมูล","ต้องเข้าสู่ระบบ"],
+  ["POST","/api/archive/ai/compare","เปรียบเทียบข้อมูลจากเอกสารหลายรายการ","ต้องเข้าสู่ระบบ"],
+  ["GET / POST","/api/archive/ai/relationships","อ่านและสร้างความสัมพันธ์ระหว่างเอกสาร","ต้องเข้าสู่ระบบ"],
+  ["DELETE","/api/archive/ai/relationships/:id","ลบความสัมพันธ์ระหว่างเอกสาร","ต้องเข้าสู่ระบบ"],
 ];
 
 export default function RouteInventory() {
@@ -44,7 +58,7 @@ export default function RouteInventory() {
   const [copied,setCopied] = useState("");
   const origin = window.location.origin;
   const records = useMemo(() => {
-    const source: InventoryRow[] = mode === "pages" ? pages : endpoints.map(([method,path,purpose,access])=>({method,path,purpose,access}));
+    const source: InventoryRow[] = mode === "pages" ? pages : endpoints.map(([method,path,purpose,access,note])=>({method,path,purpose,access,note}));
     const q=query.trim().toLocaleLowerCase("th-TH");
     return source.filter(row=>[row.path,row.title||"",row.purpose,row.access,row.method||""].join(" ").toLocaleLowerCase("th-TH").includes(q));
   },[mode,query]);
