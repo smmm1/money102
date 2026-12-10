@@ -1,4 +1,5 @@
 import { handleDocumentRequest, purgeExpiredDocuments } from "./documents.js";
+import { handleArchiveIntelligenceRequest, handlePublicShareRequest, recordDocumentActivity } from "./archive-intelligence.js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const PASSWORD_ITERATIONS = 100_000;
@@ -144,10 +145,24 @@ export default {
         return await fetch(new Request(target, request));
       }
 
+      if (url.pathname.startsWith("/api/public-shares/")) {
+        const publicShareResponse = await handlePublicShareRequest(request, env);
+        if (publicShareResponse) return publicShareResponse;
+      }
+
+      if (url.pathname.startsWith("/api/archive/")) {
+        const user = await getAuthenticatedUser(request, env);
+        const archiveResponse = await handleArchiveIntelligenceRequest(request, env, user);
+        if (archiveResponse) return archiveResponse;
+      }
+
       if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {
         const user = await getAuthenticatedUser(request, env);
         const documentResponse = await handleDocumentRequest(request, env, user);
-        if (documentResponse) return documentResponse;
+        if (documentResponse) {
+          await recordDocumentActivity(request, env, user, documentResponse);
+          return documentResponse;
+        }
       }
 
       if (url.pathname === "/api/auth/signup" && request.method === "POST") {
