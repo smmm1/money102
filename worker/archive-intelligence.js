@@ -102,21 +102,6 @@ export async function recordDocumentActivity(request, env, user, response) {
     else if (method === "DELETE") action = "moved_to_trash";
     else if (method === "PATCH") action = Object.hasOwn(payload,"name") ? "renamed" : Object.hasOwn(payload,"pinned") ? "pin_changed" : Object.hasOwn(payload,"folderId") ? "moved" : "updated";
     if (action) await addActivity(env.DB,user.id,id,name,action,method === "PATCH" ? payload : {});
-    if (action === "uploaded") {
-      try {
-        const form = await request.clone().formData();
-        const file = form.get("file");
-        const filename = String(file?.name || payload.document?.name || "").toLowerCase();
-        const textExtensions = /\.(txt|csv|md|markdown|json|log|yaml|yml)$/i;
-        if (file && typeof file.text === "function" && Number(file.size || 0) <= 2 * 1024 * 1024 && textExtensions.test(filename)) {
-          const extracted = (await file.text()).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").slice(0, 200000);
-          await env.DB.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
-            .bind(id,user.id,extracted,new Date().toISOString()).run();
-        }
-      } catch (error) {
-        console.error("archive_search_index_write_failed", error instanceof Error ? error.message : String(error));
-      }
-    }
   } catch (error) {
     console.error("archive_activity_write_failed", error instanceof Error ? error.message : String(error));
   }
@@ -131,6 +116,22 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   const db = env.DB;
   await ensureSchema(db);
   const now = new Date().toISOString();
+
+  const indexMatch = path.match(/^\\/api\\/archive\\/index\\/([0-9a-f-]{36})$/i);
+  if (indexMatch && request.method === "POST") {
+    const documentId = indexMatch[1];
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > 1024 * 1024) return json(request,env,{error:"ข้อความสำหรับค้นหามีขนาดใหญ่เกินไป"},413);
+    const body = await request.json().catch(()=>null);
+    if (typeof body?.text !== "string" || body.text.length > 200000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้อง"},400);
+    const doc = await db.prepare("SELECT name FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
+    if (!doc) return json(request,env,{error:"ไม่พบเอกสาร"},404);
+    if (!/\\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) return json(request,env,{error:"ยังไม่รองรับการจัดทำดัชนีเนื้อหาไฟล์ชนิดนี้"},415);
+    const extracted = body.text.replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/g," ").slice(0,200000);
+    await db.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
+      .bind(documentId,user.id,extracted,now).run();
+    return json(request,env,{ok:true,indexedCharacters:extracted.length});
+  }
 
   if (path === "/api/archive/search" && request.method === "GET") {
     const q = (url.searchParams.get("q") || "").trim().slice(0,100);
