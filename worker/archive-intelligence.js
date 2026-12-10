@@ -329,7 +329,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   const uploadRequestMatch=path.match(/^\/api\/archive\/upload-requests\/([0-9a-f-]{36})(?:\/(close|reopen))?$/i);
   if (uploadRequestMatch && ["DELETE","POST"].includes(request.method)) {
     const [,id,action]=uploadRequestMatch;
-    const row=await db.prepare("SELECT id,closed_at,expires_at FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    const row=await db.prepare("SELECT id,title,closed_at,expires_at,upload_count FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
     if(!row) return json(request,env,{error:"ไม่พบคำขอรับไฟล์"},404);
     if(request.method==="DELETE"){
       await db.prepare("UPDATE archive_upload_requests SET closed_at=COALESCE(closed_at,?) WHERE id=? AND owner_id=?").bind(now,id,user.id).run();
