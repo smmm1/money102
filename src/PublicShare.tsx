@@ -9,6 +9,7 @@ const ImagePreview = lazy(() => import("./ImagePreview"));
 const MediaPreview = lazy(() => import("./MediaPreview"));
 
 type ShareInfo = { name:string; mimeType:string; size:number; expiresAt:string; passwordRequired:boolean; allowDownload:boolean };
+type ShareBlockedReason = "share_revoked" | "share_expired" | "share_unavailable" | "share_not_found" | "";
 const sizeLabel=(n:number)=>n<1024?n+" B":n<1024*1024?(n/1024).toFixed(1)+" KB":(n/1024/1024).toFixed(1)+" MB";
 const textExtensions = new Set(["txt","md","csv","tsv","json","xml","html","htm","yaml","yml","log","ini","conf","sql","env"]);
 const imageExtensions = /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tif?f)$/i;
@@ -21,6 +22,7 @@ export default function PublicShare() {
   const [password,setPassword]=useState("");
   const [accessToken,setAccessToken]=useState("");
   const [error,setError]=useState("");
+  const [blockedReason,setBlockedReason]=useState<ShareBlockedReason>("");
   const [busy,setBusy]=useState(true);
   const [fileUrl,setFileUrl]=useState("");
   const [fileBlob,setFileBlob]=useState<Blob|null>(null);
@@ -29,13 +31,17 @@ export default function PublicShare() {
   const [wordHtml,setWordHtml]=useState("");
   const [downloading,setDownloading]=useState(false);
 
+  const markBlocked=(payload: {code?:string})=>{
+    if(["share_revoked","share_expired","share_unavailable","share_not_found"].includes(payload.code||"")) setBlockedReason(payload.code as ShareBlockedReason);
+  };
+
   useEffect(()=>{
     let alive=true;
     void (async()=>{
       try {
         const response=await fetch(base+"/api/public-shares/"+encodeURIComponent(token),{cache:"no-store"});
         const payload=await response.json();
-        if(!response.ok) throw new Error(payload.error||"ลิงก์นี้ไม่สามารถใช้งานได้");
+        if(!response.ok){markBlocked(payload);throw new Error(payload.error||"ลิงก์นี้ไม่สามารถใช้งานได้");}
         if(alive)setShare(payload.share);
       } catch(e){if(alive)setError(e instanceof Error?e.message:"เปิดลิงก์ไม่สำเร็จ");}
       finally{if(alive)setBusy(false);}
@@ -49,7 +55,7 @@ export default function PublicShare() {
     setBusy(true);setError("");
     try {
       const response=await fetch(base+"/api/public-shares/"+encodeURIComponent(token)+"/content",{headers:access?{Authorization:"Bearer "+access}:{},cache:"no-store"});
-      if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"เปิดไฟล์ไม่สำเร็จ");}
+      if(!response.ok){const payload=await response.json().catch(()=>({}));markBlocked(payload);throw new Error(payload.error||"เปิดไฟล์ไม่สำเร็จ");}
       const blob=await response.blob();
       const next=URL.createObjectURL(blob);
       setFileBlob(blob);
@@ -80,7 +86,7 @@ export default function PublicShare() {
     try {
       const response=await fetch(base+"/api/public-shares/"+encodeURIComponent(token)+"/unlock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
       const payload=await response.json();
-      if(!response.ok)throw new Error(payload.error||"รหัสผ่านไม่ถูกต้อง");
+      if(!response.ok){markBlocked(payload);throw new Error(payload.error||"รหัสผ่านไม่ถูกต้อง");}
       setAccessToken(payload.accessToken);
       await openFile(payload.accessToken);
     } catch(e){setError(e instanceof Error?e.message:"ปลดล็อกไม่สำเร็จ");setBusy(false);}
@@ -91,7 +97,7 @@ export default function PublicShare() {
     setDownloading(true);setError("");
     try{
       const response=await fetch(base+"/api/public-shares/"+encodeURIComponent(token)+"/content?download=1",{headers:accessToken?{Authorization:"Bearer "+accessToken}:{},cache:"no-store"});
-      if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"ดาวน์โหลดไฟล์ไม่สำเร็จ");}
+      if(!response.ok){const payload=await response.json().catch(()=>({}));markBlocked(payload);throw new Error(payload.error||"ดาวน์โหลดไฟล์ไม่สำเร็จ");}
       const blob=await response.blob();
       const url=URL.createObjectURL(blob);
       const anchor=document.createElement("a");
@@ -114,7 +120,21 @@ export default function PublicShare() {
   return <main style={{minHeight:"100vh",padding:"clamp(16px,3vw,32px)",background:"#f5f6f3",color:"#29312b"}}>
     <section style={{width:"min(1100px,100%)",margin:"0 auto",background:"#fff",border:"1px solid #e6e9e4",borderRadius:18,padding:"clamp(18px,3vw,32px)",boxShadow:"0 12px 40px #1f2c2010"}}>
       <div style={{fontSize:12,letterSpacing:1.5,color:"#718174",fontWeight:700}}>BACKUPMILKY · SECURE SHARE</div>
-      {busy&&!share?<p>กำลังตรวจสอบลิงก์…</p>:error&&!share?<><h1>เปิดลิงก์ไม่ได้</h1><p role="alert">{error}</p></>:share&&<>
+      {blockedReason?<div role="alert" style={{minHeight:"min(62vh,560px)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",padding:"clamp(22px,6vw,64px) 16px"}}>
+        <svg width="112" height="112" viewBox="0 0 112 112" fill="none" aria-hidden="true" style={{marginBottom:22}}>
+          <path d="M31 10h34l20 20v68a5 5 0 0 1-5 5H31a5 5 0 0 1-5-5V15a5 5 0 0 1 5-5Z" fill="#FCEDEA" stroke="#C86B5D" strokeWidth="3.5" strokeLinejoin="round"/>
+          <path d="M65 11v19h19" stroke="#C86B5D" strokeWidth="3.5" strokeLinejoin="round"/>
+          <path d="m43 53 25 25m0-25L43 78" stroke="#B94D42" strokeWidth="6" strokeLinecap="round"/>
+          <path d="M17 34 10 27m85 58 7 7M17 88l-7 7" stroke="#D99A91" strokeWidth="3" strokeLinecap="round"/>
+        </svg>
+        <h1 style={{fontSize:"clamp(28px,5vw,42px)",lineHeight:1.2,margin:"0 0 14px",color:"#963F36",fontWeight:850}}>
+          {blockedReason==="share_revoked"?"เจ้าของไฟล์ปิดสิทธิ์การเข้าถึงแล้ว":blockedReason==="share_expired"?"ลิงก์นี้หมดอายุแล้ว":blockedReason==="share_unavailable"?"ไฟล์นี้ไม่พร้อมให้ใช้งาน":"ไม่พบลิงก์ไฟล์นี้"}
+        </h1>
+        <p style={{fontSize:"clamp(16px,2.5vw,20px)",lineHeight:1.65,color:"#626d64",maxWidth:560,margin:"0 auto 12px"}}>
+          {blockedReason==="share_revoked"?"เจ้าของคลังได้ระงับลิงก์นี้ ทำให้ไม่สามารถเปิดดูตัวอย่างหรือดาวน์โหลดไฟล์ได้":blockedReason==="share_expired"?"ระยะเวลาแชร์สิ้นสุดลงแล้ว จึงไม่สามารถเปิดดูหรือดาวน์โหลดไฟล์นี้ได้":blockedReason==="share_unavailable"?"ไฟล์ต้นฉบับถูกนำออกจากคลังหรือไม่พร้อมให้บริการในขณะนี้":"ลิงก์อาจไม่ถูกต้อง ถูกลบ หรือไม่มีอยู่ในระบบแล้ว"}
+        </p>
+        <div style={{marginTop:10,padding:"11px 16px",borderRadius:10,background:"#fbf3f1",color:"#8b514a",fontSize:14,fontWeight:700}}>ไม่สามารถดูตัวอย่างและดาวน์โหลดไฟล์ได้</div>
+      </div>:busy&&!share?<p>กำลังตรวจสอบลิงก์…</p>:error&&!share?<><h1>เปิดลิงก์ไม่ได้</h1><p role="alert">{error}</p></>:share&&<>
         <h1 style={{fontSize:26,margin:"12px 0",overflowWrap:"anywhere"}}>{share.name}</h1>
         <p style={{color:"#758077",marginTop:0}}>{sizeLabel(share.size)} · ลิงก์หมดอายุ {new Date(share.expiresAt).toLocaleString("th-TH")}</p>
         {share.passwordRequired&&!accessToken&&!fileUrl&&<div style={{display:"grid",gap:10,maxWidth:380}}><label htmlFor="share-password">ลิงก์นี้มีรหัสผ่าน</label><input id="share-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void unlock();}} placeholder="กรอกรหัสผ่าน" style={{padding:12,border:"1px solid #d8ded8",borderRadius:9}}/><button className="papra-button papra-primary" onClick={()=>void unlock()} disabled={busy||!password}>ปลดล็อกและดูตัวอย่าง</button></div>}
