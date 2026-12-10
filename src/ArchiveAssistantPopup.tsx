@@ -10,7 +10,8 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: "สวัสดีครับ ผมช่วยค้นหาและตอบคำถามจากเอกสารในคลังได้ ลองถามชื่อบริษัท เลขที่เอกสาร หรือยอดเงินได้เลย" }]);
+  const [mode, setMode] = useState<"chat" | "documents">("chat");
+  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: "สวัสดีครับ คุยกันได้เลย จะถามความรู้ทั่วไป ขอคำแนะนำ หรือระดมความคิดก็ได้ครับ" }]);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const base = getApiBaseUrl();
@@ -27,10 +28,15 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
     setMessages(current => [...current, { role: "user", text: query }]);
     setBusy(true);
     try {
-      const response = await fetch(base + "/api/archive/ai/assistant", {
+      const history = [...messages, { role: "user" as const, text: query }];
+      const endpoint = mode === "chat" ? "/api/archive/ai/chat" : "/api/archive/ai/assistant";
+      const requestBody = mode === "chat"
+        ? { messages: history.slice(-8).map(item => ({ role: item.role === "assistant" ? "model" : "user", text: item.text })) }
+        : { query };
+      const response = await fetch(base + endpoint, {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify(requestBody),
         cache: "no-store",
       });
       const payload = await response.json().catch(() => ({}));
@@ -42,7 +48,7 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
         throw new Error(payload.error || "ส่งคำถามไม่สำเร็จ (" + response.status + ")");
       }
       const result = payload as Result;
-      setMessages(current => [...current, { role: "assistant", text: result.answer || "ไม่พบคำตอบจากเอกสารที่อ่านได้", matches: Array.isArray(result.matches) ? result.matches : [] }]);
+      setMessages(current => [...current, { role: "assistant", text: result.answer || (mode === "chat" ? "ยังไม่มีคำตอบ ลองถามอีกครั้งได้ครับ" : "ไม่พบคำตอบจากเอกสารที่อ่านได้"), matches: mode === "documents" && Array.isArray(result.matches) ? result.matches : [] }]);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "เชื่อมต่อ AI ไม่สำเร็จ";
       setError(message);
@@ -59,6 +65,10 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
         <div className="backupmilky-ai-popup-brand"><span className="backupmilky-ai-popup-mark">✦</span><span><strong>AI ผู้ช่วยเอกสาร</strong><small>ค้นหาจากคลังส่วนตัวของคุณ</small></span></div>
         <div className="backupmilky-ai-popup-actions"><a href="/assistant" title="เปิดผู้ช่วยเต็มหน้า">↗</a><button type="button" onClick={() => setOpen(false)} aria-label="ปิดแชต">×</button></div>
       </header>
+      <div className="backupmilky-ai-mode" role="group" aria-label="โหมด AI">
+        <button type="button" className={mode === "chat" ? "is-active" : ""} onClick={() => { setMode("chat"); setError(""); }}>คุยทั่วไป</button>
+        <button type="button" className={mode === "documents" ? "is-active" : ""} onClick={() => { setMode("documents"); setError(""); }}>ถามเอกสาร</button>
+      </div>
       <div className="backupmilky-ai-popup-messages" aria-live="polite">
         {messages.map((message, index) => <article key={index} className={"backupmilky-ai-message " + (message.role === "user" ? "is-user" : "is-assistant")}>
           <p>{message.text}</p>
@@ -70,10 +80,10 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
       </div>
       {error && <div className="backupmilky-ai-popup-error">{error}</div>}
       <form className="backupmilky-ai-popup-form" onSubmit={event => { event.preventDefault(); void send(); }}>
-        <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} placeholder="ถามเกี่ยวกับเอกสารในคลัง…" rows={1} maxLength={1200} disabled={busy}/>
+        <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} placeholder={mode === "chat" ? "พิมพ์ข้อความเพื่อคุยกับ AI…" : "ถามเกี่ยวกับเอกสารในคลัง…"} rows={1} maxLength={1200} disabled={busy}/>
         <button type="submit" disabled={busy || !input.trim()} aria-label="ส่งข้อความ">↑</button>
       </form>
-      <footer className="backupmilky-ai-popup-foot">AI อ้างอิงจากเอกสารที่ระบบอ่านได้เท่านั้น</footer>
+      <footer className="backupmilky-ai-popup-foot">{mode === "chat" ? "แชตทั่วไป · ไม่ต้องเลือกเอกสาร" : "โหมดเอกสาร · อ้างอิงจากไฟล์ในคลังของคุณ"}</footer>
     </section>}
     <button type="button" className={"backupmilky-ai-fab " + (open ? "is-open" : "")} onClick={() => { setOpen(value => !value); setError(""); }} aria-label={open ? "ปิด AI ผู้ช่วยเอกสาร" : "เปิด AI ผู้ช่วยเอกสาร"} title="AI ผู้ช่วยเอกสาร">
       <span aria-hidden="true">{open ? "×" : "✦"}</span><small>AI</small>
@@ -85,6 +95,7 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
       .backupmilky-ai-popup-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--papra-border,#e7e9e4)}
       .backupmilky-ai-popup-brand{display:flex;align-items:center;gap:10px}.backupmilky-ai-popup-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#e9f0e9;color:#385b43;font-size:20px}.backupmilky-ai-popup-brand strong,.backupmilky-ai-popup-brand small{display:block}.backupmilky-ai-popup-brand strong{font-size:14px}.backupmilky-ai-popup-brand small{font-size:11px;opacity:.65;margin-top:2px}
       .backupmilky-ai-popup-actions{display:flex;gap:8px}.backupmilky-ai-popup-actions a,.backupmilky-ai-popup-actions button{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--papra-border,#e7e9e4);border-radius:9px;background:transparent;color:inherit;text-decoration:none;font:inherit;font-size:18px;cursor:pointer}
+      .backupmilky-ai-mode{display:flex;gap:5px;padding:8px 12px 0}.backupmilky-ai-mode button{flex:1;border:1px solid var(--papra-border,#e7e9e4);border-radius:9px;padding:8px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;cursor:pointer}.backupmilky-ai-mode button.is-active{background:#e9f0e9;border-color:#c8d8c9;color:#31543b}
       .backupmilky-ai-popup-messages{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}.backupmilky-ai-message{max-width:92%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.backupmilky-ai-message p{margin:0}.backupmilky-ai-message.is-assistant{align-self:flex-start;background:var(--papra-bg,#f4f6f2);border:1px solid var(--papra-border,#e7e9e4)}.backupmilky-ai-message.is-user{align-self:flex-end;background:#385b43;color:#fff}
       .backupmilky-ai-matches{display:grid;gap:7px;margin-top:10px}.backupmilky-ai-matches button{width:100%;display:grid;gap:3px;text-align:left;padding:9px;border:1px solid var(--papra-border,#dfe3dc);border-radius:10px;background:var(--papra-card,#fff);color:inherit;cursor:pointer}.backupmilky-ai-matches button strong{font-size:12px}.backupmilky-ai-matches button span,.backupmilky-ai-matches button small{font-size:11px;opacity:.7}.backupmilky-ai-full-link{display:inline-block;margin-top:8px;color:#385b43;font-size:12px;font-weight:700}
       .backupmilky-ai-typing{align-self:flex-start;display:flex;align-items:center;gap:4px;padding:8px 10px;color:var(--papra-muted,#727970);font-size:12px}.backupmilky-ai-typing i{width:5px;height:5px;border-radius:50%;background:#78927b;animation:backupmilky-ai-pulse 1s infinite alternate}.backupmilky-ai-typing i:nth-child(2){animation-delay:.2s}.backupmilky-ai-typing i:nth-child(3){animation-delay:.4s}@keyframes backupmilky-ai-pulse{to{opacity:.25;transform:translateY(-2px)}}
