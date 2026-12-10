@@ -135,6 +135,16 @@ export default function ArchiveAI() {
   };
   const closePreview = () => setPreview(old => { if (old) URL.revokeObjectURL(old.url); return null; });
 
+  const indexDocument = async (doc: Doc) => {
+    const response = await fetch(base + "/api/documents/" + encodeURIComponent(doc.id) + "/content", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+    if (!response.ok) throw new Error("อ่านไฟล์ " + doc.name + " ไม่ได้ (" + response.status + ")");
+    const blob = await response.blob();
+    const text = await extractBrowserText(blob, doc.name);
+    if (!text.trim()) throw new Error("ไม่พบข้อความใน " + doc.name + " (อาจเป็นไฟล์สแกนที่ต้องใช้ OCR)");
+    await request("/api/archive/index/" + encodeURIComponent(doc.id), { method: "POST", body: JSON.stringify({ text }) });
+    return text;
+  };
+
   const indexAll = async () => {
     setIndexBusy(true); setIndexStatus("กำลังเตรียมอ่านเอกสาร…"); setError("");
     let done = 0, skipped = 0, failed = 0;
@@ -143,15 +153,13 @@ export default function ArchiveAI() {
         const ext = doc.name.split(".").pop()?.toLowerCase() || "";
         if (["jpg","jpeg","png","webp","heic","gif","mp4","mov","zip","xls","pptx"].includes(ext)) { skipped++; continue; }
         try {
-          const response = await fetch(base + "/api/documents/" + encodeURIComponent(doc.id) + "/content", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-          if (!response.ok) throw new Error("อ่านไฟล์ไม่ได้");
-          const blob = await response.blob();
-          const text = await extractBrowserText(blob, doc.name);
-          if (!text.trim()) { skipped++; continue; }
-          await request("/api/archive/index/" + encodeURIComponent(doc.id), { method: "POST", body: JSON.stringify({ text }) });
+          await indexDocument(doc);
           done++;
           setIndexStatus("จัดทำดัชนีแล้ว " + done + " ไฟล์ · ข้าม " + skipped + " · ไม่สำเร็จ " + failed);
-        } catch { failed++; }
+        } catch (error) {
+          if (error instanceof Error && error.message.includes("ไม่พบข้อความ")) skipped++;
+          else failed++;
+        }
       }
       setIndexStatus("เสร็จแล้ว: จัดทำดัชนี " + done + " ไฟล์ · ข้าม " + skipped + " · ไม่สำเร็จ " + failed + " ไฟล์");
     } finally { setIndexBusy(false); }
@@ -171,8 +179,19 @@ export default function ArchiveAI() {
     if (!selectedExtract) return;
     setBusy(true); setError(""); setExtraction(null);
     try {
-      const result = await request<Extraction>("/api/archive/ai/extract", { method:"POST", body:JSON.stringify({documentId:selectedExtract}) });
-      setExtraction(result); await refresh();
+      let result: Extraction;
+      try {
+        result = await request<Extraction>("/api/archive/ai/extract", { method:"POST", body:JSON.stringify({documentId:selectedExtract}) });
+      } catch (firstError) {
+        const message = firstError instanceof Error ? firstError.message : "";
+        if (!message.includes("ต้องจัดทำดัชนี")) throw firstError;
+        const doc = docs.find(item => item.id === selectedExtract);
+        if (!doc) throw firstError;
+        setIndexStatus("กำลังเตรียมอ่านข้อความจาก " + doc.name + "…");
+        await indexDocument(doc);
+        result = await request<Extraction>("/api/archive/ai/extract", { method:"POST", body:JSON.stringify({documentId:selectedExtract}) });
+      }
+      setExtraction(result); setIndexStatus(""); await refresh();
     } catch(e) { setError(e instanceof Error ? e.message : "สกัดข้อมูลไม่สำเร็จ"); }
     finally { setBusy(false); }
   };
@@ -180,9 +199,13 @@ export default function ArchiveAI() {
   const compare = async () => {
     setBusy(true); setError(""); setComparison(null);
     try {
+      const pair = [docs.find(doc => doc.id === compareA), docs.find(doc => doc.id === compareB)].filter((doc): doc is Doc => Boolean(doc));
+      if (pair.length !== 2) throw new Error("กรุณาเลือกเอกสารสองฉบับ");
+      setIndexStatus("กำลังเตรียมเอกสารสำหรับเปรียบเทียบ…");
+      await Promise.all(pair.map(indexDocument));
       const result = await request<{comparison:Record<string,unknown>}>("/api/archive/ai/compare", { method:"POST", body:JSON.stringify({documentIds:[compareA,compareB]}) });
-      setComparison(result.comparison);
-    } catch(e) { setError(e instanceof Error ? e.message : "เปรียบเทียบไม่สำเร็จ"); }
+      setComparison(result.comparison); setIndexStatus("");
+    } catch(e) { setError(e instanceof Error ? e.message : "เปรียบเทียบไม่สำเร็จ"); setIndexStatus(""); }
     finally { setBusy(false); }
   };
 
