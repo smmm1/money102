@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
 
 :root { font-family: "Noto Sans Thai", Inter, system-ui, sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
@@ -376,3 +375,19 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 .papra-account-menu-link{display:flex;align-items:center;justify-content:space-between;padding:8px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;text-decoration:none;font-size:12px;cursor:pointer}
 .papra-account-menu-link:hover{background:var(--hover)}
+
+
+/* Performance and motion polish: defer off-screen row rendering and keep motion subtle. */
+.papra-reference-row { content-visibility: auto; contain-intrinsic-size: auto 59px; }
+.papra-loading-list { display: grid; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.papra-skeleton-row { min-height: 59px; display: grid; grid-template-columns: 36px minmax(120px,1fr) 100px 125px 95px; align-items: center; gap: 12px; padding: 0 15px; border-bottom: 1px solid var(--line); }
+.papra-skeleton-row:last-child { border-bottom: 0; }
+.papra-skeleton-row i { display: block; height: 10px; border-radius: 5px; background: var(--hover); animation: bm-skeleton-pulse 1.15s ease-in-out infinite alternate; }
+.papra-skeleton-row i:first-child { width: 25px; height: 25px; border-radius: 7px; }
+.papra-skeleton-row i:nth-child(2) { width: min(72%, 240px); }
+.papra-skeleton-row i:nth-child(3) { width: 58px; }
+.papra-skeleton-row i:nth-child(4) { width: 78px; }
+.papra-skeleton-row i:nth-child(5) { width: 48px; }
+@keyframes bm-skeleton-pulse { from { opacity: .48; } to { opacity: .95; } }
+@media (max-width: 680px) { .papra-skeleton-row { grid-template-columns: 28px minmax(0,1fr) 65px; gap: 8px; padding: 0 10px; } .papra-skeleton-row i:nth-child(3), .papra-skeleton-row i:nth-child(4) { display: none; } .papra-skeleton-row i:nth-child(5) { width: 52px; } }
+@media (prefers-reduced-motion: reduce) { .papra-skeleton-row i { animation: none; } .papra-reference-row { scroll-behavior: auto; } }
