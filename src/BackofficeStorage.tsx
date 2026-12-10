@@ -169,7 +169,7 @@ export default function BackofficeStorage() {
     </div>
 
     <section style={panel}>
-      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><h3 style={sectionTitle}>ไฟล์ที่ใช้พื้นที่มากที่สุด</h3><small style={muted}>จากทะเบียน D1 · สูงสุด 50 รายการ</small></div>
+      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><h3 style={sectionTitle}>ไฟล์ที่ใช้พื้นที่มากที่สุด</h3><small style={muted}>จากทะเบียน D1 · แสดง 10 อันดับแรกจากผลค้น 50 ไฟล์</small></div>
       {d?.largest.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:520}}><thead><tr>{["ชื่อไฟล์","โฟลเดอร์","ขนาด"].map(x=><th key={x} style={{textAlign:"left",padding:"8px 6px",borderBottom:"1px solid var(--line)",...muted}}>{x}</th>)}</tr></thead><tbody>{d.largest.slice(0,10).map(row=><tr key={row.id}><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}><strong>{row.name}</strong><small style={{display:"block",...muted}}>{row.kind}</small></td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}>{row.folder_name||"ไม่อยู่ในโฟลเดอร์"}</td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)",whiteSpace:"nowrap"}}>{bytes(row.size_bytes)}</td></tr>)}</tbody></table></div>:<p style={{...muted,fontSize:12}}>{d?"ไม่มีไฟล์ในทะเบียน":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
     </section>
 
