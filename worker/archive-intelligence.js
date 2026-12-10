@@ -1,4 +1,4 @@
-import { getStoredObject, classifyFile, readBoundedRequestBody, putStoredObject } from "./documents.js";
+import { getStoredObject, classifyFile, readBoundedRequestBody, putStoredObject, deleteStoredObject } from "./documents.js";
 
 const schemaReady = new WeakMap();
 const encoder = new TextEncoder();
