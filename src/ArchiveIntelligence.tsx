@@ -29,6 +29,12 @@ export default function ArchiveIntelligence() {
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [tab,setTab] = useState<Tab>("ค้นหา");
   const [query,setQuery] = useState("");
+  const [kindFilter,setKindFilter] = useState("");
+  const [extensionFilter,setExtensionFilter] = useState("");
+  const [dateFrom,setDateFrom] = useState("");
+  const [dateTo,setDateTo] = useState("");
+  const [minSizeMb,setMinSizeMb] = useState("");
+  const [maxSizeMb,setMaxSizeMb] = useState("");
   const [results,setResults] = useState<Doc[]>([]);
   const [tags,setTags] = useState<Tag[]>([]);
   const [activity,setActivity] = useState<Activity[]>([]);
@@ -76,7 +82,18 @@ export default function ArchiveIntelligence() {
 
   const search = async () => {
     setBusy(true); setError("");
-    try { const data=await request<{results:Doc[]}>("/api/archive/search?q="+encodeURIComponent(query)); setResults(data.results || []); }
+    try {
+      const params = new URLSearchParams();
+      if(query.trim()) params.set("q",query.trim());
+      if(kindFilter) params.set("kind",kindFilter);
+      if(extensionFilter.trim()) params.set("ext",extensionFilter.trim().replace(/^\./,""));
+      if(dateFrom) params.set("from",dateFrom);
+      if(dateTo) params.set("to",dateTo);
+      if(minSizeMb) params.set("minBytes",String(Math.round(Number(minSizeMb)*1024*1024)));
+      if(maxSizeMb) params.set("maxBytes",String(Math.round(Number(maxSizeMb)*1024*1024)));
+      const data=await request<{results:Doc[]}>("/api/archive/search?"+params.toString());
+      setResults(data.results || []);
+    }
     catch(e){setError(e instanceof Error?e.message:"ค้นหาไม่สำเร็จ");}
     finally{setBusy(false);}
   };
