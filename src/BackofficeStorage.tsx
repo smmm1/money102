@@ -129,7 +129,7 @@ export default function BackofficeStorage() {
 
   return <section style={{display:"grid",gap:16}}>
     <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-      <div><h2 style={{margin:"0 0 4px",fontSize:22}}>Storage Intelligence</h2><p style={{...muted,margin:0,fontSize:13}}>ข้อมูลเชิงลึกจาก Backblaze B2 และฐานข้อมูล D1 · สำหรับเจ้าของระบบเท่านั้น</p></div>
+      <div><h2 style={{margin:"0 0 4px",fontSize:20}}>ภาพรวมระบบจัดเก็บ</h2><p style={{...muted,margin:0,fontSize:12}}>ข้อมูลจริงจาก Backblaze B2 และ Cloudflare D1</p></div>
       <button style={buttonStyle} onClick={()=>void refresh()} disabled={loading||pageLoading}>↻ รีเฟรชข้อมูล</button>
     </header>
     <nav aria-label="หมวดข้อมูลพื้นที่จัดเก็บ" style={{display:"flex",gap:8,flexWrap:"wrap"}}>
