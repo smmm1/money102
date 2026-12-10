@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { getApiBaseUrl } from "./lib/auth-api";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
+import DOMPurify from "dompurify";
 
 const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
@@ -25,6 +26,7 @@ export default function PublicShare() {
   const [fileBlob,setFileBlob]=useState<Blob|null>(null);
   const [textContent,setTextContent]=useState<string|null>(null);
   const [tableRows,setTableRows]=useState<string[][]>([]);
+  const [wordHtml,setWordHtml]=useState("");
   const [downloading,setDownloading]=useState(false);
 
   useEffect(()=>{
