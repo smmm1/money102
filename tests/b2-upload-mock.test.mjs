@@ -365,7 +365,7 @@ test("expired document metadata is retained when B2 deletion fails and purged af
           if (sql.includes("DELETE FROM documents")) deletedMetadata.push(expiredRow.id);
           return { success: true };
         },
-        async all() { return { results: [expiredRow] }; },
+        async all() { return { results: sql.includes("document_permanent_delete_queue") ? [] : [expiredRow] }; },
       };
     },
   };
