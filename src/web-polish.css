@@ -172,3 +172,40 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
   .papra-breadcrumbs, nav[aria-label*="breadcrumb"], nav[aria-label*="Breadcrumb"] { animation: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+
+/* Final consistency pass: neutral skeleton shimmer and stable icon alignment. */
+.papra-skeleton-row i {
+  background: linear-gradient(
+    100deg,
+    var(--hover) 18%,
+    color-mix(in srgb, currentColor 7%, var(--hover)) 42%,
+    var(--hover) 66%
+  );
+  background-size: 220% 100%;
+  animation: bm-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+@keyframes bm-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* Keep existing icon artwork; standardize only alignment and rendering behavior. */
+.papra-nav-icon, .papra-folder-icon, .papra-folder-card-symbol,
+.archive-stat-icon-v2, .archive-tool-tab-icon-v2, .archive-activity-icon-v2,
+.archive-share-item-icon-v2, .archive-share-overview-icon-v2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.papra-nav-icon svg, .papra-folder-icon svg, .papra-folder-card-symbol svg,
+.archive-stat-icon-v2 svg, .archive-tool-tab-icon-v2 svg, .archive-activity-icon-v2 svg,
+.archive-share-item-icon-v2 svg, .archive-share-overview-icon-v2 svg {
+  display: block;
+  flex: 0 0 auto;
+  vector-effect: non-scaling-stroke;
+}
+@media (prefers-reduced-motion: reduce) {
+  .papra-skeleton-row i { animation: none; background: var(--hover); }
+}
