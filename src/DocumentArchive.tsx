@@ -132,6 +132,12 @@ export default function DocumentArchive() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState("ใหม่ล่าสุด");
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [selected?.id]);
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewPdfSource, setPreviewPdfSource] = useState<{ url: string; headers: Record<string, string> } | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
@@ -183,6 +189,7 @@ export default function DocumentArchive() {
       if (event.key === "Escape") {
         setProfileMenuOpen(false);
         setMobileMenu(false);
+        setSelected(null);
       }
     };
     window.addEventListener("keydown", handleWorkspaceKeys);
@@ -836,12 +843,19 @@ export default function DocumentArchive() {
       <AnimatePresence>{uploadOpen && <motion.div className="papra-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={() => { if (!uploading) setUploadOpen(false); }}><motion.section className="papra-modal papra-upload-modal" initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.99 }} transition={{ duration: 0.18, ease: "easeOut" }} role="dialog" aria-modal="true" aria-labelledby="papra-upload-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-upload-title">อัปโหลดเอกสาร</h2><p>เลือกหลายไฟล์และติดตามสถานะการอัปโหลด</p></div><button type="button" onClick={() => setUploadOpen(false)} disabled={uploading}>×</button></header><UploadDashboard apiBase={apiBase} token={token} initialFiles={uploadFiles} onUploadingChange={setUploading} onUploaded={async (count, hasFailures) => { if (count > 0) await documents.refresh(); if (hasFailures) { setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์ แต่ยังมีไฟล์ที่ไม่สำเร็จ"); return; } setUploadOpen(false); setUploadFiles([]); setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์"); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }} /></motion.section></motion.div>}</AnimatePresence>
       {accountOpen && user && <AccountPanel user={user} token={sessionStorage.getItem(SESSION_STORAGE_KEY) || ""} onClose={() => setAccountOpen(false)} onLogout={() => { setAccountOpen(false); void logout(); }} />}
 
-      <AnimatePresence>{selected && <><motion.button type="button" className="papra-drawer-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด" /><motion.aside className="papra-drawer" initial={{ x: 28, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 24, opacity: 0 }} transition={{ type: "spring", stiffness: 360, damping: 34 }} role="dialog" aria-modal="true" aria-label="รายละเอียดเอกสาร">
-        <header><div><small>DOCUMENT PREVIEW</small><h2>{selected.name}</h2></div><button type="button" onClick={() => setSelected(null)} aria-label="ปิด">×</button></header>
+      <AnimatePresence>{selected && <><motion.button type="button" className="papra-preview-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={() => setSelected(null)} aria-label="ปิดหน้าต่างพรีวิว" /><motion.aside className="papra-preview-modal" initial={{ opacity: 0, y: 18, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.99 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} role="dialog" aria-modal="true" aria-label={`พรีวิวไฟล์ ${selected.name}`}>
+        <header className="papra-preview-header">
+          <div className="papra-preview-heading">
+            <small>FILE PREVIEW</small>
+            <h2 title={selected.name}>{selected.name}</h2>
+            <div className="papra-preview-meta"><span className="papra-preview-extension">{fileExtension(selected.name).toUpperCase() || "FILE"}</span><span>{formatDocumentSize(selected.size)}</span><span>{selected.kind}</span></div>
+          </div>
+          <button type="button" className="papra-preview-close" onClick={() => setSelected(null)} aria-label="ปิดหน้าต่างพรีวิว" title="ปิด (Esc)"><span aria-hidden="true">×</span><small>ปิด</small></button>
+        </header>
         <div className="papra-preview-body">
           {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && (selected.kind === "รูปภาพ" || /\.(?:heic|heif)$/i.test(selected.name)) ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} cacheKey={`${selected.id}:${selected.updatedAt}:${selected.sha256}`} /> : previewPdfSource ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewPdfSource.url} headers={previewPdfSource.headers} /></Suspense> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl && (selected.mimeType.startsWith("audio/") || selected.mimeType.startsWith("video/")) ? <MediaPreview src={previewUrl} mimeType={selected.mimeType} name={selected.name} /> : previewUrl ? <div className="papra-preview-message"><strong>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับรูปแบบนี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดูด้วยโปรแกรมที่รองรับ</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
         </div>
-        <dl className="papra-file-details"><div><dt>ประเภท</dt><dd>{selected.kind}</dd></div><div><dt>ขนาด</dt><dd>{formatDocumentSize(selected.size)}</dd></div><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
+        <dl className="papra-file-details"><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">
           {section === "ถังขยะ" ? <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => ids.filter((id) => id !== selected.id)); else void doAction(() => documents.restore(selected.id), "กู้คืนเอกสารแล้ว"); setSelected(null); }}>กู้คืน</button> : <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSamplePinnedIds((ids) => selected.pinned ? ids.filter((id) => id !== selected.id) : [...ids, selected.id]); else void doAction(() => documents.setPinned(selected.id, !selected.pinned), selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว"); setSelected(null); }}>{selected.pinned ? "นำหมุดออก" : "ปักหมุด"}</button>}
           {section === "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => {
