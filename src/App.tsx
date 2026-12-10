@@ -24,7 +24,7 @@ export default function App() {
   return (
     <Suspense fallback={<AppLoading />}>
       {isBackoffice ? <OwnerBackoffice /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : <DocumentArchive />}
-      {!isBackoffice && !isIntelligence && !isShare && (
+      {!isBackoffice && !isIntelligence && !isShare && Boolean(sessionStorage.getItem("backupmilky.session")) && (
         <a href="/intelligence" aria-label="เปิดเครื่องมือจัดการคลัง"
           style={{ position: "fixed", right: 18, bottom: 92, zIndex: 80, padding: "10px 14px", borderRadius: 999, background: "#35483a", color: "#fff", textDecoration: "none", fontSize: 13, fontWeight: 600, boxShadow: "0 4px 18px #0002" }}>
           เครื่องมือคลัง ↗
