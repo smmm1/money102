@@ -935,8 +935,8 @@ export default function DocumentArchive() {
             <div className="papra-overview-stats">
               <button type="button" className="papra-overview-stat" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-files"><ArchiveIcon name="files" /></span><span className="papra-overview-stat-copy"><small>ไฟล์ทั้งหมด</small><strong>{libraryTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ในคลังที่ใช้งานอยู่</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
               <button type="button" className="papra-overview-stat" onClick={() => { setSection("เอกสาร"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-folders"><ArchiveIcon name="folder" /></span><span className="papra-overview-stat-copy"><small>โฟลเดอร์</small><strong>{documents.folders.length.toLocaleString("th-TH")}</strong><em>จัดระเบียบเอกสาร</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-pinned"><ArchiveIcon name="star" /></span><span className="papra-overview-stat-copy"><small>รายการปักหมุด</small><strong>{(documents.stats.pinned + demoActive.filter((file) => file.pinned).length).toLocaleString("th-TH")}</strong><em>ไฟล์สำคัญที่บันทึกไว้</em></span><span className="papra-overview-stat-arrow">↗</span></button>
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-recent"><ArchiveIcon name="clock" /></span><span className="papra-overview-stat-copy"><small>เพิ่มใน 7 วัน</small><strong>{recentTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ที่เพิ่งเข้ามา</em></span><span className="papra-overview-stat-arrow">↗</span></button>
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-pinned"><ArchiveIcon name="star" /></span><span className="papra-overview-stat-copy"><small>รายการปักหมุด</small><strong>{(documents.stats.pinned + demoActive.filter((file) => file.pinned).length).toLocaleString("th-TH")}</strong><em>ไฟล์สำคัญที่บันทึกไว้</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-recent"><ArchiveIcon name="clock" /></span><span className="papra-overview-stat-copy"><small>เพิ่มใน 7 วัน</small><strong>{recentTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ที่เพิ่งเข้ามา</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
             </div>
 
             <div className="papra-overview-grid">
@@ -970,7 +970,7 @@ export default function DocumentArchive() {
                   <span className={"papra-overview-file-icon " + kindColor(file.kind)}>{(file.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase()}</span>
                   <span className="papra-overview-recent-copy"><strong title={file.name}>{file.name}</strong><small>{file.kind} · {dateLabel(file.updatedAt || file.createdAt)}</small></span>
                   <span className="papra-overview-recent-size">{formatDocumentSize(file.size)}</span>
-                  <span className="papra-overview-stat-arrow">↗</span>
+                  <span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span>
                 </button>)}</div> : <div className="papra-overview-inline-empty">ยังไม่มีไฟล์ในคลัง ลองอัปโหลดไฟล์แรกของคุณ</div>}
               </section>
 
@@ -979,9 +979,9 @@ export default function DocumentArchive() {
                 <div className="papra-overview-folder-list">
                   {dashboardFolderSummaries.map((folder) => <button type="button" className="papra-overview-folder-item" key={folder.id} onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
                     <span className="papra-overview-folder-icon" style={{ color: folder.color || "#829486" }}><FolderGlyph name={folder.icon || "folder"} size={19} /></span>
-                    <span><strong>{folder.name}</strong><small>{folder.fileCount.toLocaleString("th-TH")} ไฟล์</small></span><span className="papra-overview-stat-arrow">↗</span>
+                    <span><strong>{folder.name}</strong><small>{folder.fileCount.toLocaleString("th-TH")} ไฟล์</small></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span>
                   </button>)}
-                  {dashboardUnfiledCount > 0 && <button type="button" className="papra-overview-folder-item is-unfiled" onClick={() => { setSection("ทั้งหมด"); setFolderFilter(""); setKind("ทั้งหมด"); }}><span className="papra-overview-folder-icon"><ArchiveIcon name="files" size={19} /></span><span><strong>ยังไม่จัดโฟลเดอร์</strong><small>{dashboardUnfiledCount.toLocaleString("th-TH")} ไฟล์</small></span><span className="papra-overview-stat-arrow">↗</span></button>}
+                  {dashboardUnfiledCount > 0 && <button type="button" className="papra-overview-folder-item is-unfiled" onClick={() => { setSection("ทั้งหมด"); setFolderFilter(""); setKind("ทั้งหมด"); }}><span className="papra-overview-folder-icon"><ArchiveIcon name="files" size={19} /></span><span><strong>ยังไม่จัดโฟลเดอร์</strong><small>{dashboardUnfiledCount.toLocaleString("th-TH")} ไฟล์</small></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>}
                   {!dashboardFolderSummaries.length && !dashboardUnfiledCount && <div className="papra-overview-inline-empty">ยังไม่มีโฟลเดอร์</div>}
                 </div>
               </section>
