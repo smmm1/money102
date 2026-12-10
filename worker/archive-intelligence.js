@@ -234,13 +234,15 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   }
 
   if (path === "/api/archive/shares" && request.method === "GET") {
-    const rows = await db.prepare("SELECT s.id,s.document_id,d.name AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
+    const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
     return json(request,env,{shares:rows.results || []});
   }
   if (path === "/api/archive/shares" && request.method === "POST") {
     const body = await request.json().catch(() => null);
     const documentId = typeof body?.documentId === "string" ? body.documentId : "";
-    const hours = Math.min(720,Math.max(1,Number(body?.expiresInHours || 24)));
+    const requestedHours = Number(body?.expiresInHours ?? 24);
+    if (!Number.isFinite(requestedHours)) return json(request,env,{error:"ระยะเวลาหมดอายุไม่ถูกต้อง"},400);
+    const hours = Math.min(720,Math.max(1,Math.floor(requestedHours)));
     const password = typeof body?.password === "string" ? body.password : "";
     const allowDownload = body?.allowDownload === true;
     if (password && (password.length < 8 || password.length > 128)) return json(request,env,{error:"รหัสผ่านต้องมีความยาว 8–128 ตัวอักษร"},400);
@@ -310,7 +312,7 @@ export async function handlePublicShareRequest(request, env) {
     if (!share.password_hash) return json(request,env,{error:"ลิงก์นี้ไม่ได้ตั้งรหัสผ่าน"},400);
     const body = await request.json().catch(()=>null);
     const password = typeof body?.password === "string" ? body.password : "";
-    if (!password || !share.password_salt) return json(request,env,{error:"กรุณากรอกรหัสผ่าน"},400);
+    if (password.length < 8 || password.length > 128 || !share.password_salt) return json(request,env,{error:"รหัสผ่านไม่ถูกต้อง"},400);
     const windowStartedAt = Math.floor(Date.now()/900000)*900000;
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const rateKey = await digest("share-unlock:"+share.id+":"+ip);
