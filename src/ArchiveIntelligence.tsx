@@ -458,7 +458,7 @@ export default function ArchiveIntelligence() {
                           const details=Object.entries(item.details||{});
                           return <details className="archive-activity-detail-v3" key={item.id}>
                             <summary className="archive-activity-item-v2">
-                              <span className={"archive-activity-icon-v2 action-"+(item.action||"other")}>{actionIcon[item.action]||"•"}</span>
+                              <span className={"archive-activity-icon-v2 action-"+(item.action||"other")}><ArchiveIcon name={actionIcon[item.action] || "activity"} size={16} /></span>
                               <div className="archive-activity-copy-v2">
                                 <strong>{actionLabel[item.action]||item.action||"กิจกรรมไม่ระบุประเภท"}</strong>
                                 <span>{item.document_name||"รายการในคลัง"} · {category?.label||"กิจกรรมอื่น"}</span>
