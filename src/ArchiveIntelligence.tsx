@@ -9,6 +9,44 @@ type Activity = {
   created_at: string;
   details?: Record<string, unknown>;
 };
+type ActivityTimelinePoint = { day: string; count: number };
+type ActivityCategory = "all" | "file" | "organize" | "recycle" | "share" | "inbound" | "other";
+const activityCategoryMeta: {id:ActivityCategory;label:string;actions:string[]}[] = [
+  {id:"file",label:"ไฟล์และเอกสาร",actions:["uploaded","viewed","renamed","updated"]},
+  {id:"organize",label:"จัดระเบียบคลัง",actions:["moved","pin_changed"]},
+  {id:"recycle",label:"ถังขยะและการกู้คืน",actions:["moved_to_trash","restored","permanently_deleted"]},
+  {id:"share",label:"แชร์และลิงก์สาธารณะ",actions:["share_created","share_revoked","share_settings_changed","share_paused","share_reopened"]},
+  {id:"inbound",label:"รับไฟล์จากภายนอก",actions:["upload_request_created","upload_request_closed","upload_request_reopened","upload_request_expiry_changed"]},
+  {id:"other",label:"กิจกรรมอื่น",actions:[]},
+];
+const detailLabels: Record<string,string> = {
+  name:"ชื่อไฟล์",folderId:"โฟลเดอร์ปลายทาง",pinned:"ปักหมุด",expiresAt:"วันหมดอายุ",allowDownload:"อนุญาตดาวน์โหลด",
+  passwordProtected:"ตั้งรหัสผ่าน",requestId:"รหัสคำขอ",shareId:"รหัสลิงก์",documentId:"รหัสเอกสาร",
+  closed:"ปิดรับไฟล์",active:"สถานะลิงก์",oldName:"ชื่อเดิม",newName:"ชื่อใหม่",size:"ขนาดไฟล์",
+};
+function detailValue(value: unknown): string {
+  if (typeof value === "boolean") return value ? "เปิดใช้งาน" : "ปิดใช้งาน";
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+function ActivityTrendChart({data}:{data:ActivityTimelinePoint[]}) {
+  const max = Math.max(1,...data.map(point=>point.count));
+  const coords = data.map((point,index)=>`${24+(index/Math.max(1,data.length-1))*952},${174-(point.count/max)*142}`).join(" ");
+  const total = data.reduce((sum,point)=>sum+point.count,0);
+  const peak = data.reduce((best,point)=>point.count>best.count?point:best,{day:"",count:0});
+  return <section className="archive-activity-trend-v3">
+    <div className="archive-activity-trend-head-v3"><div><span className="archive-tool-kicker-v2">365-DAY ACTIVITY TREND</span><h3>เส้นแนวโน้มกิจกรรมตลอด 1 ปี</h3><p>จำนวนเหตุการณ์ต่อวัน · รวม {total.toLocaleString("th-TH")} รายการในช่วงที่แสดง</p></div><div className="archive-activity-peak-v3"><strong>{peak.count.toLocaleString("th-TH")}</strong><span>สูงสุดในวันเดียว</span></div></div>
+    <div className="archive-activity-chart-scroll-v3"><svg className="archive-activity-chart-v3" viewBox="0 0 1000 220" role="img" aria-label="กราฟเส้นจำนวนกิจกรรมรายวันย้อนหลัง 365 วัน">
+      {[32,82,132,182].map(y=><line key={y} x1="24" x2="976" y1={y} y2={y} className="archive-chart-grid-v3"/>)}
+      <polyline points={coords} className="archive-chart-line-v3" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+      {data.filter((_,i)=>i%14===0 || i===data.length-1).map((point)=>{const index=data.indexOf(point);const x=24+(index/Math.max(1,data.length-1))*952;const y=174-(point.count/max)*142;return <circle key={point.day} cx={x} cy={y} r="3.2" className="archive-chart-point-v3"><title>{point.day}: {point.count} กิจกรรม</title></circle>;})}
+      <text x="24" y="207" className="archive-chart-label-v3">{data[0]?.day || ""}</text><text x="500" y="207" textAnchor="middle" className="archive-chart-label-v3">{data[Math.floor(data.length/2)]?.day || ""}</text><text x="976" y="207" textAnchor="end" className="archive-chart-label-v3">{data[data.length-1]?.day || ""}</text>
+    </svg></div>
+    <div className="archive-activity-trend-foot-v3"><span>จุดสูงสุด: {peak.day || "—"}</span><span>ข้อมูลรายวันจากฐานข้อมูลกิจกรรม · วันไม่มีเหตุการณ์แสดงเป็น 0</span></div>
+  </section>;
+}
+
 type Folder = { id: string; name: string };
 type UploadRequest = {
   id: string; folder_id: string | null; title: string; description: string; expires_at: string;
@@ -85,6 +123,11 @@ export default function ArchiveIntelligence() {
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [tab, setTab] = useState<Tab>("กิจกรรม");
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [activityTimeline, setActivityTimeline] = useState<ActivityTimelinePoint[]>([]);
+  const [activityCategory, setActivityCategory] = useState<ActivityCategory>("all");
+  const [activitySearch, setActivitySearch] = useState("");
+  const [activityRange, setActivityRange] = useState("all");
+
   const [uploadRequests, setUploadRequests] = useState<UploadRequest[]>([]);
   const [shares, setShares] = useState<SharedLink[]>([]);
   const [documents, setDocuments] = useState<ArchiveDocument[]>([]);
@@ -125,13 +168,15 @@ export default function ArchiveIntelligence() {
     setRefreshing(true);
     try {
       const [activityData, uploadRequestData, shareData, folderData, documentData] = await Promise.all([
-        request<{ activity: Activity[] }>("/api/archive/activity"),
+        request<{ activity: Activity[]; timeline?: ActivityTimelinePoint[] }>("/api/archive/activity?limit=1000&timelineDays=365"),
         request<{ requests: UploadRequest[] }>("/api/archive/upload-requests"),
         request<{ shares: SharedLink[] }>("/api/archive/shares"),
         request<{ folders: Folder[] }>("/api/folders"),
         request<{ results: ArchiveDocument[] }>("/api/archive/search"),
       ]);
       setActivity(activityData.activity || []);
+      setActivityTimeline(activityData.timeline || []);
+
       setUploadRequests(uploadRequestData.requests || []);
       setShares(shareData.shares || []);
       setFolders(folderData.folders || []);
@@ -162,6 +207,24 @@ export default function ArchiveIntelligence() {
   const todayCount = useMemo(() => activity.filter(item => dateKey(item.created_at) === dateKey(new Date().toISOString())).length, [activity]);
   const activeRequestCount = useMemo(() => uploadRequests.filter(item => !item.closed_at && new Date(item.expires_at).getTime() > Date.now()).length, [uploadRequests]);
   const activeShareCount = useMemo(() => shares.filter(item => !item.revoked_at && new Date(item.expires_at).getTime() > Date.now()).length, [shares]);
+  const activityCategoryCounts = useMemo(() => Object.fromEntries(activityCategoryMeta.map(meta=>[meta.id,meta.id==="other"?activity.filter(item=>!activityCategoryMeta.some(group=>group.id!=="other"&&group.actions.includes(item.action))).length:activity.filter(item=>meta.actions.includes(item.action)).length])),[activity]);
+  const filteredActivity = useMemo(() => {
+    const cutoff = activityRange==="all" ? 0 : Date.now()-Number(activityRange)*86400000;
+    const query = activitySearch.trim().toLocaleLowerCase("th-TH");
+    return activity.filter(item=>{
+      const category = activityCategoryMeta.find(meta=>meta.actions.includes(item.action))?.id || "other";
+      if(activityCategory!=="all"&&category!==activityCategory)return false;
+      if(cutoff&&new Date(item.created_at).getTime()<cutoff)return false;
+      if(query&&!([item.document_name,item.action,actionLabel[item.action]||"",JSON.stringify(item.details||{})].join(" ").toLocaleLowerCase("th-TH").includes(query)))return false;
+      return true;
+    });
+  },[activity,activityCategory,activityRange,activitySearch]);
+  const filteredActivityGroups = useMemo(()=>{
+    const groups=new Map<string,Activity[]>();
+    [...filteredActivity].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).forEach(item=>{const key=dateKey(item.created_at);const list=groups.get(key)||[];list.push(item);groups.set(key,list);});
+    return Array.from(groups.entries());
+  },[filteredActivity]);
+
 
   const createUploadRequest = async () => {
     if (!requestTitle.trim()) {
@@ -282,44 +345,72 @@ export default function ArchiveIntelligence() {
         {error && <div className="archive-tool-error-v2" role="alert"><span>!</span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน">×</button></div>}
 
         {tab === "กิจกรรม" && (
-          <section className="archive-activity-page-v2">
+          <section className="archive-activity-page-v2 archive-activity-center-v3">
             <div className="archive-section-heading-v2">
-              <div><span className="archive-tool-kicker-v2">ACTIVITY LOG</span><h2>ความเคลื่อนไหวในคลัง</h2><p>ประวัติการจัดการไฟล์และลิงก์แชร์ เรียงจากรายการล่าสุด</p></div>
+              <div><span className="archive-tool-kicker-v2">ACTIVITY CENTER / AUDIT TRAIL</span><h2>ศูนย์กิจกรรมและประวัติการใช้งาน</h2><p>แยกประเภทเหตุการณ์ ค้นหาย้อนหลัง ตรวจรายละเอียดแต่ละรายการ และดูแนวโน้มตลอด 365 วัน</p></div>
               <span className="archive-section-mark-v2">◷</span>
             </div>
             <div className="archive-activity-stats-v2">
-              <article><span className="archive-stat-icon-v2">≡</span><div><small>กิจกรรมทั้งหมด</small><strong>{activity.length.toLocaleString("th-TH")}</strong></div></article>
+              <article><span className="archive-stat-icon-v2">≡</span><div><small>กิจกรรมที่โหลดมา</small><strong>{activity.length.toLocaleString("th-TH")}</strong></div></article>
               <article><span className="archive-stat-icon-v2">◷</span><div><small>วันนี้</small><strong>{todayCount.toLocaleString("th-TH")}</strong></div></article>
-              <article><span className="archive-stat-icon-v2">↻</span><div><small>อัปเดตล่าสุด</small><strong className="archive-stat-latest-v2">{activityGroups[0]?.[1]?.[0] ? dateTimeLabel(activityGroups[0][1][0].created_at) : "ยังไม่มีข้อมูล"}</strong></div></article>
+              <article><span className="archive-stat-icon-v2">↻</span><div><small>อัปเดตล่าสุด</small><strong className="archive-stat-latest-v2">{activity[0] ? dateTimeLabel(activity[0].created_at) : "ยังไม่มีข้อมูล"}</strong></div></article>
             </div>
-            <div className="archive-activity-card-v2">
-              <div className="archive-card-title-v2"><div><h3>บันทึกกิจกรรม</h3><p>รายการล่าสุดจะแสดงอยู่ด้านบน</p></div><span>{activity.length.toLocaleString("th-TH")} รายการ</span></div>
+            <div className="archive-activity-category-grid-v3">
+              {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"archive-activity-category-v3 "+(activityCategory===meta.id?"is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
+                <span>{meta.label}</span><strong>{(activityCategoryCounts[meta.id]||0).toLocaleString("th-TH")}</strong><small>{meta.id==="file"?"อัปโหลด เปิดดู เปลี่ยนชื่อ":meta.id==="organize"?"ย้ายโฟลเดอร์ ปักหมุด":meta.id==="recycle"?"ลบ กู้คืน ลบถาวร":meta.id==="share"?"สร้าง ปิด เปิด ปรับสิทธิ์":meta.id==="inbound"?"สร้างและจัดการคำขอรับไฟล์":"เหตุการณ์ที่ยังไม่จัดหมวด"}</small>
+              </button>)}
+            </div>
+            <div className="archive-activity-card-v2 archive-activity-ledger-v3">
+              <div className="archive-card-title-v2"><div><h3>ทะเบียนเหตุการณ์โดยละเอียด</h3><p>เลือกหมวดหมู่หรือค้นหาชื่อไฟล์ รายละเอียด และรหัสรายการได้</p></div><span>{filteredActivity.length.toLocaleString("th-TH")} / {activity.length.toLocaleString("th-TH")} รายการ</span></div>
+              <div className="archive-activity-filterbar-v3">
+                <label className="archive-activity-search-v3"><span>ค้นหากิจกรรม</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภทเหตุการณ์ รหัส หรือรายละเอียด…"/></label>
+                <label><span>ช่วงเวลา</span><select value={activityRange} onChange={e=>setActivityRange(e.target.value)}><option value="all">ทั้งหมดที่โหลดมา</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">365 วันล่าสุด</option></select></label>
+                <button type="button" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
+              </div>
               {!loaded ? (
-                <div className="archive-activity-empty-v2"><span>◷</span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานล่าสุด"}</p></div>
-              ) : activityGroups.length ? (
-                <div className="archive-activity-groups-v2">
-                  {activityGroups.map(([day, items]) => (
+                <div className="archive-activity-empty-v2"><span>◷</span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานและสถิติรายวัน"}</p></div>
+              ) : filteredActivityGroups.length ? (
+                <div className="archive-activity-groups-v2 archive-activity-groups-v3">
+                  {filteredActivityGroups.map(([day, items]) => (
                     <section className="archive-activity-day-v2" key={day}>
-                      <h4>{dateLabel(day)}<span>{items.length} รายการ</span></h4>
+                      <h4>{dateLabel(day)}<span>{items.length.toLocaleString("th-TH")} เหตุการณ์</span></h4>
                       <div className="archive-activity-list-v2">
-                        {items.map(item => (
-                          <article className="archive-activity-item-v2" key={item.id}>
-                            <span className={"archive-activity-icon-v2 action-" + (item.action || "other")}>{actionIcon[item.action] || "•"}</span>
-                            <div className="archive-activity-copy-v2">
-                              <strong>{actionLabel[item.action] || item.action}</strong>
-                              <span>{item.document_name || "รายการในคลัง"}</span>
+                        {items.map(item => {
+                          const category=activityCategoryMeta.find(meta=>meta.actions.includes(item.action));
+                          const details=Object.entries(item.details||{});
+                          return <details className="archive-activity-detail-v3" key={item.id}>
+                            <summary className="archive-activity-item-v2">
+                              <span className={"archive-activity-icon-v2 action-"+(item.action||"other")}>{actionIcon[item.action]||"•"}</span>
+                              <div className="archive-activity-copy-v2">
+                                <strong>{actionLabel[item.action]||item.action||"กิจกรรมไม่ระบุประเภท"}</strong>
+                                <span>{item.document_name||"รายการในคลัง"} · {category?.label||"กิจกรรมอื่น"}</span>
+                              </div>
+                              <time>{dateTimeLabel(item.created_at)}</time>
+                              <span className="archive-activity-expand-v3">รายละเอียด⌄</span>
+                            </summary>
+                            <div className="archive-activity-detail-body-v3">
+                              <div className="archive-activity-detail-grid-v3">
+                                <div><small>ประเภทเหตุการณ์</small><strong>{category?.label||"กิจกรรมอื่น"}</strong></div>
+                                <div><small>การดำเนินการ</small><strong>{actionLabel[item.action]||item.action}</strong></div>
+                                <div><small>ชื่อรายการ</small><strong>{item.document_name||"—"}</strong></div>
+                                <div><small>วันและเวลา</small><strong>{dateTimeLabel(item.created_at)}</strong></div>
+                                <div><small>รหัสกิจกรรม</small><strong className="archive-activity-mono-v3">{item.id}</strong></div>
+                                <div><small>รหัสเอกสาร</small><strong className="archive-activity-mono-v3">{item.document_id||"ไม่มีการผูกกับเอกสาร"}</strong></div>
+                              </div>
+                              {details.length>0?<div className="archive-activity-detail-data-v3"><h5>ข้อมูลประกอบเหตุการณ์ ({details.length} ช่อง)</h5><dl>{details.map(([key,value])=><div key={key}><dt>{detailLabels[key]||key}</dt><dd>{detailValue(value)}</dd></div>)}</dl></div>:<p className="archive-activity-no-detail-v3">เหตุการณ์นี้ไม่มีข้อมูลประกอบเพิ่มเติมในบันทึกเดิม</p>}
+                              <p className="archive-activity-source-note-v3">แหล่งข้อมูล: บันทึกกิจกรรมในฐานข้อมูล · เวลาแสดงตามเขตเวลาของอุปกรณ์</p>
                             </div>
-                            <time>{timeLabel(item.created_at)}</time>
-                          </article>
-                        ))}
+                          </details>;
+                        })}
                       </div>
                     </section>
                   ))}
                 </div>
               ) : (
-                <div className="archive-activity-empty-v2"><span>◷</span><strong>ยังไม่มีกิจกรรม</strong><p>เมื่อมีการอัปโหลด เปิดดู ย้าย หรือลบไฟล์ ประวัติจะแสดงที่หน้านี้</p></div>
+                <div className="archive-activity-empty-v2"><span>⌕</span><strong>ไม่พบกิจกรรมตามตัวกรอง</strong><p>ลองเปลี่ยนหมวดหมู่ ช่วงเวลา หรือคำค้นหา</p></div>
               )}
             </div>
+            <ActivityTrendChart data={activityTimeline}/>
           </section>
         )}
 
