@@ -841,8 +841,9 @@ async function handleBackofficeStorageRequest(request, env, user) {
           env.DB.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.created_at,d.updated_at,d.deleted_at,d.purge_at,(SELECT f.name FROM document_folder_items i JOIN document_folders f ON f.id=i.folder_id AND f.owner_id=i.owner_id WHERE i.document_id=d.id AND i.owner_id=d.owner_id LIMIT 1) AS folder_name FROM documents d WHERE d.deleted_at IS NULL ORDER BY d.size_bytes DESC LIMIT 50").all(),
           env.DB.prepare("SELECT sha256,COUNT(*) AS copies,COALESCE(SUM(size_bytes),0) AS bytes,GROUP_CONCAT(name,' | ') AS names FROM documents WHERE deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1 ORDER BY bytes DESC LIMIT 50").all(),
           env.DB.prepare("SELECT name,size_bytes,deleted_at FROM documents").all(),
-          env.DB.prepare("SELECT COUNT(*) AS pending,COALESCE(SUM(attempts),0) AS attempts,MAX(created_at) AS oldest_created_at,MAX(last_error) AS last_error FROM document_permanent_delete_queue").first().catch(() => ({ pending: 0, attempts: 0, oldest_created_at: null, last_error: null })),
+          env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='document_permanent_delete_queue'").first(),
         ]);
+        const queueTable = queue?.name ? await env.DB.prepare("SELECT COUNT(*) AS pending,COALESCE(SUM(attempts),0) AS attempts,MAX(created_at) AS oldest_created_at,MAX(last_error) AS last_error FROM document_permanent_delete_queue").first() : null;
         const extensionMap = new Map();
         for (const row of allNames.results || []) {
           const name = String(row.name || "");
@@ -858,7 +859,7 @@ async function handleBackofficeStorageRequest(request, env, user) {
           totals: totals || {}, kinds: kinds.results || [],
           extensions: Array.from(extensionMap.values()).sort((a,b) => b.bytes-a.bytes),
           folders: folders.results || [], largest: largest.results || [],
-          duplicates: duplicates.results || [], deleteQueue: queue || { pending: 0, attempts: 0 },
+          duplicates: duplicates.results || [], deleteQueue: queueTable,
         }, error: null };
       } catch (error) {
         return { database: null, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) };
