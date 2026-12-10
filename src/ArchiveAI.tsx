@@ -7,7 +7,7 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; updated_at?: string };
-type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number };
+type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number; verified: boolean };
 type Relationship = { id: string; source_document_id: string; target_document_id: string; relationship_type: string; notes: string; source_name: string; target_name: string };
 type Extraction = { documentId: string; documentName: string; extraction: Record<string, unknown>; updatedAt: string };
 type AssistantResult = { answer: string; matches: Match[]; scanned: Array<{id:string;name:string;indexed:boolean;size:number}>; notFound: boolean; indexedDocuments: number; totalDocuments: number };
@@ -254,7 +254,7 @@ export default function ArchiveAI() {
           <div style={{fontSize:12,opacity:.65,marginBottom:12}}>ตรวจสอบ {answer.scanned.length} ไฟล์ · มีดัชนี {answer.indexedDocuments}/{answer.totalDocuments} ไฟล์</div>
           {answer.matches.map((match,index)=>{const doc=docs.find(item=>item.id===match.documentId);return <div key={match.documentId+index} style={{borderTop:"1px solid var(--papra-border,#e7e9e4)",padding:"13px 0",display:"grid",gap:6}}>
             <strong>{doc?.name || match.documentId}</strong>
-            <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}%</span>
+            <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}% · {match.verified?"ตรวจข้อความอ้างอิงแล้ว":"AI อ่านจากไฟล์ต้นฉบับ"}</span>
             {match.quote && <blockquote style={{margin:0,padding:"8px 12px",borderLeft:"3px solid #78927B",background:"var(--papra-bg,#f6f6f3)",borderRadius:6,fontSize:13}}>{match.quote}</blockquote>}
             <span style={{fontSize:13}}>{match.reason}</span>
             {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page,match.location)}>เปิดไฟล์{match.page?" หน้าที่ "+match.page:""} ↗</button>}
