@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import BackofficeStorage from "./BackofficeStorage";
 import RouteInventory from "./RouteInventory";
+import ArchiveIcon from "./ArchiveIcon";
 
 type ThemeMode = "light" | "dark" | "system";
 
@@ -31,16 +32,16 @@ export default function OwnerBackoffice() {
   return <div className="papra-app admin-console" data-theme={darkMode ? "dark" : "light"}>
     <header className="papra-top admin-console-header">
       <a className="papra-brand admin-console-brand" href="/" aria-label="กลับหน้าคลังเอกสาร">
-        <span className="papra-brand-mark" aria-hidden="true">▤</span>
+        <span className="papra-brand-mark" aria-hidden="true"><ArchiveIcon name="files" size={16} /></span>
         <span>BACKUPMILKY <small>OWNER CONSOLE</small></span>
       </a>
       <div className="papra-top-actions">
         <span className="admin-console-access">OWNER ACCESS ONLY</span>
         <button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme}
           aria-label={"ธีมเว็บไซต์: " + themeLabel + " (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: " + themeLabel + " · กดเพื่อเปลี่ยน"}>
-          {themeMode === "system" ? "◑" : darkMode ? "☀" : "☾"}
+          {themeMode === "system" ? <ArchiveIcon name="theme-auto" /> : darkMode ? <ArchiveIcon name="sun" /> : <ArchiveIcon name="moon" />}
         </button>
-        <a className="papra-button" href="/" aria-label="กลับไปหน้าคลังเอกสาร">กลับหน้าคลัง ↗</a>
+        <a className="papra-button" href="/" aria-label="กลับไปหน้าคลังเอกสาร">กลับหน้าคลัง <ArchiveIcon name="arrow-up-right" size={14} /></a>
       </div>
     </header>
     <main className="admin-console-main">
@@ -50,8 +51,8 @@ export default function OwnerBackoffice() {
         <p>ภาพรวมสถานะพื้นที่จัดเก็บและฐานข้อมูลของ Backupmilky</p>
       </section>
       <nav className="admin-console-nav" aria-label="เมนูหลังบ้าน">
-        <button type="button" className={section === "storage" ? "is-active" : ""} onClick={() => setSection("storage")}><span>▤</span><span><strong>พื้นที่จัดเก็บและฐานข้อมูล</strong><small>ตรวจสอบไฟล์ B2 และทะเบียน D1</small></span></button>
-        <button type="button" className={section === "routes" ? "is-active" : ""} onClick={() => setSection("routes")}><span>↗</span><span><strong>ทะเบียนลิงก์เว็บไซต์</strong><small>รายการทุกหน้าและ API ที่เว็บเรียกใช้</small></span></button>
+        <button type="button" className={section === "storage" ? "is-active" : ""} onClick={() => setSection("storage")}><span><ArchiveIcon name="database" size={19} /></span><span><strong>พื้นที่จัดเก็บและฐานข้อมูล</strong><small>ตรวจสอบไฟล์ B2 และทะเบียน D1</small></span></button>
+        <button type="button" className={section === "routes" ? "is-active" : ""} onClick={() => setSection("routes")}><span><ArchiveIcon name="route" size={19} /></span><span><strong>ทะเบียนลิงก์เว็บไซต์</strong><small>รายการทุกหน้าและ API ที่เว็บเรียกใช้</small></span></button>
       </nav>
       {section === "storage" ? <BackofficeStorage /> : <RouteInventory />}
       <footer className="admin-console-footer">BACKUPMILKY · PRIVATE SYSTEM ADMINISTRATION</footer>
