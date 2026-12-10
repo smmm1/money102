@@ -96,12 +96,16 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
 
   useEffect(() => {
     if (!sheets.length) return;
-    if (initialSheetName) {
-      const index = sheets.findIndex(sheet => sheet.name.toLocaleLowerCase() === initialSheetName.toLocaleLowerCase());
-      if (index >= 0) setActiveSheet(index);
-    }
+    const index = initialSheetName
+      ? sheets.findIndex(sheet => sheet.name.toLocaleLowerCase() === initialSheetName.toLocaleLowerCase())
+      : 0;
+    const targetIndex = index >= 0 ? index : 0;
+    setActiveSheet(targetIndex);
     if (initialRowNumber && Number.isFinite(initialRowNumber) && initialRowNumber > 0) {
-      setPage(Math.floor((initialRowNumber - 1) / ROWS_PER_PAGE));
+      const maxPage = Math.max(0, Math.ceil((sheets[targetIndex]?.rowCount || 0) / ROWS_PER_PAGE) - 1);
+      setPage(Math.min(Math.floor((initialRowNumber - 1) / ROWS_PER_PAGE), maxPage));
+    } else {
+      setPage(0);
     }
   }, [sheets, initialSheetName, initialRowNumber]);
 
