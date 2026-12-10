@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
+import ArchiveIcon, { type ArchiveIconName } from "./ArchiveIcon";
 
 type AdminDocument = {
   id: string; owner_id: string; name: string; original_name?: string; kind: string;
@@ -49,9 +50,9 @@ const date = (value?: string | number | null) => {
 const number = (value?: number | null) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("th-TH");
 const percent = (value?: number | null) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("th-TH", { maximumFractionDigits: 1 }) + "%";
 
-function Metric({ label, value, detail, icon, tone = "neutral" }: { label: string; value: string; detail: string; icon: string; tone?: string }) {
+function Metric({ label, value, detail, icon, tone = "neutral" }: { label: string; value: string; detail: string; icon: ArchiveIconName; tone?: string }) {
   return <article className="bm-metric">
-    <div className="bm-metric-top"><span className={"bm-metric-icon " + tone}>{icon}</span><span className="bm-metric-label">{label}</span></div>
+    <div className="bm-metric-top"><span className={"bm-metric-icon " + tone}><ArchiveIcon name={icon} size={19} /></span><span className="bm-metric-label">{label}</span></div>
     <strong className="bm-metric-value">{value}</strong>
     <span className="bm-metric-detail">{detail}</span>
   </article>;
@@ -66,7 +67,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <div className="bm-empty">{children}</div>;
 }
 function ErrorBox({ title, message }: { title: string; message: string }) {
-  return <div className="bm-error" role="alert"><span className="bm-error-icon">!</span><div><strong>{title}</strong><p>{message}</p></div></div>;
+  return <div className="bm-error" role="alert"><span className="bm-error-icon"><ArchiveIcon name="alert" size={17} /></span><div><strong>{title}</strong><p>{message}</p></div></div>;
 }
 function BarRow({ label, count, bytesValue, total }: { label: string; count: number; bytesValue: number; total: number }) {
   const pct = total > 0 ? Math.min(100, Math.max(0, bytesValue / total * 100)) : 0;
@@ -222,7 +223,7 @@ export default function BackofficeStorage() {
       <div className="bm-hero-actions">
         <span className={"bm-status " + (systemIssue ? "warn" : "")}><i className="bm-dot" />{loading ? "กำลังตรวจสอบระบบ" : systemIssue ? "มีบางบริการต้องตรวจสอบ" : "เชื่อมต่อข้อมูลแล้ว"}</span>
         <span className="bm-updated">อัปเดต {date(overview?.measuredAt)}</span>
-        <button className="bm-button" onClick={() => void loadAll(true)} disabled={loading || refreshing}>{refreshing ? "กำลังอัปเดต…" : "↻ รีเฟรช"}</button>
+        <button className="bm-button" onClick={() => void loadAll(true)} disabled={loading || refreshing}>{refreshing ? "กำลังอัปเดต…" : <><ArchiveIcon name="refresh" size={15} /> รีเฟรช</>}</button>
       </div>
     </header>
 
@@ -232,10 +233,10 @@ export default function BackofficeStorage() {
     {loading && !overview && <div className="bm-loading">กำลังอ่านข้อมูลจริงจาก Backblaze B2 และ Cloudflare D1…</div>}
 
     <div className="bm-metrics">
-      <Metric label="พื้นที่ใช้ใน B2" value={storage ? bytes(storage.usedBytes) : "—"} detail={storage?.bucketName || "ยังไม่มีข้อมูลจาก B2"} icon="▤" />
-      <Metric label="B2 · File versions" value={storage ? number(storage.fileVersions) : "—"} detail={storage ? number(storage.uniqueFileNames) + " ชื่อ Object ไม่ซ้ำ" : "ยังไม่มีข้อมูลจาก B2"} icon="◫" tone="orange" />
-      <Metric label="ไฟล์ที่ใช้งานใน D1" value={database ? number(totals?.active) : "—"} detail={database ? bytes(totals?.active_bytes) + " ขนาดรวม" : "ยังไม่มีข้อมูลจาก D1"} icon="▧" />
-      <Metric label="ไฟล์ในถังขยะ" value={database ? number(totals?.trashed) : "—"} detail={database ? bytes(totals?.trash_bytes) + " ขนาดที่รอจัดการ" : "ยังไม่มีข้อมูลจาก D1"} icon="⌑" tone="gray" />
+      <Metric label="พื้นที่ใช้ใน B2" value={storage ? bytes(storage.usedBytes) : "—"} detail={storage?.bucketName || "ยังไม่มีข้อมูลจาก B2"} icon="database" />
+      <Metric label="B2 · File versions" value={storage ? number(storage.fileVersions) : "—"} detail={storage ? number(storage.uniqueFileNames) + " ชื่อ Object ไม่ซ้ำ" : "ยังไม่มีข้อมูลจาก B2"} icon="files" tone="orange" />
+      <Metric label="ไฟล์ที่ใช้งานใน D1" value={database ? number(totals?.active) : "—"} detail={database ? bytes(totals?.active_bytes) + " ขนาดรวม" : "ยังไม่มีข้อมูลจาก D1"} icon="files" />
+      <Metric label="ไฟล์ในถังขยะ" value={database ? number(totals?.trashed) : "—"} detail={database ? bytes(totals?.trash_bytes) + " ขนาดที่รอจัดการ" : "ยังไม่มีข้อมูลจาก D1"} icon="trash" tone="gray" />
     </div>
 
     <div className="bm-grid-main">
@@ -287,7 +288,7 @@ export default function BackofficeStorage() {
           <div className="bm-insight"><span>รอประมวลผล</span><strong>{number(database.deleteQueue.pending)}</strong></div>
           <div className="bm-insight"><span>จำนวนครั้งที่พยายาม</span><strong>{number(database.deleteQueue.attempts)}</strong></div>
           <div className="bm-insight"><span>รายการเก่าสุด</span><strong>{date(database.deleteQueue.oldest_created_at)}</strong></div>
-          {database.deleteQueue.last_error && <div className="bm-error"><span className="bm-error-icon">!</span><div><strong>ข้อผิดพลาดล่าสุด</strong><p>{database.deleteQueue.last_error}</p></div></div>}
+          {database.deleteQueue.last_error && <div className="bm-error"><span className="bm-error-icon"><ArchiveIcon name="alert" size={17} /></span><div><strong>ข้อผิดพลาดล่าสุด</strong><p>{database.deleteQueue.last_error}</p></div></div>}
         </div> : <Empty>{database ? "ฐานข้อมูลนี้ไม่มีตารางคิวลบถาวร จึงไม่มีตัวเลขให้รายงาน" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
       </Section>
     </div>
