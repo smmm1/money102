@@ -61,6 +61,7 @@ async function ensureSchema(db) {
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_expiry ON document_shares(expires_at) WHERE revoked_at IS NULL").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_access (token_hash TEXT PRIMARY KEY,share_id TEXT NOT NULL,expires_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_share_access_expiry ON document_share_access(expires_at)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_share_unlock_limits (key_hash TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
     })();
     schemaReady.set(db, ready);
     ready.catch(() => schemaReady.delete(db));
@@ -269,6 +270,7 @@ export async function cleanupExpiredArchiveShares(env) {
   const now = new Date().toISOString();
   await ensureSchema(env.DB);
   await env.DB.prepare("DELETE FROM document_share_access WHERE expires_at<=?").bind(now).run();
+  await env.DB.prepare("DELETE FROM document_share_unlock_limits WHERE window_started_at<?").bind(Date.now()-86400000).run();
   await env.DB.prepare("DELETE FROM document_activity WHERE created_at<?").bind(new Date(Date.now()-365*86400000).toISOString()).run();
 }
 
@@ -294,10 +296,20 @@ export async function handlePublicShareRequest(request, env) {
     const body = await request.json().catch(()=>null);
     const password = typeof body?.password === "string" ? body.password : "";
     if (!password || !share.password_salt) return json(request,env,{error:"กรุณากรอกรหัสผ่าน"},400);
+    const windowStartedAt = Math.floor(Date.now()/900000)*900000;
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const rateKey = await digest("share-unlock:"+share.id+":"+ip);
+    const rate = await env.DB.prepare("INSERT INTO document_share_unlock_limits(key_hash,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(key_hash) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts")
+      .bind(rateKey,windowStartedAt,windowStartedAt-900000,windowStartedAt-900000).first();
+    if (Number(rate?.attempts || 0) > 8) {
+      const retryAfter = Math.max(1,Math.ceil((windowStartedAt+900000-Date.now())/1000));
+      return json(request,env,{error:"ลองรหัสผ่านหลายครั้งเกินไป กรุณารอแล้วลองใหม่"},429,{"Retry-After":String(retryAfter)});
+    }
     const salt = Uint8Array.from(atob(share.password_salt.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-share.password_salt.length%4)%4)),c=>c.charCodeAt(0));
     const actual = await passwordDigest(password,salt);
     const expected = Uint8Array.from(atob(share.password_hash.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-share.password_hash.length%4)%4)),c=>c.charCodeAt(0));
     if (!equalBytes(actual,expected)) return json(request,env,{error:"รหัสผ่านไม่ถูกต้อง"},401);
+    await env.DB.prepare("DELETE FROM document_share_unlock_limits WHERE key_hash=?").bind(rateKey).run();
     const access = randomToken(32);
     const accessHash = await digest(access);
     const expires = new Date(Date.now()+10*60*1000).toISOString();
