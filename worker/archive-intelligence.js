@@ -5,7 +5,7 @@ const encoder = new TextEncoder();
 
 function json(request, env, body, status = 200, extraHeaders = {}) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = new Set([env.APP_ORIGIN, "https://back-up-mewkki.pages.dev", ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v => v.trim()) : [])].filter(Boolean));
+  const allowed = new Set([env.APP_ORIGIN, "https://back-up-mewkki.pages.dev", "https://money102.onrender.com", "https://money102-cloudflare.pages.dev", ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v => v.trim()) : [])].filter(Boolean));
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -130,11 +130,13 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     const documentId = indexMatch[1];
     const length = Number(request.headers.get("Content-Length") || 0);
     if (length > 1024 * 1024) return json(request,env,{error:"ข้อความสำหรับค้นหามีขนาดใหญ่เกินไป"},413);
-    const body = await request.json().catch(()=>null);
-    if (typeof body?.text !== "string" || body.text.length > 200000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้อง"},400);
-    const doc = await db.prepare("SELECT name FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
+    const doc = await db.prepare("SELECT name,size_bytes FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
     if (!doc) return json(request,env,{error:"ไม่พบเอกสาร"},404);
-    if (!/\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) return json(request,env,{error:"ยังไม่รองรับการจัดทำดัชนีเนื้อหาไฟล์ชนิดนี้"},415);
+    if (Number(doc.size_bytes) > 2 * 1024 * 1024 || !/\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) {
+      return json(request,env,{error:"รองรับการจัดทำดัชนีเฉพาะไฟล์ข้อความที่ปลอดภัยและมีขนาดไม่เกิน 2 MB"},415);
+    }
+    const body = await request.json().catch(()=>null);
+    if (typeof body?.text !== "string" || body.text.length > 200000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้องหรือยาวเกินไป"},400);
     const extracted = body.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g," ").slice(0,200000);
     await db.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
       .bind(documentId,user.id,extracted,now).run();
@@ -229,7 +231,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
       db.prepare("SELECT id,name,kind,size_bytes,updated_at FROM documents WHERE owner_id=? AND deleted_at IS NULL ORDER BY size_bytes DESC LIMIT 10").bind(user.id).all(),
       db.prepare("SELECT sha256,COUNT(*) AS copies,COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE owner_id=? AND deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1 ORDER BY bytes DESC LIMIT 20").bind(user.id).all(),
     ]);
-    const dupes = (duplicates.results || []).reduce((sum,row)=>sum + Number(row.bytes || 0),0);
+    const dupes = (duplicates.results || []).reduce((sum,row)=>sum + Number(row.bytes || 0) * (Number(row.copies || 1) - 1) / Number(row.copies || 1),0);
     return json(request,env,{summary:summary || {files:0,bytes:0,average_bytes:0,largest_bytes:0},kinds:kinds.results || [],largest:largest.results || [],duplicateGroups:duplicates.results || [],potentialDuplicateBytes:dupes});
   }
 
@@ -351,7 +353,7 @@ export async function handlePublicShareRequest(request, env) {
     if (!object?.body) return json(request,env,{error:"ไม่พบไฟล์ต้นฉบับ"},404);
     await env.DB.prepare("UPDATE document_shares SET access_count=access_count+1,last_accessed_at=? WHERE id=?").bind(now,share.id).run();
     const origin = request.headers.get("Origin") || "";
-    const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev","https://money102.onrender.com","https://money102-cloudflare.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
     return new Response(object.body,{status:object.status || 200,headers:{
       "Content-Type":share.mime_type || "application/octet-stream",
       "Content-Length":String(object.size || share.size_bytes),
