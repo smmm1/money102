@@ -470,3 +470,14 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .papra-file-details{padding:9px 12px}
   .papra-drawer-actions{gap:6px;padding:9px 12px}
 }
+
+
+/* Unified download and in-browser conversion picker. */
+.papra-export-backdrop{z-index:1400}
+.papra-export-modal{width:min(460px,calc(100vw - 28px));max-width:460px}
+.papra-export-options{display:grid;gap:9px;padding:18px 20px}
+.papra-export-options label{color:var(--mute);font-size:11px;font-weight:650}
+.papra-export-options select{width:100%;min-height:43px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:12px}
+.papra-export-note{margin:0;color:var(--mute);font-size:10px;line-height:1.55}
+.papra-export-modal footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px}
+.papra-export-modal footer button{min-width:92px}
