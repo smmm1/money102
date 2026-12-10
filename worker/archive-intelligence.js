@@ -329,10 +329,12 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   const uploadRequestMatch=path.match(/^\/api\/archive\/upload-requests\/([0-9a-f-]{36})(?:\/(close|reopen))?$/i);
   if (uploadRequestMatch && ["DELETE","POST"].includes(request.method)) {
     const [,id,action]=uploadRequestMatch;
-    const row=await db.prepare("SELECT id,closed_at,expires_at FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    const row=await db.prepare("SELECT id,title,closed_at,expires_at,upload_count FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
     if(!row) return json(request,env,{error:"ไม่พบคำขอรับไฟล์"},404);
     if(request.method==="DELETE"){
-      await db.prepare("UPDATE archive_upload_requests SET closed_at=COALESCE(closed_at,?) WHERE id=? AND owner_id=?").bind(now,id,user.id).run();
+      await addActivity(db,user.id,null,row.title,"upload_request_deleted",{requestId:id,uploadCount:row.upload_count||0});
+      await db.prepare("DELETE FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).run();
+      return json(request,env,{ok:true,deleted:true});
     } else if(action==="close"){
       await db.prepare("UPDATE archive_upload_requests SET closed_at=? WHERE id=? AND owner_id=?").bind(now,id,user.id).run();
     } else if(action==="reopen"){
@@ -430,10 +432,14 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   }
   if (shareMatch && request.method === "DELETE") {
     const id = shareId;
-    const result = await db.prepare("UPDATE document_shares SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL").bind(now,id,user.id).run();
-    if (!result.meta?.changes) return json(request,env,{error:"ไม่พบลิงก์ที่ใช้งานอยู่"},404);
-    await addActivity(db,user.id,null,"ลิงก์แชร์","share_revoked",{shareId:id});
-    return json(request,env,{ok:true});
+    const row = await db.prepare("SELECT id,document_id FROM document_shares WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    if (!row) return json(request,env,{error:"ไม่พบลิงก์แชร์"},404);
+    await addActivity(db,user.id,row.document_id,"ลิงก์แชร์","share_deleted",{shareId:id});
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM document_share_access WHERE share_id=?").bind(id),
+      env.DB.prepare("DELETE FROM document_shares WHERE id=? AND owner_id=?").bind(id,user.id)
+    ]);
+    return json(request,env,{ok:true,deleted:true});
   }
 
   return json(request,env,{error:"ไม่รองรับคำขอนี้"},404);

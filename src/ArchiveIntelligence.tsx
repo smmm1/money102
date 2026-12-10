@@ -303,6 +303,32 @@ export default function ArchiveIntelligence() {
     }
   };
 
+  const deleteUploadRequest = async (item: UploadRequest) => {
+    if (!window.confirm(`ลบลิงก์รับไฟล์ “${item.title}” อย่างถาวรหรือไม่? URL เดิมจะใช้ไม่ได้ทันที แต่ไฟล์ที่ผู้ส่งอัปโหลดเข้าคลังแล้วจะไม่ถูกลบ`)) return;
+    setBusy(true); setError("");
+    try {
+      await request("/api/archive/upload-requests/" + encodeURIComponent(item.id), { method: "DELETE" });
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ลบลิงก์รับไฟล์ไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteShare = async (item: SharedLink) => {
+    if (!window.confirm(`ลบลิงก์แชร์ “${item.document_name}” อย่างถาวรหรือไม่? ผู้ที่มี URL เดิมจะเปิดไม่ได้อีก และไม่สามารถกู้คืนลิงก์นี้ได้`)) return;
+    setBusy(true); setError("");
+    try {
+      await request("/api/archive/shares/" + encodeURIComponent(item.id), { method: "DELETE" });
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "ลบลิงก์แชร์ไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const changeUploadRequest = async (id: string, action: "close" | "reopen") => {
     setBusy(true);
     setError("");
@@ -472,6 +498,7 @@ export default function ArchiveIntelligence() {
                           <div className="archive-link-actions-v3">
                             {!expired && <button className={"archive-share-toggle-v2 " + (closed ? "is-reopen" : "")} type="button" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับไฟล์อีกครั้ง" : "ปิดรับไฟล์"}</button>}
                             <button className="archive-share-toggle-v2 is-reopen" type="button" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุ " + requestExpiry + " ชม. และเปิดรับ" : "ขยายเวลา " + requestExpiry + " ชม."}</button>
+                            <button className="archive-share-toggle-v2 is-danger" type="button" onClick={() => void deleteUploadRequest(item)} disabled={busy}>ลบลิงก์ถาวร</button>
                           </div>
                         </article>
                       );
@@ -532,6 +559,7 @@ export default function ArchiveIntelligence() {
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุตามเวลาที่เลือก</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
                         {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอกลิงก์</button>}
+                        <button className="archive-share-toggle-v2 is-danger" type="button" disabled={busy} onClick={()=>void deleteShare(item)}>ลบลิงก์ถาวร</button>
                       </div>
                     </article>;
                   })}
