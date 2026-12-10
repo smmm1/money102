@@ -91,7 +91,7 @@ export async function recordDocumentActivity(request, env, user, response) {
     let payload = {};
     if (method === "POST" && path === "/api/documents") payload = await response.clone().json().catch(() => ({}));
     if (method === "PATCH") payload = await request.clone().json().catch(() => ({}));
-    const id = method === "POST" && path === "/api/documents" ? payload.document?.id : path.match(/^\\/api\\/documents\\/([0-9a-f-]{36})/i)?.[1];
+    const id = method === "POST" && path === "/api/documents" ? payload.document?.id : path.match(/^\/api\/documents\/([0-9a-f-]{36})/i)?.[1];
     if (!id) return;
     const row = await env.DB.prepare("SELECT id,name FROM documents WHERE id=? AND owner_id=? UNION SELECT id,name FROM (SELECT id,name FROM document_activity WHERE document_id=? AND owner_id=? ORDER BY created_at DESC LIMIT 1)").bind(id,user.id,id,user.id).first();
     const name = payload.document?.name || row?.name || "เอกสาร";
