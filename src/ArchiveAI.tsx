@@ -67,6 +67,7 @@ export default function ArchiveAI() {
   const base = getApiBaseUrl();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [indexedIds, setIndexedIds] = useState<string[]>([]);
   const [tab, setTab] = useState<"assistant" | "extract" | "compare" | "map">("assistant");
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<AssistantResult | null>(null);
@@ -100,12 +101,14 @@ export default function ArchiveAI() {
     await validateSession();
     const data = await request<{documents:Array<{id:string;name:string;kind:string;mimeType?:string;size:number;updatedAt?:string}>}>("/api/documents?limit=500");
     setDocs((data.documents || []).map(d => ({ id:d.id,name:d.name,kind:d.kind,mime_type:d.mimeType,size_bytes:d.size,updated_at:d.updatedAt })));
-    const [extracted, graph] = await Promise.all([
+    const [extracted, graph, indexStatus] = await Promise.all([
       request<{extractions:Extraction[]}>("/api/archive/ai/extractions").catch(() => ({extractions:[]})),
       request<{relationships:Relationship[]}>("/api/archive/ai/relationships").catch(() => ({relationships:[]})),
+      request<{indexedIds:string[]}>("/api/archive/ai/status").catch(() => ({indexedIds:[]})),
     ]);
     setExtractions(extracted.extractions || []);
     setRelationships(graph.relationships || []);
+    setIndexedIds(indexStatus.indexedIds || []);
   }, [base, token, request]);
 
   useEffect(() => { void refresh().catch(e => { setError(e instanceof Error ? e.message : "โหลดข้อมูลไม่สำเร็จ"); }); }, [refresh]);
@@ -152,6 +155,7 @@ export default function ArchiveAI() {
     let done = 0, skipped = 0, failed = 0;
     try {
       for (const doc of docs) {
+        if (indexedIds.includes(doc.id)) continue;
         const ext = doc.name.split(".").pop()?.toLowerCase() || "";
         if (["jpg","jpeg","png","webp","heic","gif","mp4","mov","zip","xls","pptx"].includes(ext)) { skipped++; continue; }
         try {
@@ -163,6 +167,7 @@ export default function ArchiveAI() {
           else failed++;
         }
       }
+      await refresh();
       setIndexStatus("เสร็จแล้ว: จัดทำดัชนี " + done + " ไฟล์ · ข้าม " + skipped + " · ไม่สำเร็จ " + failed + " ไฟล์");
     } finally { setIndexBusy(false); }
   };
@@ -171,6 +176,12 @@ export default function ArchiveAI() {
     if (!query.trim()) return;
     setBusy(true); setError(""); setAnswer(null);
     try {
+      const supportedExtensions = new Set(["pdf","docx","xlsx","csv","tsv","txt","md","markdown","json","log","yaml","yml","xml"]);
+      const pending = docs.filter(doc => !indexedIds.includes(doc.id) && supportedExtensions.has(doc.name.split(".").pop()?.toLowerCase() || ""));
+      if (pending.length) {
+        setIndexStatus("กำลังอ่านเอกสารใหม่ " + pending.length + " ไฟล์ก่อนค้นหา…");
+        await indexAll();
+      }
       const result = await request<AssistantResult>("/api/archive/ai/assistant", { method:"POST", body:JSON.stringify({query}) });
       setAnswer(result);
     } catch(e) { setError(e instanceof Error ? e.message : "ค้นหาด้วย AI ไม่สำเร็จ"); }
@@ -242,7 +253,7 @@ export default function ArchiveAI() {
       {error && <div role="alert" style={{...panel,borderColor:"#e7b5ac",color:"#9b3528",marginBottom:14}}>{error}</div>}
       {tab==="assistant" && <section style={{display:"grid",gap:14}}>
         <article style={panel}>
-          <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}><div><h2 style={{margin:"0 0 5px"}}>ถามอะไรก็ได้เกี่ยวกับเอกสาร</h2><p style={{margin:0,opacity:.65,fontSize:13}}>AI จะค้น D1 และอ่านเนื้อหาเอกสารที่จัดทำดัชนีไว้ พร้อมเปิดไฟล์ตรงตำแหน่งที่พบ</p></div><span style={{fontSize:12,opacity:.7}}>{docs.length} ไฟล์ในคลัง</span></div>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}><div><h2 style={{margin:"0 0 5px"}}>ถามอะไรก็ได้เกี่ยวกับเอกสาร</h2><p style={{margin:0,opacity:.65,fontSize:13}}>AI จะอ่านเอกสารใหม่อัตโนมัติเมื่อค้นครั้งแรก แล้วค้น D1 พร้อมเปิดไฟล์ตรงตำแหน่งที่พบ</p></div><span style={{fontSize:12,opacity:.7}}>{docs.length} ไฟล์ในคลัง</span></div>
           <form onSubmit={e=>{e.preventDefault();void ask();}} style={{display:"grid",gap:10,marginTop:16}}>
             <textarea value={query} onChange={e=>setQuery(e.target.value)} rows={3} placeholder="เช่น หาบริษัท ABC ที่มียอด 125,000 บาท หรือสรุปยอดใบแจ้งหนี้ทั้งหมดของบริษัทนี้" style={{...inputStyle,resize:"vertical"}}/>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={primaryStyle} disabled={busy||!query.trim()}>{busy?"กำลังค้นและอ่านเอกสาร…":"ค้นหาในคลังด้วย AI"}</button><button type="button" style={buttonStyle} disabled={indexBusy||busy} onClick={()=>void indexAll()}>{indexBusy?"กำลังจัดทำดัชนี…":"จัดทำดัชนีเอกสารเพื่อค้นหา"}</button></div>
