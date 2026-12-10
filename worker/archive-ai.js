@@ -105,7 +105,7 @@ export async function handleArchiveAIRequest(request, env, user) {
   if (!env.DB) return json(request, env, { error: "ฐานข้อมูลยังไม่พร้อม" }, 503);
   await ensureSchema(env.DB);
   const db = env.DB;
-  const body = await request.json().catch(() => null);
+  const body = request.method === "POST" ? await request.json().catch(() => null) : {};
   if (!body || typeof body !== "object") return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
   const now = new Date().toISOString();
 
