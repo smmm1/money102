@@ -374,7 +374,7 @@ export default function ArchiveIntelligence() {
                           <div className="archive-share-item-meta-v2"><span>โฟลเดอร์ <b>{item.folder_id ? (folders.find(f => f.id === item.folder_id)?.name || "โฟลเดอร์ที่เลือก") : "คลังหลัก"}</b></span><span>รับแล้ว <b>{item.upload_count} ไฟล์</b></span><span>หมดอายุ <b>{dateTimeLabel(item.expires_at)}</b></span></div>
                           <div className="archive-link-actions-v3">
                             {!expired && <button className={"archive-share-toggle-v2 " + (closed ? "is-reopen" : "")} type="button" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับไฟล์อีกครั้ง" : "ปิดรับไฟล์"}</button>}
-                            <button className="archive-share-toggle-v2 is-reopen" type="button" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุ 7 วันและเปิดรับ" : "ขยายเวลาอีก 7 วัน"}</button>
+                            <button className="archive-share-toggle-v2 is-reopen" type="button" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุ " + requestExpiry + " ชม. และเปิดรับ" : "ขยายเวลา " + requestExpiry + " ชม."}</button>
                           </div>
                         </article>
                       );
