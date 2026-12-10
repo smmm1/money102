@@ -269,7 +269,7 @@ export default function ArchiveAI() {
             <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}% · {match.verified?"ตรวจข้อความอ้างอิงแล้ว":"AI อ่านจากไฟล์ต้นฉบับ"}</span>
             {match.quote && <blockquote style={{margin:0,padding:"8px 12px",borderLeft:"3px solid #78927B",background:"var(--papra-bg,#f6f6f3)",borderRadius:6,fontSize:13}}>{match.quote}</blockquote>}
             <span style={{fontSize:13}}>{match.reason}</span>
-            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page,match.location)}>เปิดไฟล์{match.page?" หน้าที่ "+match.page:""} ↗</button>}
+            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page,match.location)}><ArchiveIcon name="arrow-up-right" size={15} /> เปิดไฟล์{match.page?" หน้าที่ "+match.page:""}</button>}
           </div>})}
           {!answer.matches.length && <p style={{opacity:.65}}>AI ยังไม่พบตำแหน่งเอกสารที่ยืนยันได้</p>}
         </article>}
