@@ -4,7 +4,6 @@ import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-
 type Tag = { id: string; name: string; color: string; file_count?: number };
 type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; folder_id?: string | null; tags?: string };
 type Activity = { id: string; document_id: string | null; document_name: string; action: string; created_at: string; details?: Record<string, unknown> };
-type Share = { id: string; document_id: string; document_name: string; expires_at: string; allow_download: number; password_protected: number; revoked_at: string | null; access_count: number; url?: string };
 type Folder = { id:string; name:string };
 type UploadRequest = { id:string; folder_id:string|null; title:string; description:string; expires_at:string; created_at:string; closed_at:string|null; upload_count:number; last_uploaded_at:string|null; folder_name?:string };
 type Storage = { bucketName?:string; usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
@@ -45,7 +44,6 @@ export default function ArchiveIntelligence() {
   const [analytics,setAnalytics] = useState<Analytics | null>(null);
   const [storage,setStorage] = useState<Storage | null>(null);
   const [storageError,setStorageError] = useState("");
-  const [shares,setShares] = useState<Share[]>([]);
   const [uploadRequests,setUploadRequests] = useState<UploadRequest[]>([]);
   const [folders,setFolders] = useState<Folder[]>([]);
   const [requestTitle,setRequestTitle] = useState("");
@@ -58,12 +56,7 @@ export default function ArchiveIntelligence() {
   const [error,setError] = useState("");
   const [tagName,setTagName] = useState("");
   const [tagColor,setTagColor] = useState("#78927B");
-  const [selectedDoc,setSelectedDoc] = useState("");
   const [selectedTagsByDoc,setSelectedTagsByDoc] = useState<Record<string,string[]>>({});
-  const [expiry,setExpiry] = useState("24");
-  const [sharePassword,setSharePassword] = useState("");
-  const [allowDownload,setAllowDownload] = useState(false);
-  const [createdShare,setCreatedShare] = useState<{url:string;expiresAt:string}|null>(null);
 
   const request = useCallback(async <T,>(path:string, init:RequestInit = {}):Promise<T> => {
     const response = await fetch(base + path,{...init,headers:{Authorization:"Bearer "+token,...(init.body?{"Content-Type":"application/json"}:{}),...(init.headers || {})},cache:"no-store"});
@@ -74,11 +67,10 @@ export default function ArchiveIntelligence() {
 
   const refresh = useCallback(async () => {
     if(!base || !token) throw new Error("ไม่พบการตั้งค่า API หรือเซสชันเข้าสู่ระบบ กรุณากลับไปคลังเอกสารและเข้าสู่ระบบใหม่");
-    const [tagData,activityData,analyticsData,shareData,uploadRequestData,folderData,docData,storageResult] = await Promise.all([
+    const [tagData,activityData,analyticsData,uploadRequestData,folderData,docData,storageResult] = await Promise.all([
       request<{tags:Tag[]}>("/api/archive/tags"),
       request<{activity:Activity[]}>("/api/archive/activity"),
       request<Analytics>("/api/archive/analytics"),
-      request<{shares:Share[]}>("/api/archive/shares"),
       request<{requests:UploadRequest[]}>("/api/archive/upload-requests"),
       request<{folders:Array<{id:string;name:string}>}>("/api/folders"),
       request<{documents:Array<{id:string;name:string;kind:string;size:number;folderId:string|null}>}>("/api/documents?limit=500"),
@@ -91,7 +83,6 @@ export default function ArchiveIntelligence() {
     setAnalytics(analyticsData);
     setStorage(storageResult.data);
     setStorageError(storageResult.error);
-    setShares(shareData.shares || []);
     setUploadRequests(uploadRequestData.requests || []);
     setFolders(folderData.folders || []);
     setDocuments((docData.documents || []).map(d=>({id:d.id,name:d.name,kind:d.kind,size_bytes:d.size,folder_id:d.folderId})));
@@ -157,25 +148,6 @@ export default function ArchiveIntelligence() {
     } catch(e){setError(e instanceof Error?e.message:"บันทึกป้ายกำกับไม่สำเร็จ");}
     finally{setBusy(false);}
   };
-
-  const createShare = async () => {
-    if(!selectedDoc) {setError("เลือกไฟล์ก่อนสร้างลิงก์");return;}
-    setBusy(true); setError(""); setCreatedShare(null);
-    try {
-      const data=await request<{share:{url:string;expiresAt:string}}>("/api/archive/shares",{method:"POST",body:JSON.stringify({documentId:selectedDoc,expiresInHours:Number(expiry),password:sharePassword,allowDownload})});
-      setCreatedShare(data.share); setSharePassword(""); await refresh();
-    } catch(e){setError(e instanceof Error?e.message:"สร้างลิงก์ไม่สำเร็จ");}
-    finally{setBusy(false);}
-  };
-
-  const revoke = async (id:string) => {
-    if(!window.confirm("เพิกถอนลิงก์นี้หรือไม่ ผู้ที่มีลิงก์จะเปิดไฟล์ไม่ได้อีก")) return;
-    setBusy(true); setError("");
-    try { await request("/api/archive/shares/"+encodeURIComponent(id),{method:"DELETE"}); await refresh(); }
-    catch(e){setError(e instanceof Error?e.message:"เพิกถอนลิงก์ไม่สำเร็จ");}
-    finally{setBusy(false);}
-  };
-
 
   const createUploadRequest = async () => {
     if(!requestTitle.trim()) {setError("กรุณาตั้งชื่อคำขอรับไฟล์");return;}
@@ -270,27 +242,10 @@ export default function ArchiveIntelligence() {
       </section>}
       {tab==="แชร์ไฟล์" && <div className="archive-tool-share">
         <div className="archive-tool-share-intro">
-          <div><span className="archive-tool-eyebrow">SHARING CENTER</span><h2>แชร์และรับเอกสาร</h2><p>จัดการลิงก์ส่งต่อไฟล์ และเปิดช่องทางให้คนนอกส่งเอกสารเข้าคลังอย่างปลอดภัย</p></div>
-          <div className="archive-tool-share-limit"><span>ขนาดรับไฟล์สูงสุด</span><strong>20 MB</strong><small>ต่อไฟล์ · ลิงก์รับไฟล์มีวันหมดอายุ</small></div>
+          <div><span className="archive-tool-eyebrow">INBOUND FILE REQUESTS</span><h2>รับไฟล์จากคนนอก</h2><p>สร้างลิงก์ให้ลูกค้าหรือบุคคลภายนอกส่งไฟล์เข้าคลัง โดยไม่ต้องมีบัญชีและไม่เห็นเอกสารอื่นของคุณ</p></div>
+          <div className="archive-tool-share-limit"><span>ขนาดรับไฟล์สูงสุด</span><strong>20 MB</strong><small>ต่อไฟล์ · ลิงก์มีวันหมดอายุ</small></div>
         </div>
-        <div className="archive-tool-share-forms">
-          <article className="archive-tool-panel">
-            <div className="archive-tool-panel-heading"><span className="archive-tool-panel-icon">↗</span><div><h3>สร้างลิงก์แชร์เอกสาร</h3><p>เลือกไฟล์ที่ต้องการให้ผู้อื่นเปิดดู</p></div></div>
-            <div className="archive-tool-form-grid">
-              <label className="archive-tool-field archive-tool-field-wide">เอกสารที่ต้องการแชร์
-                <select value={selectedDoc} onChange={e=>setSelectedDoc(e.target.value)}><option value="">เลือกไฟล์จากคลัง</option>{activeDocs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
-              </label>
-              <label className="archive-tool-field">ลิงก์ใช้งานได้
-                <select value={expiry} onChange={e=>setExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select>
-              </label>
-              <label className="archive-tool-field">รหัสผ่าน (ไม่บังคับ)
-                <input type="password" autoComplete="new-password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} placeholder="ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร"/>
-              </label>
-            </div>
-            <label className="archive-tool-check"><input type="checkbox" checked={allowDownload} onChange={e=>setAllowDownload(e.target.checked)}/><span><strong>อนุญาตให้ดาวน์โหลด</strong><small>ปิดไว้เพื่อให้ผู้รับเปิดดูอย่างเดียว</small></span></label>
-            <div className="archive-tool-form-actions"><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!selectedDoc}>สร้างลิงก์แชร์</button></div>
-            {createdShare&&<div className="archive-tool-created" role="status"><div><strong>สร้างลิงก์แชร์เรียบร้อย</strong><small>หมดอายุ {new Date(createdShare.expiresAt).toLocaleString("th-TH")}</small></div><div className="archive-tool-copy-row"><input readOnly value={createdShare.url} aria-label="ลิงก์แชร์ที่สร้างแล้ว"/><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdShare.url)}>คัดลอก</button></div></div>}
-          </article>
+        <div className="archive-tool-lists">
           <article className="archive-tool-panel archive-tool-panel-receive">
             <div className="archive-tool-panel-heading"><span className="archive-tool-panel-icon is-green">↓</span><div><h3>สร้างลิงก์รับไฟล์จากคนนอก</h3><p>ผู้ส่งอัปโหลดเข้าโฟลเดอร์ที่กำหนดได้ โดยไม่เห็นไฟล์อื่นในคลัง</p></div></div>
             <div className="archive-tool-form-grid">
@@ -309,12 +264,6 @@ export default function ArchiveIntelligence() {
             </div>
             <div className="archive-tool-form-actions"><button className="papra-button papra-primary" type="button" onClick={()=>void createUploadRequest()} disabled={busy||!requestTitle.trim()}>＋ สร้างลิงก์รับไฟล์</button><span className="archive-tool-inline-note">จำกัดไม่เกิน 20 MB ต่อไฟล์</span></div>
             {createdUploadRequest&&<div className="archive-tool-created" role="status"><div><strong>สร้างลิงก์รับไฟล์แล้ว</strong><small>หมดอายุ {new Date(createdUploadRequest.expiresAt).toLocaleString("th-TH")}</small></div><div className="archive-tool-copy-row"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว"/><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdUploadRequest.url)}>คัดลอก</button></div></div>}
-          </article>
-        </div>
-        <div className="archive-tool-lists">
-          <article className="archive-tool-panel">
-            <div className="archive-tool-panel-heading archive-tool-list-heading"><div><h3>ลิงก์แชร์เอกสาร</h3><p>{shares.length} รายการ · ผู้รับเปิดดูเอกสารที่เลือก</p></div><span className="archive-tool-count">{shares.length}</span></div>
-            <div className="archive-tool-list">{shares.map(s=><div className="archive-tool-list-row" key={s.id}><span className="archive-tool-file-icon">↗</span><div className="archive-tool-list-copy"><strong title={s.document_name}>{s.document_name}</strong><small>หมดอายุ {new Date(s.expires_at).toLocaleString("th-TH")} · เปิด {s.access_count} ครั้ง · {s.password_protected?"มีรหัสผ่าน":"ไม่มีรหัสผ่าน"} · {s.allow_download?"ดาวน์โหลดได้":"ดูอย่างเดียว"}</small></div><span className={"archive-tool-status "+(s.revoked_at?"is-muted":new Date(s.expires_at).getTime()<=Date.now()?"is-expired":"is-active")}>{s.revoked_at?"เพิกถอนแล้ว":new Date(s.expires_at).getTime()<=Date.now()?"หมดอายุ":"ใช้งานอยู่"}</span>{!s.revoked_at&&new Date(s.expires_at).getTime()>Date.now()&&<button className="papra-button archive-tool-danger-button" type="button" onClick={()=>void revoke(s.id)} disabled={busy}>เพิกถอน</button>}</div>)}{!shares.length&&<div className="archive-tool-empty"><span>↗</span><strong>ยังไม่มีลิงก์แชร์</strong><small>สร้างลิงก์จากแบบฟอร์มด้านบน</small></div>}</div>
           </article>
           <article className="archive-tool-panel">
             <div className="archive-tool-panel-heading archive-tool-list-heading"><div><h3>ลิงก์รับไฟล์จากบุคคลภายนอก</h3><p>{uploadRequests.length} รายการ · ไฟล์ที่ส่งเข้าจะถูกบันทึกในคลังของคุณ</p></div><span className="archive-tool-count">{uploadRequests.length}</span></div>
