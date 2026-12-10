@@ -71,7 +71,7 @@ async function readInlineFile(env, doc) {
   const bytes = new Uint8Array(await new Response(object.body).arrayBuffer());
   if (!bytes.length || bytes.length > MAX_INLINE_BYTES) return null;
   const mime = String(doc.mime_type || "application/octet-stream").toLowerCase();
-  if (mime !== "application/pdf" && !/^image\\/(png|jpeg|webp|heic)$/i.test(mime)) return null;
+  if (mime !== "application/pdf" && !/^image\/(png|jpeg|webp|heic)$/i.test(mime)) return null;
   return { inline_data: { mime_type: mime, data: toBase64(bytes) } };
 }
 
