@@ -827,49 +827,51 @@ async function handleBackofficeStorageRequest(request, env, user) {
     return responseJson(request, env, { error: "ไม่มีสิทธิ์เข้าถึงข้อมูลหลังบ้าน" }, owner.status || 403);
   }
   if (!env.DB) return responseJson(request, env, { error: "ฐานข้อมูลยังไม่พร้อม" }, 503);
-  if (!b2Ready(env)) return responseJson(request, env, { error: "การเชื่อมต่อ Backblaze B2 ยังไม่พร้อม" }, 503);
 
   if (path === "/api/admin/storage" && request.method === "GET") {
-    try {
-      const [storage, totals, kinds, folders, largest, duplicates, allNames, queue] = await Promise.all([
-        getB2StorageUsage(env),
-        env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trashed, COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN size_bytes ELSE 0 END),0) AS active_bytes, COALESCE(SUM(CASE WHEN deleted_at IS NOT NULL THEN size_bytes ELSE 0 END),0) AS trash_bytes, COALESCE(SUM(size_bytes),0) AS all_bytes, COALESCE(AVG(CASE WHEN deleted_at IS NULL THEN size_bytes END),0) AS average_bytes, COALESCE(MAX(CASE WHEN deleted_at IS NULL THEN size_bytes END),0) AS largest_bytes FROM documents").first(),
-        env.DB.prepare("SELECT kind,COUNT(*) AS files,COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE deleted_at IS NULL GROUP BY kind ORDER BY bytes DESC").all(),
-        env.DB.prepare("SELECT f.id,f.name,COUNT(d.id) AS files,COALESCE(SUM(d.size_bytes),0) AS bytes FROM document_folders f LEFT JOIN document_folder_items i ON i.folder_id=f.id AND i.owner_id=f.owner_id LEFT JOIN documents d ON d.id=i.document_id AND d.owner_id=i.owner_id AND d.deleted_at IS NULL GROUP BY f.id ORDER BY bytes DESC").all(),
-        env.DB.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.created_at,d.updated_at,d.deleted_at,d.purge_at,(SELECT f.name FROM document_folder_items i JOIN document_folders f ON f.id=i.folder_id AND f.owner_id=i.owner_id WHERE i.document_id=d.id AND i.owner_id=d.owner_id LIMIT 1) AS folder_name FROM documents d WHERE d.deleted_at IS NULL ORDER BY d.size_bytes DESC LIMIT 50").all(),
-        env.DB.prepare("SELECT sha256,COUNT(*) AS copies,COALESCE(SUM(size_bytes),0) AS bytes,GROUP_CONCAT(name,' | ') AS names FROM documents WHERE deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1 ORDER BY bytes DESC LIMIT 50").all(),
-        env.DB.prepare("SELECT name,size_bytes,deleted_at FROM documents").all(),
-        env.DB.prepare("SELECT COUNT(*) AS pending,COALESCE(SUM(attempts),0) AS attempts,MAX(created_at) AS oldest_created_at,MAX(last_error) AS last_error FROM document_permanent_delete_queue").first().catch(() => ({ pending: 0, attempts: 0, oldest_created_at: null, last_error: null })),
-      ]);
-      const extensionMap = new Map();
-      for (const row of allNames.results || []) {
-        const name = String(row.name || "");
-        const dot = name.lastIndexOf(".");
-        const ext = dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : "(ไม่มีนามสกุล)";
-        const current = extensionMap.get(ext) || { extension: ext, files: 0, bytes: 0, trashed: 0 };
-        current.files += 1;
-        current.bytes += Math.max(0, Number(row.size_bytes) || 0);
-        if (row.deleted_at) current.trashed += 1;
-        extensionMap.set(ext, current);
-      }
-      return responseJson(request, env, {
-        measuredAt: new Date().toISOString(),
-        storage,
-        database: {
-          totals: totals || {},
-          kinds: kinds.results || [],
+    const storagePromise = getB2StorageUsage(env)
+      .then(storage => ({ storage, error: null }))
+      .catch(error => ({ storage: null, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) }));
+    const databasePromise = (async () => {
+      try {
+        const [totals, kinds, folders, largest, duplicates, allNames, queue] = await Promise.all([
+          env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) AS active, SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) AS trashed, COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN size_bytes ELSE 0 END),0) AS active_bytes, COALESCE(SUM(CASE WHEN deleted_at IS NOT NULL THEN size_bytes ELSE 0 END),0) AS trash_bytes, COALESCE(SUM(size_bytes),0) AS all_bytes, COALESCE(AVG(CASE WHEN deleted_at IS NULL THEN size_bytes END),0) AS average_bytes, COALESCE(MAX(CASE WHEN deleted_at IS NULL THEN size_bytes END),0) AS largest_bytes FROM documents").first(),
+          env.DB.prepare("SELECT kind,COUNT(*) AS files,COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE deleted_at IS NULL GROUP BY kind ORDER BY bytes DESC").all(),
+          env.DB.prepare("SELECT f.id,f.name,COUNT(d.id) AS files,COALESCE(SUM(d.size_bytes),0) AS bytes FROM document_folders f LEFT JOIN document_folder_items i ON i.folder_id=f.id AND i.owner_id=f.owner_id LEFT JOIN documents d ON d.id=i.document_id AND d.owner_id=i.owner_id AND d.deleted_at IS NULL GROUP BY f.id ORDER BY bytes DESC").all(),
+          env.DB.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.created_at,d.updated_at,d.deleted_at,d.purge_at,(SELECT f.name FROM document_folder_items i JOIN document_folders f ON f.id=i.folder_id AND f.owner_id=i.owner_id WHERE i.document_id=d.id AND i.owner_id=d.owner_id LIMIT 1) AS folder_name FROM documents d WHERE d.deleted_at IS NULL ORDER BY d.size_bytes DESC LIMIT 50").all(),
+          env.DB.prepare("SELECT sha256,COUNT(*) AS copies,COALESCE(SUM(size_bytes),0) AS bytes,GROUP_CONCAT(name,' | ') AS names FROM documents WHERE deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1 ORDER BY bytes DESC LIMIT 50").all(),
+          env.DB.prepare("SELECT name,size_bytes,deleted_at FROM documents").all(),
+          env.DB.prepare("SELECT COUNT(*) AS pending,COALESCE(SUM(attempts),0) AS attempts,MAX(created_at) AS oldest_created_at,MAX(last_error) AS last_error FROM document_permanent_delete_queue").first().catch(() => ({ pending: 0, attempts: 0, oldest_created_at: null, last_error: null })),
+        ]);
+        const extensionMap = new Map();
+        for (const row of allNames.results || []) {
+          const name = String(row.name || "");
+          const dot = name.lastIndexOf(".");
+          const ext = dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : "(ไม่มีนามสกุล)";
+          const current = extensionMap.get(ext) || { extension: ext, files: 0, bytes: 0, trashed: 0 };
+          current.files += 1;
+          current.bytes += Math.max(0, Number(row.size_bytes) || 0);
+          if (row.deleted_at) current.trashed += 1;
+          extensionMap.set(ext, current);
+        }
+        return { database: {
+          totals: totals || {}, kinds: kinds.results || [],
           extensions: Array.from(extensionMap.values()).sort((a,b) => b.bytes-a.bytes),
-          folders: folders.results || [],
-          largest: largest.results || [],
-          duplicates: duplicates.results || [],
-          deleteQueue: queue || { pending: 0, attempts: 0 },
-        },
-      });
-    } catch (error) {
-      const detail = (error instanceof Error ? error.message : String(error)).slice(0, 300);
-      console.error("backoffice_storage_overview_failed", detail);
-      return responseJson(request, env, { error: "อ่านข้อมูลคลังเชิงลึกไม่สำเร็จ", detail }, 502);
-    }
+          folders: folders.results || [], largest: largest.results || [],
+          duplicates: duplicates.results || [], deleteQueue: queue || { pending: 0, attempts: 0 },
+        }, error: null };
+      } catch (error) {
+        return { database: null, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) };
+      }
+    })();
+    const [storageResult, databaseResult] = await Promise.all([storagePromise, databasePromise]);
+    return responseJson(request, env, {
+      measuredAt: new Date().toISOString(),
+      storage: storageResult.storage,
+      storageError: storageResult.error,
+      database: databaseResult.database,
+      databaseError: databaseResult.error,
+    });
   }
 
   if (path === "/api/admin/storage/objects" && request.method === "GET") {
