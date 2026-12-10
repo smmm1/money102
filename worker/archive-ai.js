@@ -19,7 +19,8 @@ async function ensureSchema(db) {
       await db.prepare("CREATE TABLE IF NOT EXISTS document_ai_extractions (document_id TEXT NOT NULL,owner_id TEXT NOT NULL,data_json TEXT NOT NULL,source_sha256 TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(document_id,owner_id))").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_ai_extractions_owner ON document_ai_extractions(owner_id,updated_at DESC)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_relationships (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,source_document_id TEXT NOT NULL,target_document_id TEXT NOT NULL,relationship_type TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,UNIQUE(owner_id,source_document_id,target_document_id,relationship_type))").run();
-      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_relationships_owner ON document_relationships(owner_id,created_at DESC)").run();\n      await db.prepare("CREATE TABLE IF NOT EXISTS document_ai_rate_limits (owner_id TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_relationships_owner ON document_relationships(owner_id,created_at DESC)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_ai_rate_limits (owner_id TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
     })();
     schemaReady.set(db, ready);
     ready.catch(() => schemaReady.delete(db));
@@ -27,7 +28,14 @@ async function ensureSchema(db) {
   await ready;
 }
 
-async function allowAiRequest(db, ownerId) {\n  const now = Date.now();\n  const windowStart = Math.floor(now / 60000) * 60000;\n  const row = await db.prepare("INSERT INTO document_ai_rate_limits(owner_id,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(owner_id) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts").bind(ownerId,windowStart,windowStart-60000,windowStart-60000).first();\n  return Number(row?.attempts || 0) <= 10;\n}\n\nfunction tokens(value) {
+async function allowAiRequest(db, ownerId) {
+  const now = Date.now();
+  const windowStart = Math.floor(now / 60000) * 60000;
+  const row = await db.prepare("INSERT INTO document_ai_rate_limits(owner_id,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(owner_id) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts").bind(ownerId,windowStart,windowStart-60000,windowStart-60000).first();
+  return Number(row?.attempts || 0) <= 10;
+}
+
+function tokens(value) {
   return (String(value || "").toLocaleLowerCase("th").match(/[a-z0-9ก-๙][a-z0-9ก-๙._-]*/gi) || [])
     .filter(token => token.length > 1 && !["ช่วย","หน่อย","ค้นหา","หาให้","เอกสาร","ไฟล์","บริษัท","ยอด","ของเรา","เท่าไหร่","อะไร","ไหน"].includes(token));
 }
@@ -105,7 +113,8 @@ export async function handleArchiveAIRequest(request, env, user) {
   if (!env.DB) return json(request, env, { error: "ฐานข้อมูลยังไม่พร้อม" }, 503);
   await ensureSchema(env.DB);
   const db = env.DB;
-  if (request.method === "POST" && !await allowAiRequest(db, user.id)) return json(request, env, { error: "ใช้งาน AI บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่" }, 429);\n  const body = request.method === "POST" ? await request.json().catch(() => null) : {};
+  if (request.method === "POST" && !await allowAiRequest(db, user.id)) return json(request, env, { error: "ใช้งาน AI บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่" }, 429);
+  const body = request.method === "POST" ? await request.json().catch(() => null) : {};
   if (!body || typeof body !== "object") return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
   const now = new Date().toISOString();
 
