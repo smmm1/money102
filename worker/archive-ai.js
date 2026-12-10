@@ -169,11 +169,11 @@ export async function handleArchiveAIRequest(request, env, user) {
   if (path === "/api/archive/ai/assistant" && request.method === "POST") {
     const query = typeof body.query === "string" ? body.query.trim().slice(0, 1200) : "";
     if (!query) return json(request, env, { error: "พิมพ์คำถามก่อนส่ง" }, 400);
+    const queryTokens = tokens(query);
     const scoreSql = queryTokens.length ? queryTokens.map(() => "(CASE WHEN instr(lower(d.name),?)>0 THEN 10 ELSE 0 END + CASE WHEN instr(replace(lower(COALESCE(si.extracted_text,'')),',',''),?)>0 THEN 3 ELSE 0 END + CASE WHEN instr(replace(lower(COALESCE(ai.data_json,'')),',',''),?)>0 THEN 5 ELSE 0 END)").join(" + ") : "0";
     const scoreBindings = queryTokens.flatMap(token => [token, token, token]);
     const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.updated_at,SUBSTR(COALESCE(si.extracted_text,''),1,16000) AS extracted_text,SUBSTR(COALESCE(ai.data_json,''),1,8000) AS ai_extraction,(" + scoreSql + ") AS match_score FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id LEFT JOIN document_ai_extractions ai ON ai.document_id=d.id AND ai.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY match_score DESC,d.updated_at DESC LIMIT 300").bind(...scoreBindings,user.id).all();
     const all = rows.results || [];
-    const queryTokens = tokens(query);
     const ranked = all.map(doc => ({ doc, score: scoreDocument(doc, queryTokens) })).sort((a,b) => b.score-a.score || String(b.doc.updated_at).localeCompare(String(a.doc.updated_at)));
     const selected = ranked.filter(item => item.score > 0).slice(0, 6).map(item => item.doc);
     const fallback = selected.length ? selected : (queryTokens.length ? [] : all.filter(doc => doc.extracted_text).slice(0, 4));
