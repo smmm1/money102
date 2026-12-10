@@ -402,9 +402,14 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
   }
 
-  const shareMatch = path.match(/^\/api\/archive\/shares\/([0-9a-f-]{36})$/i);
+  const shareMatch = path.match(/^\/api\/archive\/shares\/([^/]{1,512})$/);
+  let shareId = null;
+  if (shareMatch) {
+    try { shareId = decodeURIComponent(shareMatch[1]); } catch { return json(request,env,{error:"รหัสลิงก์ไม่ถูกต้อง"},400); }
+    if (!/^[A-Za-z0-9._~-]{1,200}$/.test(shareId)) return json(request,env,{error:"รหัสลิงก์ไม่ถูกต้อง"},400);
+  }
   if (shareMatch && request.method === "PATCH") {
-    const id = shareMatch[1];
+    const id = shareId;
     const row = await db.prepare("SELECT id,expires_at,revoked_at,allow_download FROM document_shares WHERE id=? AND owner_id=?").bind(id,user.id).first();
     if (!row) return json(request,env,{error:"ไม่พบลิงก์แชร์"},404);
     const body = await request.json().catch(() => null);
@@ -424,7 +429,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     return json(request,env,{ok:true,expiresAt,active:!revokedAt,allowDownload:Boolean(allowDownload)});
   }
   if (shareMatch && request.method === "DELETE") {
-    const id = shareMatch[1];
+    const id = shareId;
     const result = await db.prepare("UPDATE document_shares SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL").bind(now,id,user.id).run();
     if (!result.meta?.changes) return json(request,env,{error:"ไม่พบลิงก์ที่ใช้งานอยู่"},404);
     await addActivity(db,user.id,null,"ลิงก์แชร์","share_revoked",{shareId:id});
