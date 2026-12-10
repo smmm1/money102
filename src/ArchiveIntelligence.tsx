@@ -62,7 +62,7 @@ export default function ArchiveIntelligence() {
       request<Analytics>("/api/archive/analytics"),
       request<{shares:Share[]}>("/api/archive/shares"),
       request<{documents:Array<{id:string;name:string;kind:string;size:number;folderId:string|null}>}>("/api/documents?limit=500"),
-      request<Storage>("/api/documents/storage"),
+      request<Storage>("/api/documents/storage").catch(() => null),
     ]);
     setTags(tagData.tags || []);
     setActivity(activityData.activity || []);
