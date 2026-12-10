@@ -1,57 +1,97 @@
-import { useEffect, useMemo, useState } from "react";
-import ExcelJS, { type Worksheet } from "exceljs-hardened";
+import { useEffect, useRef, useState } from "react";
 
 type SheetData = {
   name: string;
-  worksheet: Worksheet;
   rowCount: number;
   columnCount: number;
   state: string;
 };
 type SheetRow = { number: number; cells: string[] };
+type WorkerResponse =
+  | { type: "loaded"; sheets: SheetData[] }
+  | { type: "rows"; requestId: number; rows: SheetRow[] }
+  | { type: "error"; requestId?: number; error: string };
 const ROWS_PER_PAGE = 500;
 
 export default function ExcelPreview({ src, file }: { src: string; file?: Blob }) {
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
   const [sheets, setSheets] = useState<SheetData[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [rowsLoading, setRowsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [rowsError, setRowsError] = useState("");
+  const [visibleRows, setVisibleRows] = useState<SheetRow[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    const worker = new Worker(new URL("./excel-preview.worker.ts", import.meta.url), { type: "module" });
+    workerRef.current = worker;
     setLoading(true);
+    setRowsLoading(false);
     setError("");
+    setRowsError("");
     setSheets([]);
+    setVisibleRows([]);
     setActiveSheet(0);
     setPage(0);
-    (async () => {
+
+    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      if (cancelled) return;
+      const message = event.data;
+      if (message.type === "loaded") {
+        setSheets(message.sheets);
+        setLoading(false);
+      } else if (message.type === "rows") {
+        if (message.requestId !== requestIdRef.current) return;
+        setVisibleRows(message.rows);
+        setRowsLoading(false);
+        setRowsError("");
+      } else if (message.type === "error") {
+        if (message.requestId !== undefined && message.requestId !== requestIdRef.current) return;
+        if (message.requestId === undefined) {
+          setError(message.error);
+          setLoading(false);
+        } else {
+          setRowsError(message.error);
+          setRowsLoading(false);
+        }
+      }
+    };
+    worker.onerror = (event) => {
+      if (cancelled) return;
+      setError(event.message || "ตัวอ่าน Excel ทำงานผิดพลาด");
+      setLoading(false);
+      setRowsLoading(false);
+    };
+
+    void (async () => {
       try {
-        let workbookBytes: ArrayBuffer;
+        let buffer: ArrayBuffer;
         if (file) {
-          workbookBytes = await file.arrayBuffer();
+          buffer = await file.arrayBuffer();
         } else {
           const response = await fetch(src);
           if (!response.ok) throw new Error("ดาวน์โหลดข้อมูล Excel เพื่อแสดงตัวอย่างไม่สำเร็จ");
-          workbookBytes = await response.arrayBuffer();
+          buffer = await response.arrayBuffer();
         }
-        const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(workbookBytes);
-        const parsed: SheetData[] = workbook.worksheets.map((worksheet) => ({
-          name: worksheet.name,
-          worksheet,
-          rowCount: worksheet.rowCount,
-          columnCount: worksheet.columnCount,
-          state: worksheet.state,
-        }));
-        if (!cancelled) setSheets(parsed);
+        if (cancelled) return;
+        worker.postMessage({ type: "load", buffer }, [buffer]);
       } catch (cause) {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : "อ่านไฟล์ Excel ไม่สำเร็จ");
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setError(cause instanceof Error ? cause.message : "อ่านไฟล์ Excel ไม่สำเร็จ");
+          setLoading(false);
+        }
       }
     })();
-    return () => { cancelled = true; };
+
+    return () => {
+      cancelled = true;
+      worker.terminate();
+      if (workerRef.current === worker) workerRef.current = null;
+    };
   }, [src, file]);
 
   const current = sheets[activeSheet];
@@ -60,19 +100,24 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
   const totalPages = Math.max(1, Math.ceil(rowCount / ROWS_PER_PAGE));
   const firstRow = rowCount ? page * ROWS_PER_PAGE + 1 : 0;
   const lastRow = Math.min((page + 1) * ROWS_PER_PAGE, rowCount);
-  const visibleRows = useMemo<SheetRow[]>(() => {
-    if (!current || !current.rowCount) return [];
-    return Array.from({ length: Math.max(0, lastRow - firstRow + 1) }, (_, index) => {
-      const number = firstRow + index;
-      const row = current.worksheet.findRow(number);
-      const cells = Array.from({ length: current.columnCount }, (_, colIndex) =>
-        formatCell(row?.getCell(colIndex + 1)),
-      );
-      return { number, cells };
-    });
-  }, [current, firstRow, lastRow]);
 
-  if (loading) return <div className="preview-placeholder"><strong>กำลังอ่านสมุดงาน Excel…</strong><p>กำลังประมวลผลทุกแผ่นงาน ทุกแถว และทุกคอลัมน์</p></div>;
+  useEffect(() => {
+    const worker = workerRef.current;
+    if (!worker || loading || !current) return;
+    const requestId = ++requestIdRef.current;
+    setRowsLoading(true);
+    setRowsError("");
+    setVisibleRows([]);
+    worker.postMessage({
+      type: "rows",
+      requestId,
+      sheetIndex: activeSheet,
+      startRow: firstRow,
+      endRow: lastRow,
+    });
+  }, [activeSheet, current, firstRow, lastRow, loading]);
+
+  if (loading) return <div className="preview-placeholder"><strong>กำลังอ่านสมุดงาน Excel…</strong><p>กำลังประมวลผลในพื้นหลัง เพื่อให้หน้าเว็บยังตอบสนองได้</p></div>;
   if (error) return <div className="preview-placeholder"><strong>เปิดไฟล์ Excel ไม่สำเร็จ</strong><p>{error}</p><small>ไฟล์ต้นฉบับยังสามารถดาวน์โหลดได้</small></div>;
   if (!sheets.length) return <div className="preview-placeholder"><strong>ไม่พบแผ่นงานในไฟล์นี้</strong><p>ไฟล์อาจไม่มีข้อมูลตาราง</p></div>;
 
@@ -84,45 +129,25 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
       <span>{rowCount.toLocaleString("th-TH")} แถว · {columnCount.toLocaleString("th-TH")} คอลัมน์</span>
     </div>
     <div className="excel-table-wrap" tabIndex={0} aria-label="ตารางตัวอย่าง Excel เลื่อนแนวนอนและแนวตั้งเพื่อดูข้อมูลทั้งหมด">
-      <table className="excel-table">
+      {rowsLoading && <div className="preview-placeholder" role="status">กำลังเตรียมแถวข้อมูล…</div>}
+      {rowsError && <div className="preview-placeholder" role="alert">{rowsError}</div>}
+      {!rowsLoading && !rowsError && <table className="excel-table">
         <thead><tr><th className="excel-row-number">แถว</th>{Array.from({ length: columnCount }, (_, index) => <th key={index}>{columnLabel(index + 1)}</th>)}</tr></thead>
         <tbody>{visibleRows.map((row) => <tr key={row.number}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((value, colIndex) => <td key={colIndex}>{value}</td>)}</tr>)}</tbody>
-      </table>
+      </table>}
     </div>
     <div className="excel-pagination">
       <span>แสดงแถว {firstRow.toLocaleString("th-TH")}–{lastRow.toLocaleString("th-TH")} จาก {rowCount.toLocaleString("th-TH")} แถว</span>
       <div>
-        <button type="button" disabled={page === 0} onClick={() => setPage(0)}>หน้าแรก</button>
-        <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>ก่อนหน้า</button>
+        <button type="button" disabled={page === 0 || rowsLoading} onClick={() => setPage(0)}>หน้าแรก</button>
+        <button type="button" disabled={page === 0 || rowsLoading} onClick={() => setPage((value) => Math.max(0, value - 1))}>ก่อนหน้า</button>
         <strong>หน้า {(page + 1).toLocaleString("th-TH")} / {totalPages.toLocaleString("th-TH")}</strong>
-        <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}>ถัดไป</button>
-        <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(totalPages - 1)}>หน้าสุดท้าย</button>
+        <button type="button" disabled={page + 1 >= totalPages || rowsLoading} onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}>ถัดไป</button>
+        <button type="button" disabled={page + 1 >= totalPages || rowsLoading} onClick={() => setPage(totalPages - 1)}>หน้าสุดท้าย</button>
       </div>
     </div>
-    <p className="excel-preview-note">โหมดดูตัวอย่าง · คงตำแหน่งแถวและคอลัมน์เดิม รวมแถวว่างที่คั่นกลาง · แสดงผลสูตรจากค่าที่บันทึกในไฟล์ · ไม่แก้ไขไฟล์ต้นฉบับ</p>
+    <p className="excel-preview-note">โหมดดูตัวอย่าง · อ่านข้อมูลใน Web Worker · คงตำแหน่งแถวและคอลัมน์เดิม รวมแถวว่างที่คั่นกลาง · แสดงผลสูตรจากค่าที่บันทึกในไฟล์ · ไม่แก้ไขไฟล์ต้นฉบับ</p>
   </section>;
-}
-
-function formatCell(cell: { value: unknown; text: string } | undefined): string {
-  if (!cell || cell.value == null) return "";
-  if (cell.text !== "") return cell.text;
-  const value = cell.value;
-  if (typeof value !== "object") return String(value);
-  const record = value as Record<string, unknown>;
-  if (Array.isArray(record.richText)) {
-    return record.richText.map((part) => {
-      if (!part || typeof part !== "object") return "";
-      const text = (part as Record<string, unknown>).text;
-      return text == null ? "" : String(text);
-    }).join("");
-  }
-  if (typeof record.text === "string") return record.text;
-  if (record.result != null) return String(record.result);
-  if (typeof record.formula === "string") return "=" + record.formula;
-  if (typeof record.sharedFormula === "string") return "=shared:" + record.sharedFormula;
-  if (typeof record.hyperlink === "string") return record.hyperlink;
-  if (typeof record.error === "string") return record.error;
-  try { return JSON.stringify(value); } catch { return ""; }
 }
 
 function columnLabel(number: number): string {
