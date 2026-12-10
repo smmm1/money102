@@ -1,5 +1,5 @@
 import { AnimatePresence, lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { toast, Toaster } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
 import {
@@ -614,6 +614,7 @@ export default function DocumentArchive() {
     : 0;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
       <header className="papra-top">
         <div className="papra-brand" aria-label="คลังเอกสาร"><span className="papra-brand-mark" aria-hidden="true">▤</span></div>
@@ -806,7 +807,7 @@ export default function DocumentArchive() {
                 <span className="papra-muted papra-date-cell">{dateLabel(doc.updatedAt)}</span>
                 <span className="papra-muted papra-size-cell">{formatDocumentSize(doc.size)}</span>
               </article>)}
-              {documents.loading && <div className="papra-loading-list" role="status" aria-label="กำลังโหลดเอกสาร">{Array.from({ length: 5 }, (_, index) => <div className="papra-skeleton-row" key={index}><i /><i /><i /><i /><i /></div>)}<span className="papra-sr-only">กำลังโหลดเอกสาร…</span></div>}
+              {documents.loading && <div className="papra-loading-list" role="status" aria-label="กำลังโหลดเอกสาร">{Array.from({ length: 5 }, (_, index) => <div className="papra-skeleton-row" key={index}><i /><i /><i /><i /><i /></div>)}</div>}
               {!documents.loading && visible.length === 0 && <div className="papra-empty"><strong>ไม่พบเอกสาร</strong><p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์ใหม่</p><button type="button" className="papra-button papra-primary" onClick={() => fileInput.current?.click()}>＋ อัปโหลดเอกสาร</button></div>}
             </section>
           </>}
@@ -872,5 +873,6 @@ export default function DocumentArchive() {
 
       <Toaster position="bottom-center" duration={3000} closeButton theme={darkMode ? "dark" : "light"} />
     </div>
+    </MotionConfig>
   );
 }
