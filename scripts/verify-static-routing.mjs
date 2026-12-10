@@ -12,4 +12,3 @@ assert.ok(redirectLines.includes("/intelligence /index.html 200"));
 assert.ok(redirectLines.includes("/share/* /index.html 200"));
 assert.ok(redirectLines.includes("/backoffice /index.html 200"));
 console.log("Money102 SPA deep routes and fallback verified.");
-console.log("Money102 SPA deep routes and fallback verified.");
