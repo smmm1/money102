@@ -1,0 +1,52 @@
+
+/* Backupmilky interaction polish: additive only; inherits the existing theme and palette. */
+html { scroll-behavior: smooth; }
+body { scrollbar-gutter: stable; }
+button, a, input, select, textarea, [role="button"] {
+  transition-property: transform, box-shadow, opacity, border-color, background-color;
+  transition-duration: 160ms;
+  transition-timing-function: ease;
+}
+button:active:not(:disabled), [role="button"]:active { transform: scale(.985); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.papra-table-row, .papra-folder-card, .papra-button, .papra-icon-button, .papra-nav-item,
+.archive-tool-card, .archive-tool-panel, [class*="stat-card"], [class*="StatCard"] {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .papra-table-row:hover, .papra-folder-card:hover, .archive-tool-card:hover, [class*="stat-card"]:hover, [class*="StatCard"]:hover {
+    transform: translateY(-1px);
+  }
+  .papra-button:hover, .papra-icon-button:hover { transform: translateY(-1px); }
+}
+.papra-modal-backdrop, .papra-preview-backdrop { animation: bm-fade-in 150ms ease both; }
+.papra-modal, .papra-preview-modal { animation: bm-modal-in 190ms cubic-bezier(.2,.75,.25,1) both; }
+.papra-drop-overlay { animation: bm-fade-in 140ms ease both; }
+#root { animation: bm-page-in 180ms ease both; }
+#bm-scroll-top {
+  position: fixed; right: 20px; bottom: 22px; z-index: 80;
+  width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%;
+  background: Canvas; color: CanvasText; box-shadow: 0 3px 14px #0002;
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+}
+#bm-scroll-top.is-visible { opacity: .88; visibility: visible; transform: translateY(0); }
+#bm-web-notice {
+  position: fixed; left: 50%; bottom: 22px; z-index: 100;
+  max-width: min(90vw, 420px); padding: 10px 14px; border: 1px solid currentColor;
+  border-radius: 9px; background: Canvas; color: CanvasText; box-shadow: 0 5px 24px #0002;
+  opacity: 0; visibility: hidden; transform: translate(-50%, 8px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms;
+  pointer-events: none; font-size: 12px;
+}
+#bm-web-notice.is-visible { opacity: .96; visibility: visible; transform: translate(-50%, 0); }
+.bm-file-dragging body { outline: 2px dashed currentColor; outline-offset: -8px; }
+[title]:not(button):not(a) { cursor: help; }
+@keyframes bm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bm-modal-in { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes bm-page-in { from { opacity: .82; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
