@@ -238,7 +238,7 @@ export default function ArchiveIntelligence() {
             <div className="archive-activity-stats-v2">
               <article><span className="archive-stat-icon-v2">≡</span><div><small>กิจกรรมทั้งหมด</small><strong>{activity.length.toLocaleString("th-TH")}</strong></div></article>
               <article><span className="archive-stat-icon-v2">◷</span><div><small>วันนี้</small><strong>{todayCount.toLocaleString("th-TH")}</strong></div></article>
-              <article><span className="archive-stat-icon-v2">↻</span><div><small>อัปเดตล่าสุด</small><strong className="archive-stat-latest-v2">{activity[0] ? dateTimeLabel(activity[0].created_at) : "ยังไม่มีข้อมูล"}</strong></div></article>
+              <article><span className="archive-stat-icon-v2">↻</span><div><small>อัปเดตล่าสุด</small><strong className="archive-stat-latest-v2">{activityGroups[0]?.[1]?.[0] ? dateTimeLabel(activityGroups[0][1][0].created_at) : "ยังไม่มีข้อมูล"}</strong></div></article>
             </div>
             <div className="archive-activity-card-v2">
               <div className="archive-card-title-v2"><div><h3>บันทึกกิจกรรม</h3><p>รายการล่าสุดจะแสดงอยู่ด้านบน</p></div><span>{activity.length.toLocaleString("th-TH")} รายการ</span></div>
@@ -316,7 +316,7 @@ export default function ArchiveIntelligence() {
                           <strong className="archive-share-item-title-v2" title={item.title}>{item.title}</strong>
                           <p className="archive-share-item-description-v2">{item.description || "ไม่มีคำอธิบายเพิ่มเติม"}</p>
                           <div className="archive-share-item-meta-v2"><span>โฟลเดอร์ <b>{item.folder_id ? (folders.find(f => f.id === item.folder_id)?.name || "โฟลเดอร์ที่เลือก") : "คลังหลัก"}</b></span><span>รับแล้ว <b>{item.upload_count} ไฟล์</b></span><span>หมดอายุ <b>{dateTimeLabel(item.expires_at)}</b></span></div>
-                          {!expired && <button className={"archive-share-toggle-v2 " + (closed ? "is-reopen" : "")} type="button" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "重新 เปิดรับไฟล์" : "ปิดรับไฟล์"}</button>}
+                          {!expired && <button className={"archive-share-toggle-v2 " + (closed ? "is-reopen" : "")} type="button" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับไฟล์อีกครั้ง" : "ปิดรับไฟล์"}</button>}
                         </article>
                       );
                     })}
