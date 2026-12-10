@@ -5,7 +5,7 @@ type Tag = { id: string; name: string; color: string; file_count?: number };
 type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; folder_id?: string | null; tags?: string };
 type Activity = { id: string; document_id: string | null; document_name: string; action: string; created_at: string; details?: Record<string, unknown> };
 type Share = { id: string; document_id: string; document_name: string; expires_at: string; allow_download: number; password_protected: number; revoked_at: string | null; access_count: number; url?: string };
-type Storage = { usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
+type Storage = { bucketName?:string; usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
 type Analytics = { summary: { files: number; bytes: number; average_bytes: number; largest_bytes: number }; kinds: Array<{ kind: string; files: number; bytes: number }>; largest: Array<{ id: string; name: string; size_bytes: number }>; duplicateGroups: Array<{ sha256: string; copies: number; bytes: number }>; potentialDuplicateBytes: number };
 
 const tabs = ["ค้นหา", "ป้ายกำกับ", "กิจกรรม", "พื้นที่จัดเก็บ", "แชร์ไฟล์"] as const;
