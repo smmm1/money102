@@ -59,7 +59,9 @@ export default function BackofficeStorage() {
   const [objectCursor,setObjectCursor] = useState<{startFileName:string;startFileId:string}|null>(null);
   const [documentOffset,setDocumentOffset] = useState<number|null>(0);
   const [objectsHasMore,setObjectsHasMore] = useState(false);
+  const [objectsRequested,setObjectsRequested] = useState(false);
   const [documentsHasMore,setDocumentsHasMore] = useState(false);
+  const [documentsRequested,setDocumentsRequested] = useState(false);
   const [loading,setLoading] = useState(true);
   const [pageLoading,setPageLoading] = useState(false);
   const [error,setError] = useState("");
@@ -104,9 +106,9 @@ export default function BackofficeStorage() {
 
   useEffect(()=>{void loadOverview();},[loadOverview]);
   useEffect(()=>{
-    if(tab==="objects" && objects.length===0 && !pageLoading) void loadObjects(null,false);
-    if(tab==="documents" && documents.length===0 && documentOffset===0 && !pageLoading) void loadDocuments(0,false);
-  },[tab,objects.length,documents.length,documentOffset,pageLoading,loadObjects,loadDocuments]);
+    if(tab==="objects" && !objectsRequested && !pageLoading) { setObjectsRequested(true); void loadObjects(null,false); }
+    if(tab==="documents" && !documentsRequested && !pageLoading) { setDocumentsRequested(true); void loadDocuments(0,false); }
+  },[tab,objectsRequested,documentsRequested,pageLoading,loadObjects,loadDocuments]);
 
   const tabs:Array<{id:Tab;label:string}> = [{id:"summary",label:"ภาพรวมพื้นที่"},{id:"objects",label:"วัตถุใน B2"},{id:"documents",label:"ทะเบียนไฟล์ D1"}];
   const filteredObjects = objects.filter(item => {
@@ -155,7 +157,7 @@ export default function BackofficeStorage() {
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:14}}>
         <article style={panel}><h3 style={{margin:"0 0 12px"}}>แยกตามชนิดไฟล์</h3>{(d?.kinds||[]).map(row=><div key={row.kind} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"8px 0",borderBottom:"1px solid var(--papra-border,#eee)"}}><span>{row.kind} <small style={muted}>({number(row.files)})</small></span><strong>{bytes(row.bytes)}</strong></div>)}</article>
-        <article style={panel}><h3 style={{margin:"0 0 12px"}}>แยกตามนามสกุล</h3>{(d?.extensions||[]).slice(0,20).map(row=><div key={row.extension} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"7px 0",borderBottom:"1px solid var(--papra-border,#eee)"}}><span>.{row.extension} <small style={muted}>({number(row.files)})</small></span><strong>{bytes(row.bytes)}</strong></div>)}</article>
+        <article style={panel}><h3 style={{margin:"0 0 12px"}}>แยกตามนามสกุล (รวมถังขยะ)</h3>{(d?.extensions||[]).slice(0,20).map(row=><div key={row.extension} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"7px 0",borderBottom:"1px solid var(--papra-border,#eee)"}}><span>.{row.extension} <small style={muted}>({number(row.files)})</small></span><strong>{bytes(row.bytes)}</strong></div>)}</article>
         <article style={panel}><h3 style={{margin:"0 0 12px"}}>พื้นที่แยกตามโฟลเดอร์</h3>{(d?.folders||[]).map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",gap:10,padding:"8px 0",borderBottom:"1px solid var(--papra-border,#eee)"}}><span>{row.name} <small style={muted}>({number(row.files)})</small></span><strong>{bytes(row.bytes)}</strong></div>)}{!d?.folders?.length&&<p style={muted}>ยังไม่มีโฟลเดอร์</p>}</article>
       </div>
       <article style={panel}><h3 style={{margin:"0 0 12px"}}>ไฟล์ที่ใช้พื้นที่มากที่สุด 50 อันดับ</h3><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:600}}><thead><tr>{["ไฟล์","ประเภท","โฟลเดอร์","ขนาด","สถานะ"].map(x=><th key={x} style={{textAlign:"left",padding:9,borderBottom:"1px solid var(--papra-border,#ddd)"}}>{x}</th>)}</tr></thead><tbody>{(d?.largest||[]).map(row=><tr key={row.id}><td style={{padding:9,borderBottom:"1px solid var(--papra-border,#eee)"}}><strong>{row.name}</strong><div style={{...muted,fontSize:11}}>{row.id}</div></td><td>{row.kind}</td><td>{row.folder_name||"ไม่จัดโฟลเดอร์"}</td><td><strong>{bytes(row.size_bytes)}</strong></td><td>{row.deleted_at?"ถังขยะ":"ปกติ"}</td></tr>)}</tbody></table></div></article>
