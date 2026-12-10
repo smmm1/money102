@@ -13,7 +13,7 @@ type WorkerResponse =
   | { type: "error"; requestId?: number; error: string };
 const ROWS_PER_PAGE = 500;
 
-export default function ExcelPreview({ src, file }: { src: string; file?: Blob }) {
+export default function ExcelPreview({ src, file, initialSheetName, initialRowNumber }: { src: string; file?: Blob; initialSheetName?: string; initialRowNumber?: number }) {
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef(0);
   const [sheets, setSheets] = useState<SheetData[]>([]);
@@ -94,6 +94,17 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
     };
   }, [src, file]);
 
+  useEffect(() => {
+    if (!sheets.length) return;
+    if (initialSheetName) {
+      const index = sheets.findIndex(sheet => sheet.name.toLocaleLowerCase() === initialSheetName.toLocaleLowerCase());
+      if (index >= 0) setActiveSheet(index);
+    }
+    if (initialRowNumber && Number.isFinite(initialRowNumber) && initialRowNumber > 0) {
+      setPage(Math.floor((initialRowNumber - 1) / ROWS_PER_PAGE));
+    }
+  }, [sheets, initialSheetName, initialRowNumber]);
+
   const current = sheets[activeSheet];
   const columnCount = current?.columnCount || 0;
   const rowCount = current?.rowCount || 0;
@@ -133,7 +144,7 @@ export default function ExcelPreview({ src, file }: { src: string; file?: Blob }
       {rowsError && <div className="preview-placeholder" role="alert">{rowsError}</div>}
       {!rowsLoading && !rowsError && <table className="excel-table">
         <thead><tr><th className="excel-row-number">แถว</th>{Array.from({ length: columnCount }, (_, index) => <th key={index}>{columnLabel(index + 1)}</th>)}</tr></thead>
-        <tbody>{visibleRows.map((row) => <tr key={row.number}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((value, colIndex) => <td key={colIndex}>{value}</td>)}</tr>)}</tbody>
+        <tbody>{visibleRows.map((row) => <tr key={row.number} style={initialRowNumber === row.number ? { background: "#eaf2e8", outline: "2px solid #6f946f", outlineOffset: "-2px" } : undefined}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((value, colIndex) => <td key={colIndex}>{value}</td>)}</tr>)}</tbody>
       </table>}
     </div>
     <div className="excel-pagination">
