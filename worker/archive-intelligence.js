@@ -25,7 +25,7 @@ function bytesToBase64Url(bytes) {
 }
 function randomToken(size = 32) { return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size))); }
 async function encryptShareToken(token, secret) {
-  if (!secret || secret.length < 32) throw new Error("SHARE_TOKEN_ENCRYPTION_KEY is not configured");
+  if (!secret || secret.length < 32) throw new Error("B2_APPLICATION_KEY is not configured");
   const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
   const key = await crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -353,7 +353,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   if (path === "/api/archive/shares" && request.method === "GET") {
     const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.page_view_count,s.preview_count,s.download_count,s.last_accessed_at,s.token_encrypted,s.share_origin,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
     const shares = await Promise.all((rows.results || []).map(async row => {
-      const token = await decryptShareToken(row.token_encrypted,env.SHARE_TOKEN_ENCRYPTION_KEY);
+      const token = await decryptShareToken(row.token_encrypted,env.B2_APPLICATION_KEY);
       const {token_encrypted,share_origin,...safeRow} = row;
       return {...safeRow,share_url:token ? (share_origin || env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"")+"/share/"+token : null};
     }));
