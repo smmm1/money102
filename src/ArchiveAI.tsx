@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
+import ArchiveIcon from "./ArchiveIcon";
 import * as pdfjs from "pdfjs-dist";
 import ExcelPreview from "./ExcelPreview";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -244,8 +245,8 @@ export default function ArchiveAI() {
   return <main style={{minHeight:"100vh",background:"var(--papra-bg,#f6f6f3)",color:"var(--papra-text,#292d29)",padding:"24px clamp(14px,4vw,52px) 64px"}}>
     <div style={{maxWidth:1120,margin:"0 auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
-        <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13}}>← กลับคลังเอกสาร</a><h1 style={{fontSize:30,margin:"10px 0 4px"}}>AI ผู้ช่วยเอกสาร</h1><p style={{margin:0,opacity:.68}}>ค้นหา อ่าน สกัด และเชื่อมโยงเอกสารจากคลังส่วนตัว</p></div>
-        <button style={buttonStyle} onClick={()=>void refresh()} disabled={busy||indexBusy}>↻ รีเฟรช</button>
+        <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13,display:"inline-flex",alignItems:"center",gap:6}}><ArchiveIcon name="arrow-left" size={15} /> กลับคลังเอกสาร</a><h1 style={{fontSize:30,margin:"10px 0 4px"}}>AI ผู้ช่วยเอกสาร</h1><p style={{margin:0,opacity:.68}}>ค้นหา อ่าน สกัด และเชื่อมโยงเอกสารจากคลังส่วนตัว</p></div>
+        <button style={{...buttonStyle,display:"inline-flex",alignItems:"center",gap:7}} onClick={()=>void refresh()} disabled={busy||indexBusy}><ArchiveIcon name="refresh" size={15} /> รีเฟรช</button>
       </header>
       <nav style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}>
         {([["assistant","ผู้ช่วย AI"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","ความสัมพันธ์"]] as const).map(([id,label])=><button key={id} style={tab===id?primaryStyle:buttonStyle} onClick={()=>setTab(id)}>{label}</button>)}
