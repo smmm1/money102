@@ -8,7 +8,8 @@ type StorageOverview = {
     uniqueFileNames: number; hiddenMarkers: number; actionCounts: Record<string, number>;
     freeLimitBytes: number; freeRemainingBytes: number; freeUsagePercent: number;
     overFreeBytes: number;
-  };
+  } | null;
+  storageError?: string | null;
   database: {
     totals: { total: number; active: number; trashed: number; active_bytes: number; trash_bytes: number; all_bytes: number; average_bytes: number; largest_bytes: number };
     kinds: Array<{ kind: string; files: number; bytes: number }>;
@@ -17,7 +18,8 @@ type StorageOverview = {
     largest: Array<AdminDocument>;
     duplicates: Array<{ sha256: string; copies: number; bytes: number; names: string }>;
     deleteQueue: { pending: number; attempts: number; oldest_created_at?: string | null; last_error?: string | null };
-  };
+  } | null;
+  databaseError?: string | null;
 };
 type AdminDocument = {
   id: string; owner_id: string; name: string; original_name?: string; kind: string; mime_type: string;
@@ -31,8 +33,8 @@ type B2Object = {
 type Page<T> = { objects?: T[]; documents?: T[]; next?: { startFileName: string; startFileId: string } | null; nextOffset?: number | null };
 type Tab = "summary" | "objects" | "documents";
 
-const panel: CSSProperties = { background: "var(--papra-surface,#fff)", border: "1px solid var(--papra-border,#e7e8e3)", borderRadius: 14, padding: 18, minWidth: 0 };
-const muted: React.CSSProperties = { color: "var(--papra-muted,#747b73)" };
+const panel: CSSProperties = { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 12, padding: 18, minWidth: 0 };
+const muted: React.CSSProperties = { color: "var(--mute)" };
 const bytes = (value: number) => {
   if (!Number.isFinite(value) || value < 0) return "—";
   if (value < 1024) return value.toLocaleString("th-TH") + " B";
@@ -46,8 +48,8 @@ const date = (value?: string | number | null) => {
   return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("th-TH",{timeZone:"Asia/Bangkok"});
 };
 const number = (value?: number) => Number(value || 0).toLocaleString("th-TH");
-const buttonStyle: React.CSSProperties = { border: "1px solid var(--papra-border,#dfe2dc)", background: "var(--papra-surface,#fff)", color: "var(--papra-text,#252b25)", borderRadius: 9, padding: "9px 12px", cursor: "pointer", font: "inherit" };
-const selectedStyle: React.CSSProperties = { ...buttonStyle, background: "var(--papra-accent-soft,#e8eee8)", borderColor: "var(--papra-accent,#78927b)", fontWeight: 650 };
+const buttonStyle: React.CSSProperties = { border: "1px solid var(--line)", background: "var(--panel)", color: "var(--ink)", borderRadius: 9, padding: "9px 12px", cursor: "pointer", font: "inherit", fontSize: 12 };
+const selectedStyle: React.CSSProperties = { ...buttonStyle, background: "var(--hover)", borderColor: "var(--ink)", fontWeight: 650 };
 
 export default function BackofficeStorage() {
   const base = getApiBaseUrl();
@@ -71,7 +73,7 @@ export default function BackofficeStorage() {
   const request = useCallback(async <T,>(path:string):Promise<T> => {
     const response = await fetch(base+path,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
     const payload = await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(payload.error || "โหลดข้อมูลหลังบ้านไม่สำเร็จ ("+response.status+")");
+    if(!response.ok) throw new Error([payload.error, payload.detail, "HTTP "+response.status].filter(Boolean).join(" · "));
     return payload as T;
   },[base,token]);
 
@@ -132,17 +134,17 @@ export default function BackofficeStorage() {
       {tabs.map(item=><button key={item.id} style={tab===item.id?selectedStyle:buttonStyle} onClick={()=>{setTab(item.id);setFilter("");}}>{item.label}</button>)}
     </nav>
     {error && <div role="alert" style={{...panel,borderColor:"#c77a62",color:"var(--papra-text,#252b25)"}}><strong>เกิดปัญหาในการอ่านข้อมูล</strong><p style={{margin:"6px 0 0"}}>{error}</p></div>}
-    {loading ? <div style={panel}>กำลังอ่านข้อมูลพื้นที่จัดเก็บจาก B2 และ D1…</div> : !overview ? <div style={panel}>ไม่มีข้อมูลภาพรวมให้แสดง</div> : tab==="summary" ? <>
+    {loading ? <div style={panel}>กำลังอ่านข้อมูลพื้นที่จัดเก็บจาก B2 และ D1…</div> : !overview ? <div style={panel}>ไม่มีข้อมูลภาพรวมให้แสดง</div> : tab==="summary" ? <>\n      {overview.storageError && <div role="alert" style={{...panel,borderColor:"#c65d4b"}}><strong>อ่านข้อมูล Backblaze B2 ไม่สำเร็จ</strong><p style={{margin:"6px 0 0",...muted}}>{overview.storageError}</p></div>}\n      {overview.databaseError && <div role="alert" style={{...panel,borderColor:"#c65d4b"}}><strong>อ่านข้อมูลฐานข้อมูล D1 ไม่สำเร็จ</strong><p style={{margin:"6px 0 0",...muted}}>{overview.databaseError}</p></div>}
       <div style={{...panel,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:18}}>
-        <div><small style={muted}>B2 bucket</small><h3 style={{margin:"6px 0"}}>{s?.bucketName||"—"}</h3><small style={muted}>วัดเมื่อ {date(overview.measuredAt)}</small></div>
-        <div><small style={muted}>พื้นที่ที่ใช้ใน B2</small><h2 style={{margin:"6px 0",fontSize:27}}>{bytes(s?.usedBytes||0)}</h2><small style={muted}>{number(s?.fileVersions)} upload versions</small></div>
-        <div><small style={muted}>พื้นที่คงเหลือจากเพดาน 10 GB</small><h2 style={{margin:"6px 0",fontSize:27}}>{bytes(s?.freeRemainingBytes||0)}</h2><small style={muted}>{number(s?.freeUsagePercent)}% ใช้ไป</small></div>
-        <div><small style={muted}>จำนวนชื่อ Object ไม่ซ้ำ</small><h2 style={{margin:"6px 0",fontSize:27}}>{number(s?.uniqueFileNames)}</h2><small style={muted}>{number(s?.versionRecords)} version/action records · {number(s?.hiddenMarkers)} hide markers</small></div>
+        <div><small style={muted}>B2 bucket</small><h3 style={{margin:"6px 0"}}>{s?.bucketName || (overview.storageError ? "ยังอ่านข้อมูลไม่ได้" : "—")}</h3><small style={muted}>{s ? "วัดเมื่อ "+date(overview.measuredAt) : "ตรวจสอบสถานะการเชื่อมต่อด้านล่าง"}</small></div>
+        <div><small style={muted}>พื้นที่ที่ใช้ใน B2</small><h2 style={{margin:"6px 0",fontSize:27}}>{s ? bytes(s.usedBytes) : "—"}</h2><small style={muted}>{s ? number(s.fileVersions)+" upload versions" : "ไม่มีข้อมูลจาก B2"}</small></div>
+        <div><small style={muted}>พื้นที่คงเหลือจากเพดาน 10 GB</small><h2 style={{margin:"6px 0",fontSize:27}}>{s ? bytes(s.freeRemainingBytes) : "—"}</h2><small style={muted}>{s ? number(s.freeUsagePercent)+"% ใช้ไป" : "รอข้อมูลจาก B2"}</small></div>
+        <div><small style={muted}>จำนวนชื่อ Object ไม่ซ้ำ</small><h2 style={{margin:"6px 0",fontSize:27}}>{s ? number(s.uniqueFileNames) : "—"}</h2><small style={muted}>{s ? number(s.versionRecords)+" version/action records · "+number(s.hiddenMarkers)+" hide markers" : "รอข้อมูลจาก B2"}</small></div>
       </div>
       <section style={panel}>
         <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>การใช้พื้นที่ B2</strong><strong>{number(s?.freeUsagePercent)}%</strong></div>
-        <div style={{height:14,background:"var(--papra-border,#e7e8e3)",borderRadius:20,overflow:"hidden",marginTop:12}}><div style={{height:"100%",width:Math.min(100,Math.max(0,s?.freeUsagePercent||0))+"%",background:"#78927b",borderRadius:20}}/></div>
-        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8,fontSize:12,...muted}}><span>ใช้ {bytes(s?.usedBytes||0)}</span><span>เพดานอ้างอิง {bytes(s?.freeLimitBytes||0)}</span><span>เหลือ {bytes(s?.freeRemainingBytes||0)}</span></div>
+        <div style={{height:10,background:"var(--line)",borderRadius:20,overflow:"hidden",marginTop:12}}>{s && <div style={{height:"100%",width:Math.min(100,Math.max(0,s.freeUsagePercent))+"%",background:"var(--ink)",borderRadius:20}}/>}</div>
+        <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginTop:8,fontSize:12,...muted}}><span>ใช้ {s ? bytes(s.usedBytes) : "—"}</span><span>เพดานอ้างอิง {s ? bytes(s.freeLimitBytes) : "—"}</span><span>เหลือ {s ? bytes(s.freeRemainingBytes) : "—"}</span></div>
         <p style={{fontSize:12,...muted,margin:"12px 0 0"}}>ยอด B2 รวมเฉพาะเวอร์ชันที่เป็น upload รวมเวอร์ชันเก่าที่ยังเก็บอยู่ด้วย ไม่ใช่ขนาดเฉพาะไฟล์ล่าสุดในคลัง</p>
       </section>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12}}>
