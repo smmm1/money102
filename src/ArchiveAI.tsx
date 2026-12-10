@@ -7,7 +7,7 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; updated_at?: string };
-type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number };
+type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number; verified: boolean };
 type Relationship = { id: string; source_document_id: string; target_document_id: string; relationship_type: string; notes: string; source_name: string; target_name: string };
 type Extraction = { documentId: string; documentName: string; extraction: Record<string, unknown>; updatedAt: string };
 type AssistantResult = { answer: string; matches: Match[]; scanned: Array<{id:string;name:string;indexed:boolean;size:number}>; notFound: boolean; indexedDocuments: number; totalDocuments: number };
@@ -19,7 +19,8 @@ const primaryStyle: React.CSSProperties = { ...buttonStyle, background: "#385b43
 
 async function extractBrowserText(file: Blob, name: string): Promise<string> {
   const ext = name.split(".").pop()?.toLowerCase() || "";
-  if (["txt", "csv", "tsv", "md", "markdown", "json", "log", "yaml", "yml", "xml"].includes(ext)) return (await file.text()).slice(0, 500000);
+  if (["csv", "tsv"].includes(ext)) return (await file.text()).split(/\r?\n/).map((line,index) => line.trim() ? "[แถว " + (index + 1) + "] " + line : "").join("\n").slice(0, 500000);
+  if (["txt", "md", "markdown", "json", "log", "yaml", "yml", "xml"].includes(ext)) return (await file.text()).slice(0, 500000);
   const bytes = await file.arrayBuffer();
   if (ext === "pdf") {
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
@@ -35,12 +36,12 @@ async function extractBrowserText(file: Blob, name: string): Promise<string> {
     return pages.join("\n\n").slice(0, 500000);
   }
   if (ext === "docx") {
-    const mammoth = await import("mammoth");
+    const { default: mammoth } = await import("mammoth");
     const result = await mammoth.extractRawText({ arrayBuffer: bytes });
-    return result.value.slice(0, 500000);
+    return result.value.split(/\n+/).map((paragraph,index) => paragraph.trim() ? "[ย่อหน้า " + (index + 1) + "] " + paragraph.trim() : "").filter(Boolean).join("\n").slice(0, 500000);
   }
   if (ext === "xlsx") {
-    const ExcelJS = await import("exceljs-hardened");
+    const { default: ExcelJS } = await import("exceljs-hardened");
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(bytes);
     const lines: string[] = [];
@@ -84,7 +85,7 @@ export default function ArchiveAI() {
   const [targetId, setTargetId] = useState("");
   const [relationType, setRelationType] = useState("เกี่ยวข้องกับ");
   const [relationNotes, setRelationNotes] = useState("");
-  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null}|null>(null);
+  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null;location:string}|null>(null);
   const [previewText, setPreviewText] = useState("");
 
   const request = useCallback(async <T,>(path:string, init:RequestInit = {}):Promise<T> => {
@@ -111,7 +112,7 @@ export default function ArchiveAI() {
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
   const activeDocs = useMemo(() => docs, [docs]);
-  const openFile = async (docId:string, page:number|null = null) => {
+  const openFile = async (docId:string, page:number|null = null, location = "") => {
     const doc = docs.find(item => item.id === docId);
     if (!doc) return;
     setBusy(true); setError("");
@@ -123,17 +124,28 @@ export default function ArchiveAI() {
       const url = URL.createObjectURL(typedBlob);
       let text = "";
       const ext = doc.name.split(".").pop()?.toLowerCase() || "";
-      if (["txt","csv","tsv","md","markdown","json","log"].includes(ext)) text = (await typedBlob.text()).slice(0, 500000);
+      if (["csv","tsv"].includes(ext)) text = (await typedBlob.text()).split(/\r?\n/).map((line,index) => line.trim() ? "[แถว " + (index + 1) + "] " + line : "").join("\n").slice(0, 500000);
+      else if (["txt","md","markdown","json","log"].includes(ext)) text = (await typedBlob.text()).slice(0, 500000);
       else if (ext === "docx") {
         const { default: mammoth } = await import("mammoth");
-        text = (await mammoth.extractRawText({ arrayBuffer: await typedBlob.arrayBuffer() })).value.slice(0, 500000);
+        text = (await mammoth.extractRawText({ arrayBuffer: await typedBlob.arrayBuffer() })).value.split(/\n+/).map((paragraph,index) => paragraph.trim() ? "[ย่อหน้า " + (index + 1) + "] " + paragraph.trim() : "").filter(Boolean).join("\n").slice(0, 500000);
       }
       setPreviewText(text);
-      setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, blob: typedBlob, page }; });
+      setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, blob: typedBlob, page, location }; });
     } catch(e) { setError(e instanceof Error ? e.message : "เปิดไฟล์ไม่สำเร็จ"); }
     finally { setBusy(false); }
   };
   const closePreview = () => setPreview(old => { if (old) URL.revokeObjectURL(old.url); return null; });
+
+  const indexDocument = async (doc: Doc) => {
+    const response = await fetch(base + "/api/documents/" + encodeURIComponent(doc.id) + "/content", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+    if (!response.ok) throw new Error("อ่านไฟล์ " + doc.name + " ไม่ได้ (" + response.status + ")");
+    const blob = await response.blob();
+    const text = await extractBrowserText(blob, doc.name);
+    if (!text.trim()) throw new Error("ไม่พบข้อความใน " + doc.name + " (อาจเป็นไฟล์สแกนที่ต้องใช้ OCR)");
+    await request("/api/archive/index/" + encodeURIComponent(doc.id), { method: "POST", body: JSON.stringify({ text }) });
+    return text;
+  };
 
   const indexAll = async () => {
     setIndexBusy(true); setIndexStatus("กำลังเตรียมอ่านเอกสาร…"); setError("");
@@ -143,15 +155,13 @@ export default function ArchiveAI() {
         const ext = doc.name.split(".").pop()?.toLowerCase() || "";
         if (["jpg","jpeg","png","webp","heic","gif","mp4","mov","zip","xls","pptx"].includes(ext)) { skipped++; continue; }
         try {
-          const response = await fetch(base + "/api/documents/" + encodeURIComponent(doc.id) + "/content", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-          if (!response.ok) throw new Error("อ่านไฟล์ไม่ได้");
-          const blob = await response.blob();
-          const text = await extractBrowserText(blob, doc.name);
-          if (!text.trim()) { skipped++; continue; }
-          await request("/api/archive/index/" + encodeURIComponent(doc.id), { method: "POST", body: JSON.stringify({ text }) });
+          await indexDocument(doc);
           done++;
           setIndexStatus("จัดทำดัชนีแล้ว " + done + " ไฟล์ · ข้าม " + skipped + " · ไม่สำเร็จ " + failed);
-        } catch { failed++; }
+        } catch (error) {
+          if (error instanceof Error && error.message.includes("ไม่พบข้อความ")) skipped++;
+          else failed++;
+        }
       }
       setIndexStatus("เสร็จแล้ว: จัดทำดัชนี " + done + " ไฟล์ · ข้าม " + skipped + " · ไม่สำเร็จ " + failed + " ไฟล์");
     } finally { setIndexBusy(false); }
@@ -171,8 +181,19 @@ export default function ArchiveAI() {
     if (!selectedExtract) return;
     setBusy(true); setError(""); setExtraction(null);
     try {
-      const result = await request<Extraction>("/api/archive/ai/extract", { method:"POST", body:JSON.stringify({documentId:selectedExtract}) });
-      setExtraction(result); await refresh();
+      let result: Extraction;
+      try {
+        result = await request<Extraction>("/api/archive/ai/extract", { method:"POST", body:JSON.stringify({documentId:selectedExtract}) });
+      } catch (firstError) {
+        const message = firstError instanceof Error ? firstError.message : "";
+        if (!message.includes("ต้องจัดทำดัชนี")) throw firstError;
+        const doc = docs.find(item => item.id === selectedExtract);
+        if (!doc) throw firstError;
+        setIndexStatus("กำลังเตรียมอ่านข้อความจาก " + doc.name + "…");
+        await indexDocument(doc);
+        result = await request<Extraction>("/api/archive/ai/extract", { method:"POST", body:JSON.stringify({documentId:selectedExtract}) });
+      }
+      setExtraction(result); setIndexStatus(""); await refresh();
     } catch(e) { setError(e instanceof Error ? e.message : "สกัดข้อมูลไม่สำเร็จ"); }
     finally { setBusy(false); }
   };
@@ -180,9 +201,13 @@ export default function ArchiveAI() {
   const compare = async () => {
     setBusy(true); setError(""); setComparison(null);
     try {
+      const pair = [docs.find(doc => doc.id === compareA), docs.find(doc => doc.id === compareB)].filter((doc): doc is Doc => Boolean(doc));
+      if (pair.length !== 2) throw new Error("กรุณาเลือกเอกสารสองฉบับ");
+      setIndexStatus("กำลังเตรียมเอกสารสำหรับเปรียบเทียบ…");
+      await Promise.all(pair.map(indexDocument));
       const result = await request<{comparison:Record<string,unknown>}>("/api/archive/ai/compare", { method:"POST", body:JSON.stringify({documentIds:[compareA,compareB]}) });
-      setComparison(result.comparison);
-    } catch(e) { setError(e instanceof Error ? e.message : "เปรียบเทียบไม่สำเร็จ"); }
+      setComparison(result.comparison); setIndexStatus("");
+    } catch(e) { setError(e instanceof Error ? e.message : "เปรียบเทียบไม่สำเร็จ"); setIndexStatus(""); }
     finally { setBusy(false); }
   };
 
@@ -229,10 +254,10 @@ export default function ArchiveAI() {
           <div style={{fontSize:12,opacity:.65,marginBottom:12}}>ตรวจสอบ {answer.scanned.length} ไฟล์ · มีดัชนี {answer.indexedDocuments}/{answer.totalDocuments} ไฟล์</div>
           {answer.matches.map((match,index)=>{const doc=docs.find(item=>item.id===match.documentId);return <div key={match.documentId+index} style={{borderTop:"1px solid var(--papra-border,#e7e9e4)",padding:"13px 0",display:"grid",gap:6}}>
             <strong>{doc?.name || match.documentId}</strong>
-            <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}%</span>
+            <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}% · {match.verified?"ตรวจข้อความอ้างอิงแล้ว":"AI อ่านจากไฟล์ต้นฉบับ"}</span>
             {match.quote && <blockquote style={{margin:0,padding:"8px 12px",borderLeft:"3px solid #78927B",background:"var(--papra-bg,#f6f6f3)",borderRadius:6,fontSize:13}}>{match.quote}</blockquote>}
             <span style={{fontSize:13}}>{match.reason}</span>
-            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page)}>เปิดไฟล์{match.page?" หน้าที่ "+match.page:""} ↗</button>}
+            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page,match.location)}>เปิดไฟล์{match.page?" หน้าที่ "+match.page:""} ↗</button>}
           </div>})}
           {!answer.matches.length && <p style={{opacity:.65}}>AI ยังไม่พบตำแหน่งเอกสารที่ยืนยันได้</p>}
         </article>}
@@ -253,8 +278,8 @@ export default function ArchiveAI() {
     </div>
     {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:300,background:"#101510b8",backdropFilter:"blur(7px)",display:"grid",placeItems:"center",padding:12}}>
       <div onClick={e=>e.stopPropagation()} style={{width:"min(1100px,100%)",height:"min(90vh,900px)",background:"var(--papra-card,#fff)",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
-        <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px",borderBottom:"1px solid var(--papra-border,#e7e9e4)"}}><div style={{minWidth:0}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{preview.doc.name}</strong><small style={{opacity:.65}}>{preview.page?"ตำแหน่งที่พบ: หน้า "+preview.page:"ตัวอย่างเอกสาร"}</small></div><button type="button" style={buttonStyle} onClick={closePreview}>✕ ปิด</button></header>
-        <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:preview.doc.kind==="Excel"||/\\.xlsx$/i.test(preview.doc.name)?<ExcelPreview src={preview.url} file={preview.blob}/>:previewText?<pre style={{whiteSpace:"pre-wrap",overflow:"auto",height:"100%",margin:0,padding:16}}>{previewText}</pre>:<div style={{padding:18}}><p>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับไฟล์นี้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
+        <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px",borderBottom:"1px solid var(--papra-border,#e7e9e4)"}}><div style={{minWidth:0}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{preview.doc.name}</strong><small style={{opacity:.65}}>{preview.page?"ตำแหน่งที่พบ: หน้า "+preview.page:preview.location||"ตัวอย่างเอกสาร"}</small></div><button type="button" style={buttonStyle} onClick={closePreview}>✕ ปิด</button></header>
+        <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:preview.doc.kind==="Excel"||/\.xlsx$/i.test(preview.doc.name)?<ExcelPreview src={preview.url} file={preview.blob} initialSheetName={preview.location.match(/(?:sheet|แผ่นงาน)\s*[:=]?\s*([^,;|]+)/i)?.[1]?.trim()} initialRowNumber={Number(preview.location.match(/(?:row|แถว)\s*[:=]?\s*(\d+)/i)?.[1] || 0) || undefined}/>:previewText?<pre style={{whiteSpace:"pre-wrap",overflow:"auto",height:"100%",margin:0,padding:16}}>{previewText}</pre>:<div style={{padding:18}}><p>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับไฟล์นี้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
       </div>
     </div>}
   </main>;
