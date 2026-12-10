@@ -19,7 +19,8 @@ const primaryStyle: React.CSSProperties = { ...buttonStyle, background: "#385b43
 
 async function extractBrowserText(file: Blob, name: string): Promise<string> {
   const ext = name.split(".").pop()?.toLowerCase() || "";
-  if (["txt", "csv", "tsv", "md", "markdown", "json", "log", "yaml", "yml", "xml"].includes(ext)) return (await file.text()).slice(0, 500000);
+  if (["csv", "tsv"].includes(ext)) return (await file.text()).split(/\r?\n/).map((line,index) => line.trim() ? "[แถว " + (index + 1) + "] " + line : "").join("\n").slice(0, 500000);
+  if (["txt", "md", "markdown", "json", "log", "yaml", "yml", "xml"].includes(ext)) return (await file.text()).slice(0, 500000);
   const bytes = await file.arrayBuffer();
   if (ext === "pdf") {
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
@@ -37,7 +38,7 @@ async function extractBrowserText(file: Blob, name: string): Promise<string> {
   if (ext === "docx") {
     const { default: mammoth } = await import("mammoth");
     const result = await mammoth.extractRawText({ arrayBuffer: bytes });
-    return result.value.slice(0, 500000);
+    return result.value.split(/\n+/).map((paragraph,index) => paragraph.trim() ? "[ย่อหน้า " + (index + 1) + "] " + paragraph.trim() : "").filter(Boolean).join("\n").slice(0, 500000);
   }
   if (ext === "xlsx") {
     const { default: ExcelJS } = await import("exceljs-hardened");
@@ -84,7 +85,7 @@ export default function ArchiveAI() {
   const [targetId, setTargetId] = useState("");
   const [relationType, setRelationType] = useState("เกี่ยวข้องกับ");
   const [relationNotes, setRelationNotes] = useState("");
-  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null}|null>(null);
+  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null;location:string}|null>(null);
   const [previewText, setPreviewText] = useState("");
 
   const request = useCallback(async <T,>(path:string, init:RequestInit = {}):Promise<T> => {
@@ -111,7 +112,7 @@ export default function ArchiveAI() {
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
   const activeDocs = useMemo(() => docs, [docs]);
-  const openFile = async (docId:string, page:number|null = null) => {
+  const openFile = async (docId:string, page:number|null = null, location = "") => {
     const doc = docs.find(item => item.id === docId);
     if (!doc) return;
     setBusy(true); setError("");
@@ -129,7 +130,7 @@ export default function ArchiveAI() {
         text = (await mammoth.extractRawText({ arrayBuffer: await typedBlob.arrayBuffer() })).value.slice(0, 500000);
       }
       setPreviewText(text);
-      setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, blob: typedBlob, page }; });
+      setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, blob: typedBlob, page, location }; });
     } catch(e) { setError(e instanceof Error ? e.message : "เปิดไฟล์ไม่สำเร็จ"); }
     finally { setBusy(false); }
   };
@@ -255,7 +256,7 @@ export default function ArchiveAI() {
             <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}%</span>
             {match.quote && <blockquote style={{margin:0,padding:"8px 12px",borderLeft:"3px solid #78927B",background:"var(--papra-bg,#f6f6f3)",borderRadius:6,fontSize:13}}>{match.quote}</blockquote>}
             <span style={{fontSize:13}}>{match.reason}</span>
-            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page)}>เปิดไฟล์{match.page?" หน้าที่ "+match.page:""} ↗</button>}
+            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page,match.location)}>เปิดไฟล์{match.page?" หน้าที่ "+match.page:""} ↗</button>}
           </div>})}
           {!answer.matches.length && <p style={{opacity:.65}}>AI ยังไม่พบตำแหน่งเอกสารที่ยืนยันได้</p>}
         </article>}
@@ -276,8 +277,8 @@ export default function ArchiveAI() {
     </div>
     {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:300,background:"#101510b8",backdropFilter:"blur(7px)",display:"grid",placeItems:"center",padding:12}}>
       <div onClick={e=>e.stopPropagation()} style={{width:"min(1100px,100%)",height:"min(90vh,900px)",background:"var(--papra-card,#fff)",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
-        <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px",borderBottom:"1px solid var(--papra-border,#e7e9e4)"}}><div style={{minWidth:0}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{preview.doc.name}</strong><small style={{opacity:.65}}>{preview.page?"ตำแหน่งที่พบ: หน้า "+preview.page:"ตัวอย่างเอกสาร"}</small></div><button type="button" style={buttonStyle} onClick={closePreview}>✕ ปิด</button></header>
-        <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:preview.doc.kind==="Excel"||/\\.xlsx$/i.test(preview.doc.name)?<ExcelPreview src={preview.url} file={preview.blob}/>:previewText?<pre style={{whiteSpace:"pre-wrap",overflow:"auto",height:"100%",margin:0,padding:16}}>{previewText}</pre>:<div style={{padding:18}}><p>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับไฟล์นี้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
+        <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px",borderBottom:"1px solid var(--papra-border,#e7e9e4)"}}><div style={{minWidth:0}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{preview.doc.name}</strong><small style={{opacity:.65}}>{preview.page?"ตำแหน่งที่พบ: หน้า "+preview.page:preview.location||"ตัวอย่างเอกสาร"}</small></div><button type="button" style={buttonStyle} onClick={closePreview}>✕ ปิด</button></header>
+        <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:preview.doc.kind==="Excel"||/\\.xlsx$/i.test(preview.doc.name)?<ExcelPreview src={preview.url} file={preview.blob} initialSheetName={preview.location.match(/(?:sheet|แผ่นงาน)\s*[:=]?\s*([^,;|]+)/i)?.[1]?.trim()} initialRowNumber={Number(preview.location.match(/(?:row|แถว)\s*[:=]?\s*(\d+)/i)?.[1] || 0) || undefined}/>:previewText?<pre style={{whiteSpace:"pre-wrap",overflow:"auto",height:"100%",margin:0,padding:16}}>{previewText}</pre>:<div style={{padding:18}}><p>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับไฟล์นี้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
       </div>
     </div>}
   </main>;
