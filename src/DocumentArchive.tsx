@@ -60,10 +60,14 @@ function isXlsxFile(name: string): boolean {
 }
 
 function GalleryThumbnail({ doc, active, enabled, load, onClick }: { doc: DocumentRecord; active: boolean; enabled: boolean; load: () => Promise<Blob>; onClick: () => void }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [src, setSrc] = useState("");
   const [blob, setBlob] = useState<Blob | null>(null);
   const [failed, setFailed] = useState(false);
   const isImage = doc.kind === "รูปภาพ" || /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tif?f)$/i.test(doc.name);
+  useEffect(() => {
+    if (active) buttonRef.current?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [active]);
   useEffect(() => {
     let cancelled = false;
     let objectUrl = "";
@@ -79,7 +83,7 @@ function GalleryThumbnail({ doc, active, enabled, load, onClick }: { doc: Docume
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [doc.id, enabled]);
-  return <button type="button" className={"papra-gallery-thumb " + (active ? "is-active" : "")} onClick={onClick} aria-current={active ? "true" : undefined} title={doc.name}>
+  return <button ref={buttonRef} type="button" className={"papra-gallery-thumb " + (active ? "is-active" : "")} onClick={onClick} aria-current={active ? "true" : undefined} title={doc.name}>
     <span className="papra-gallery-thumb-preview">{src && isImage ? <ImagePreview src={src} blob={blob} name={doc.name} cacheKey={doc.id + ":" + doc.updatedAt} /> : <span className="papra-gallery-thumb-extension">{failed ? "!" : (fileExtension(doc.name).toUpperCase() || "FILE")}</span>}</span>
     <span className="papra-gallery-thumb-name">{doc.name}</span>
   </button>;
