@@ -35,12 +35,12 @@ async function extractBrowserText(file: Blob, name: string): Promise<string> {
     return pages.join("\n\n").slice(0, 500000);
   }
   if (ext === "docx") {
-    const mammoth = await import("mammoth");
+    const { default: mammoth } = await import("mammoth");
     const result = await mammoth.extractRawText({ arrayBuffer: bytes });
     return result.value.slice(0, 500000);
   }
   if (ext === "xlsx") {
-    const ExcelJS = await import("exceljs-hardened");
+    const { default: ExcelJS } = await import("exceljs-hardened");
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(bytes);
     const lines: string[] = [];
