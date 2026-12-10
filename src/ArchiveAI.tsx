@@ -124,11 +124,11 @@ export default function ArchiveAI() {
       const url = URL.createObjectURL(typedBlob);
       let text = "";
       const ext = doc.name.split(".").pop()?.toLowerCase() || "";
-      if (["csv","tsv"].includes(ext)) text = (await typedBlob.text()).split(/\\r?\\n/).map((line,index) => line.trim() ? "[แถว " + (index + 1) + "] " + line : "").join("\\n").slice(0, 500000);
+      if (["csv","tsv"].includes(ext)) text = (await typedBlob.text()).split(/\r?\n/).map((line,index) => line.trim() ? "[แถว " + (index + 1) + "] " + line : "").join("\n").slice(0, 500000);
       else if (["txt","md","markdown","json","log"].includes(ext)) text = (await typedBlob.text()).slice(0, 500000);
       else if (ext === "docx") {
         const { default: mammoth } = await import("mammoth");
-        text = (await mammoth.extractRawText({ arrayBuffer: await typedBlob.arrayBuffer() })).value.split(/\\n+/).map((paragraph,index) => paragraph.trim() ? "[ย่อหน้า " + (index + 1) + "] " + paragraph.trim() : "").filter(Boolean).join("\\n").slice(0, 500000);
+        text = (await mammoth.extractRawText({ arrayBuffer: await typedBlob.arrayBuffer() })).value.split(/\n+/).map((paragraph,index) => paragraph.trim() ? "[ย่อหน้า " + (index + 1) + "] " + paragraph.trim() : "").filter(Boolean).join("\n").slice(0, 500000);
       }
       setPreviewText(text);
       setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, blob: typedBlob, page, location }; });
