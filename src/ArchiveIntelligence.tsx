@@ -195,14 +195,14 @@ export default function ArchiveIntelligence() {
 
   const activeDocs = useMemo(()=>documents,[documents]);
   const storageDifference = storage && analytics ? storage.usedBytes - analytics.summary.bytes : null;
-  return <main className="archive-intelligence" style={{minHeight:"100vh",background:"var(--papra-bg,#f6f6f3)",color:"var(--papra-text,#292d29)",padding:"28px clamp(16px,4vw,56px) 64px"}}>
-    <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",maxWidth:1180,margin:"0 auto 28px"}}>
+  return <main className="archive-intelligence">
+    <header className="archive-tool-header">
       <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13}}>← กลับคลังเอกสาร</a><h1 style={{fontSize:28,margin:"10px 0 4px"}}>เครื่องมือจัดการคลัง</h1><p style={{margin:0,opacity:.68}}>ค้นหา จัดหมวดหมู่ ตรวจสอบกิจกรรม วิเคราะห์พื้นที่ และควบคุมลิงก์แชร์</p></div>
       <button className="papra-button" type="button" onClick={()=>void refresh()} disabled={busy}>↻ รีเฟรชข้อมูล</button>
     </header>
-    <section style={{maxWidth:1180,margin:"0 auto"}}>
-      <nav aria-label="เครื่องมือคลัง" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:20}}>
-        {tabs.map(item=><button key={item} type="button" className={"papra-button "+(tab===item?"papra-primary":"")} onClick={()=>setTab(item)}>{item}</button>)}
+    <section className="archive-tool-content">
+      <nav className="archive-tool-tabs" aria-label="เครื่องมือคลัง">
+        {tabs.map(item=><button key={item} type="button" className={"archive-tool-tab "+(tab===item?"is-active":"")} onClick={()=>setTab(item)}>{item}</button>)}
       </nav>
       {error && <p role="alert" style={{padding:12,borderRadius:10,background:"#fff0ed",color:"#9b3528"}}>{error}</p>}
       {tab==="ค้นหา" && <section className="papra-card" style={{padding:20,borderRadius:16,background:"white"}}>
@@ -268,34 +268,60 @@ export default function ArchiveIntelligence() {
           {!analytics.duplicateGroups.length&&<small>ไม่พบไฟล์ซ้ำในคลังปัจจุบัน</small>}
         </article>
       </section>}
-      {tab==="แชร์ไฟล์" && <section style={{display:"grid",gap:14}}><article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>สร้างลิงก์แชร์ที่ปลอดภัย</h2><label style={{display:"grid",gap:6,marginBottom:12}}>เลือกเอกสาร<select value={selectedDoc} onChange={e=>setSelectedDoc(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="">เลือกไฟล์</option>{activeDocs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-        <label style={{display:"grid",gap:6,marginBottom:12}}>หมดอายุ<select value={expiry} onChange={e=>setExpiry(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
-        <label style={{display:"grid",gap:6,marginBottom:12}}>รหัสผ่าน (ไม่บังคับ)<input type="password" autoComplete="new-password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" style={{padding:10,border:"1px solid #ddd",borderRadius:8}}/></label>
-        <label style={{display:"flex",gap:8,alignItems:"center",marginBottom:14}}><input type="checkbox" checked={allowDownload} onChange={e=>setAllowDownload(e.target.checked)}/> อนุญาตให้ดาวน์โหลด</label>
-        <button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!selectedDoc}>สร้างลิงก์แชร์</button>
-        {createdShare&&<div style={{marginTop:14,padding:12,background:"#edf4ee",borderRadius:9}}><strong>สร้างลิงก์แล้ว</strong><p style={{wordBreak:"break-all"}}>{createdShare.url}</p><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdShare.url)}>คัดลอกลิงก์</button><small style={{display:"block",marginTop:8}}>หมดอายุ {new Date(createdShare.expiresAt).toLocaleString("th-TH")}</small></div>}
-      </article>
-      <article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>ลิงก์ที่สร้างไว้</h2>{shares.map(s=><div key={s.id} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"12px 0",borderBottom:"1px solid #eee"}}><div><strong>{s.document_name}</strong><div style={{fontSize:12,opacity:.65}}>หมดอายุ {new Date(s.expires_at).toLocaleString("th-TH")} · เปิด {s.access_count} ครั้ง · {s.password_protected?"มีรหัสผ่าน":"ไม่มีรหัสผ่าน"}</div></div>{s.revoked_at?<small>เพิกถอนแล้ว</small>:<button className="papra-button" type="button" onClick={()=>void revoke(s.id)} disabled={busy}>เพิกถอน</button>}</div>)}</article>
-      <article style={{padding:20,borderRadius:14,background:"white"}}>
-        <h2 style={{marginTop:0}}>รับไฟล์จากบุคคลภายนอก</h2>
-        <p style={{opacity:.7,lineHeight:1.65}}>สร้างลิงก์ให้ลูกค้าหรือบุคคลภายนอกส่งไฟล์เข้าคลังได้ โดยผู้ส่งจะเห็นเฉพาะหน้าส่งไฟล์ ไม่สามารถเปิดดูเอกสารอื่นได้ จำกัดไฟล์ละไม่เกิน 20 MB</p>
-        <label style={{display:"grid",gap:6,marginBottom:12}}>ชื่อคำขอ<input value={requestTitle} onChange={e=>setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น ส่งเอกสารประกอบการสมัคร" style={{padding:10,border:"1px solid #ddd",borderRadius:8}}/></label>
-        <label style={{display:"grid",gap:6,marginBottom:12}}>รายละเอียด (ไม่บังคับ)<textarea value={requestDescription} onChange={e=>setRequestDescription(e.target.value)} maxLength={500} rows={3} placeholder="แจ้งผู้ส่งว่าต้องส่งเอกสารอะไร" style={{padding:10,border:"1px solid #ddd",borderRadius:8}}/></label>
-        <label style={{display:"grid",gap:6,marginBottom:12}}>โฟลเดอร์ปลายทาง<select value={requestFolder} onChange={e=>setRequestFolder(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="">คลังหลัก (ไม่เลือกโฟลเดอร์)</option>{folders.map(folder=><option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
-        <label style={{display:"grid",gap:6,marginBottom:14}}>ลิงก์หมดอายุ<select value={requestExpiry} onChange={e=>setRequestExpiry(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
-        <button className="papra-button papra-primary" type="button" onClick={()=>void createUploadRequest()} disabled={busy||!requestTitle.trim()}>＋ สร้างลิงก์รับไฟล์</button>
-        {createdUploadRequest&&<div style={{marginTop:14,padding:12,background:"#edf4ee",borderRadius:9}}><strong>สร้างลิงก์รับไฟล์แล้ว</strong><p style={{wordBreak:"break-all"}}>{createdUploadRequest.url}</p><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdUploadRequest.url)}>คัดลอกลิงก์</button><small style={{display:"block",marginTop:8}}>หมดอายุ {new Date(createdUploadRequest.expiresAt).toLocaleString("th-TH")} · จำกัดไฟล์ละ 20 MB</small></div>}
-      </article>
-      <article style={{padding:20,borderRadius:14,background:"white"}}>
-        <h2 style={{marginTop:0}}>ลิงก์รับไฟล์ที่สร้างไว้</h2>
-        {uploadRequests.map(item=><div key={item.id} style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",padding:"12px 0",borderBottom:"1px solid #eee",flexWrap:"wrap"}}>
-          <div style={{minWidth:220,flex:1}}><strong>{item.title}</strong><div style={{fontSize:12,opacity:.68}}>{item.folder_id?(folders.find(f=>f.id===item.folder_id)?.name||"โฟลเดอร์"): "คลังหลัก"} · รับแล้ว {item.upload_count} ไฟล์ · หมดอายุ {new Date(item.expires_at).toLocaleString("th-TH")}</div>{item.description&&<small>{item.description}</small>}</div>
-          {item.closed_at||new Date(item.expires_at).getTime()<=Date.now()?<small>{item.closed_at?"ปิดรับแล้ว":"หมดอายุแล้ว"}</small>:<button className="papra-button" type="button" onClick={()=>void changeUploadRequest(item.id,"close")} disabled={busy}>ปิดรับไฟล์</button>}
-          {item.closed_at&&new Date(item.expires_at).getTime()>Date.now()&&<button className="papra-button" type="button" onClick={()=>void changeUploadRequest(item.id,"reopen")} disabled={busy}>เปิดรับอีกครั้ง</button>}
-        </div>)}
-        {!uploadRequests.length&&<p style={{opacity:.65}}>ยังไม่มีลิงก์รับไฟล์</p>}
-      </article>
-</section>}
+      {tab==="แชร์ไฟล์" && <div className="archive-tool-share">
+        <div className="archive-tool-share-intro">
+          <div><span className="archive-tool-eyebrow">SHARING CENTER</span><h2>แชร์และรับเอกสาร</h2><p>จัดการลิงก์ส่งต่อไฟล์ และเปิดช่องทางให้คนนอกส่งเอกสารเข้าคลังอย่างปลอดภัย</p></div>
+          <div className="archive-tool-share-limit"><span>ขนาดรับไฟล์สูงสุด</span><strong>20 MB</strong><small>ต่อไฟล์ · ลิงก์รับไฟล์มีวันหมดอายุ</small></div>
+        </div>
+        <div className="archive-tool-share-forms">
+          <article className="archive-tool-panel">
+            <div className="archive-tool-panel-heading"><span className="archive-tool-panel-icon">↗</span><div><h3>สร้างลิงก์แชร์เอกสาร</h3><p>เลือกไฟล์ที่ต้องการให้ผู้อื่นเปิดดู</p></div></div>
+            <div className="archive-tool-form-grid">
+              <label className="archive-tool-field archive-tool-field-wide">เอกสารที่ต้องการแชร์
+                <select value={selectedDoc} onChange={e=>setSelectedDoc(e.target.value)}><option value="">เลือกไฟล์จากคลัง</option>{activeDocs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select>
+              </label>
+              <label className="archive-tool-field">ลิงก์ใช้งานได้
+                <select value={expiry} onChange={e=>setExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select>
+              </label>
+              <label className="archive-tool-field">รหัสผ่าน (ไม่บังคับ)
+                <input type="password" autoComplete="new-password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} placeholder="ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร"/>
+              </label>
+            </div>
+            <label className="archive-tool-check"><input type="checkbox" checked={allowDownload} onChange={e=>setAllowDownload(e.target.checked)}/><span><strong>อนุญาตให้ดาวน์โหลด</strong><small>ปิดไว้เพื่อให้ผู้รับเปิดดูอย่างเดียว</small></span></label>
+            <div className="archive-tool-form-actions"><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!selectedDoc}>สร้างลิงก์แชร์</button></div>
+            {createdShare&&<div className="archive-tool-created" role="status"><div><strong>สร้างลิงก์แชร์เรียบร้อย</strong><small>หมดอายุ {new Date(createdShare.expiresAt).toLocaleString("th-TH")}</small></div><div className="archive-tool-copy-row"><input readOnly value={createdShare.url} aria-label="ลิงก์แชร์ที่สร้างแล้ว"/><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdShare.url)}>คัดลอก</button></div></div>}
+          </article>
+          <article className="archive-tool-panel archive-tool-panel-receive">
+            <div className="archive-tool-panel-heading"><span className="archive-tool-panel-icon is-green">↓</span><div><h3>สร้างลิงก์รับไฟล์จากคนนอก</h3><p>ผู้ส่งอัปโหลดเข้าโฟลเดอร์ที่กำหนดได้ โดยไม่เห็นไฟล์อื่นในคลัง</p></div></div>
+            <div className="archive-tool-form-grid">
+              <label className="archive-tool-field archive-tool-field-wide">ชื่อคำขอ
+                <input value={requestTitle} onChange={e=>setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น ส่งเอกสารประกอบการสมัคร"/>
+              </label>
+              <label className="archive-tool-field archive-tool-field-wide">รายละเอียดสำหรับผู้ส่ง
+                <textarea value={requestDescription} onChange={e=>setRequestDescription(e.target.value)} maxLength={500} rows={2} placeholder="ระบุเอกสารที่ต้องการ หรือคำแนะนำเพิ่มเติม"/>
+              </label>
+              <label className="archive-tool-field">จัดเก็บลงโฟลเดอร์
+                <select value={requestFolder} onChange={e=>setRequestFolder(e.target.value)}><option value="">คลังหลัก</option>{folders.map(folder=><option key={folder.id} value={folder.id}>{folder.name}</option>)}</select>
+              </label>
+              <label className="archive-tool-field">ลิงก์หมดอายุ
+                <select value={requestExpiry} onChange={e=>setRequestExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select>
+              </label>
+            </div>
+            <div className="archive-tool-form-actions"><button className="papra-button papra-primary" type="button" onClick={()=>void createUploadRequest()} disabled={busy||!requestTitle.trim()}>＋ สร้างลิงก์รับไฟล์</button><span className="archive-tool-inline-note">จำกัดไม่เกิน 20 MB ต่อไฟล์</span></div>
+            {createdUploadRequest&&<div className="archive-tool-created" role="status"><div><strong>สร้างลิงก์รับไฟล์แล้ว</strong><small>หมดอายุ {new Date(createdUploadRequest.expiresAt).toLocaleString("th-TH")}</small></div><div className="archive-tool-copy-row"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว"/><button className="papra-button" type="button" onClick={()=>void navigator.clipboard.writeText(createdUploadRequest.url)}>คัดลอก</button></div></div>}
+          </article>
+        </div>
+        <div className="archive-tool-lists">
+          <article className="archive-tool-panel">
+            <div className="archive-tool-panel-heading archive-tool-list-heading"><div><h3>ลิงก์แชร์เอกสาร</h3><p>{shares.length} รายการ · ผู้รับเปิดดูเอกสารที่เลือก</p></div><span className="archive-tool-count">{shares.length}</span></div>
+            <div className="archive-tool-list">{shares.map(s=><div className="archive-tool-list-row" key={s.id}><span className="archive-tool-file-icon">↗</span><div className="archive-tool-list-copy"><strong title={s.document_name}>{s.document_name}</strong><small>หมดอายุ {new Date(s.expires_at).toLocaleString("th-TH")} · เปิด {s.access_count} ครั้ง · {s.password_protected?"มีรหัสผ่าน":"ไม่มีรหัสผ่าน"} · {s.allow_download?"ดาวน์โหลดได้":"ดูอย่างเดียว"}</small></div><span className={"archive-tool-status "+(s.revoked_at?"is-muted":new Date(s.expires_at).getTime()<=Date.now()?"is-expired":"is-active")}>{s.revoked_at?"เพิกถอนแล้ว":new Date(s.expires_at).getTime()<=Date.now()?"หมดอายุ":"ใช้งานอยู่"}</span>{!s.revoked_at&&new Date(s.expires_at).getTime()>Date.now()&&<button className="papra-button archive-tool-danger-button" type="button" onClick={()=>void revoke(s.id)} disabled={busy}>เพิกถอน</button>}</div>)}{!shares.length&&<div className="archive-tool-empty"><span>↗</span><strong>ยังไม่มีลิงก์แชร์</strong><small>สร้างลิงก์จากแบบฟอร์มด้านบน</small></div>}</div>
+          </article>
+          <article className="archive-tool-panel">
+            <div className="archive-tool-panel-heading archive-tool-list-heading"><div><h3>ลิงก์รับไฟล์จากบุคคลภายนอก</h3><p>{uploadRequests.length} รายการ · ไฟล์ที่ส่งเข้าจะถูกบันทึกในคลังของคุณ</p></div><span className="archive-tool-count">{uploadRequests.length}</span></div>
+            <div className="archive-tool-list">{uploadRequests.map(item=>{const expired=new Date(item.expires_at).getTime()<=Date.now();const closed=!!item.closed_at;return <div className="archive-tool-list-row" key={item.id}><span className="archive-tool-file-icon is-green">↓</span><div className="archive-tool-list-copy"><strong title={item.title}>{item.title}</strong><small>{item.folder_id?(folders.find(f=>f.id===item.folder_id)?.name||"โฟลเดอร์"):"คลังหลัก"} · รับแล้ว {item.upload_count} ไฟล์ · หมดอายุ {new Date(item.expires_at).toLocaleString("th-TH")}{item.description?" · "+item.description:""}</small></div><span className={"archive-tool-status "+(closed||expired?"is-muted":"is-active")}>{closed?"ปิดรับแล้ว":expired?"หมดอายุ":"เปิดรับอยู่"}</span>{!expired&&<button className="papra-button" type="button" onClick={()=>void changeUploadRequest(item.id,closed?"reopen":"close")} disabled={busy}>{closed?"เปิดรับอีกครั้ง":"ปิดรับไฟล์"}</button>}</div>})}{!uploadRequests.length&&<div className="archive-tool-empty"><span>↓</span><strong>ยังไม่มีลิงก์รับไฟล์</strong><small>สร้างลิงก์เพื่อให้ลูกค้าหรือบุคคลภายนอกส่งเอกสาร</small></div>}</div>
+          </article>
+        </div>
+      </div>}
     </section>
       {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:200,background:"#111b",display:"grid",placeItems:"center",padding:16}}>
         <div onClick={e=>e.stopPropagation()} style={{width:"min(1000px,100%)",height:"85vh",background:"white",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
