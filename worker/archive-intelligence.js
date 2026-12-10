@@ -24,6 +24,26 @@ function bytesToBase64Url(bytes) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function randomToken(size = 32) { return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size))); }
+async function encryptShareToken(token, secret) {
+  if (!secret || secret.length < 32) throw new Error("B2_APPLICATION_KEY is not configured");
+  const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+  const key = await crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv}, key, encoder.encode(token)));
+  const packed = new Uint8Array(iv.length + encrypted.length);
+  packed.set(iv); packed.set(encrypted,iv.length);
+  return bytesToBase64Url(packed);
+}
+async function decryptShareToken(value, secret) {
+  if (!value || !secret || secret.length < 32) return null;
+  try {
+    const packed = Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4)), c=>c.charCodeAt(0));
+    const keyBytes = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+    const key = await crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
+    return new TextDecoder().decode(plain);
+  } catch { return null; }
+}
 async function digest(value) {
   const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return bytesToBase64Url(new Uint8Array(bytes));
@@ -57,6 +77,13 @@ async function ensureSchema(db) {
       await db.prepare("CREATE TABLE IF NOT EXISTS document_search_index (document_id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,extracted_text TEXT NOT NULL DEFAULT '',indexed_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_search_owner ON document_search_index(owner_id)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_shares (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,document_id TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,password_salt TEXT,password_hash TEXT,expires_at TEXT NOT NULL,allow_download INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,revoked_at TEXT,access_count INTEGER NOT NULL DEFAULT 0,last_accessed_at TEXT)").run();
+      const shareColumns = await db.prepare("PRAGMA table_info(document_shares)").all();
+      const existingShareColumns = new Set((shareColumns.results || []).map(column => column.name));
+      for (const [column, definition] of [["page_view_count","INTEGER NOT NULL DEFAULT 0"],["preview_count","INTEGER NOT NULL DEFAULT 0"],["download_count","INTEGER NOT NULL DEFAULT 0"]]) {
+        if (!existingShareColumns.has(column)) await db.prepare("ALTER TABLE document_shares ADD COLUMN "+column+" "+definition).run();
+      }
+      if (!existingShareColumns.has("token_encrypted")) await db.prepare("ALTER TABLE document_shares ADD COLUMN token_encrypted TEXT").run();
+      if (!existingShareColumns.has("share_origin")) await db.prepare("ALTER TABLE document_shares ADD COLUMN share_origin TEXT").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_owner ON document_shares(owner_id,created_at DESC)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_expiry ON document_shares(expires_at) WHERE revoked_at IS NULL").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_access (token_hash TEXT PRIMARY KEY,share_id TEXT NOT NULL,expires_at TEXT NOT NULL)").run();
@@ -247,9 +274,21 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   }
 
   if (path === "/api/archive/activity" && request.method === "GET") {
-    const limit = Math.min(200,Math.max(1,Number(url.searchParams.get("limit") || 100)));
-    const rows = await db.prepare("SELECT id,document_id,document_name,action,details_json,created_at FROM document_activity WHERE owner_id=? ORDER BY created_at DESC LIMIT ?").bind(user.id,limit).all();
-    return json(request,env,{activity:(rows.results || []).map(row=>({...row,details:JSON.parse(row.details_json || "{}")}))});
+    const requestedLimit = Number(url.searchParams.get("limit") || 1000);
+    const limit = Number.isInteger(requestedLimit) ? Math.min(1000,Math.max(1,requestedLimit)) : 1000;
+    const requestedDays = Number(url.searchParams.get("timelineDays") || 365);
+    const timelineDays = Number.isInteger(requestedDays) ? Math.min(730,Math.max(1,requestedDays)) : 365;
+    const since = new Date(Date.now()-timelineDays*86400000).toISOString();
+    const [rows,timelineRows] = await Promise.all([
+      db.prepare("SELECT id,document_id,document_name,action,details_json,created_at FROM document_activity WHERE owner_id=? ORDER BY created_at DESC LIMIT ?").bind(user.id,limit).all(),
+      db.prepare("SELECT date(created_at) AS day,COUNT(*) AS count FROM document_activity WHERE owner_id=? AND created_at>=? GROUP BY date(created_at) ORDER BY day ASC").bind(user.id,since).all(),
+    ]);
+    return json(request,env,{
+      activity:(rows.results || []).map(row=>({...row,details:JSON.parse(row.details_json || "{}")})),
+      timeline:(timelineRows.results || []).map(row=>({day:row.day,count:Number(row.count)||0})),
+      timelineDays,
+      activityLimit:limit,
+    });
   }
 
   if (path === "/api/archive/analytics" && request.method === "GET") {
@@ -303,10 +342,36 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     return json(request,env,{ok:true});
   }
 
-  if (path === "/api/archive/shares" && request.method === "GET") {
-    const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
-    return json(request,env,{shares:rows.results || []});
+
+  if (uploadRequestMatch && request.method === "PATCH") {
+    const id = uploadRequestMatch[1];
+    const row = await db.prepare("SELECT id,expires_at,closed_at FROM archive_upload_requests WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    if (!row) return json(request,env,{error:"ไม่พบคำขอรับไฟล์"},404);
+    const body = await request.json().catch(() => null);
+    if (!body || (body.expiresInHours === undefined && body.closed === undefined)) return json(request,env,{error:"ไม่มีข้อมูลที่ต้องการเปลี่ยน"},400);
+    let expiresAt = row.expires_at;
+    if (body.expiresInHours !== undefined) {
+      const hours = Number(body.expiresInHours);
+      if (!Number.isInteger(hours) || hours < 1 || hours > 720) return json(request,env,{error:"ระยะเวลาต้องอยู่ระหว่าง 1–720 ชั่วโมง"},400);
+      expiresAt = new Date(Date.now()+hours*3600000).toISOString();
+    }
+    if (body.closed !== undefined && typeof body.closed !== "boolean") return json(request,env,{error:"สถานะลิงก์ไม่ถูกต้อง"},400);
+    const closedAt = body.closed === undefined ? row.closed_at : (body.closed ? now : null);
+    await db.prepare("UPDATE archive_upload_requests SET expires_at=?,closed_at=? WHERE id=? AND owner_id=?").bind(expiresAt,closedAt,id,user.id).run();
+    await addActivity(db,user.id,null,"ลิงก์รับไฟล์",body.closed === undefined ? "upload_request_expiry_changed" : (body.closed ? "upload_request_closed" : "upload_request_reopened"),{requestId:id,expiresAt});
+    return json(request,env,{ok:true,expiresAt,closedAt});
   }
+
+  if (path === "/api/archive/shares" && request.method === "GET") {
+    const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.page_view_count,s.preview_count,s.download_count,s.last_accessed_at,s.token_encrypted,s.share_origin,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
+    const shares = await Promise.all((rows.results || []).map(async row => {
+      const token = await decryptShareToken(row.token_encrypted,env.B2_APPLICATION_KEY);
+      const {token_encrypted,share_origin,...safeRow} = row;
+      return {...safeRow,share_url:token ? (share_origin || env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"")+"/share/"+token : null};
+    }));
+    return json(request,env,{shares});
+  }
+
   if (path === "/api/archive/shares" && request.method === "POST") {
     const body = await request.json().catch(() => null);
     const documentId = typeof body?.documentId === "string" ? body.documentId : "";
@@ -327,16 +392,37 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
       passHash = bytesToBase64Url(await passwordDigest(password,Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-salt.length%4)%4)),c=>c.charCodeAt(0))));
     }
     const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
-    await db.prepare("INSERT INTO document_shares(id,owner_id,document_id,token_hash,password_salt,password_hash,expires_at,allow_download,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
-      .bind(id,user.id,documentId,tokenHash,salt,passHash,expiresAt,allowDownload?1:0,now).run();
-    await addActivity(db,user.id,documentId,doc.name,"share_created",{expiresAt,allowDownload,passwordProtected:Boolean(password)});
     const requestOrigin = request.headers.get("Origin") || "";
-    const allowedShareOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    const allowedShareOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev","https://money102.onrender.com","https://money102-cloudflare.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
     const base = (requestOrigin && allowedShareOrigins.has(requestOrigin) ? requestOrigin : env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"");
+    const encryptedToken = await encryptShareToken(token,env.B2_APPLICATION_KEY);
+    await db.prepare("INSERT INTO document_shares(id,owner_id,document_id,token_hash,password_salt,password_hash,expires_at,allow_download,created_at,token_encrypted,share_origin) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id,user.id,documentId,tokenHash,salt,passHash,expiresAt,allowDownload?1:0,now,encryptedToken,base).run();
+    await addActivity(db,user.id,documentId,doc.name,"share_created",{expiresAt,allowDownload,passwordProtected:Boolean(password)});
     return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
   }
 
   const shareMatch = path.match(/^\/api\/archive\/shares\/([0-9a-f-]{36})$/i);
+  if (shareMatch && request.method === "PATCH") {
+    const id = shareMatch[1];
+    const row = await db.prepare("SELECT id,expires_at,revoked_at,allow_download FROM document_shares WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    if (!row) return json(request,env,{error:"ไม่พบลิงก์แชร์"},404);
+    const body = await request.json().catch(() => null);
+    if (!body || (body.expiresInHours === undefined && body.active === undefined && body.allowDownload === undefined)) return json(request,env,{error:"ไม่มีข้อมูลที่ต้องการเปลี่ยน"},400);
+    let expiresAt = row.expires_at;
+    if (body.expiresInHours !== undefined) {
+      const hours = Number(body.expiresInHours);
+      if (!Number.isInteger(hours) || hours < 1 || hours > 720) return json(request,env,{error:"ระยะเวลาต้องอยู่ระหว่าง 1–720 ชั่วโมง"},400);
+      expiresAt = new Date(Date.now()+hours*3600000).toISOString();
+    }
+    if (body.active !== undefined && typeof body.active !== "boolean") return json(request,env,{error:"สถานะลิงก์ไม่ถูกต้อง"},400);
+    if (body.allowDownload !== undefined && typeof body.allowDownload !== "boolean") return json(request,env,{error:"สิทธิ์ดาวน์โหลดไม่ถูกต้อง"},400);
+    const revokedAt = body.active === undefined ? row.revoked_at : (body.active ? null : now);
+    const allowDownload = body.allowDownload === undefined ? row.allow_download : (body.allowDownload ? 1 : 0);
+    await db.prepare("UPDATE document_shares SET expires_at=?,revoked_at=?,allow_download=? WHERE id=? AND owner_id=?").bind(expiresAt,revokedAt,allowDownload,id,user.id).run();
+    await addActivity(db,user.id,null,"ลิงก์แชร์",body.active === undefined ? "share_settings_changed" : (body.active ? "share_reopened" : "share_paused"),{shareId:id,expiresAt,allowDownload:Boolean(allowDownload)});
+    return json(request,env,{ok:true,expiresAt,active:!revokedAt,allowDownload:Boolean(allowDownload)});
+  }
   if (shareMatch && request.method === "DELETE") {
     const id = shareMatch[1];
     const result = await db.prepare("UPDATE document_shares SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL").bind(now,id,user.id).run();
@@ -376,7 +462,7 @@ export async function handlePublicShareRequest(request, env) {
   if (!share || share.revoked_at || share.expires_at <= now || share.deleted_at) return json(request,env,{error:"ลิงก์นี้หมดอายุหรือถูกเพิกถอนแล้ว"},404);
 
   if (!action && request.method === "GET") {
-    await env.DB.prepare("UPDATE document_shares SET last_accessed_at=? WHERE id=?").bind(now,share.id).run();
+    await env.DB.prepare("UPDATE document_shares SET last_accessed_at=?,page_view_count=page_view_count+1 WHERE id=?").bind(now,share.id).run();
     return json(request,env,{share:{name:share.name,mimeType:share.mime_type,size:share.size_bytes,expiresAt:share.expires_at,passwordRequired:Boolean(share.password_hash),allowDownload:Boolean(share.allow_download)}});
   }
 
@@ -419,7 +505,7 @@ export async function handlePublicShareRequest(request, env) {
     if (download && !share.allow_download) return json(request,env,{error:"เจ้าของลิงก์ไม่อนุญาตให้ดาวน์โหลด"},403);
     const object = await getStoredObject(env,share.storage_key);
     if (!object?.body) return json(request,env,{error:"ไม่พบไฟล์ต้นฉบับ"},404);
-    await env.DB.prepare("UPDATE document_shares SET access_count=access_count+1,last_accessed_at=? WHERE id=?").bind(now,share.id).run();
+    await env.DB.prepare("UPDATE document_shares SET access_count=access_count+1,last_accessed_at=?,preview_count=preview_count+? ,download_count=download_count+? WHERE id=?").bind(now,download?0:1,download?1:0,share.id).run();
     const origin = request.headers.get("Origin") || "";
     const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev","https://money102.onrender.com","https://money102-cloudflare.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
     return new Response(object.body,{status:object.status || 200,headers:{
