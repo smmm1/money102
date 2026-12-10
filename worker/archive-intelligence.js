@@ -469,8 +469,11 @@ export async function handlePublicShareRequest(request, env) {
   await ensureSchema(env.DB);
   const tokenHash = await digest(token);
   const now = new Date().toISOString();
-  const share = await env.DB.prepare("SELECT s.*,d.name,d.mime_type,d.size_bytes,d.storage_key,d.deleted_at FROM document_shares s JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.token_hash=?").bind(tokenHash).first();
-  if (!share || share.revoked_at || share.expires_at <= now || share.deleted_at) return json(request,env,{error:"ลิงก์นี้หมดอายุหรือถูกเพิกถอนแล้ว"},404);
+  const share = await env.DB.prepare("SELECT s.*,d.name,d.mime_type,d.size_bytes,d.storage_key,d.deleted_at FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.token_hash=?").bind(tokenHash).first();
+  if (!share) return json(request,env,{code:"share_not_found",error:"ไม่พบลิงก์ไฟล์นี้"},404);
+  if (share.revoked_at) return json(request,env,{code:"share_revoked",error:"เจ้าของไฟล์ปิดสิทธิ์การเข้าถึงแล้ว"},410);
+  if (share.expires_at <= now) return json(request,env,{code:"share_expired",error:"ลิงก์นี้หมดอายุแล้ว"},410);
+  if (share.deleted_at || !share.name || !share.storage_key) return json(request,env,{code:"share_unavailable",error:"ไฟล์ต้นฉบับไม่พร้อมให้ใช้งาน"},410);
 
   if (!action && request.method === "GET") {
     await env.DB.prepare("UPDATE document_shares SET last_accessed_at=?,page_view_count=page_view_count+1 WHERE id=?").bind(now,share.id).run();
