@@ -39,6 +39,13 @@ const actionLabel: Record<string, string> = {
   permanently_deleted: "ลบไฟล์ถาวร",
   share_created: "สร้างลิงก์แชร์",
   share_revoked: "เพิกถอนลิงก์แชร์",
+  upload_request_created: "สร้างลิงก์รับไฟล์",
+  upload_request_closed: "ปิดลิงก์รับไฟล์",
+  upload_request_reopened: "เปิดลิงก์รับไฟล์",
+  upload_request_expiry_changed: "ปรับวันหมดอายุลิงก์รับไฟล์",
+  share_settings_changed: "ปรับสิทธิ์ลิงก์แชร์",
+  share_paused: "ปิดลิงก์แชร์",
+  share_reopened: "เปิดลิงก์แชร์",
 };
 
 const actionIcon: Record<string, string> = {
@@ -188,7 +195,7 @@ export default function ArchiveIntelligence() {
 
   const extendUploadRequest = async (id: string) => {
     setBusy(true); setError("");
-    try { await request("/api/archive/upload-requests/" + encodeURIComponent(id), {method:"PATCH",body:JSON.stringify({expiresInHours:168,closed:false})}); await refresh(); }
+    try { await request("/api/archive/upload-requests/" + encodeURIComponent(id), {method:"PATCH",body:JSON.stringify({expiresInHours:Number(requestExpiry),closed:false})}); await refresh(); }
     catch(e){setError(e instanceof Error?e.message:"ต่ออายุลิงก์รับไฟล์ไม่สำเร็จ");}
     finally{setBusy(false);}
   };
@@ -424,7 +431,7 @@ export default function ArchiveIntelligence() {
                       <div className="archive-share-item-meta-v2"><span>หมดอายุ<b>{dateTimeLabel(item.expires_at)}</b></span><span>เข้าถึงล่าสุด<b>{item.last_accessed_at?dateTimeLabel(item.last_accessed_at):"ยังไม่มี"}</b></span><span>รหัสผ่าน<b>{item.password_protected?"ตั้งไว้":"ไม่มี"}</b></span><span>ดาวน์โหลด<b>{item.allow_download?"อนุญาต":"ไม่อนุญาต"}</b></span></div>
                       <div className="archive-link-actions-v3">
                         <button className={"archive-share-toggle-v2 "+(active?"":"is-reopen")} type="button" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:168}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
-                        <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:168})}>ต่ออายุ 7 วัน</button>
+                        <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุตามเวลาที่เลือก</button>
                         <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
                         {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอกลิงก์</button>}
                       </div>
