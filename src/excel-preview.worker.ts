@@ -4,7 +4,7 @@ type LoadMessage = { type: "load"; buffer: ArrayBuffer };
 type RowsMessage = { type: "rows"; requestId: number; sheetIndex: number; startRow: number; endRow: number };
 type IncomingMessage = LoadMessage | RowsMessage;
 
-let workbook: ExcelJS.Workbook | null = null;
+let workbook: InstanceType<typeof ExcelJS.Workbook> | null = null;
 
 self.onmessage = async (event: MessageEvent<IncomingMessage>) => {
   const message = event.data;
