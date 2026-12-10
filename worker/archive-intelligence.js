@@ -331,6 +331,8 @@ export async function handlePublicShareRequest(request, env) {
     const object = await getStoredObject(env,share.storage_key);
     if (!object?.body) return json(request,env,{error:"ไม่พบไฟล์ต้นฉบับ"},404);
     await env.DB.prepare("UPDATE document_shares SET access_count=access_count+1,last_accessed_at=? WHERE id=?").bind(now,share.id).run();
+    const origin = request.headers.get("Origin") || "";
+    const allowedOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
     return new Response(object.body,{status:object.status || 200,headers:{
       "Content-Type":share.mime_type || "application/octet-stream",
       "Content-Length":String(object.size || share.size_bytes),
@@ -339,6 +341,9 @@ export async function handlePublicShareRequest(request, env) {
       "X-Content-Type-Options":"nosniff",
       "Referrer-Policy":"no-referrer",
       "Content-Security-Policy":"default-src 'none'; sandbox",
+      "Vary":"Origin",
+      "Access-Control-Expose-Headers":"Content-Disposition, Content-Length",
+      ...(origin && allowedOrigins.has(origin) ? {"Access-Control-Allow-Origin":origin} : {}),
     }});
   }
   return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
