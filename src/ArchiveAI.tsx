@@ -291,8 +291,8 @@ export default function ArchiveAI() {
             const tone = added ? "#287447" : removed ? "#a33c32" : change.changeType === "changed" ? "#9a681c" : "#647067";
             return <div key={index} style={{borderTop:"1px solid var(--papra-border,#e7e9e4)",padding:"13px 0",display:"grid",gap:8}}>
               <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><strong>{change.section || "ส่วนที่เปรียบเทียบ"}</strong><span style={{fontSize:12,fontWeight:700,color:tone,background:tone+"18",padding:"4px 8px",borderRadius:999}}>{label}</span>{change.importance && <small style={{opacity:.6}}>ความสำคัญ: {change.importance}</small>}</div>
-              {change.before && <div style={{padding:10,borderRadius:8,background:"#a33c3210",borderLeft:"3px solid #a33c32",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#a33c32",fontWeight:700}}>เดิม</small><div>{change.before}</div></div>}
-              {change.after && <div style={{padding:10,borderRadius:8,background:"#28744710",borderLeft:"3px solid #287447",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#287447",fontWeight:700}}>ใหม่</small><div>{change.after}</div></div>}
+              {change.before && <div style={{padding:10,borderRadius:8,background:"#a33c3210",borderLeft:"3px solid #a33c32",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#a33c32",fontWeight:700}}>เดิม</small><div>{String(change.before)}</div></div>}
+              {change.after && <div style={{padding:10,borderRadius:8,background:"#28744710",borderLeft:"3px solid #287447",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#287447",fontWeight:700}}>ใหม่</small><div>{String(change.after)}</div></div>}
             </div>;
           }) : <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13}}>{JSON.stringify(comparison,null,2)}</pre>}
           {Array.isArray(comparison.warnings) && comparison.warnings.length > 0 && <div style={{marginTop:12,padding:12,borderRadius:10,background:"var(--papra-bg,#f6f6f3)"}}><strong>ข้อควรตรวจสอบ</strong><ul>{comparison.warnings.map((warning,index)=><li key={index}>{String(warning)}</li>)}</ul></div>}
