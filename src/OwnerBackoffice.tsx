@@ -25,7 +25,7 @@ function eventName(action: string) {
 
 export default function OwnerBackoffice() {
   const [data, setData] = useState<Overview | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "storage">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "storage">("storage");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [forbidden, setForbidden] = useState(false);
