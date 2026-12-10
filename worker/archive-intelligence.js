@@ -141,6 +141,22 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     return json(request,env,{ok:true,indexedCharacters:extracted.length});
   }
 
+  const indexMatch = path.match(/^\\/api\\/archive\\/index\\/([0-9a-f-]{36})$/i);
+  if (indexMatch && request.method === "POST") {
+    const documentId = indexMatch[1];
+    const doc = await db.prepare("SELECT id,name,size_bytes,deleted_at FROM documents WHERE id=? AND owner_id=?").bind(documentId,user.id).first();
+    if (!doc || doc.deleted_at) return json(request,env,{error:"ไม่พบเอกสาร"},404);
+    if (Number(doc.size_bytes) > 2 * 1024 * 1024 || !/\\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) {
+      return json(request,env,{error:"รองรับการจัดทำดัชนีเฉพาะไฟล์ข้อความที่ปลอดภัยและมีขนาดไม่เกิน 2 MB"},415);
+    }
+    const body = await request.json().catch(()=>null);
+    if (typeof body?.text !== "string" || body.text.length > 200000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้องหรือยาวเกินไป"},400);
+    const extracted = body.text.replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/g," ").slice(0,200000);
+    await db.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
+      .bind(documentId,user.id,extracted,now).run();
+    return json(request,env,{ok:true,indexedCharacters:extracted.length});
+  }
+
   if (path === "/api/archive/search" && request.method === "GET") {
     const q = (url.searchParams.get("q") || "").trim().slice(0,100);
     if (!q) return json(request,env,{results:[]});
@@ -229,7 +245,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
       db.prepare("SELECT id,name,kind,size_bytes,updated_at FROM documents WHERE owner_id=? AND deleted_at IS NULL ORDER BY size_bytes DESC LIMIT 10").bind(user.id).all(),
       db.prepare("SELECT sha256,COUNT(*) AS copies,COALESCE(SUM(size_bytes),0) AS bytes FROM documents WHERE owner_id=? AND deleted_at IS NULL GROUP BY sha256 HAVING COUNT(*)>1 ORDER BY bytes DESC LIMIT 20").bind(user.id).all(),
     ]);
-    const dupes = (duplicates.results || []).reduce((sum,row)=>sum + Number(row.bytes || 0),0);
+    const dupes = (duplicates.results || []).reduce((sum,row)=>sum + Number(row.bytes || 0) * (Number(row.copies || 1) - 1) / Number(row.copies || 1),0);
     return json(request,env,{summary:summary || {files:0,bytes:0,average_bytes:0,largest_bytes:0},kinds:kinds.results || [],largest:largest.results || [],duplicateGroups:duplicates.results || [],potentialDuplicateBytes:dupes});
   }
 
