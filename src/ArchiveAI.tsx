@@ -84,7 +84,8 @@ export default function ArchiveAI() {
   const [targetId, setTargetId] = useState("");
   const [relationType, setRelationType] = useState("เกี่ยวข้องกับ");
   const [relationNotes, setRelationNotes] = useState("");
-  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null}|null>(null);\n  const [previewText, setPreviewText] = useState("");
+  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null}|null>(null);
+  const [previewText, setPreviewText] = useState("");
 
   const request = useCallback(async <T,>(path:string, init:RequestInit = {}):Promise<T> => {
     const response = await fetch(base + path, { ...init, headers: { Authorization: "Bearer " + token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers || {}) }, cache: "no-store" });
