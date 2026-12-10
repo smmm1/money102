@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
 
 type AdminDocument = {
@@ -33,169 +33,276 @@ type StorageOverview = {
 };
 type Page<T> = { objects?: T[]; documents?: T[]; next?: { startFileName: string; startFileId: string } | null; nextOffset?: number | null };
 
-const panel: CSSProperties = { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 14, padding: 18, minWidth: 0 };
-const muted: CSSProperties = { color: "var(--mute)" };
 const bytes = (value?: number | null) => {
   if (value === null || value === undefined || !Number.isFinite(Number(value)) || Number(value) < 0) return "—";
   const n0 = Number(value);
   if (n0 < 1024) return n0.toLocaleString("th-TH") + " B";
-  const units = ["KB","MB","GB","TB"]; let n = n0 / 1024, unit = units[0];
-  for (let i=1;i<units.length && n>=1024;i++){n/=1024;unit=units[i];}
-  return n.toLocaleString("th-TH",{maximumFractionDigits:1})+" "+unit;
+  const units = ["KB", "MB", "GB", "TB"]; let n = n0 / 1024, unit = units[0];
+  for (let i = 1; i < units.length && n >= 1024; i++) { n /= 1024; unit = units[i]; }
+  return n.toLocaleString("th-TH", { maximumFractionDigits: 1 }) + " " + unit;
 };
 const date = (value?: string | number | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("th-TH",{timeZone:"Asia/Bangkok"});
+  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" });
 };
-const number = (value?: number | null) => value === null || value === undefined ? "—" : Number(value).toLocaleString("th-TH");
-const buttonStyle: CSSProperties = { border: "1px solid var(--line)", background: "var(--panel)", color: "var(--ink)", borderRadius: 9, padding: "9px 12px", cursor: "pointer", font: "inherit", fontSize: 12 };
-const sectionTitle: CSSProperties = { margin: "0 0 12px", fontSize: 14, fontWeight: 650, color: "var(--ink)" };
+const number = (value?: number | null) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("th-TH");
+const percent = (value?: number | null) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("th-TH", { maximumFractionDigits: 1 }) + "%";
 
-function Metric({label,value,detail}:{label:string;value:string;detail?:string}) {
-  return <article style={{...panel,padding:16}}>
-    <div style={{...muted,fontSize:11}}>{label}</div>
-    <div style={{fontSize:25,fontWeight:650,letterSpacing:"-.6px",margin:"7px 0 3px",color:"var(--ink)",fontVariantNumeric:"tabular-nums"}}>{value}</div>
-    {detail && <div style={{...muted,fontSize:11}}>{detail}</div>}
+function Metric({ label, value, detail, icon, tone = "neutral" }: { label: string; value: string; detail: string; icon: string; tone?: string }) {
+  return <article className="bm-metric">
+    <div className="bm-metric-top"><span className={"bm-metric-icon " + tone}>{icon}</span><span className="bm-metric-label">{label}</span></div>
+    <strong className="bm-metric-value">{value}</strong>
+    <span className="bm-metric-detail">{detail}</span>
   </article>;
 }
-function BarRow({label,count,bytesValue,total}:{label:string;count:number;bytesValue:number;total:number}) {
-  const pct = total > 0 ? Math.min(100,Math.max(0,bytesValue/total*100)) : 0;
-  return <div style={{padding:"9px 0",borderBottom:"1px solid var(--line)"}}>
-    <div style={{display:"flex",justifyContent:"space-between",gap:12,fontSize:12}}>
-      <span>{label} <small style={muted}>· {number(count)} ไฟล์</small></span><strong>{bytes(bytesValue)}</strong>
-    </div>
-    <div style={{height:5,background:"var(--line)",borderRadius:10,overflow:"hidden",marginTop:7}}>
-      <div style={{height:"100%",width:pct+"%",background:"var(--accent)",borderRadius:10}}/>
-    </div>
+function Section({ title, subtitle, action, children, className = "" }: { title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return <section className={"bm-panel " + className}>
+    <div className="bm-section-head"><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>{action}</div>
+    {children}
+  </section>;
+}
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="bm-empty">{children}</div>;
+}
+function ErrorBox({ title, message }: { title: string; message: string }) {
+  return <div className="bm-error" role="alert"><span className="bm-error-icon">!</span><div><strong>{title}</strong><p>{message}</p></div></div>;
+}
+function BarRow({ label, count, bytesValue, total }: { label: string; count: number; bytesValue: number; total: number }) {
+  const pct = total > 0 ? Math.min(100, Math.max(0, bytesValue / total * 100)) : 0;
+  return <div className="bm-bar-row">
+    <div className="bm-bar-copy"><span>{label}<small>{number(count)} ไฟล์</small></span><strong>{bytes(bytesValue)}</strong></div>
+    <div className="bm-track"><span style={{ width: pct + "%" }} /></div>
   </div>;
 }
 
 export default function BackofficeStorage() {
   const base = getApiBaseUrl();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
-  const [overview,setOverview] = useState<StorageOverview|null>(null);
-  const [objects,setObjects] = useState<B2Object[]>([]);
-  const [documents,setDocuments] = useState<AdminDocument[]>([]);
-  const [loading,setLoading] = useState(true);
-  const [refreshing,setRefreshing] = useState(false);
-  const [storageListError,setStorageListError] = useState("");
-  const [documentListError,setDocumentListError] = useState("");
-  const [overviewError,setOverviewError] = useState("");
+  const [overview, setOverview] = useState<StorageOverview | null>(null);
+  const [objects, setObjects] = useState<B2Object[]>([]);
+  const [documents, setDocuments] = useState<AdminDocument[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [storageListError, setStorageListError] = useState("");
+  const [documentListError, setDocumentListError] = useState("");
+  const [overviewError, setOverviewError] = useState("");
+  const [documentQuery, setDocumentQuery] = useState("");
+  const [objectQuery, setObjectQuery] = useState("");
+  const [documentLimit, setDocumentLimit] = useState(10);
+  const [objectLimit, setObjectLimit] = useState(10);
 
-  const request = useCallback(async <T,>(path:string):Promise<T> => {
+  const request = useCallback(async <T,>(path: string): Promise<T> => {
     if (!token) throw new Error("ไม่พบ Session ของเจ้าของระบบ กรุณากลับไปหน้าเว็บและเข้าสู่ระบบใหม่");
     if (!base) throw new Error("ไม่ได้ตั้งค่า URL ของ Documents API");
-    const response = await fetch(base+path,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
-    const payload = await response.json().catch(()=>({}));
-    if (!response.ok) throw new Error([payload.error,payload.detail,"HTTP "+response.status].filter(Boolean).join(" · "));
+    const response = await fetch(base + path, { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error([payload.error, payload.detail, "HTTP " + response.status].filter(Boolean).join(" · "));
     return payload as T;
-  },[base,token]);
+  }, [base, token]);
 
-  const loadAll = useCallback(async (isRefresh=false) => {
+  const loadAll = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true); else setLoading(true);
     setOverviewError(""); setStorageListError(""); setDocumentListError("");
-    const [summaryResult,objectsResult,documentsResult] = await Promise.allSettled([
+    const [summaryResult, objectsResult, documentsResult] = await Promise.allSettled([
       request<StorageOverview>("/api/admin/storage"),
       request<Page<B2Object>>("/api/admin/storage/objects?limit=200"),
       request<Page<AdminDocument>>("/api/admin/storage/documents?limit=20&offset=0")
     ]);
-    if(summaryResult.status==="fulfilled") setOverview(summaryResult.value);
-    else setOverviewError(summaryResult.reason instanceof Error?summaryResult.reason.message:"โหลดภาพรวมไม่สำเร็จ");
-    if(objectsResult.status==="fulfilled") setObjects(objectsResult.value.objects||[]);
-    else {setObjects([]);setStorageListError(objectsResult.reason instanceof Error?objectsResult.reason.message:"อ่านรายการ B2 ไม่สำเร็จ");}
-    if(documentsResult.status==="fulfilled") setDocuments(documentsResult.value.documents||[]);
-    else {setDocuments([]);setDocumentListError(documentsResult.reason instanceof Error?documentsResult.reason.message:"อ่านทะเบียน D1 ไม่สำเร็จ");}
+    if (summaryResult.status === "fulfilled") setOverview(summaryResult.value);
+    else setOverviewError(summaryResult.reason instanceof Error ? summaryResult.reason.message : "โหลดภาพรวมไม่สำเร็จ");
+    if (objectsResult.status === "fulfilled") setObjects(objectsResult.value.objects || []);
+    else { setObjects([]); setStorageListError(objectsResult.reason instanceof Error ? objectsResult.reason.message : "อ่านรายการ B2 ไม่สำเร็จ"); }
+    if (documentsResult.status === "fulfilled") setDocuments(documentsResult.value.documents || []);
+    else { setDocuments([]); setDocumentListError(documentsResult.reason instanceof Error ? documentsResult.reason.message : "อ่านทะเบียน D1 ไม่สำเร็จ"); }
     setLoading(false); setRefreshing(false);
-  },[request]);
+  }, [request]);
 
-  useEffect(()=>{void loadAll();},[loadAll]);
-  const d=overview?.database, s=overview?.storage, t=d?.totals;
-  const objectUploads=objects.filter(x=>x.action==="upload");
-  const objectHides=objects.filter(x=>x.action==="hide");
-  const formatError=(title:string,message:string)=><div role="alert" style={{...panel,borderColor:"#c77a62"}}><strong>{title}</strong><p style={{margin:"5px 0 0",fontSize:12,...muted}}>{message}</p></div>;
+  useEffect(() => { void loadAll(); }, [loadAll]);
 
-  return <section style={{display:"grid",gap:16}}>
-    <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+  const database = overview?.database;
+  const storage = overview?.storage;
+  const totals = database?.totals;
+  const objectUploads = objects.filter(x => x.action === "upload");
+  const objectHides = objects.filter(x => x.action === "hide");
+  const filteredDocuments = useMemo(() => {
+    const q = documentQuery.trim().toLowerCase();
+    return documents.filter(row => !q || [row.name, row.kind, row.folder_name || "", row.mime_type].some(v => v.toLowerCase().includes(q)));
+  }, [documents, documentQuery]);
+  const filteredObjects = useMemo(() => {
+    const q = objectQuery.trim().toLowerCase();
+    return objects.filter(row => !q || [row.key, row.action, row.contentType || "", row.matchedDocument?.name || ""].some(v => v.toLowerCase().includes(q)));
+  }, [objects, objectQuery]);
+  const systemIssue = Boolean(overviewError || overview?.storageError || overview?.databaseError || storageListError || documentListError);
+  const usage = storage ? Math.min(100, Math.max(0, storage.freeUsagePercent)) : 0;
+
+  return <div className="bm-admin">
+    <style>{`
+      .bm-admin{--bm-ink:#202923;--bm-muted:#78847c;--bm-line:#e7ece8;--bm-panel:#fff;--bm-soft:#f6f8f6;--bm-green:#27835c;--bm-green-soft:#eaf5ee;--bm-orange:#d58b43;--bm-red:#b94e42;color:var(--bm-ink);display:grid;gap:18px;font-size:13px}
+      .bm-admin [data-theme="dark"] &{--bm-ink:#e8eee9;--bm-muted:#a2ada5;--bm-line:#344139;--bm-panel:#202923;--bm-soft:#28332c;--bm-green:#72c397;--bm-green-soft:#263d30;--bm-orange:#e2ad70;--bm-red:#ef9387}
+      .bm-admin *{box-sizing:border-box}
+      .bm-admin button,.bm-admin input,.bm-admin select{font:inherit}
+      .bm-admin .bm-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:4px 0 2px}
+      .bm-admin .bm-kicker{font-size:10px;font-weight:750;letter-spacing:1.2px;color:var(--bm-green);text-transform:uppercase}
+      .bm-admin h2{font-size:26px;line-height:1.25;letter-spacing:-.7px;margin:5px 0 4px;font-weight:750}
+      .bm-admin .bm-hero p{margin:0;color:var(--bm-muted);font-size:12px}
+      .bm-admin .bm-hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .bm-admin .bm-updated{font-size:11px;color:var(--bm-muted)}
+      .bm-admin .bm-button{border:1px solid var(--bm-line);background:var(--bm-panel);color:var(--bm-ink);border-radius:9px;padding:9px 13px;font-weight:650;font-size:12px;cursor:pointer}
+      .bm-admin .bm-button:hover{border-color:#9bbba5;background:var(--bm-soft)}
+      .bm-admin .bm-button:disabled{opacity:.55;cursor:wait}
+      .bm-admin .bm-status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bm-line);background:var(--bm-panel);border-radius:99px;padding:6px 10px;font-size:11px;font-weight:650}
+      .bm-admin .bm-dot{width:7px;height:7px;border-radius:50%;background:var(--bm-green)}
+      .bm-admin .bm-status.warn .bm-dot{background:var(--bm-orange)}
+      .bm-admin .bm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+      .bm-admin .bm-metric,.bm-admin .bm-panel{background:var(--bm-panel);border:1px solid var(--bm-line);border-radius:13px;min-width:0}
+      .bm-admin .bm-metric{padding:15px 16px;min-height:116px;display:flex;flex-direction:column;gap:7px}
+      .bm-admin .bm-metric-top{display:flex;align-items:center;gap:9px}
+      .bm-admin .bm-metric-icon{width:28px;height:28px;border-radius:8px;background:var(--bm-green-soft);color:var(--bm-green);display:grid;place-items:center;font-size:14px;font-weight:800}
+      .bm-admin .bm-metric-icon.orange{background:#fbf1e6;color:#b87935}.bm-admin .bm-metric-icon.gray{background:var(--bm-soft);color:var(--bm-muted)}.bm-admin .bm-metric-icon.red{background:#faeeec;color:var(--bm-red)}
+      .bm-admin .bm-metric-label{font-size:11px;color:var(--bm-muted);font-weight:650}
+      .bm-admin .bm-metric-value{font-size:24px;line-height:1.2;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+      .bm-admin .bm-metric-detail{font-size:10px;color:var(--bm-muted)}
+      .bm-admin .bm-panel{padding:17px}
+      .bm-admin .bm-section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+      .bm-admin .bm-section-head h3{margin:0;font-size:14px;font-weight:750;letter-spacing:-.15px}
+      .bm-admin .bm-section-head p{margin:4px 0 0;font-size:11px;color:var(--bm-muted)}
+      .bm-admin .bm-grid-main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:14px}
+      .bm-admin .bm-storage-total{font-size:25px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+      .bm-admin .bm-storage-meta{font-size:11px;color:var(--bm-muted);margin-top:4px}
+      .bm-admin .bm-progress{height:11px;background:var(--bm-soft);border-radius:99px;overflow:hidden;margin:15px 0 9px}
+      .bm-admin .bm-progress span{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#398e67,#77b78b)}
+      .bm-admin .bm-progress-labels{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--bm-muted);font-size:10px}
+      .bm-admin .bm-note{margin:12px 0 0;padding:9px 10px;border-radius:8px;background:var(--bm-soft);color:var(--bm-muted);font-size:10px;line-height:1.6}
+      .bm-admin .bm-breakdown{display:grid;gap:11px}
+      .bm-admin .bm-bar-row{padding:0 0 10px;border-bottom:1px solid var(--bm-line)}
+      .bm-admin .bm-bar-row:last-child{padding-bottom:0;border-bottom:0}
+      .bm-admin .bm-bar-copy{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px}
+      .bm-admin .bm-bar-copy span{display:flex;align-items:center;gap:8px;font-weight:650;min-width:0}
+      .bm-admin .bm-bar-copy small{font-size:10px;color:var(--bm-muted);font-weight:400;white-space:nowrap}
+      .bm-admin .bm-bar-copy strong{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+      .bm-admin .bm-track{height:6px;background:var(--bm-soft);border-radius:99px;overflow:hidden;margin-top:7px}
+      .bm-admin .bm-track span{height:100%;display:block;background:#78a98a;border-radius:99px}
+      .bm-admin .bm-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+      .bm-admin .bm-table-wrap{overflow-x:auto}
+      .bm-admin table{width:100%;border-collapse:collapse;min-width:540px;font-size:11px}
+      .bm-admin th{text-align:left;color:var(--bm-muted);font-size:10px;font-weight:700;background:var(--bm-soft);white-space:nowrap}
+      .bm-admin th,.bm-admin td{padding:10px 9px;border-bottom:1px solid var(--bm-line);vertical-align:middle}
+      .bm-admin tbody tr:last-child td{border-bottom:0}
+      .bm-admin tbody tr:hover{background:var(--bm-soft)}
+      .bm-admin .bm-file-name{font-weight:700;max-width:300px;overflow-wrap:anywhere}
+      .bm-admin .bm-subline{display:block;color:var(--bm-muted);font-size:10px;font-weight:400;margin-top:3px}
+      .bm-admin .bm-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;overflow-wrap:anywhere}
+      .bm-admin .bm-pill{display:inline-flex;border-radius:99px;padding:4px 7px;background:var(--bm-soft);color:var(--bm-muted);font-size:10px;white-space:nowrap}
+      .bm-admin .bm-pill.good{background:var(--bm-green-soft);color:var(--bm-green)}
+      .bm-admin .bm-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .bm-admin .bm-search{width:min(100%,250px);border:1px solid var(--bm-line);background:var(--bm-panel);color:var(--bm-ink);border-radius:8px;padding:8px 10px;outline:none;font-size:11px}
+      .bm-admin .bm-search:focus{border-color:#83ae91;box-shadow:0 0 0 3px #6fa78120}
+      .bm-admin .bm-select{border:1px solid var(--bm-line);background:var(--bm-panel);color:var(--bm-ink);border-radius:8px;padding:8px;font-size:11px}
+      .bm-admin .bm-empty{padding:20px 12px;text-align:center;color:var(--bm-muted);font-size:11px;background:var(--bm-soft);border-radius:9px}
+      .bm-admin .bm-error{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #e7c7c0;background:#fff8f6;color:#803f35;border-radius:10px}
+      .bm-admin .bm-error-icon{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:grid;place-items:center;background:#f4dfda;font-weight:800}
+      .bm-admin .bm-error strong{font-size:12px}.bm-admin .bm-error p{margin:3px 0 0;font-size:11px;overflow-wrap:anywhere}
+      .bm-admin .bm-insight-list{display:grid;gap:0}
+      .bm-admin .bm-insight{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bm-line);font-size:11px}
+      .bm-admin .bm-insight:last-child{border-bottom:0;padding-bottom:0}
+      .bm-admin .bm-insight span{color:var(--bm-muted)}
+      .bm-admin .bm-footer{border-top:1px solid var(--bm-line);padding-top:12px;color:var(--bm-muted);font-size:10px;line-height:1.6}
+      .bm-admin .bm-loading{padding:15px;border:1px dashed var(--bm-line);border-radius:10px;color:var(--bm-muted);font-size:12px}
+      @media(max-width:760px){.bm-admin .bm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.bm-admin .bm-grid-main{grid-template-columns:1fr}.bm-admin .bm-two-col{grid-template-columns:1fr}.bm-admin .bm-panel{padding:14px}.bm-admin h2{font-size:23px}}
+      @media(max-width:420px){.bm-admin .bm-metric{padding:12px;min-height:108px}.bm-admin .bm-metric-value{font-size:21px}.bm-admin .bm-hero-actions{width:100%;justify-content:space-between}}
+    `}</style>
+
+    <header className="bm-hero">
       <div>
-        <div style={{...muted,fontSize:10,letterSpacing:1,fontWeight:650}}>OWNER · SYSTEM HEALTH</div>
-        <h2 style={{margin:"3px 0",fontSize:22,fontWeight:650}}>ภาพรวมระบบ</h2>
-        <p style={{...muted,margin:0,fontSize:12}}>ข้อมูลจริงจาก Backblaze B2 และ Cloudflare D1 · อัปเดต {date(overview?.measuredAt)}</p>
+        <div className="bm-kicker">Backupmilky / Owner dashboard</div>
+        <h2>ภาพรวมระบบ</h2>
+        <p>สถานะพื้นที่จัดเก็บ ทะเบียนไฟล์ และการทำงานของระบบ</p>
       </div>
-      <button style={buttonStyle} onClick={()=>void loadAll(true)} disabled={loading||refreshing}>{refreshing?"กำลังอัปเดต…":"↻ รีเฟรชข้อมูล"}</button>
+      <div className="bm-hero-actions">
+        <span className={"bm-status " + (systemIssue ? "warn" : "")}><i className="bm-dot" />{loading ? "กำลังตรวจสอบระบบ" : systemIssue ? "มีบางบริการต้องตรวจสอบ" : "เชื่อมต่อข้อมูลแล้ว"}</span>
+        <span className="bm-updated">อัปเดต {date(overview?.measuredAt)}</span>
+        <button className="bm-button" onClick={() => void loadAll(true)} disabled={loading || refreshing}>{refreshing ? "กำลังอัปเดต…" : "↻ รีเฟรช"}</button>
+      </div>
     </header>
 
-    {overviewError && formatError("โหลดภาพรวมไม่สำเร็จ",overviewError)}
-    {overview?.storageError && formatError("Backblaze B2 อ่านข้อมูลพื้นที่ไม่ได้",overview.storageError)}
-    {overview?.databaseError && formatError("Cloudflare D1 อ่านข้อมูลไม่ได้",overview.databaseError)}
-    {loading && !overview && <div style={panel}>กำลังอ่านข้อมูลจริงจาก B2 และ D1…</div>}
+    {overviewError && <ErrorBox title="โหลดภาพรวมไม่สำเร็จ" message={overviewError} />}
+    {overview?.storageError && <ErrorBox title="Backblaze B2 อ่านข้อมูลพื้นที่ไม่ได้" message={overview.storageError} />}
+    {overview?.databaseError && <ErrorBox title="Cloudflare D1 อ่านข้อมูลไม่ได้" message={overview.databaseError} />}
+    {loading && !overview && <div className="bm-loading">กำลังอ่านข้อมูลจริงจาก Backblaze B2 และ Cloudflare D1…</div>}
 
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(165px,1fr))",gap:10}}>
-      <Metric label="พื้นที่ใช้ใน B2" value={s?bytes(s.usedBytes):"—"} detail={s?s.bucketName:"B2 ยังไม่พร้อม"}/>
-      <Metric label="B2 · Upload versions" value={s?number(s.fileVersions):"—"} detail={s?number(s.uniqueFileNames)+" ชื่อ Object ไม่ซ้ำ":"ไม่มีข้อมูลจาก B2"}/>
-      <Metric label="ไฟล์ปัจจุบันใน D1" value={d?number(t?.active):"—"} detail={d?bytes(t?.active_bytes)+" รวมขนาดไฟล์":"ไม่มีข้อมูลจาก D1"}/>
-      <Metric label="ไฟล์ในถังขยะ" value={d?number(t?.trashed):"—"} detail={d?bytes(t?.trash_bytes)+" รอการจัดการ":"ไม่มีข้อมูลจาก D1"}/>
-      <Metric label="โฟลเดอร์" value={d?number(d.folders.length):"—"} detail={d?number(t?.total)+" ระเบียนทั้งหมด":"ไม่มีข้อมูลจาก D1"}/>
+    <div className="bm-metrics">
+      <Metric label="พื้นที่ใช้ใน B2" value={storage ? bytes(storage.usedBytes) : "—"} detail={storage?.bucketName || "ยังไม่มีข้อมูลจาก B2"} icon="▤" />
+      <Metric label="B2 · File versions" value={storage ? number(storage.fileVersions) : "—"} detail={storage ? number(storage.uniqueFileNames) + " ชื่อ Object ไม่ซ้ำ" : "ยังไม่มีข้อมูลจาก B2"} icon="◫" tone="orange" />
+      <Metric label="ไฟล์ที่ใช้งานใน D1" value={database ? number(totals?.active) : "—"} detail={database ? bytes(totals?.active_bytes) + " ขนาดรวม" : "ยังไม่มีข้อมูลจาก D1"} icon="▧" />
+      <Metric label="ไฟล์ในถังขยะ" value={database ? number(totals?.trashed) : "—"} detail={database ? bytes(totals?.trash_bytes) + " ขนาดที่รอจัดการ" : "ยังไม่มีข้อมูลจาก D1"} icon="⌑" tone="gray" />
     </div>
 
-    <section style={panel}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12,flexWrap:"wrap"}}>
-        <div><h3 style={sectionTitle}>พื้นที่จัดเก็บ Backblaze B2</h3><div style={{...muted,fontSize:11}}>Bucket: {s?.bucketName||"—"} · นับรวม upload versions ที่ยังเก็บอยู่</div></div>
-        <strong style={{fontSize:17}}>{s?number(s.freeUsagePercent)+"%":"—"}</strong>
-      </div>
-      <div style={{height:9,background:"var(--line)",borderRadius:20,overflow:"hidden",marginTop:13}}>
-        {s&&<div style={{height:"100%",width:Math.min(100,Math.max(0,s.freeUsagePercent))+"%",background:"var(--accent)",borderRadius:20}}/>}
-      </div>
-      <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:8,fontSize:11,...muted}}>
-        <span>ใช้ไป {s?bytes(s.usedBytes):"—"}</span><span>เพดานอ้างอิงในระบบ {s?bytes(s.freeLimitBytes):"—"}</span><span>เหลือ {s?bytes(s.freeRemainingBytes):"—"}</span>
-      </div>
-      <p style={{...muted,fontSize:10,margin:"10px 0 0"}}>เพดาน 10 GB เป็นค่าอ้างอิงที่ตั้งไว้ใน Dashboard ไม่ใช่การยืนยันโควตาของ Backblaze</p>
-      {s&&<div style={{display:"flex",gap:16,flexWrap:"wrap",fontSize:11,marginTop:10}}><span>Version records: <strong>{number(s.versionRecords)}</strong></span><span>Hide markers: <strong>{number(s.hiddenMarkers)}</strong></span><span>ไฟล์ไม่ซ้ำ: <strong>{number(s.uniqueFileNames)}</strong></span></div>}
-    </section>
-
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:12}}>
-      <section style={panel}>
-        <h3 style={sectionTitle}>สัดส่วนตามชนิดไฟล์</h3>
-        {d?.kinds.length?d.kinds.map(row=><BarRow key={row.kind} label={row.kind} count={row.files} bytesValue={row.bytes} total={t?.active_bytes||0}/>):<p style={{...muted,fontSize:12}}>{d?"ยังไม่มีไฟล์ปัจจุบัน":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
-      </section>
-      <section style={panel}>
-        <h3 style={sectionTitle}>นามสกุลไฟล์</h3>
-        {d?.extensions.length?d.extensions.slice(0,10).map(row=><BarRow key={row.extension} label={"."+row.extension} count={row.files} bytesValue={row.bytes} total={t?.all_bytes||0}/>):<p style={{...muted,fontSize:12}}>{d?"ยังไม่มีข้อมูลนามสกุล":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
-      </section>
-      <section style={panel}>
-        <h3 style={sectionTitle}>โฟลเดอร์</h3>
-        {d?.folders.length?d.folders.map(row=><BarRow key={row.id} label={row.name} count={row.files} bytesValue={row.bytes} total={t?.active_bytes||0}/>):<p style={{...muted,fontSize:12}}>{d?"ยังไม่มีโฟลเดอร์":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
-      </section>
+    <div className="bm-grid-main">
+      <Section title="พื้นที่จัดเก็บ Backblaze B2" subtitle={"Bucket: " + (storage?.bucketName || "—")}>
+        {storage ? <>
+          <div className="bm-storage-total">{bytes(storage.usedBytes)}</div>
+          <div className="bm-storage-meta">พื้นที่ใช้งานจาก Object versions ที่อ่านได้</div>
+          <div className="bm-progress"><span style={{ width: usage + "%" }} /></div>
+          <div className="bm-progress-labels"><span>ใช้ไป {percent(storage.freeUsagePercent)}</span><span>เพดานอ้างอิง {bytes(storage.freeLimitBytes)}</span></div>
+          <div className="bm-note">เพดาน {bytes(storage.freeLimitBytes)} เป็นค่าอ้างอิงที่ตั้งไว้ใน Dashboard ไม่ใช่การยืนยันโควตาจริงจาก Backblaze</div>
+        </> : <Empty>{overview?.storageError ? "ไม่สามารถอ่านข้อมูลพื้นที่จัดเก็บได้" : "ยังไม่มีข้อมูลพื้นที่จัดเก็บ"}</Empty>}
+      </Section>
+      <Section title="สรุปทะเบียน D1" subtitle="ตัวเลขจาก metadata ในฐานข้อมูล">
+        {database ? <div className="bm-insight-list">
+          <div className="bm-insight"><span>ระเบียนไฟล์ทั้งหมด</span><strong>{number(totals?.total)}</strong></div>
+          <div className="bm-insight"><span>ไฟล์ที่ใช้งาน</span><strong>{number(totals?.active)}</strong></div>
+          <div className="bm-insight"><span>ไฟล์ในถังขยะ</span><strong>{number(totals?.trashed)}</strong></div>
+          <div className="bm-insight"><span>ขนาดเฉลี่ยต่อไฟล์</span><strong>{bytes(totals?.average_bytes)}</strong></div>
+          <div className="bm-insight"><span>ไฟล์ที่ใหญ่ที่สุด</span><strong>{bytes(totals?.largest_bytes)}</strong></div>
+          <div className="bm-insight"><span>จำนวนโฟลเดอร์</span><strong>{number(database.folders.length)}</strong></div>
+        </div> : <Empty>{overview?.databaseError ? "ไม่สามารถอ่านทะเบียน D1 ได้" : "ยังไม่มีข้อมูลทะเบียน"}</Empty>}
+      </Section>
     </div>
 
-    <section style={panel}>
-      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><h3 style={sectionTitle}>ไฟล์ที่ใช้พื้นที่มากที่สุด</h3><small style={muted}>จากทะเบียน D1 · แสดง 10 อันดับแรกจากผลค้น 50 ไฟล์</small></div>
-      {d?.largest.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:520}}><thead><tr>{["ชื่อไฟล์","โฟลเดอร์","ขนาด"].map(x=><th key={x} style={{textAlign:"left",padding:"8px 6px",borderBottom:"1px solid var(--line)",...muted}}>{x}</th>)}</tr></thead><tbody>{d.largest.slice(0,10).map(row=><tr key={row.id}><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}><strong>{row.name}</strong><small style={{display:"block",...muted}}>{row.kind}</small></td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}>{row.folder_name||"ไม่อยู่ในโฟลเดอร์"}</td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)",whiteSpace:"nowrap"}}>{bytes(row.size_bytes)}</td></tr>)}</tbody></table></div>:<p style={{...muted,fontSize:12}}>{d?"ไม่มีไฟล์ในทะเบียน":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
-    </section>
-
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:12}}>
-      <section style={panel}>
-        <h3 style={sectionTitle}>ไฟล์ซ้ำจาก SHA-256</h3>
-        <p style={{...muted,fontSize:11,marginTop:-5}}>ตรวจเฉพาะไฟล์ปัจจุบันใน D1 · ไม่ดำเนินการลบอัตโนมัติ</p>
-        {d?.duplicates.length?d.duplicates.slice(0,8).map(row=><div key={row.sha256} style={{padding:"8px 0",borderBottom:"1px solid var(--line)"}}><strong>{number(row.copies)} สำเนา · {bytes(row.bytes)}</strong><div style={{fontSize:11,...muted,wordBreak:"break-word"}}>{row.names}</div></div>):<p style={{...muted,fontSize:12}}>{d?"ไม่พบไฟล์ซ้ำ":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
-      </section>
-      <section style={panel}>
-        <h3 style={sectionTitle}>สถานะงานลบถาวร</h3>
-        {d?.deleteQueue?<><Metric label="รอประมวลผล" value={number(d.deleteQueue.pending)} detail={number(d.deleteQueue.attempts)+" ครั้งที่พยายาม"}/><p style={{fontSize:11,...muted}}>รายการเก่าสุด: {date(d.deleteQueue.oldest_created_at)}</p>{d.deleteQueue.last_error&&<p style={{fontSize:11,color:"#b45e4c",wordBreak:"break-word"}}>{d.deleteQueue.last_error}</p>}</>:<p style={{fontSize:12,...muted}}>{d?"ฐานข้อมูลชุดนี้ไม่มีตารางคิวลบถาวร จึงไม่มีตัวเลขให้รายงาน":"ข้อมูล D1 ยังไม่พร้อม"}</p>}
-      </section>
+    <div className="bm-two-col">
+      <Section title="ชนิดไฟล์" subtitle="สัดส่วนตามประเภทไฟล์ปัจจุบัน">
+        {database?.kinds.length ? <div className="bm-breakdown">{database.kinds.map(row => <BarRow key={row.kind} label={row.kind} count={row.files} bytesValue={row.bytes} total={totals?.active_bytes || 0} />)}</div> : <Empty>{database ? "ยังไม่มีไฟล์ในทะเบียน" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
+      </Section>
+      <Section title="นามสกุลไฟล์" subtitle="แสดง 10 นามสกุลแรก เรียงตามข้อมูลที่ API ส่งมา">
+        {database?.extensions.length ? <div className="bm-breakdown">{database.extensions.slice(0, 10).map(row => <BarRow key={row.extension} label={"." + row.extension} count={row.files} bytesValue={row.bytes} total={totals?.all_bytes || 0} />)}</div> : <Empty>{database ? "ยังไม่มีข้อมูลนามสกุลไฟล์" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
+      </Section>
     </div>
 
-    <section style={panel}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12,flexWrap:"wrap"}}><h3 style={sectionTitle}>ไฟล์ล่าสุดในทะเบียน D1</h3><small style={muted}>20 รายการแรก เรียงตามเวลาแก้ไขล่าสุด</small></div>
-      {documentListError?formatError("อ่านทะเบียนไฟล์ D1 ไม่สำเร็จ",documentListError):documents.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:540}}><thead><tr>{["ไฟล์","ชนิด","ขนาด","อัปเดต"].map(x=><th key={x} style={{textAlign:"left",padding:"8px 6px",borderBottom:"1px solid var(--line)",...muted}}>{x}</th>)}</tr></thead><tbody>{documents.map(row=><tr key={row.id}><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}><strong>{row.name}</strong><small style={{display:"block",...muted}}>{row.deleted_at?"อยู่ในถังขยะ":row.folder_name||"ไม่มีโฟลเดอร์"}</small></td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}>{row.kind}</td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)",whiteSpace:"nowrap"}}>{bytes(row.size_bytes)}</td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)",whiteSpace:"nowrap"}}>{date(row.updated_at)}</td></tr>)}</tbody></table></div>:<p style={{...muted,fontSize:12}}>ไม่พบระเบียนไฟล์ใน D1</p>}
-    </section>
+    <div className="bm-two-col">
+      <Section title="โฟลเดอร์" subtitle="จำนวนไฟล์และพื้นที่ที่ใช้ในแต่ละโฟลเดอร์">
+        {database?.folders.length ? <div className="bm-breakdown">{database.folders.map(row => <BarRow key={row.id} label={row.name} count={row.files} bytesValue={row.bytes} total={totals?.active_bytes || 0} />)}</div> : <Empty>{database ? "ยังไม่มีโฟลเดอร์" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
+      </Section>
+      <Section title="ไฟล์ที่ใช้พื้นที่มากที่สุด" subtitle="10 อันดับแรกจากผลวิเคราะห์ D1 (สูงสุด 50 รายการ)">
+        {database?.largest.length ? <div className="bm-table-wrap"><table><thead><tr><th>ชื่อไฟล์</th><th>โฟลเดอร์</th><th>ขนาด</th></tr></thead><tbody>{database.largest.slice(0, 10).map(row => <tr key={row.id}><td><span className="bm-file-name">{row.name}</span><span className="bm-subline">{row.kind}</span></td><td>{row.folder_name || "ไม่อยู่ในโฟลเดอร์"}</td><td><strong>{bytes(row.size_bytes)}</strong></td></tr>)}</tbody></table></div> : <Empty>{database ? "ไม่มีไฟล์ในทะเบียน" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
+      </Section>
+    </div>
 
-    <section style={panel}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12,flexWrap:"wrap"}}><h3 style={sectionTitle}>รายการ Object จาก B2</h3><small style={muted}>อ่านจาก B2 จริง · 200 รายการแรก</small></div>
-      {storageListError?formatError("อ่านรายการ Object จาก B2 ไม่สำเร็จ",storageListError):objects.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:560}}><thead><tr>{["B2 Key","Action","ขนาด","D1 เชื่อมโยง"].map(x=><th key={x} style={{textAlign:"left",padding:"8px 6px",borderBottom:"1px solid var(--line)",...muted}}>{x}</th>)}</tr></thead><tbody>{objects.slice(0,20).map((row,i)=><tr key={row.fileId||row.key+":"+i}><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)",maxWidth:260,wordBreak:"break-all"}}><code>{row.key}</code></td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}>{row.action}</td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)",whiteSpace:"nowrap"}}>{bytes(row.sizeBytes)}</td><td style={{padding:"9px 6px",borderBottom:"1px solid var(--line)"}}>{row.matchedDocument?row.matchedDocument.name:"ไม่พบ D1 reference"}</td></tr>)}</tbody></table><p style={{fontSize:10,...muted,marginBottom:0}}>แสดง 20 รายการแรกจาก {number(objects.length)} รายการที่ดึงมาในหน้าแรกของ B2 · ไม่ใช่จำนวน Object ทั้ง bucket</p></div>:<p style={{...muted,fontSize:12}}>ไม่พบ Object ในหน้ารายการนี้</p>}
-      {s&&<div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:11,...muted,marginTop:12}}><span>Upload ในชุดนี้: {number(objectUploads.length)}</span><span>Hide markers ในชุดนี้: {number(objectHides.length)}</span><span>จำนวน version ทั้ง bucket: {number(s.versionRecords)}</span></div>}
-    </section>
+    <div className="bm-two-col">
+      <Section title="ไฟล์ซ้ำจาก SHA-256" subtitle="ตรวจจาก hash ของไฟล์ปัจจุบัน · ไม่มีการลบอัตโนมัติ">
+        {database?.duplicates.length ? <div className="bm-insight-list">{database.duplicates.slice(0, 10).map(row => <div className="bm-insight" key={row.sha256}><div><strong>{number(row.copies)} สำเนา · {bytes(row.bytes)}</strong><span className="bm-subline">{row.names}</span></div><span className="bm-pill">ซ้ำ</span></div>)}</div> : <Empty>{database ? "ไม่พบไฟล์ซ้ำ" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
+      </Section>
+      <Section title="คิวลบถาวร" subtitle="สถานะรายการที่รอระบบลบออกจากพื้นที่จัดเก็บ">
+        {database?.deleteQueue ? <div className="bm-insight-list">
+          <div className="bm-insight"><span>รอประมวลผล</span><strong>{number(database.deleteQueue.pending)}</strong></div>
+          <div className="bm-insight"><span>จำนวนครั้งที่พยายาม</span><strong>{number(database.deleteQueue.attempts)}</strong></div>
+          <div className="bm-insight"><span>รายการเก่าสุด</span><strong>{date(database.deleteQueue.oldest_created_at)}</strong></div>
+          {database.deleteQueue.last_error && <div className="bm-error"><span className="bm-error-icon">!</span><div><strong>ข้อผิดพลาดล่าสุด</strong><p>{database.deleteQueue.last_error}</p></div></div>}
+        </div> : <Empty>{database ? "ฐานข้อมูลนี้ไม่มีตารางคิวลบถาวร จึงไม่มีตัวเลขให้รายงาน" : "ข้อมูล D1 ยังไม่พร้อม"}</Empty>}
+      </Section>
+    </div>
 
-    <footer style={{fontSize:10,...muted,borderTop:"1px solid var(--line)",paddingTop:12}}>ข้อมูล B2 คือ object versions จริง · ข้อมูล D1 คือทะเบียน metadata จริง · Dashboard นี้เป็นแบบอ่านอย่างเดียว ไม่มีการลบ แก้ไข หรือย้ายไฟล์</footer>
-  </section>;
+    <Section title="ทะเบียนไฟล์ล่าสุด · D1" subtitle={"แสดง " + number(filteredDocuments.length) + " จาก " + number(documents.length) + " รายการที่โหลดมา"} action={<div className="bm-toolbar"><input className="bm-search" value={documentQuery} onChange={e => setDocumentQuery(e.target.value)} placeholder="ค้นชื่อไฟล์ / ชนิด / โฟลเดอร์" aria-label="ค้นหาไฟล์ในทะเบียน" /><select className="bm-select" value={documentLimit} onChange={e => setDocumentLimit(Number(e.target.value))} aria-label="จำนวนรายการ"><option value={10}>10 รายการ</option><option value={20}>20 รายการ</option></select></div>}>
+      {documentListError ? <ErrorBox title="อ่านทะเบียนไฟล์ D1 ไม่สำเร็จ" message={documentListError} /> : filteredDocuments.length ? <div className="bm-table-wrap"><table><thead><tr><th>ไฟล์</th><th>ประเภท</th><th>ขนาด</th><th>สถานะ</th><th>แก้ไขล่าสุด</th></tr></thead><tbody>{filteredDocuments.slice(0, documentLimit).map(row => <tr key={row.id}><td><span className="bm-file-name">{row.name}</span><span className="bm-subline">{row.folder_name || "ไม่มีโฟลเดอร์"}</span></td><td>{row.kind}</td><td>{bytes(row.size_bytes)}</td><td><span className={"bm-pill " + (row.deleted_at ? "" : "good")}>{row.deleted_at ? "ถังขยะ" : "ใช้งาน"}</span></td><td>{date(row.updated_at)}</td></tr>)}</tbody></table></div> : <Empty>{documents.length ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ไม่พบระเบียนไฟล์ใน D1"}</Empty>}
+    </Section>
+
+    <Section title="รายการ Object · Backblaze B2" subtitle={"แสดง " + number(filteredObjects.length) + " จาก " + number(objects.length) + " รายการในชุดข้อมูลที่โหลด (สูงสุด 200)"} action={<div className="bm-toolbar"><input className="bm-search" value={objectQuery} onChange={e => setObjectQuery(e.target.value)} placeholder="ค้น B2 key / action / ชื่อไฟล์" aria-label="ค้นหา Object ใน B2" /><select className="bm-select" value={objectLimit} onChange={e => setObjectLimit(Number(e.target.value))} aria-label="จำนวน Object"><option value={10}>10 รายการ</option><option value={20}>20 รายการ</option><option value={50}>50 รายการ</option></select></div>}>
+      {storageListError ? <ErrorBox title="อ่านรายการ Object จาก B2 ไม่สำเร็จ" message={storageListError} /> : filteredObjects.length ? <>
+        <div className="bm-table-wrap"><table><thead><tr><th>B2 Key</th><th>Action</th><th>ขนาด</th><th>D1 เชื่อมโยง</th><th>อัปโหลด</th></tr></thead><tbody>{filteredObjects.slice(0, objectLimit).map((row, i) => <tr key={row.fileId || row.key + ":" + i}><td><span className="bm-mono">{row.key}</span></td><td><span className={"bm-pill " + (row.action === "upload" ? "good" : "")}>{row.action}</span></td><td>{bytes(row.sizeBytes)}</td><td>{row.matchedDocument ? row.matchedDocument.name : <span className="bm-subline">ไม่พบ D1 reference</span>}</td><td>{row.uploadTimestamp ? date(row.uploadTimestamp) : "—"}</td></tr>)}</tbody></table></div>
+        <div className="bm-note">รายการนี้เป็นเพียงชุด Object ที่ API ส่งมาในหน้าแรก ไม่ใช่จำนวน Object ทั้ง bucket · Upload ในชุดนี้ {number(objectUploads.length)} · Hide markers {number(objectHides.length)} · Version records ทั้ง bucket {number(storage?.versionRecords)}</div>
+      </> : <Empty>{objects.length ? "ไม่พบ Object ที่ตรงกับคำค้น" : "ไม่พบ Object ในรายการนี้"}</Empty>}
+    </Section>
+
+    <footer className="bm-footer">ข้อมูล B2 คือ Object versions ที่อ่านได้จาก Backblaze · ข้อมูล D1 คือทะเบียน metadata ไม่ใช่ขนาดไฟล์ฐานข้อมูล · หน้านี้เป็นแบบอ่านอย่างเดียว ไม่มีการลบ แก้ไข หรือย้ายไฟล์</footer>
+  </div>;
 }
