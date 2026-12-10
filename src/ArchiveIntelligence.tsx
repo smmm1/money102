@@ -45,7 +45,14 @@ export default function ArchiveIntelligence() {
   const [analytics,setAnalytics] = useState<Analytics | null>(null);
   const [storage,setStorage] = useState<Storage | null>(null);
   const [storageError,setStorageError] = useState("");
-  const [shares,setShares] = useState<Share[]>([]);\n  const [uploadRequests,setUploadRequests] = useState<UploadRequest[]>([]);\n  const [folders,setFolders] = useState<Folder[]>([]);\n  const [requestTitle,setRequestTitle] = useState("");\n  const [requestDescription,setRequestDescription] = useState("");\n  const [requestFolder,setRequestFolder] = useState("");\n  const [requestExpiry,setRequestExpiry] = useState("168");\n  const [createdUploadRequest,setCreatedUploadRequest] = useState<{url:string;expiresAt:string}|null>(null);
+  const [shares,setShares] = useState<Share[]>([]);
+  const [uploadRequests,setUploadRequests] = useState<UploadRequest[]>([]);
+  const [folders,setFolders] = useState<Folder[]>([]);
+  const [requestTitle,setRequestTitle] = useState("");
+  const [requestDescription,setRequestDescription] = useState("");
+  const [requestFolder,setRequestFolder] = useState("");
+  const [requestExpiry,setRequestExpiry] = useState("168");
+  const [createdUploadRequest,setCreatedUploadRequest] = useState<{url:string;expiresAt:string}|null>(null);
   const [documents,setDocuments] = useState<Doc[]>([]);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -71,7 +78,9 @@ export default function ArchiveIntelligence() {
       request<{tags:Tag[]}>("/api/archive/tags"),
       request<{activity:Activity[]}>("/api/archive/activity"),
       request<Analytics>("/api/archive/analytics"),
-      request<{shares:Share[]}>("/api/archive/shares"),\n      request<{requests:UploadRequest[]}>("/api/archive/upload-requests"),\n      request<{folders:Array<{id:string;name:string}>}>("/api/folders"),
+      request<{shares:Share[]}>("/api/archive/shares"),
+      request<{requests:UploadRequest[]}>("/api/archive/upload-requests"),
+      request<{folders:Array<{id:string;name:string}>}>("/api/folders"),
       request<{documents:Array<{id:string;name:string;kind:string;size:number;folderId:string|null}>}>("/api/documents?limit=500"),
       request<Storage>("/api/documents/storage")
         .then(data => ({ data, error: "" }))
@@ -82,7 +91,9 @@ export default function ArchiveIntelligence() {
     setAnalytics(analyticsData);
     setStorage(storageResult.data);
     setStorageError(storageResult.error);
-    setShares(shareData.shares || []);\n    setUploadRequests(uploadRequestData.requests || []);\n    setFolders(folderData.folders || []);
+    setShares(shareData.shares || []);
+    setUploadRequests(uploadRequestData.requests || []);
+    setFolders(folderData.folders || []);
     setDocuments((docData.documents || []).map(d=>({id:d.id,name:d.name,kind:d.kind,size_bytes:d.size,folder_id:d.folderId})));
   },[base,token,request]);
 
@@ -181,7 +192,8 @@ export default function ArchiveIntelligence() {
     catch(e){setError(e instanceof Error?e.message:"เปลี่ยนสถานะคำขอไม่สำเร็จ");}
     finally{setBusy(false);}
   };
-\n  const activeDocs = useMemo(()=>documents,[documents]);
+
+  const activeDocs = useMemo(()=>documents,[documents]);
   const storageDifference = storage && analytics ? storage.usedBytes - analytics.summary.bytes : null;
   return <main className="archive-intelligence" style={{minHeight:"100vh",background:"var(--papra-bg,#f6f6f3)",color:"var(--papra-text,#292d29)",padding:"28px clamp(16px,4vw,56px) 64px"}}>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",maxWidth:1180,margin:"0 auto 28px"}}>
