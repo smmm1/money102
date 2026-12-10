@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { toast, Toaster } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
 import {
@@ -614,6 +614,7 @@ export default function DocumentArchive() {
     : 0;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
       <header className="papra-top">
         <div className="papra-brand" aria-label="คลังเอกสาร"><span className="papra-brand-mark" aria-hidden="true">▤</span></div>
@@ -806,7 +807,7 @@ export default function DocumentArchive() {
                 <span className="papra-muted papra-date-cell">{dateLabel(doc.updatedAt)}</span>
                 <span className="papra-muted papra-size-cell">{formatDocumentSize(doc.size)}</span>
               </article>)}
-              {documents.loading && <div className="papra-empty"><strong>กำลังโหลดเอกสาร…</strong></div>}
+              {documents.loading && <div className="papra-loading-list" role="status" aria-label="กำลังโหลดเอกสาร">{Array.from({ length: 5 }, (_, index) => <div className="papra-skeleton-row" key={index}><i /><i /><i /><i /><i /></div>)}</div>}
               {!documents.loading && visible.length === 0 && <div className="papra-empty"><strong>ไม่พบเอกสาร</strong><p>ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรืออัปโหลดไฟล์ใหม่</p><button type="button" className="papra-button papra-primary" onClick={() => fileInput.current?.click()}>＋ อัปโหลดเอกสาร</button></div>}
             </section>
           </>}
@@ -831,11 +832,11 @@ export default function DocumentArchive() {
         </nav>
       </div>
 
-      {dragActive && <div className="papra-drop-overlay"><div><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเพิ่มเอกสาร</p></div></div>}
-      {uploadOpen && <div className="papra-modal-backdrop" onClick={() => { if (!uploading) setUploadOpen(false); }}><section className="papra-modal papra-upload-modal" role="dialog" aria-modal="true" aria-labelledby="papra-upload-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-upload-title">อัปโหลดเอกสาร</h2><p>เลือกหลายไฟล์และติดตามสถานะการอัปโหลด</p></div><button type="button" onClick={() => setUploadOpen(false)} disabled={uploading}>×</button></header><UploadDashboard apiBase={apiBase} token={token} initialFiles={uploadFiles} onUploadingChange={setUploading} onUploaded={async (count, hasFailures) => { if (count > 0) await documents.refresh(); if (hasFailures) { setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์ แต่ยังมีไฟล์ที่ไม่สำเร็จ"); return; } setUploadOpen(false); setUploadFiles([]); setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์"); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }} /></section></div>}
+      <AnimatePresence>{dragActive && <motion.div className="papra-drop-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }}><motion.div initial={{ y: 8, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 4, scale: 0.99 }} transition={{ duration: 0.16 }}><strong>วางไฟล์เพื่ออัปโหลด</strong><p>ปล่อยไฟล์ที่นี่เพื่อเพิ่มเอกสาร</p></motion.div></motion.div>}</AnimatePresence>
+      <AnimatePresence>{uploadOpen && <motion.div className="papra-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={() => { if (!uploading) setUploadOpen(false); }}><motion.section className="papra-modal papra-upload-modal" initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.99 }} transition={{ duration: 0.18, ease: "easeOut" }} role="dialog" aria-modal="true" aria-labelledby="papra-upload-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-upload-title">อัปโหลดเอกสาร</h2><p>เลือกหลายไฟล์และติดตามสถานะการอัปโหลด</p></div><button type="button" onClick={() => setUploadOpen(false)} disabled={uploading}>×</button></header><UploadDashboard apiBase={apiBase} token={token} initialFiles={uploadFiles} onUploadingChange={setUploading} onUploaded={async (count, hasFailures) => { if (count > 0) await documents.refresh(); if (hasFailures) { setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์ แต่ยังมีไฟล์ที่ไม่สำเร็จ"); return; } setUploadOpen(false); setUploadFiles([]); setNotice("อัปโหลดสำเร็จ " + count + " ไฟล์"); setKind("ทั้งหมด"); setQuery(""); setSort("ใหม่ล่าสุด"); setSection("ล่าสุด"); }} /></motion.section></motion.div>}</AnimatePresence>
       {accountOpen && user && <AccountPanel user={user} token={sessionStorage.getItem(SESSION_STORAGE_KEY) || ""} onClose={() => setAccountOpen(false)} onLogout={() => { setAccountOpen(false); void logout(); }} />}
 
-      {selected && <><button type="button" className="papra-drawer-scrim" onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด" /><aside className="papra-drawer" role="dialog" aria-modal="true" aria-label="รายละเอียดเอกสาร">
+      <AnimatePresence>{selected && <><motion.button type="button" className="papra-drawer-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด" /><motion.aside className="papra-drawer" initial={{ x: 28, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 24, opacity: 0 }} transition={{ type: "spring", stiffness: 360, damping: 34 }} role="dialog" aria-modal="true" aria-label="รายละเอียดเอกสาร">
         <header><div><small>DOCUMENT PREVIEW</small><h2>{selected.name}</h2></div><button type="button" onClick={() => setSelected(null)} aria-label="ปิด">×</button></header>
         <div className="papra-preview-body">
           {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && (selected.kind === "รูปภาพ" || /\.(?:heic|heif)$/i.test(selected.name)) ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} cacheKey={`${selected.id}:${selected.updatedAt}:${selected.sha256}`} /> : previewPdfSource ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewPdfSource.url} headers={previewPdfSource.headers} /></Suspense> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl && (selected.mimeType.startsWith("audio/") || selected.mimeType.startsWith("video/")) ? <MediaPreview src={previewUrl} mimeType={selected.mimeType} name={selected.name} /> : previewUrl ? <div className="papra-preview-message"><strong>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับรูปแบบนี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดูด้วยโปรแกรมที่รองรับ</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
@@ -860,7 +861,7 @@ export default function DocumentArchive() {
           {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, selected.id])]); else void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
           {previewPdfSource ? <button type="button" className="papra-button papra-primary" onClick={() => void (async () => { try { const blob = await documents.openContentBlob(selected.id); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = selected.name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1500); } catch (cause) { setPreviewError(cause instanceof Error ? cause.message : "ดาวน์โหลดไฟล์ไม่สำเร็จ"); } })()}>ดาวน์โหลด</button> : previewUrl && <a className="papra-button papra-primary" href={previewUrl} download={selected.name}>ดาวน์โหลด</a>}
         </div>
-      </aside></>}
+      </motion.aside></>}</AnimatePresence>
 
       {bulkMoveOpen && <div className="papra-modal-backdrop" onClick={() => { if (!documents.busy) setBulkMoveOpen(false); }}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-bulk-move-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-bulk-move-title">ย้ายไฟล์ที่เลือก</h2><p>{selectedVisible.length} รายการ · เลือกโฟลเดอร์ปลายทาง</p></div><button type="button" onClick={() => setBulkMoveOpen(false)}>×</button></header><label>ปลายทาง<select value={bulkMoveFolderId} onChange={(event) => setBulkMoveFolderId(event.target.value)}><option value="">ไม่จัดหมวดหมู่</option>{documents.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name} · {folderCount(folder.id)} ไฟล์</option>)}</select></label>{bulkMoveError && <p className="papra-form-error">{bulkMoveError}</p>}<footer><button type="button" className="papra-button" onClick={() => setBulkMoveOpen(false)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveBulkMove()} disabled={documents.busy}>ย้าย {selectedVisible.length} ไฟล์</button></footer></section></div>}
 
@@ -872,5 +873,6 @@ export default function DocumentArchive() {
 
       <Toaster position="bottom-center" duration={3000} closeButton theme={darkMode ? "dark" : "light"} />
     </div>
+    </MotionConfig>
   );
 }
