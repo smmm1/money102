@@ -1,0 +1,104 @@
+import { useEffect } from "react";
+
+const pageNames: Record<string, string> = {
+  "/": "คลังเอกสาร",
+  "/intelligence": "เครื่องมือคลัง",
+  "/assistant": "AI Assistant",
+  "/backoffice": "จัดการระบบ",
+};
+
+function showNotice(message: string) {
+  let notice = document.getElementById("bm-web-notice");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "bm-web-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    document.body.appendChild(notice);
+  }
+  notice.textContent = message;
+  notice.classList.add("is-visible");
+  window.setTimeout(() => notice?.classList.remove("is-visible"), 2800);
+}
+
+export default function WebPolish() {
+  useEffect(() => {
+    const updateTitle = () => {
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
+      const heading = document.querySelector("h1")?.textContent?.trim();
+      const page = pageNames[path] || (path.startsWith("/share/") ? "แชร์เอกสาร" : path.startsWith("/request/") ? "ส่งไฟล์" : "คลังเอกสาร");
+      document.title = heading ? `${heading} — Backupmilky` : `${page} — Backupmilky`;
+    };
+    updateTitle();
+    const titleObserver = new MutationObserver(updateTitle);
+    titleObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    window.addEventListener("popstate", updateTitle);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      if (event.key === "Escape") {
+        document.querySelector<HTMLElement>('[role="dialog"] button[aria-label*="ปิด"], [role="dialog"] button[title*="ปิด"], .papra-preview-close, .papra-modal-backdrop button')?.click();
+      }
+      if (!typing && event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const search = document.querySelector<HTMLInputElement>(".papra-search input, input[placeholder*='ค้นหา'], input[aria-label*='ค้นหา']");
+        if (search) { event.preventDefault(); search.focus(); }
+      }
+      if (!typing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        const search = document.querySelector<HTMLInputElement>(".papra-search input, input[placeholder*='ค้นหา'], input[aria-label*='ค้นหา']");
+        if (search) { event.preventDefault(); search.focus(); }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    const online = () => showNotice("กลับมาเชื่อมต่ออินเทอร์เน็ตแล้ว");
+    const offline = () => showNotice("ขณะนี้อินเทอร์เน็ตขาดการเชื่อมต่อ");
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+
+    let scrollButton = document.getElementById("bm-scroll-top") as HTMLButtonElement | null;
+    if (!scrollButton) {
+      scrollButton = document.createElement("button");
+      scrollButton.id = "bm-scroll-top";
+      scrollButton.type = "button";
+      scrollButton.textContent = "↑";
+      scrollButton.setAttribute("aria-label", "กลับไปด้านบน");
+      scrollButton.title = "กลับไปด้านบน";
+      scrollButton.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+      document.body.appendChild(scrollButton);
+    }
+    const onScroll = () => scrollButton?.classList.toggle("is-visible", window.scrollY > 500);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    const dragEnter = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes("Files")) document.documentElement.classList.add("bm-file-dragging");
+    };
+    const dragLeave = (event: DragEvent) => {
+      if (!event.relatedTarget || (event.relatedTarget as Node).nodeType === 9) document.documentElement.classList.remove("bm-file-dragging");
+    };
+    const drop = () => document.documentElement.classList.remove("bm-file-dragging");
+    window.addEventListener("dragenter", dragEnter);
+    window.addEventListener("dragleave", dragLeave);
+    window.addEventListener("drop", drop);
+
+    if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+
+    return () => {
+      titleObserver.disconnect();
+      window.removeEventListener("popstate", updateTitle);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("dragenter", dragEnter);
+      window.removeEventListener("dragleave", dragLeave);
+      window.removeEventListener("drop", drop);
+      scrollButton?.remove();
+    };
+  }, []);
+
+  return null;
+}
