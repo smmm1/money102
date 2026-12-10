@@ -663,11 +663,6 @@ export default function DocumentArchive() {
               <button type="button" className="papra-folder-edit" onClick={(event) => { event.stopPropagation(); openFolderDialog(folder); }} aria-label={"ตั้งค่า " + folder.name}>···</button>
             </div>)}
           </div>
-          <div className="papra-sidebar-section">
-            <div className="papra-sidebar-heading">เครื่องมือ</div>
-            <a href="/assistant" className="papra-nav-item" style={{ textDecoration: "none" }} aria-label="เปิด AI ผู้ช่วยเอกสาร" title="AI ผู้ช่วยเอกสาร"><span className="papra-nav-icon" aria-hidden="true">✦</span><span className="papra-nav-label">AI ผู้ช่วยเอกสาร</span></a>
-            <a href="/intelligence" className="papra-nav-item" style={{ textDecoration: "none" }} aria-label="เปิดเครื่องมือจัดการคลัง" title="เครื่องมือจัดการคลัง"><span className="papra-nav-icon" aria-hidden="true">⌘</span><span className="papra-nav-label">เครื่องมือจัดการคลัง</span></a>
-          </div>
           <div className="papra-sidebar-bottom">
             <div className="papra-user"><span className="papra-avatar">{user.email.slice(0, 1).toUpperCase()}</span><span><strong>{user.email}</strong><small>บัญชีส่วนตัว</small></span><button type="button" onClick={() => void logout()}>ออก</button></div>
           </div>
