@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
 
 type AdminDocument = {
@@ -56,7 +56,7 @@ function Metric({ label, value, detail, icon, tone = "neutral" }: { label: strin
     <span className="bm-metric-detail">{detail}</span>
   </article>;
 }
-function Section({ title, subtitle, action, children, className = "" }: { title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Section({ title, subtitle, action, children, className = "" }: { title: string; subtitle?: string; action?: ReactNode; children: React.ReactNode; className?: string }) {
   return <section className={"bm-panel " + className}>
     <div className="bm-section-head"><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>{action}</div>
     {children}
@@ -139,7 +139,7 @@ export default function BackofficeStorage() {
   return <div className="bm-admin">
     <style>{`
       .bm-admin{--bm-ink:#202923;--bm-muted:#78847c;--bm-line:#e7ece8;--bm-panel:#fff;--bm-soft:#f6f8f6;--bm-green:#27835c;--bm-green-soft:#eaf5ee;--bm-orange:#d58b43;--bm-red:#b94e42;color:var(--bm-ink);display:grid;gap:18px;font-size:13px}
-      .bm-admin [data-theme="dark"] &{--bm-ink:#e8eee9;--bm-muted:#a2ada5;--bm-line:#344139;--bm-panel:#202923;--bm-soft:#28332c;--bm-green:#72c397;--bm-green-soft:#263d30;--bm-orange:#e2ad70;--bm-red:#ef9387}
+      .papra-app[data-theme="dark"] .bm-admin{--bm-ink:#e8eee9;--bm-muted:#a2ada5;--bm-line:#344139;--bm-panel:#202923;--bm-soft:#28332c;--bm-green:#72c397;--bm-green-soft:#263d30;--bm-orange:#e2ad70;--bm-red:#ef9387}
       .bm-admin *{box-sizing:border-box}
       .bm-admin button,.bm-admin input,.bm-admin select{font:inherit}
       .bm-admin .bm-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:4px 0 2px}
@@ -171,7 +171,7 @@ export default function BackofficeStorage() {
       .bm-admin .bm-storage-total{font-size:25px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
       .bm-admin .bm-storage-meta{font-size:11px;color:var(--bm-muted);margin-top:4px}
       .bm-admin .bm-progress{height:11px;background:var(--bm-soft);border-radius:99px;overflow:hidden;margin:15px 0 9px}
-      .bm-admin .bm-progress span{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#398e67,#77b78b)}
+      .bm-admin .bm-progress span{height:100%;display:block;border-radius:99px;background:#559b70}
       .bm-admin .bm-progress-labels{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--bm-muted);font-size:10px}
       .bm-admin .bm-note{margin:12px 0 0;padding:9px 10px;border-radius:8px;background:var(--bm-soft);color:var(--bm-muted);font-size:10px;line-height:1.6}
       .bm-admin .bm-breakdown{display:grid;gap:11px}
