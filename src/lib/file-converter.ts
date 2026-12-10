@@ -16,7 +16,7 @@ const textExtensions = new Set(["txt", "md", "json", "log", "yaml", "yml", "ini"
 
 export function getExportOptions(filename: string): ExportFormat[] {
   const ext = extensionOf(filename);
-  const options: ExportFormat[] = [{ extension: ext || "bin", label: "ไฟล์ต้นฉบับ", description: "ดาวน์โหลดรูปแบบเดิม" }];
+  const options: ExportFormat[] = [{ extension: "original", label: "ต้นฉบับ", description: "ดาวน์โหลดรูปแบบเดิม" }];
   const add = (...formats: ExportFormat[]) => options.push(...formats);
   const imageFormats = [
     { extension: "png", label: "PNG", description: "ภาพคุณภาพสูง" },
@@ -56,7 +56,7 @@ export function getExportOptions(filename: string): ExportFormat[] {
 export async function convertDocument(blob: Blob, filename: string, targetExtension: string): Promise<{ blob: Blob; filename: string }> {
   const sourceExtension = extensionOf(filename);
   const target = targetExtension.toLowerCase();
-  if (!target || target === sourceExtension || (sourceExtension === "jpeg" && target === "jpg")) {
+  if (!target || target === "original" || target === sourceExtension || (sourceExtension === "jpeg" && target === "jpg")) {
     return { blob, filename };
   }
 
@@ -174,7 +174,7 @@ async function decodeImage(source: Blob, extension: string): Promise<Blob> {
   }
 }
 
-function formatCell(cell: ExcelJS.Cell): string {
+function formatCell(cell: { value: unknown; text: string }): string {
   if (cell.value == null) return "";
   if (cell.text !== "") return cell.text;
   const value = cell.value;
