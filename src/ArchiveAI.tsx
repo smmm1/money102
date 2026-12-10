@@ -280,7 +280,23 @@ export default function ArchiveAI() {
       </section>}
       {tab==="compare" && <section style={{display:"grid",gap:14}}>
         <article style={panel}><h2 style={{marginTop:0}}>เปรียบเทียบเอกสาร 2 ฉบับ</h2><p style={{opacity:.68}}>ต้องจัดทำดัชนีข้อความของทั้งสองไฟล์ก่อน ระบบจะหาข้อความที่เพิ่ม ลบ และเปลี่ยนแปลง</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:10}}>{selectDoc(compareA,setCompareA,"เอกสารฉบับ A")}{selectDoc(compareB,setCompareB,"เอกสารฉบับ B")}</div><button style={{...primaryStyle,marginTop:12}} disabled={busy||!compareA||!compareB||compareA===compareB} onClick={()=>void compare()}>เปรียบเทียบเอกสาร</button></article>
-        {comparison && <article style={panel}><h3 style={{marginTop:0}}>ผลการเปรียบเทียบ</h3><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13,lineHeight:1.6}}>{JSON.stringify(comparison,null,2)}</pre></article>}
+        {comparison && <article style={panel}>
+          <h3 style={{marginTop:0}}>ผลการเปรียบเทียบ</h3>
+          {typeof comparison.summary === "string" && <p style={{lineHeight:1.7}}>{comparison.summary}</p>}
+          {Array.isArray(comparison.changes) ? comparison.changes.map((raw,index) => {
+            const change = raw as {section?:string;changeType?:string;before?:string|null;after?:string|null;importance?:string};
+            const added = change.changeType === "added";
+            const removed = change.changeType === "removed";
+            const label = added ? "เพิ่มเข้ามา" : removed ? "ถูกลบ" : change.changeType === "changed" ? "มีการเปลี่ยนแปลง" : "เหมือนเดิม";
+            const tone = added ? "#287447" : removed ? "#a33c32" : change.changeType === "changed" ? "#9a681c" : "#647067";
+            return <div key={index} style={{borderTop:"1px solid var(--papra-border,#e7e9e4)",padding:"13px 0",display:"grid",gap:8}}>
+              <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><strong>{change.section || "ส่วนที่เปรียบเทียบ"}</strong><span style={{fontSize:12,fontWeight:700,color:tone,background:tone+"18",padding:"4px 8px",borderRadius:999}}>{label}</span>{change.importance && <small style={{opacity:.6}}>ความสำคัญ: {change.importance}</small>}</div>
+              {change.before && <div style={{padding:10,borderRadius:8,background:"#a33c3210",borderLeft:"3px solid #a33c32",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#a33c32",fontWeight:700}}>เดิม</small><div>{change.before}</div></div>}
+              {change.after && <div style={{padding:10,borderRadius:8,background:"#28744710",borderLeft:"3px solid #287447",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#287447",fontWeight:700}}>ใหม่</small><div>{change.after}</div></div>}
+            </div>;
+          }) : <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13}}>{JSON.stringify(comparison,null,2)}</pre>}
+          {Array.isArray(comparison.warnings) && comparison.warnings.length > 0 && <div style={{marginTop:12,padding:12,borderRadius:10,background:"var(--papra-bg,#f6f6f3)"}}><strong>ข้อควรตรวจสอบ</strong><ul>{comparison.warnings.map((warning,index)=><li key={index}>{String(warning)}</li>)}</ul></div>}
+        </article>}
       </section>}
       {tab==="map" && <section style={{display:"grid",gap:14}}>
         <article style={panel}><h2 style={{marginTop:0}}>เชื่อมโยงเอกสาร</h2><p style={{opacity:.68}}>สร้างความสัมพันธ์ระหว่างเอกสาร เช่น ใบเสนอราคา → ใบแจ้งหนี้ → ใบเสร็จ โดยไม่ย้ายหรือรวมไฟล์ต้นฉบับ</p><div style={{display:"grid",gap:9}}>{selectDoc(sourceId,setSourceId,"เอกสารต้นทาง")}{selectDoc(targetId,setTargetId,"เอกสารปลายทาง")}<select value={relationType} onChange={e=>setRelationType(e.target.value)} style={inputStyle}><option>เกี่ยวข้องกับ</option><option>ใบเสนอราคา → ใบแจ้งหนี้</option><option>ใบแจ้งหนี้ → ใบเสร็จ</option><option>สัญญา → เอกสารแนบ</option><option>ฉบับแก้ไขของ</option><option>หลักฐานการชำระเงินของ</option></select><input value={relationNotes} onChange={e=>setRelationNotes(e.target.value)} placeholder="หมายเหตุ (ไม่บังคับ)" style={inputStyle}/><button style={primaryStyle} disabled={busy||!sourceId||!targetId||sourceId===targetId} onClick={()=>void addRelationship()}>＋ บันทึกความสัมพันธ์</button></div></article>
