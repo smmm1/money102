@@ -87,6 +87,7 @@ export default function ArchiveIntelligence() {
   const [createdUploadRequest, setCreatedUploadRequest] = useState<{ url: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
@@ -117,6 +118,7 @@ export default function ArchiveIntelligence() {
       setActivity(activityData.activity || []);
       setUploadRequests(uploadRequestData.requests || []);
       setFolders(folderData.folders || []);
+      setLoaded(true);
     } finally {
       setRefreshing(false);
     }
@@ -242,7 +244,9 @@ export default function ArchiveIntelligence() {
             </div>
             <div className="archive-activity-card-v2">
               <div className="archive-card-title-v2"><div><h3>บันทึกกิจกรรม</h3><p>รายการล่าสุดจะแสดงอยู่ด้านบน</p></div><span>{activity.length.toLocaleString("th-TH")} รายการ</span></div>
-              {activityGroups.length ? (
+              {!loaded ? (
+                <div className="archive-activity-empty-v2"><span>◷</span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานล่าสุด"}</p></div>
+              ) : activityGroups.length ? (
                 <div className="archive-activity-groups-v2">
                   {activityGroups.map(([day, items]) => (
                     <section className="archive-activity-day-v2" key={day}>
@@ -304,7 +308,9 @@ export default function ArchiveIntelligence() {
               <article className="archive-share-list-card-v2">
                 <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">YOUR LINKS</span><h3>ลิงก์รับไฟล์ของคุณ</h3><p>จัดการลิงก์ที่สร้างไว้และตรวจสอบไฟล์ที่ได้รับ</p></div><span className="archive-share-total-v2">{uploadRequests.length.toLocaleString("th-TH")}</span></div>
                 <div className="archive-share-summary-v2"><span><i className="is-open" />เปิดรับอยู่ <strong>{activeRequestCount}</strong></span><span><i className="is-total" />ทั้งหมด <strong>{uploadRequests.length}</strong></span></div>
-                {uploadRequests.length ? (
+                {!loaded ? (
+                  <div className="archive-share-empty-v2"><span>↙</span><strong>{error ? "โหลดรายการลิงก์ไม่สำเร็จ" : "กำลังโหลดรายการลิงก์…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังตรวจสอบลิงก์รับไฟล์ของคุณ"}</p></div>
+                ) : uploadRequests.length ? (
                   <div className="archive-share-list-v2">
                     {uploadRequests.map(item => {
                       const expired = new Date(item.expires_at).getTime() <= Date.now();
