@@ -143,9 +143,9 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
         (SELECT GROUP_CONCAT(t.name, ', ') FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id AND t.owner_id=ti.owner_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id) AS tags
       FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id
       WHERE d.owner_id=? AND d.deleted_at IS NULL AND
-        (d.name LIKE ? ESCAPE '\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\' COLLATE NOCASE))
+        (d.name LIKE ? ESCAPE '\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\' COLLATE NOCASE) OR EXISTS (SELECT 1 FROM document_folder_items fi JOIN document_folders f ON f.id=fi.folder_id AND f.owner_id=fi.owner_id WHERE fi.document_id=d.id AND fi.owner_id=d.owner_id AND f.name LIKE ? ESCAPE '\' COLLATE NOCASE))
       ORDER BY d.updated_at DESC LIMIT 100
-    `).bind(user.id,like,like,like,like,like).all();
+    `).bind(user.id,like,like,like,like,like,like).all();
     return json(request,env,{results:rows.results || [],query:q});
   }
 
