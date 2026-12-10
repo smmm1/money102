@@ -15,7 +15,7 @@ function dateTime(value: string) {
 function device(agent: string | null) {
   if (!agent) return "ไม่ทราบอุปกรณ์";
   const type = /Android|iPhone|iPad|Mobile/i.test(agent) ? "มือถือ" : "คอมพิวเตอร์";
-  const browser = /Edg\\//.test(agent) ? "Edge" : /Chrome\\//.test(agent) ? "Chrome" : /Firefox\\//.test(agent) ? "Firefox" : /Safari\\//.test(agent) ? "Safari" : "Browser";
+  const browser = agent.includes("Edg/") ? "Edge" : agent.includes("Chrome/") ? "Chrome" : agent.includes("Firefox/") ? "Firefox" : agent.includes("Safari/") ? "Safari" : "Browser";
   return type + " · " + browser;
 }
 function eventName(action: string) {
