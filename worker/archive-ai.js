@@ -138,7 +138,7 @@ function parseJson(text) {
 }
 
 async function getOwnedDocument(db, ownerId, id) {
-  return db.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.created_at,d.updated_at,COALESCE(si.extracted_text,'') AS extracted_text FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.id=? AND d.owner_id=? AND d.deleted_at IS NULL").bind(id, ownerId).first();
+  return db.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.created_at,d.updated_at,COALESCE(si.extracted_text,'') AS extracted_text FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id AND si.indexed_at>=d.updated_at WHERE d.id=? AND d.owner_id=? AND d.deleted_at IS NULL").bind(id, ownerId).first();
 }
 
 async function loadDocumentParts(request, env, doc) {
@@ -169,7 +169,7 @@ export async function handleArchiveAIRequest(request, env, user) {
   const now = new Date().toISOString();
 
   if (path === "/api/archive/ai/status" && request.method === "GET") {
-    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,CASE WHEN si.document_id IS NULL THEN 0 ELSE 1 END AS indexed FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 500").bind(user.id).all();
+    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,CASE WHEN si.document_id IS NULL OR si.indexed_at<d.updated_at THEN 0 ELSE 1 END AS indexed FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 500").bind(user.id).all();
     const documents = rows.results || [];
     return json(request, env, { totalDocuments: documents.length, indexedDocuments: documents.filter(doc => Number(doc.indexed) === 1).length, indexedIds: documents.filter(doc => Number(doc.indexed) === 1).map(doc => doc.id), documents });
   }
@@ -180,7 +180,7 @@ export async function handleArchiveAIRequest(request, env, user) {
     const queryTokens = tokens(query);
     const scoreSql = queryTokens.length ? queryTokens.map(() => "(CASE WHEN instr(lower(d.name),?)>0 THEN 10 ELSE 0 END + CASE WHEN instr(replace(lower(COALESCE(si.extracted_text,'')),',',''),?)>0 THEN 3 ELSE 0 END + CASE WHEN instr(replace(lower(COALESCE(ai.data_json,'')),',',''),?)>0 THEN 5 ELSE 0 END)").join(" + ") : "0";
     const scoreBindings = queryTokens.flatMap(token => [token, token, token]);
-    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.updated_at,SUBSTR(COALESCE(si.extracted_text,''),1,16000) AS extracted_text,SUBSTR(COALESCE(ai.data_json,''),1,8000) AS ai_extraction,(" + scoreSql + ") AS match_score FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id LEFT JOIN document_ai_extractions ai ON ai.document_id=d.id AND ai.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY match_score DESC,d.updated_at DESC LIMIT 300").bind(...scoreBindings,user.id).all();
+    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.updated_at,SUBSTR(COALESCE(si.extracted_text,''),1,16000) AS extracted_text,SUBSTR(COALESCE(ai.data_json,''),1,8000) AS ai_extraction,(" + scoreSql + ") AS match_score FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id AND si.indexed_at>=d.updated_at LEFT JOIN document_ai_extractions ai ON ai.document_id=d.id AND ai.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY match_score DESC,d.updated_at DESC LIMIT 300").bind(...scoreBindings,user.id).all();
     const all = rows.results || [];
     const ranked = all.map(doc => ({ doc, score: scoreDocument(doc, queryTokens) })).sort((a,b) => b.score-a.score || String(b.doc.updated_at).localeCompare(String(a.doc.updated_at)));
     const selected = ranked.filter(item => item.score > 0).slice(0, 6).map(item => item.doc);
