@@ -114,12 +114,20 @@ async function callGemini(request, env, contents, generationConfig = {}, systemI
   const authorization = request.headers.get("Authorization") || "";
   let response;
   try {
-    const aiRequest = new Request("https://money102-api/api/ai/generate", {
-      method: "POST",
-      headers: { "Authorization": authorization, "Content-Type": "application/json" },
-      body: JSON.stringify({ contents, generationConfig, systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 4000) }] } }),
-    });
-    response = env.AI_SERVICE?.fetch ? await env.AI_SERVICE.fetch(aiRequest) : await fetch(authUrl + "/api/ai/generate", aiRequest);
+    const requestBody = JSON.stringify({ contents, generationConfig, systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 4000) }] } });
+    if (env.AI_SERVICE?.fetch) {
+      response = await env.AI_SERVICE.fetch(new Request("https://money102-api/api/ai/generate", {
+        method: "POST",
+        headers: { "Authorization": authorization, "Content-Type": "application/json" },
+        body: requestBody,
+      }));
+    } else {
+      response = await fetch(authUrl + "/api/ai/generate", {
+        method: "POST",
+        headers: { "Authorization": authorization, "Content-Type": "application/json" },
+        body: requestBody,
+      });
+    }
   } catch (error) {
     console.error("archive_ai_upstream_fetch_failed", { host: new URL(authUrl).host, name: error?.name || "Error" });
     throw Object.assign(new Error("เชื่อมต่อ AI Worker ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อระหว่างระบบ"), { status: 502, code: "AI_WORKER_FETCH_FAILED" });
