@@ -733,11 +733,25 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
   await env.DB.prepare("DELETE FROM document_upload_limits WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run().catch(() => {});
   if (!b2Ready(env)) return { skipped: true, purged: 0 };
   const now = new Date().toISOString();
-  const rows = await env.DB.prepare("SELECT id, owner_id, storage_key FROM documents WHERE deleted_at IS NOT NULL AND purge_at IS NOT NULL AND purge_at <= ? ORDER BY purge_at ASC LIMIT ?").bind(now, Math.min(Math.max(batchSize, 1), 500)).all();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS document_permanent_delete_queue (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, storage_key TEXT NOT NULL, created_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT)").run();
+  const queued = await env.DB.prepare("SELECT id, storage_key FROM document_permanent_delete_queue ORDER BY created_at ASC LIMIT ?").bind(Math.min(Math.max(batchSize, 1), 500)).all();
   let purged = 0;
+  for (const row of queued.results || []) {
+    try {
+      await deleteStoredObject(env, row.storage_key);
+      await env.DB.prepare("DELETE FROM document_permanent_delete_queue WHERE id=?").bind(row.id).run();
+      purged += 1;
+    } catch (error) {
+      const detail = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+      await env.DB.prepare("UPDATE document_permanent_delete_queue SET attempts=attempts+1,last_error=? WHERE id=?").bind(detail,row.id).run().catch(() => {});
+      console.error("permanent B2 cleanup retry failed", row.id, detail);
+    }
+  }
+  const rows = await env.DB.prepare("SELECT id, owner_id, storage_key FROM documents WHERE deleted_at IS NOT NULL AND purge_at IS NOT NULL AND purge_at <= ? ORDER BY purge_at ASC LIMIT ?").bind(now, Math.min(Math.max(batchSize, 1), 500)).all();
   for (const row of rows.results || []) {
     try {
       await deleteStoredObject(env, row.storage_key);
+      await env.DB.prepare("DELETE FROM document_folder_items WHERE document_id=? AND owner_id=?").bind(row.id,row.owner_id).run();
       await env.DB.prepare("DELETE FROM documents WHERE id = ? AND owner_id = ? AND deleted_at IS NOT NULL AND purge_at <= ?").bind(row.id, row.owner_id, now).run();
       purged += 1;
     } catch (error) { console.error("document purge failed", row.id, error); }
@@ -1012,9 +1026,24 @@ async function handleDocumentRequest(request, env, user) {
 
   if (action === "permanent" && request.method === "DELETE") {
     if (!row.deleted_at) return responseJson(request, env, { error: "ต้องย้ายเอกสารไปถังขยะก่อนลบถาวร" }, 409);
-    await deleteStoredObject(env, row.storage_key);
-    await db.prepare("DELETE FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NOT NULL").bind(id, user.id).run();
-    return responseJson(request, env, { ok: true });
+    // Make the document unreachable from every library listing before touching B2.
+    // A B2 API hiccup must never resurrect a permanently deleted document.
+    await db.prepare("CREATE TABLE IF NOT EXISTS document_permanent_delete_queue (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, storage_key TEXT NOT NULL, created_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT)").run();
+    await db.prepare("INSERT OR IGNORE INTO document_permanent_delete_queue(id,owner_id,storage_key,created_at) VALUES(?,?,?,?)").bind(id,user.id,row.storage_key,now).run();
+    await db.prepare("DELETE FROM document_folder_items WHERE document_id=? AND owner_id=?").bind(id,user.id).run();
+    await db.prepare("DELETE FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NOT NULL").bind(id,user.id).run();
+    const stillExists = await db.prepare("SELECT id FROM documents WHERE id=? AND owner_id=?").bind(id,user.id).first();
+    if (stillExists) return responseJson(request, env, { error: "ลบรายการออกจากคลังไม่สำเร็จ กรุณาลองอีกครั้ง" }, 500);
+    try {
+      await deleteStoredObject(env, row.storage_key);
+      await db.prepare("DELETE FROM document_permanent_delete_queue WHERE id=?").bind(id).run();
+      return responseJson(request, env, { ok: true, storageCleanupPending: false });
+    } catch (error) {
+      const detail = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+      await db.prepare("UPDATE document_permanent_delete_queue SET attempts=attempts+1,last_error=? WHERE id=?").bind(detail,id).run().catch(() => {});
+      console.error("permanent B2 cleanup queued", { requestId, id, error: detail });
+      return responseJson(request, env, { ok: true, storageCleanupPending: true, message: "นำไฟล์ออกจากคลังแล้ว แต่ B2 ยังลบไม่สำเร็จ ระบบจะลองลบซ้ำอัตโนมัติ" });
+    }
   }
 
   if (!action && request.method === "PATCH") {
