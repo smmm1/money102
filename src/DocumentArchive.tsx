@@ -218,6 +218,13 @@ export default function DocumentArchive() {
     | { type: "folder"; folder: FolderRecord; x: number; y: number }
     | null
   >(null);
+  const [shareTarget, setShareTarget] = useState<DocumentRecord | null>(null);
+  const [shareExpiry, setShareExpiry] = useState("24");
+  const [sharePassword, setSharePassword] = useState("");
+  const [shareAllowDownload, setShareAllowDownload] = useState(true);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareLink, setShareLink] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [shareError, setShareError] = useState("");
   useEffect(() => { try { localStorage.setItem("backupmilky.view-mode", viewMode); } catch {} }, [viewMode]);
   useEffect(() => {
     if (!contextMenu) return;
@@ -527,12 +534,22 @@ export default function DocumentArchive() {
       setExporting(false);
     }
   };
-  const runFileContextAction = async (action: "open" | "pin" | "rename" | "move" | "download" | "trash" | "restore" | "permanent", doc: DocumentRecord) => {
+  const runFileContextAction = async (action: "open" | "pin" | "rename" | "move" | "download" | "share" | "trash" | "restore" | "permanent", doc: DocumentRecord) => {
     setContextMenu(null);
     if (action === "open") { setSelected(doc); return; }
     if (action === "rename") { setRenameTarget(doc); setRenameValue(doc.name); return; }
     if (action === "move") { openMoveDialog(doc); return; }
     if (action === "download") { await downloadDocument(doc); return; }
+    if (action === "share") {
+      if (doc.id.startsWith("sample-")) { setNotice("ไฟล์ตัวอย่างยังสร้างลิงก์แชร์ไม่ได้ กรุณาเลือกไฟล์ที่อัปโหลดเข้าคลัง"); return; }
+      setShareTarget(doc);
+      setShareExpiry("24");
+      setSharePassword("");
+      setShareAllowDownload(true);
+      setShareLink(null);
+      setShareError("");
+      return;
+    }
     if (action === "pin") {
       if (doc.id.startsWith("sample-")) setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]);
       else await doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว");
@@ -555,6 +572,31 @@ export default function DocumentArchive() {
       else await doAction(() => documents.deletePermanently(doc.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
     }
   };
+  const createShareLink = async () => {
+    if (!shareTarget || shareBusy) return;
+    if (sharePassword && sharePassword.length < 8) { setShareError("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร"); return; }
+    setShareBusy(true);
+    setShareError("");
+    setShareLink(null);
+    try {
+      const response = await fetch(apiBase + "/api/archive/shares", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: shareTarget.id, expiresInHours: Number(shareExpiry), password: sharePassword, allowDownload: shareAllowDownload }),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.share?.url) throw new Error(payload.error || "สร้างลิงก์แชร์ไม่สำเร็จ");
+      setShareLink({ url: payload.share.url, expiresAt: payload.share.expiresAt });
+      setSharePassword("");
+      setNotice("สร้างลิงก์แชร์แล้ว");
+    } catch (cause) {
+      setShareError(cause instanceof Error ? cause.message : "สร้างลิงก์แชร์ไม่สำเร็จ");
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
   const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const selectVisible = (checked: boolean) => setSelectedIds((current) => checked ? [...new Set([...current, ...visible.map((doc) => doc.id)])] : current.filter((id) => !visible.some((doc) => doc.id === id)));
   const runBulkAction = async (action: "pin" | "trash" | "restore" | "permanent") => {
@@ -970,7 +1012,7 @@ export default function DocumentArchive() {
                 <span>ชื่อไฟล์</span><span>พื้นที่</span><span>วันที่</span><span className="papra-size-heading">ขนาด</span>
               </div>
               <div className={"papra-file-collection is-" + viewMode}>
-                {visible.map((doc) => <article className={"papra-table-row papra-reference-row papra-file-tile " + (selectedIds.includes(doc.id) ? "is-selected" : "")} key={doc.id} onContextMenu={(event) => showFileContextMenu(event, doc)} onClick={() => setSelected(doc)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(doc); } if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) showFileContextMenu(event as unknown as React.MouseEvent, doc); }}>
+                {visible.map((doc) => <article className={"papra-table-row papra-reference-row papra-file-tile " + (selectedIds.includes(doc.id) ? "is-selected" : "")} key={doc.id} onContextMenu={(event) => showFileContextMenu(event, doc)} onClick={() => setSelected(doc)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelected(doc); } if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) openContextMenuAt(event as unknown as React.MouseEvent, doc, "file"); }}>
                   <span className="papra-type-cell">
                     <input type="checkbox" aria-label={"เลือก " + doc.name} checked={selectedIds.includes(doc.id)} onClick={(event) => event.stopPropagation()} onChange={() => toggleSelected(doc.id)} />
                     <span className={"papra-ext-label " + kindColor(doc.kind)}>{(doc.name.split(".").pop() || "FILE").toUpperCase()}</span>
@@ -1079,6 +1121,22 @@ export default function DocumentArchive() {
 
       {folderDialog && <div className="papra-modal-backdrop" onClick={() => { if (!documents.busy) setFolderDialog(false); }}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-folder-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-folder-title">{folderEditId ? "ตั้งค่าโฟลเดอร์" : "สร้างโฟลเดอร์"}</h2><p>จัดระเบียบเอกสารของคุณ</p></div><button type="button" onClick={() => setFolderDialog(false)}>×</button></header><label>ชื่อโฟลเดอร์<input autoFocus value={folderName} onChange={(event) => setFolderName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveFolder(); }} placeholder="ชื่อโฟลเดอร์" /></label><label>สีประจำโฟลเดอร์<div className="papra-color-choices">{["#78927B","#9AA889","#B49A75","#B98570","#8D9A91","#A4A19A","#7D8B83","#66796B"].map((color) => <button key={color} type="button" aria-label={color} className={folderColor === color ? "is-selected" : ""} style={{ background: color }} onClick={() => setFolderColor(color)} />)}</div></label><div className="papra-folder-icon-field"><span className="papra-folder-field-label">ไอคอนประจำโฟลเดอร์</span><div className="papra-folder-icon-picker" role="group" aria-label="เลือกไอคอนโฟลเดอร์">{folderIconOptions.map((option) => <button key={option.value} type="button" className={folderIcon === option.value ? "is-selected" : ""} aria-pressed={folderIcon === option.value} onClick={() => setFolderIcon(option.value)}><FolderGlyph name={option.value} size={19} /><span>{option.label}</span></button>)}</div></div>{folderError && <p className="papra-form-error">{folderError}</p>}<footer>{folderEditId && <button type="button" className="papra-button papra-danger" onClick={() => void deleteFolderFromDialog()} disabled={documents.busy}>ลบโฟลเดอร์</button>}<button type="button" className="papra-button" onClick={() => setFolderDialog(false)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveFolder()} disabled={!folderName.trim() || documents.busy}>บันทึก</button></footer></section></div>}
 
+      {shareTarget && <div className="papra-modal-backdrop" onClick={() => { if (!shareBusy) setShareTarget(null); }}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-share-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-share-title">สร้างลิงก์แชร์ไฟล์</h2><p title={shareTarget.name}>{shareTarget.name}</p></div><button type="button" onClick={() => setShareTarget(null)} disabled={shareBusy}>×</button></header>
+        {!shareLink ? <>
+          <label>ลิงก์ใช้งานได้<select value={shareExpiry} onChange={(event) => setShareExpiry(event.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
+          <label>รหัสผ่าน (ไม่บังคับ)<input type="password" autoComplete="new-password" value={sharePassword} onChange={(event) => setSharePassword(event.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" /></label>
+          <label className="papra-checkbox-row"><input type="checkbox" checked={shareAllowDownload} onChange={(event) => setShareAllowDownload(event.target.checked)} /> อนุญาตให้ผู้รับดาวน์โหลดไฟล์</label>
+          {shareError && <p className="papra-form-error" role="alert">{shareError}</p>}
+          <footer><button type="button" className="papra-button" onClick={() => setShareTarget(null)} disabled={shareBusy}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void createShareLink()} disabled={shareBusy}>{shareBusy ? "กำลังสร้างลิงก์…" : "สร้างลิงก์"}</button></footer>
+        </> : <>
+          <p role="status" style={{ color: "#47734e" }}>สร้างลิงก์เรียบร้อย · หมดอายุ {new Date(shareLink.expiresAt).toLocaleString("th-TH")}</p>
+          <label>ลิงก์สำหรับส่งต่อ<input readOnly value={shareLink.url} onFocus={(event) => event.currentTarget.select()} /></label>
+          {sharePassword && <small>ตั้งรหัสผ่านไว้แล้ว โปรดส่งรหัสผ่านให้ผู้รับแยกจากลิงก์</small>}
+          <footer><button type="button" className="papra-button" onClick={() => setShareTarget(null)}>ปิด</button><button type="button" className="papra-button papra-primary" onClick={() => { void navigator.clipboard.writeText(shareLink.url).then(() => setNotice("คัดลอกลิงก์แล้ว")).catch(() => setShareError("คัดลอกอัตโนมัติไม่ได้ กรุณาเลือกและคัดลอกลิงก์")); }}>คัดลอกลิงก์</button></footer>
+          {shareError && <p className="papra-form-error" role="alert">{shareError}</p>}
+        </>}
+      </section></div>}
+
       {renameTarget && <div className="papra-modal-backdrop" onClick={() => setRenameTarget(null)}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-rename-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-rename-title">เปลี่ยนชื่อเอกสาร</h2><p>ชื่อใหม่จะแสดงในคลังเอกสาร</p></div><button type="button" onClick={() => setRenameTarget(null)}>×</button></header><label>ชื่อไฟล์<input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /></label><footer><button type="button" className="papra-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></footer></section></div>}
 
       {contextMenu && <><button type="button" className="papra-context-dismiss" aria-label="ปิดเมนูคำสั่ง" onClick={() => setContextMenu(null)} /><div className="papra-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} role="menu" aria-label="คำสั่งเพิ่มเติม">
@@ -1090,6 +1148,7 @@ export default function DocumentArchive() {
             <button type="button" role="menuitem" onClick={() => void runFileContextAction("rename", contextMenu.doc)} disabled={contextMenu.doc.id.startsWith("sample-")}>เปลี่ยนชื่อ</button>
             <button type="button" role="menuitem" onClick={() => void runFileContextAction("move", contextMenu.doc)}>ย้ายโฟลเดอร์</button>
             <button type="button" role="menuitem" onClick={() => void runFileContextAction("download", contextMenu.doc)}>ดาวน์โหลด</button>
+            {!contextMenu.doc.id.startsWith("sample-") && <button type="button" role="menuitem" onClick={() => void runFileContextAction("share", contextMenu.doc)}>สร้างลิงก์แชร์เพื่อดู / ดาวน์โหลด</button>}
             <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("trash", contextMenu.doc)}>ย้ายไปถังขยะ</button>
           </>}
           {section === "ถังขยะ" && <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("permanent", contextMenu.doc)}>ลบถาวรจาก B2</button>}
