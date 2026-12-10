@@ -812,6 +812,7 @@ export default function DocumentArchive() {
           <div className="papra-sidebar-section">
             <div className="papra-sidebar-heading">คลังเอกสาร</div>
             {navItems.map((item) => <button key={item.label} type="button" className={section === item.label ? "papra-nav-item is-active" : "papra-nav-item"} onClick={() => { setSection(item.label); setActiveFolderId(null); setKind("ทั้งหมด"); setQuery(""); setMobileMenu(false); }} aria-label={item.title} title={item.title}><span className="papra-nav-icon" aria-hidden="true">{item.icon}</span><span className="papra-nav-label">{item.title}</span><small>{item.count}</small></button>)}
+            <a className="papra-nav-item" href="/intelligence" style={{textDecoration:"none"}} title="ค้นหาเชิงลึก กิจกรรม พื้นที่จัดเก็บ และแชร์ไฟล์"><span className="papra-nav-icon" aria-hidden="true">⌘</span><span className="papra-nav-label">เครื่องมือคลัง</span><small>↗</small></a>
           </div>
           <div className="papra-sidebar-section">
             <div className="papra-sidebar-heading">ประเภทไฟล์</div>
