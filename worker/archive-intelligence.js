@@ -274,9 +274,21 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   }
 
   if (path === "/api/archive/activity" && request.method === "GET") {
-    const limit = Math.min(200,Math.max(1,Number(url.searchParams.get("limit") || 100)));
-    const rows = await db.prepare("SELECT id,document_id,document_name,action,details_json,created_at FROM document_activity WHERE owner_id=? ORDER BY created_at DESC LIMIT ?").bind(user.id,limit).all();
-    return json(request,env,{activity:(rows.results || []).map(row=>({...row,details:JSON.parse(row.details_json || "{}")}))});
+    const requestedLimit = Number(url.searchParams.get("limit") || 1000);
+    const limit = Number.isInteger(requestedLimit) ? Math.min(1000,Math.max(1,requestedLimit)) : 1000;
+    const requestedDays = Number(url.searchParams.get("timelineDays") || 365);
+    const timelineDays = Number.isInteger(requestedDays) ? Math.min(730,Math.max(1,requestedDays)) : 365;
+    const since = new Date(Date.now()-timelineDays*86400000).toISOString();
+    const [rows,timelineRows] = await Promise.all([
+      db.prepare("SELECT id,document_id,document_name,action,details_json,created_at FROM document_activity WHERE owner_id=? ORDER BY created_at DESC LIMIT ?").bind(user.id,limit).all(),
+      db.prepare("SELECT date(created_at) AS day,COUNT(*) AS count FROM document_activity WHERE owner_id=? AND created_at>=? GROUP BY date(created_at) ORDER BY day ASC").bind(user.id,since).all(),
+    ]);
+    return json(request,env,{
+      activity:(rows.results || []).map(row=>({...row,details:JSON.parse(row.details_json || "{}")})),
+      timeline:(timelineRows.results || []).map(row=>({day:row.day,count:Number(row.count)||0})),
+      timelineDays,
+      activityLimit:limit,
+    });
   }
 
   if (path === "/api/archive/analytics" && request.method === "GET") {
