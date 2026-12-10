@@ -145,17 +145,43 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
 
   if (path === "/api/archive/search" && request.method === "GET") {
     const q = (url.searchParams.get("q") || "").trim().slice(0,100);
-    if (!q) return json(request,env,{results:[]});
-    const like = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
-    const rows = await db.prepare(`
+    const kind = (url.searchParams.get("kind") || "").trim().slice(0,30);
+    const extension = (url.searchParams.get("ext") || "").trim().replace(/^\./,"").toLowerCase().slice(0,12);
+    const from = url.searchParams.get("from") || "";
+    const to = url.searchParams.get("to") || "";
+    const minBytesRaw = url.searchParams.get("minBytes");
+    const maxBytesRaw = url.searchParams.get("maxBytes");
+    const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+"T00:00:00Z"));
+    if (kind && !["PDF","Excel","Word","รูปภาพ","อื่นๆ"].includes(kind)) return json(request,env,{error:"ประเภทไฟล์ไม่ถูกต้อง"},400);
+    if (extension && !/^[a-z0-9]{1,12}$/.test(extension)) return json(request,env,{error:"นามสกุลไฟล์ไม่ถูกต้อง"},400);
+    if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && from>to)) return json(request,env,{error:"ช่วงวันที่ไม่ถูกต้อง"},400);
+    const minBytes = minBytesRaw === null || minBytesRaw === "" ? null : Number(minBytesRaw);
+    const maxBytes = maxBytesRaw === null || maxBytesRaw === "" ? null : Number(maxBytesRaw);
+    if ((minBytes !== null && (!Number.isSafeInteger(minBytes) || minBytes < 0)) || (maxBytes !== null && (!Number.isSafeInteger(maxBytes) || maxBytes < 0)) || (minBytes !== null && maxBytes !== null && minBytes>maxBytes)) {
+      return json(request,env,{error:"ช่วงขนาดไฟล์ไม่ถูกต้อง"},400);
+    }
+    const conditions = [];
+    const values = [user.id];
+    if (q) {
+      const like = "%"+q.replace(/[\\%_]/g,"\\$&")+"%";
+      conditions.push("(d.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\\' COLLATE NOCASE) OR EXISTS (SELECT 1 FROM document_folder_items fi JOIN document_folders f ON f.id=fi.folder_id AND f.owner_id=fi.owner_id WHERE fi.document_id=d.id AND fi.owner_id=d.owner_id AND f.name LIKE ? ESCAPE '\\' COLLATE NOCASE))");
+      values.push(like,like,like,like,like,like);
+    }
+    if (kind) { conditions.push("d.kind=?"); values.push(kind); }
+    if (extension) { conditions.push("LOWER(d.name) LIKE ?"); values.push("%."+extension); }
+    if (from) { conditions.push("d.created_at>=?"); values.push(from+"T00:00:00.000Z"); }
+    if (to) { const nextDay=new Date(Date.parse(to+"T00:00:00.000Z")+86400000).toISOString(); conditions.push("d.created_at<?"); values.push(nextDay); }
+    if (minBytes !== null) { conditions.push("d.size_bytes>=?"); values.push(minBytes); }
+    if (maxBytes !== null) { conditions.push("d.size_bytes<=?"); values.push(maxBytes); }
+    const sql = `
       SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.sha256,d.created_at,d.updated_at,
         (SELECT folder_id FROM document_folder_items i WHERE i.document_id=d.id AND i.owner_id=d.owner_id) AS folder_id,
         (SELECT GROUP_CONCAT(t.name, ', ') FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id AND t.owner_id=ti.owner_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id) AS tags
       FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id
-      WHERE d.owner_id=? AND d.deleted_at IS NULL AND
-        (d.name LIKE ? ESCAPE '\' COLLATE NOCASE OR d.kind LIKE ? ESCAPE '\' COLLATE NOCASE OR d.mime_type LIKE ? ESCAPE '\' COLLATE NOCASE OR si.extracted_text LIKE ? ESCAPE '\' COLLATE NOCASE OR EXISTS (SELECT 1 FROM document_tag_items ti JOIN document_tags t ON t.id=ti.tag_id WHERE ti.document_id=d.id AND ti.owner_id=d.owner_id AND t.name LIKE ? ESCAPE '\' COLLATE NOCASE) OR EXISTS (SELECT 1 FROM document_folder_items fi JOIN document_folders f ON f.id=fi.folder_id AND f.owner_id=fi.owner_id WHERE fi.document_id=d.id AND fi.owner_id=d.owner_id AND f.name LIKE ? ESCAPE '\' COLLATE NOCASE))
+      WHERE d.owner_id=? AND d.deleted_at IS NULL ${conditions.length ? "AND "+conditions.join(" AND ") : ""}
       ORDER BY d.updated_at DESC LIMIT 100
-    `).bind(user.id,like,like,like,like,like,like).all();
+    `;
+    const rows = await db.prepare(sql).bind(...values).all();
     return json(request,env,{results:rows.results || [],query:q});
   }
 
