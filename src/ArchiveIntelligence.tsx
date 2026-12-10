@@ -376,8 +376,7 @@ export default function ArchiveIntelligence() {
         </button>
       </header>
 
-      <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v3">
-        <nav className="archive-tool-tabs archive-tool-tabs-v2 archive-tool-sidebar-v3" aria-label="เมนูเครื่องมือคลัง">
+      <nav className="archive-tool-tabs archive-tool-tabs-v2 archive-tool-topnav-v4" aria-label="เมนูเครื่องมือคลัง">
           {tabs.map(item => (
             <button
               key={item.id}
@@ -391,8 +390,9 @@ export default function ArchiveIntelligence() {
               <span className="archive-tool-tab-arrow-v2">›</span>
             </button>
           ))}
-        </nav>
+      </nav>
 
+      <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v4">
         <div className="archive-tool-main-v3">
         {error && <div className="archive-tool-error-v2" role="alert"><span>!</span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน">×</button></div>}
 
