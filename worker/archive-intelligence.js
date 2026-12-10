@@ -117,7 +117,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
   await ensureSchema(db);
   const now = new Date().toISOString();
 
-  const indexMatch = path.match(/^\\/api\\/archive\\/index\\/([0-9a-f-]{36})$/i);
+  const indexMatch = path.match(/^\/api\/archive\/index\/([0-9a-f-]{36})$/i);
   if (indexMatch && request.method === "POST") {
     const documentId = indexMatch[1];
     const length = Number(request.headers.get("Content-Length") || 0);
@@ -126,8 +126,8 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     if (typeof body?.text !== "string" || body.text.length > 200000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้อง"},400);
     const doc = await db.prepare("SELECT name FROM documents WHERE id=? AND owner_id=? AND deleted_at IS NULL").bind(documentId,user.id).first();
     if (!doc) return json(request,env,{error:"ไม่พบเอกสาร"},404);
-    if (!/\\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) return json(request,env,{error:"ยังไม่รองรับการจัดทำดัชนีเนื้อหาไฟล์ชนิดนี้"},415);
-    const extracted = body.text.replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/g," ").slice(0,200000);
+    if (!/\.(txt|csv|md|markdown|json|log|yaml|yml)$/i.test(doc.name)) return json(request,env,{error:"ยังไม่รองรับการจัดทำดัชนีเนื้อหาไฟล์ชนิดนี้"},415);
+    const extracted = body.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g," ").slice(0,200000);
     await db.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
       .bind(documentId,user.id,extracted,now).run();
     return json(request,env,{ok:true,indexedCharacters:extracted.length});
