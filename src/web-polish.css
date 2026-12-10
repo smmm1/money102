@@ -209,3 +209,81 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 @media (prefers-reduced-motion: reduce) {
   .papra-skeleton-row i { animation: none; background: var(--hover); }
 }
+
+
+/* Semantic breadcrumbs reuse the existing eyebrow row: no extra layout height. */
+.papra-breadcrumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  letter-spacing: 1.1px;
+}
+.papra-breadcrumbs ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.papra-breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 7px;
+  white-space: nowrap;
+}
+.papra-breadcrumbs li + li::before {
+  content: "/";
+  flex: 0 0 auto;
+  color: var(--mute);
+  opacity: .65;
+}
+.papra-breadcrumbs button,
+.papra-breadcrumbs [aria-current="page"] {
+  display: inline-block;
+  min-width: 0;
+  max-width: min(42vw, 360px);
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.papra-breadcrumbs button {
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+.papra-breadcrumbs button:hover {
+  opacity: .72;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.papra-breadcrumbs button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.papra-breadcrumbs [aria-current="page"] {
+  color: var(--mute);
+}
+@media (max-width: 680px) {
+  .papra-breadcrumbs button,
+  .papra-breadcrumbs [aria-current="page"] {
+    max-width: min(38vw, 220px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .papra-breadcrumbs button { transition: none; }
+}
