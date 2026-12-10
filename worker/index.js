@@ -1,5 +1,5 @@
 import { handleDocumentRequest, purgeExpiredDocuments } from "./documents.js";
-import { handleArchiveIntelligenceRequest, handlePublicShareRequest, recordDocumentActivity, cleanupExpiredArchiveShares } from "./archive-intelligence.js";
+import { handleArchiveIntelligenceRequest, handlePublicShareRequest, handlePublicUploadRequest, recordDocumentActivity, cleanupExpiredArchiveShares } from "./archive-intelligence.js";
 import { handleArchiveAIRequest } from "./archive-ai.js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -146,7 +146,7 @@ export default {
         return await fetch(new Request(target, request));
       }
 
-      if (url.pathname.startsWith("/api/public-shares/")) {
+      if (url.pathname.startsWith("/api/public-upload-requests/")) {\n        const uploadRequestResponse = await handlePublicUploadRequest(request, env);\n        if (uploadRequestResponse) return uploadRequestResponse;\n      }\n\n      if (url.pathname.startsWith("/api/public-shares/")) {
         const publicShareResponse = await handlePublicShareRequest(request, env);
         if (publicShareResponse) return publicShareResponse;
       }
