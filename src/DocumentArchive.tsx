@@ -510,6 +510,7 @@ export default function DocumentArchive() {
         setNotice("เปิดหน้าพิมพ์แล้ว เลือก “บันทึกเป็น PDF” เพื่อดาวน์โหลด");
         return;
       }
+      if (!result.blob) throw new Error("ไม่พบไฟล์ผลลัพธ์หลังแปลง");
       const url = URL.createObjectURL(result.blob);
       const anchor = document.createElement("a");
       anchor.href = url;
