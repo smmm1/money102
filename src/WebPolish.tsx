@@ -30,6 +30,17 @@ export default function WebPolish() {
       document.title = heading ? `${heading} — Backupmilky` : `${page} — Backupmilky`;
     };
     updateTitle();
+
+    // Give existing icon-only controls a native, accessible hover label without changing their appearance.
+    const syncTooltips = () => {
+      document.querySelectorAll<HTMLElement>('button[aria-label]:not([title]), [role="button"][aria-label]:not([title])').forEach((el) => {
+        const label = el.getAttribute("aria-label")?.trim();
+        if (label) el.title = label;
+      });
+    };
+    syncTooltips();
+    const tooltipObserver = new MutationObserver(syncTooltips);
+    tooltipObserver.observe(document.body, { childList: true, subtree: true });
     const titleObserver = new MutationObserver(updateTitle);
     titleObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
     window.addEventListener("popstate", updateTitle);
@@ -88,6 +99,7 @@ export default function WebPolish() {
 
     return () => {
       titleObserver.disconnect();
+      tooltipObserver.disconnect();
       window.removeEventListener("popstate", updateTitle);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("online", online);
