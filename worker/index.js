@@ -1,5 +1,5 @@
 import { handleDocumentRequest, purgeExpiredDocuments } from "./documents.js";
-import { handleArchiveIntelligenceRequest, handlePublicShareRequest, recordDocumentActivity } from "./archive-intelligence.js";
+import { handleArchiveIntelligenceRequest, handlePublicShareRequest, recordDocumentActivity, cleanupExpiredArchiveShares } from "./archive-intelligence.js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const PASSWORD_ITERATIONS = 100_000;
@@ -128,7 +128,7 @@ async function getAuthenticatedUser(request, env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(purgeExpiredDocuments(env));
+    ctx.waitUntil(Promise.all([purgeExpiredDocuments(env), cleanupExpiredArchiveShares(env)]));
   },
   async fetch(request, env) {
     const requestId = request.headers.get("CF-Ray") || crypto.randomUUID();
