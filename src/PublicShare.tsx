@@ -1,8 +1,17 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { getApiBaseUrl } from "./lib/auth-api";
+import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
+
+const PdfPreview = lazy(() => import("./PdfPreview"));
+const ExcelPreview = lazy(() => import("./ExcelPreview"));
+const ImagePreview = lazy(() => import("./ImagePreview"));
+const MediaPreview = lazy(() => import("./MediaPreview"));
 
 type ShareInfo = { name:string; mimeType:string; size:number; expiresAt:string; passwordRequired:boolean; allowDownload:boolean };
 const sizeLabel=(n:number)=>n<1024?n+" B":n<1024*1024?(n/1024).toFixed(1)+" KB":(n/1024/1024).toFixed(1)+" MB";
+const textExtensions = new Set(["txt","md","csv","tsv","json","xml","html","htm","yaml","yml","log","ini","conf","sql","env"]);
+const imageExtensions = /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tif?f)$/i;
+const mediaExtensions = /\.(?:mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|aac|flac)$/i;
 
 export default function PublicShare() {
   const base=getApiBaseUrl();
@@ -13,6 +22,10 @@ export default function PublicShare() {
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(true);
   const [fileUrl,setFileUrl]=useState("");
+  const [fileBlob,setFileBlob]=useState<Blob|null>(null);
+  const [textContent,setTextContent]=useState<string|null>(null);
+  const [tableRows,setTableRows]=useState<string[][]>([]);
+  const [downloading,setDownloading]=useState(false);
 
   useEffect(()=>{
     let alive=true;
@@ -37,7 +50,17 @@ export default function PublicShare() {
       if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"เปิดไฟล์ไม่สำเร็จ");}
       const blob=await response.blob();
       const next=URL.createObjectURL(blob);
+      setFileBlob(blob);
       setFileUrl(old=>{if(old)URL.revokeObjectURL(old);return next;});
+      const ext=fileExtension(share?.name||"");
+      if(textExtensions.has(ext)){
+        const text=await readTextBlob(blob);
+        setTextContent(text);
+        setTableRows(ext==="csv"||ext==="tsv"?parseCsvRows(text):[]);
+      } else {
+        setTextContent(null);
+        setTableRows([]);
+      }
     } catch(e){setError(e instanceof Error?e.message:"เปิดไฟล์ไม่สำเร็จ");}
     finally{setBusy(false);}
   };
@@ -53,20 +76,50 @@ export default function PublicShare() {
     } catch(e){setError(e instanceof Error?e.message:"ปลดล็อกไม่สำเร็จ");setBusy(false);}
   };
 
-  const image=Boolean(share?.mimeType.startsWith("image/"));
-  const pdf=share?.mimeType==="application/pdf";
-  return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#f5f6f3",color:"#29312b"}}>
-    <section style={{width:"min(760px,100%)",background:"#fff",border:"1px solid #e6e9e4",borderRadius:18,padding:"clamp(20px,4vw,36px)",boxShadow:"0 12px 40px #1f2c2010"}}>
+  const downloadFile=async()=>{
+    if(!share?.allowDownload)return;
+    setDownloading(true);setError("");
+    try{
+      const response=await fetch(base+"/api/public-shares/"+encodeURIComponent(token)+"/content?download=1",{headers:accessToken?{Authorization:"Bearer "+accessToken}:{},cache:"no-store"});
+      if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"ดาวน์โหลดไฟล์ไม่สำเร็จ");}
+      const blob=await response.blob();
+      const url=URL.createObjectURL(blob);
+      const anchor=document.createElement("a");
+      anchor.href=url;anchor.download=share.name;document.body.appendChild(anchor);anchor.click();anchor.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){setError(e instanceof Error?e.message:"ดาวน์โหลดไฟล์ไม่สำเร็จ");}
+    finally{setDownloading(false);}
+  };
+
+  const ext=fileExtension(share?.name||"");
+  const isImage=Boolean(share?.mimeType.startsWith("image/")||imageExtensions.test(share?.name||""));
+  const isPdf=share?.mimeType==="application/pdf"||ext==="pdf";
+  const isExcel=["xlsx","xlsm"].includes(ext);
+  const isMedia=Boolean(share?.mimeType.startsWith("video/")||share?.mimeType.startsWith("audio/")||mediaExtensions.test(share?.name||""));
+  const isText=textExtensions.has(ext);
+  const previewSupported=isImage||isPdf||isExcel||isMedia||isText;
+  const mimeType=share?.mimeType||fileBlob?.type||"application/octet-stream";
+
+  return <main style={{minHeight:"100vh",padding:"clamp(16px,3vw,32px)",background:"#f5f6f3",color:"#29312b"}}>
+    <section style={{width:"min(1100px,100%)",margin:"0 auto",background:"#fff",border:"1px solid #e6e9e4",borderRadius:18,padding:"clamp(18px,3vw,32px)",boxShadow:"0 12px 40px #1f2c2010"}}>
       <div style={{fontSize:12,letterSpacing:1.5,color:"#718174",fontWeight:700}}>BACKUPMILKY · SECURE SHARE</div>
       {busy&&!share?<p>กำลังตรวจสอบลิงก์…</p>:error&&!share?<><h1>เปิดลิงก์ไม่ได้</h1><p role="alert">{error}</p></>:share&&<>
-        <h1 style={{fontSize:26,margin:"12px 0"}}>{share.name}</h1>
+        <h1 style={{fontSize:26,margin:"12px 0",overflowWrap:"anywhere"}}>{share.name}</h1>
         <p style={{color:"#758077",marginTop:0}}>{sizeLabel(share.size)} · ลิงก์หมดอายุ {new Date(share.expiresAt).toLocaleString("th-TH")}</p>
-        {share.passwordRequired&&!accessToken&&!fileUrl&&<div style={{display:"grid",gap:10,maxWidth:380}}><label htmlFor="share-password">ลิงก์นี้มีรหัสผ่าน</label><input id="share-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void unlock();}} placeholder="กรอกรหัสผ่าน" style={{padding:12,border:"1px solid #d8ded8",borderRadius:9}}/><button className="papra-button papra-primary" onClick={()=>void unlock()} disabled={busy||!password}>ปลดล็อกและเปิดไฟล์</button></div>}
-        {!share.passwordRequired&&!fileUrl&&<button className="papra-button papra-primary" onClick={()=>void openFile()} disabled={busy}>เปิดไฟล์</button>}
+        {share.passwordRequired&&!accessToken&&!fileUrl&&<div style={{display:"grid",gap:10,maxWidth:380}}><label htmlFor="share-password">ลิงก์นี้มีรหัสผ่าน</label><input id="share-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")void unlock();}} placeholder="กรอกรหัสผ่าน" style={{padding:12,border:"1px solid #d8ded8",borderRadius:9}}/><button className="papra-button papra-primary" onClick={()=>void unlock()} disabled={busy||!password}>ปลดล็อกและดูตัวอย่าง</button></div>}
+        {!share.passwordRequired&&!fileUrl&&<button className="papra-button papra-primary" onClick={()=>void openFile()} disabled={busy}>ดูตัวอย่างไฟล์</button>}
+        {busy&&share&&<p role="status">กำลังเตรียมตัวอย่างไฟล์…</p>}
         {error&&<p role="alert" style={{color:"#a13d32"}}>{error}</p>}
-        {fileUrl&&<div style={{marginTop:20}}>
-          {image?<img src={fileUrl} alt={share.name} style={{display:"block",maxWidth:"100%",maxHeight:"70vh",margin:"0 auto",objectFit:"contain"}}/>:pdf?<iframe title={share.name} src={fileUrl} style={{width:"100%",height:"70vh",border:"1px solid #e5e8e3",borderRadius:10}}/>:<div style={{padding:18,background:"#f5f7f4",borderRadius:10}}>ไฟล์พร้อมเปิดดูแล้ว</div>}
-          <div style={{display:"flex",gap:10,marginTop:14,flexWrap:"wrap"}}><a className="papra-button" href={fileUrl} target="_blank" rel="noreferrer">เปิดในแท็บใหม่</a>{share.allowDownload&&<a className="papra-button papra-primary" href={fileUrl} download={share.name}>ดาวน์โหลดไฟล์</a>}</div>
+        {fileUrl&&fileBlob&&<div style={{marginTop:20}}>
+          {previewSupported?<Suspense fallback={<div className="preview-placeholder">กำลังโหลดตัวแสดงตัวอย่าง…</div>}>
+            {isImage?<div style={{display:"grid",placeItems:"center",minHeight:160,background:"#f7f8f6",borderRadius:12,padding:12}}><ImagePreview src={fileUrl} blob={fileBlob} name={share.name} cacheKey={"public-share:"+token}/></div>
+              :isPdf?<PdfPreview src={fileUrl}/>
+              :isExcel?<ExcelPreview src={fileUrl} file={fileBlob}/>
+              :isMedia?<MediaPreview src={fileUrl} mimeType={mimeType} name={share.name}/>
+              :textContent!==null?<TextPreview name={share.name} text={textContent} rows={tableRows}/>
+              :null}
+          </Suspense>:<div className="preview-placeholder"><strong>ไฟล์ชนิดนี้ยังไม่มีตัวแสดงตัวอย่าง</strong><p>สามารถดาวน์โหลดไฟล์ต้นฉบับได้ หากเจ้าของอนุญาต</p></div>}
+          {share.allowDownload&&<div style={{display:"flex",gap:10,marginTop:16,flexWrap:"wrap"}}><button className="papra-button papra-primary" onClick={()=>void downloadFile()} disabled={downloading}>{downloading?"กำลังดาวน์โหลด…":"ดาวน์โหลดไฟล์ต้นฉบับ"}</button></div>}
         </div>}
       </>}
       <p style={{fontSize:12,color:"#929a92",marginTop:24}}>ลิงก์นี้ถูกจำกัดตามวันหมดอายุและสิทธิ์ที่เจ้าของเอกสารกำหนด</p>
