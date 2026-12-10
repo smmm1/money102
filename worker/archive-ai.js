@@ -93,6 +93,10 @@ async function callGemini(request, env, contents, generationConfig = {}) {
   return text;
 }
 
+function normalizeEvidence(value) {
+  return String(value || "").toLocaleLowerCase("th").replace(/\\s+/g, " ").trim();
+}
+
 function parseJson(text) {
   const cleaned = String(text).replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
   try { return JSON.parse(cleaned); }
@@ -153,14 +157,22 @@ export async function handleArchiveAIRequest(request, env, user) {
       const raw = await callGemini(request, env, [{ role: "user", parts }], { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 4096 });
       const result = parseJson(raw);
       const allowedIds = new Set(docsToRead.map(doc => doc.id));
-      const matches = Array.isArray(result.matches) ? result.matches.filter(match => allowedIds.has(match.documentId)).slice(0, 12).map(match => ({
-        documentId: match.documentId,
-        page: Number.isInteger(match.page) && match.page > 0 ? match.page : null,
-        location: typeof match.location === "string" ? match.location.slice(0, 120) : "",
-        quote: typeof match.quote === "string" ? match.quote.slice(0, 240) : "",
-        reason: typeof match.reason === "string" ? match.reason.slice(0, 300) : "",
-        confidence: Math.max(0, Math.min(1, Number(match.confidence) || 0)),
-      })) : [];
+      const matches = Array.isArray(result.matches) ? result.matches.filter(match => allowedIds.has(match.documentId)).slice(0, 12).map(match => {
+        const source = docsToRead.find(doc => doc.id === match.documentId);
+        const quote = typeof match.quote === "string" ? match.quote.slice(0, 240) : "";
+        const hasIndexedText = Boolean(source?.extracted_text);
+        const verified = Boolean(hasIndexedText && quote && normalizeEvidence(source.extracted_text).includes(normalizeEvidence(quote)));
+        if (hasIndexedText && !verified) return null;
+        return {
+          documentId: match.documentId,
+          page: Number.isInteger(match.page) && match.page > 0 ? match.page : null,
+          location: typeof match.location === "string" ? match.location.slice(0, 120) : "",
+          quote,
+          reason: typeof match.reason === "string" ? match.reason.slice(0, 300) : "",
+          confidence: Math.max(0, Math.min(1, Number(match.confidence) || 0)),
+          verified,
+        };
+      }).filter(Boolean) : [];
       return json(request, env, { answer: String(result.answer || "").slice(0, 6000), matches, notFound: result.notFound === true, scanned: readable, indexedDocuments: all.filter(doc => doc.extracted_text).length, totalDocuments: all.length });
     } catch (error) {
       return json(request, env, { error: error instanceof Error ? error.message : "AI ค้นหาไม่สำเร็จ" }, error.status || 502);
