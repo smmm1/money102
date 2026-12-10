@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
 import * as pdfjs from "pdfjs-dist";
+import ExcelPreview from "./ExcelPreview";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -83,7 +84,7 @@ export default function ArchiveAI() {
   const [targetId, setTargetId] = useState("");
   const [relationType, setRelationType] = useState("เกี่ยวข้องกับ");
   const [relationNotes, setRelationNotes] = useState("");
-  const [preview, setPreview] = useState<{doc:Doc;url:string;page:number|null}|null>(null);
+  const [preview, setPreview] = useState<{doc:Doc;url:string;blob:Blob;page:number|null}|null>(null);\n  const [previewText, setPreviewText] = useState("");
 
   const request = useCallback(async <T,>(path:string, init:RequestInit = {}):Promise<T> => {
     const response = await fetch(base + path, { ...init, headers: { Authorization: "Bearer " + token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers || {}) }, cache: "no-store" });
@@ -243,7 +244,7 @@ export default function ArchiveAI() {
     {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:300,background:"#101510b8",backdropFilter:"blur(7px)",display:"grid",placeItems:"center",padding:12}}>
       <div onClick={e=>e.stopPropagation()} style={{width:"min(1100px,100%)",height:"min(90vh,900px)",background:"var(--papra-card,#fff)",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
         <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px",borderBottom:"1px solid var(--papra-border,#e7e9e4)"}}><div style={{minWidth:0}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{preview.doc.name}</strong><small style={{opacity:.65}}>{preview.page?"ตำแหน่งที่พบ: หน้า "+preview.page:"ตัวอย่างเอกสาร"}</small></div><button type="button" style={buttonStyle} onClick={closePreview}>✕ ปิด</button></header>
-        <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:<div style={{padding:18}}><p>ไฟล์นี้เปิดตัวอย่างผ่านตัวแสดงเดิมของคลังได้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
+        <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:preview.doc.kind==="Excel"||/\\.xlsx$/i.test(preview.doc.name)?<ExcelPreview src={preview.url} file={preview.blob}/>:previewText?<pre style={{whiteSpace:"pre-wrap",overflow:"auto",height:"100%",margin:0,padding:16}}>{previewText}</pre>:<div style={{padding:18}}><p>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับไฟล์นี้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
       </div>
     </div>}
   </main>;
