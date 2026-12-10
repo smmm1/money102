@@ -156,7 +156,7 @@ export default {
         if (archiveResponse) return archiveResponse;
       }
 
-      if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders")) {
+      if (url.pathname.startsWith("/api/documents") || url.pathname.startsWith("/api/folders") || url.pathname.startsWith("/api/admin/storage")) {
         const user = await getAuthenticatedUser(request, env);
         const activityRequest = request.clone();
         const documentResponse = await handleDocumentRequest(request, env, user);

@@ -5,7 +5,7 @@ type Tag = { id: string; name: string; color: string; file_count?: number };
 type Doc = { id: string; name: string; kind: string; mime_type?: string; size_bytes: number; folder_id?: string | null; tags?: string };
 type Activity = { id: string; document_id: string | null; document_name: string; action: string; created_at: string; details?: Record<string, unknown> };
 type Share = { id: string; document_id: string; document_name: string; expires_at: string; allow_download: number; password_protected: number; revoked_at: string | null; access_count: number; url?: string };
-type Storage = { usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
+type Storage = { bucketName?:string; usedBytes:number; fileVersions:number; freeLimitBytes:number; freeRemainingBytes:number; freeUsagePercent:number; measuredAt:string };
 type Analytics = { summary: { files: number; bytes: number; average_bytes: number; largest_bytes: number }; kinds: Array<{ kind: string; files: number; bytes: number }>; largest: Array<{ id: string; name: string; size_bytes: number }>; duplicateGroups: Array<{ sha256: string; copies: number; bytes: number }>; potentialDuplicateBytes: number };
 
 const tabs = ["ค้นหา", "ป้ายกำกับ", "กิจกรรม", "พื้นที่จัดเก็บ", "แชร์ไฟล์"] as const;
@@ -18,6 +18,7 @@ const bytesLabel = (n: number) => {
   for (let i = 1; i < units.length && value >= 1024; i++) { value /= 1024; unit = units[i]; }
   return value.toFixed(value >= 10 ? 0 : 1) + " " + unit;
 };
+const signedBytesLabel = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + bytesLabel(Math.abs(n));
 const actionLabel: Record<string,string> = {
   uploaded:"อัปโหลด", viewed:"เปิดดู", renamed:"เปลี่ยนชื่อ", pin_changed:"เปลี่ยนสถานะปักหมุด",
   moved:"ย้ายโฟลเดอร์", moved_to_trash:"ย้ายไปถังขยะ", restored:"กู้คืน", permanently_deleted:"ลบถาวร",
@@ -41,6 +42,7 @@ export default function ArchiveIntelligence() {
   const [activity,setActivity] = useState<Activity[]>([]);
   const [analytics,setAnalytics] = useState<Analytics | null>(null);
   const [storage,setStorage] = useState<Storage | null>(null);
+  const [storageError,setStorageError] = useState("");
   const [shares,setShares] = useState<Share[]>([]);
   const [documents,setDocuments] = useState<Doc[]>([]);
   const [busy,setBusy] = useState(false);
@@ -63,18 +65,21 @@ export default function ArchiveIntelligence() {
 
   const refresh = useCallback(async () => {
     if(!base || !token) { window.location.replace("/"); return; }
-    const [tagData,activityData,analyticsData,shareData,docData,storageData] = await Promise.all([
+    const [tagData,activityData,analyticsData,shareData,docData,storageResult] = await Promise.all([
       request<{tags:Tag[]}>("/api/archive/tags"),
       request<{activity:Activity[]}>("/api/archive/activity"),
       request<Analytics>("/api/archive/analytics"),
       request<{shares:Share[]}>("/api/archive/shares"),
       request<{documents:Array<{id:string;name:string;kind:string;size:number;folderId:string|null}>}>("/api/documents?limit=500"),
-      request<Storage>("/api/documents/storage").catch(() => null),
+      request<Storage>("/api/documents/storage")
+        .then(data => ({ data, error: "" }))
+        .catch(e => ({ data: null, error: e instanceof Error ? e.message : "อ่านข้อมูลพื้นที่จาก B2 ไม่สำเร็จ" })),
     ]);
     setTags(tagData.tags || []);
     setActivity(activityData.activity || []);
     setAnalytics(analyticsData);
-    setStorage(storageData);
+    setStorage(storageResult.data);
+    setStorageError(storageResult.error);
     setShares(shareData.shares || []);
     setDocuments((docData.documents || []).map(d=>({id:d.id,name:d.name,kind:d.kind,size_bytes:d.size,folder_id:d.folderId})));
   },[base,token,request]);
@@ -159,6 +164,7 @@ export default function ArchiveIntelligence() {
   };
 
   const activeDocs = useMemo(()=>documents,[documents]);
+  const storageDifference = storage && analytics ? storage.usedBytes - analytics.summary.bytes : null;
   return <main className="archive-intelligence" style={{minHeight:"100vh",background:"var(--papra-bg,#f6f6f3)",color:"var(--papra-text,#292d29)",padding:"28px clamp(16px,4vw,56px) 64px"}}>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap",maxWidth:1180,margin:"0 auto 28px"}}>
       <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13}}>← กลับคลังเอกสาร</a><h1 style={{fontSize:28,margin:"10px 0 4px"}}>เครื่องมือจัดการคลัง</h1><p style={{margin:0,opacity:.68}}>ค้นหา จัดหมวดหมู่ ตรวจสอบกิจกรรม วิเคราะห์พื้นที่ และควบคุมลิงก์แชร์</p></div>
@@ -192,13 +198,44 @@ export default function ArchiveIntelligence() {
         <div style={{display:"grid",gap:8}}>{tags.map(t=><div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:12,border:"1px solid #eee",borderRadius:9}}><span><i style={{display:"inline-block",width:10,height:10,borderRadius:99,background:t.color,marginRight:9}}/>{t.name}</span><small>{t.file_count||0} ไฟล์ <button className="papra-button" type="button" onClick={async()=>{if(window.confirm("ลบป้ายกำกับ "+t.name+"?")){await request("/api/archive/tags/"+t.id,{method:"DELETE"});await refresh();}}}>ลบ</button></small></div>)}</div>
       </section>}
       {tab==="กิจกรรม" && <section style={{padding:20,borderRadius:16,background:"white"}}><h2 style={{marginTop:0}}>ประวัติการใช้งาน</h2><div style={{display:"grid",gap:10}}>{activity.map(item=><article key={item.id} style={{display:"flex",justifyContent:"space-between",gap:12,borderBottom:"1px solid #eee",paddingBottom:10}}><div><strong>{item.document_name}</strong><div style={{opacity:.68,fontSize:13}}>{actionLabel[item.action]||item.action}</div></div><time style={{fontSize:12,opacity:.65}}>{new Date(item.created_at).toLocaleString("th-TH")}</time></article>)}{!activity.length&&<p>ยังไม่มีประวัติการใช้งาน</p>}</div></section>}
-      {tab==="พื้นที่จัดเก็บ" && analytics && <section style={{display:"grid",gap:14}}><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12}}>{[{label:"ไฟล์ทั้งหมด",value:analytics.summary.files},{label:"พื้นที่ตามข้อมูลไฟล์",value:bytesLabel(analytics.summary.bytes)},{label:"พื้นที่จริงใน B2",value:storage?bytesLabel(storage.usedBytes):"—"},{label:"B2 file versions",value:storage?storage.fileVersions.toLocaleString("th-TH"):"—"},{label:"ขนาดเฉลี่ย",value:bytesLabel(analytics.summary.average_bytes)},{label:"ไฟล์ใหญ่ที่สุด",value:bytesLabel(analytics.summary.largest_bytes)}].map(x=><article key={x.label} style={{background:"white",padding:18,borderRadius:14}}><small style={{opacity:.65}}>{x.label}</small><h2 style={{margin:"8px 0 0"}}>{x.value}</h2></article>)}</div>
-        <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>แยกตามประเภท</h2>{analytics.kinds.map(k=><div key={k.kind} style={{display:"grid",gridTemplateColumns:"90px 1fr auto",gap:10,alignItems:"center",margin:"12px 0"}}><strong>{k.kind}</strong><div style={{height:9,background:"#eee",borderRadius:10,overflow:"hidden"}}><div style={{height:"100%",width:(analytics.summary.bytes?Math.min(100,k.bytes/analytics.summary.bytes*100):0)+"%",background:"#78927B"}}/></div><small>{bytesLabel(k.bytes)} · {k.files} ไฟล์</small></div>)}</article>
-        <article style={{background:"white",padding:20,borderRadius:14}}><h2 style={{marginTop:0}}>ไฟล์ที่ใช้พื้นที่มาก</h2>{analytics.largest.map(d=><div key={d.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{d.name}</span><strong>{bytesLabel(d.size_bytes)}</strong></div>)}<p style={{opacity:.65,fontSize:13}}>ระบบป้องกันไฟล์ซ้ำด้วย SHA-256 ตั้งแต่ขั้นตอนอัปโหลดอยู่แล้ว · B2 ใช้พื้นที่ {storage?storage.freeUsagePercent+"% ของโควตาฟรี":"ยังอ่านข้อมูลไม่ได้"}</p>
-        <h3>ตรวจพบไฟล์ซ้ำในข้อมูลเดิม</h3>
-        <p>พื้นที่ที่อาจประหยัดได้ประมาณ <strong>{bytesLabel(analytics.potentialDuplicateBytes)}</strong> โดยนับเฉพาะสำเนาส่วนเกิน</p>
-        {analytics.duplicateGroups.map(group=><div key={group.sha256} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"8px 0",borderBottom:"1px solid #eee"}}><span>{group.copies} สำเนา</span><strong>{bytesLabel(group.bytes)} รวม</strong></div>)}
-        {!analytics.duplicateGroups.length&&<small>ไม่พบไฟล์ซ้ำในคลังปัจจุบัน</small>}
+      {tab==="พื้นที่จัดเก็บ" && analytics && <section style={{display:"grid",gap:14}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12}}>
+          {[
+            {label:"ไฟล์ที่ยังอยู่ในคลัง (D1)",value:analytics.summary.files.toLocaleString("th-TH")},
+            {label:"ขนาดไฟล์ปัจจุบัน (D1)",value:bytesLabel(analytics.summary.bytes)},
+            {label:"พื้นที่ใน B2 รวมทุกเวอร์ชัน",value:storage?bytesLabel(storage.usedBytes):"อ่านไม่ได้"},
+            {label:"เวอร์ชันที่เก็บใน B2",value:storage?storage.fileVersions.toLocaleString("th-TH"):"—"},
+            {label:"ขนาดเฉลี่ยต่อไฟล์ (D1)",value:bytesLabel(analytics.summary.average_bytes)},
+            {label:"ไฟล์ปัจจุบันที่ใหญ่ที่สุด (D1)",value:bytesLabel(analytics.summary.largest_bytes)},
+            {label:"ส่วนต่าง B2 − D1",value:storageDifference===null?"—":signedBytesLabel(storageDifference)},
+          ].map(x=><article key={x.label} style={{background:"white",padding:18,borderRadius:14}}><small style={{opacity:.65}}>{x.label}</small><h2 style={{margin:"8px 0 0",fontSize:22}}>{x.value}</h2></article>)}
+        </div>
+        <article style={{background:"white",padding:20,borderRadius:14}}>
+          <h2 style={{marginTop:0}}>ข้อมูลพื้นที่จัดเก็บ</h2>
+          <p style={{margin:"8px 0",lineHeight:1.7}}>D1 แสดงเฉพาะไฟล์ที่ยังอยู่ในคลังและใช้คำนวณประเภทไฟล์/ไฟล์ใหญ่ที่สุด ส่วน B2 แสดงขนาด Object ที่ยังเก็บอยู่ทั้งหมด รวมเวอร์ชันเก่าที่ยังไม่ถูกลบ จึงไม่จำเป็นต้องมีตัวเลขเท่ากัน</p>
+          {storageError ? <div role="alert" style={{padding:12,borderRadius:10,background:"#fff0ed",color:"#9b3528"}}><strong>เชื่อมต่อ B2 เพื่ออ่านพื้นที่ไม่สำเร็จ</strong><p style={{margin:"6px 0 0"}}>{storageError}</p><small>ข้อมูล D1 ด้านล่างยังแสดงได้ แต่ตัวเลขพื้นที่ B2 จะไม่ถูกแทนด้วยค่าประมาณ</small></div>
+          : storage ? <div style={{padding:12,borderRadius:10,background:"#edf4ee"}}><strong>อ่านข้อมูล B2 สำเร็จ</strong><p style={{margin:"6px 0"}}>Bucket: {storage.bucketName || "backupmilky-files"} · ใช้ {storage.freeUsagePercent}% ของโควตาฟรี · เหลือ {bytesLabel(storage.freeRemainingBytes)}</p><small>ตรวจวัดล่าสุด {new Date(storage.measuredAt).toLocaleString("th-TH")}</small></div>
+          : <p role="status">กำลังรอข้อมูลพื้นที่จาก B2…</p>}
+          {storageDifference!==null && <p style={{marginBottom:0,lineHeight:1.7}}>
+            {storageDifference>0
+              ? <>B2 มากกว่า D1 อยู่ <strong>{bytesLabel(storageDifference)}</strong> ส่วนต่างนี้อาจมาจากเวอร์ชันเก่าหรือ Object ที่ไม่อยู่ในรายการไฟล์ปัจจุบัน ไม่ได้แปลว่าเป็นไฟล์ขยะทั้งหมด และระบบจะไม่ลบให้อัตโนมัติ</>
+              : storageDifference<0
+                ? <>D1 มากกว่า B2 อยู่ <strong>{bytesLabel(Math.abs(storageDifference))}</strong> ควรตรวจสอบการอ้างอิงไฟล์กับ Object ใน B2 ก่อนดำเนินการลบหรือซ่อมข้อมูล</>
+                : <>ยอดรวม B2 และ D1 ตรงกัน ณ เวลาที่วัด แต่ยังไม่ใช่หลักฐานยืนยันว่า Object ทุกชิ้นจับคู่กับรายการใน D1 ครบถ้วน</>}
+          </p>}
+        </article>
+        <article style={{background:"white",padding:20,borderRadius:14}}>
+          <h2 style={{marginTop:0}}>แยกตามประเภทไฟล์ปัจจุบัน (D1)</h2>
+          {analytics.kinds.map(k=><div key={k.kind} style={{display:"grid",gridTemplateColumns:"90px 1fr auto",gap:10,alignItems:"center",margin:"12px 0"}}><strong>{k.kind}</strong><div style={{height:9,background:"#eee",borderRadius:10,overflow:"hidden"}}><div style={{height:"100%",width:(analytics.summary.bytes?Math.min(100,k.bytes/analytics.summary.bytes*100):0)+"%",background:"#78927B"}}/></div><small>{bytesLabel(k.bytes)} · {k.files} ไฟล์</small></div>)}
+        </article>
+        <article style={{background:"white",padding:20,borderRadius:14}}>
+          <h2 style={{marginTop:0}}>ไฟล์ปัจจุบันที่ใช้พื้นที่มาก (D1)</h2>
+          {analytics.largest.map(d=><div key={d.id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"9px 0",borderBottom:"1px solid #eee"}}><span>{d.name}</span><strong>{bytesLabel(d.size_bytes)}</strong></div>)}
+          <p style={{opacity:.65,fontSize:13}}>พื้นที่ส่วนนี้คำนวณจากรายการไฟล์ปัจจุบันใน D1 ไม่ใช่ยอดใช้พื้นที่รวมของ B2</p>
+          <h3>ตรวจพบไฟล์ซ้ำในข้อมูลปัจจุบัน</h3>
+          <p>พื้นที่ที่อาจประหยัดได้ประมาณ <strong>{bytesLabel(analytics.potentialDuplicateBytes)}</strong> โดยนับเฉพาะสำเนาส่วนเกินใน D1 เท่านั้น ไม่ได้ลบไฟล์หรือเปลี่ยนแปลงข้อมูล</p>
+          {analytics.duplicateGroups.map(group=><div key={group.sha256} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"8px 0",borderBottom:"1px solid #eee"}}><span>{group.copies} สำเนา</span><strong>{bytesLabel(group.bytes)} รวม</strong></div>)}
+          {!analytics.duplicateGroups.length&&<small>ไม่พบไฟล์ซ้ำในคลังปัจจุบัน</small>}
         </article>
       </section>}
       {tab==="แชร์ไฟล์" && <section style={{display:"grid",gap:14}}><article style={{padding:20,borderRadius:14,background:"white"}}><h2 style={{marginTop:0}}>สร้างลิงก์แชร์ที่ปลอดภัย</h2><label style={{display:"grid",gap:6,marginBottom:12}}>เลือกเอกสาร<select value={selectedDoc} onChange={e=>setSelectedDoc(e.target.value)} style={{padding:10,border:"1px solid #ddd",borderRadius:8}}><option value="">เลือกไฟล์</option>{activeDocs.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
