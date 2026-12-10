@@ -59,6 +59,32 @@ function isXlsxFile(name: string): boolean {
   return /\.xlsx$/i.test(name);
 }
 
+function GalleryThumbnail({ doc, active, enabled, load, onClick }: { doc: DocumentRecord; active: boolean; enabled: boolean; load: () => Promise<Blob>; onClick: () => void }) {
+  const [src, setSrc] = useState("");
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [failed, setFailed] = useState(false);
+  const isImage = doc.kind === "รูปภาพ" || /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tif?f)$/i.test(doc.name);
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = "";
+    setSrc("");
+    setBlob(null);
+    setFailed(false);
+    if (!enabled || !isImage) return;
+    void load().then((nextBlob) => {
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(nextBlob);
+      setBlob(nextBlob);
+      setSrc(objectUrl);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [doc.id, enabled]);
+  return <button type="button" className={"papra-gallery-thumb " + (active ? "is-active" : "")} onClick={onClick} aria-current={active ? "true" : undefined} title={doc.name}>
+    <span className="papra-gallery-thumb-preview">{src && isImage ? <ImagePreview src={src} blob={blob} name={doc.name} cacheKey={doc.id + ":" + doc.updatedAt} /> : <span className="papra-gallery-thumb-extension">{failed ? "!" : (fileExtension(doc.name).toUpperCase() || "FILE")}</span>}</span>
+    <span className="papra-gallery-thumb-name">{doc.name}</span>
+  </button>;
+}
+
 function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (email: string, password: string) => Promise<void>; sessionError?: string; onRetrySession?: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -173,10 +199,10 @@ export default function DocumentArchive() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<"grid" | "list" | "compact" | "gallery">(() => {
+  const [viewMode, setViewMode] = useState<"grid" | "list" | "compact">(() => {
     try {
       const saved = localStorage.getItem("backupmilky.view-mode");
-      return saved === "grid" || saved === "compact" || saved === "gallery" ? saved : "list";
+      return saved === "grid" || saved === "compact" ? saved : "list";
     } catch { return "list"; }
   });
   const [contextMenu, setContextMenu] = useState<
@@ -397,6 +423,20 @@ export default function DocumentArchive() {
     return rows;
   }, [active, trash, libraryItems, section, activeFolderId, kind, query, sort, dateFrom, dateTo, minSizeKb, maxSizeKb, folderFilter]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const handlePreviewNavigation = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const index = visible.findIndex((doc) => doc.id === selected.id);
+      const next = visible[index + (event.key === "ArrowRight" ? 1 : -1)];
+      if (next) { event.preventDefault(); setSelected(next); }
+    };
+    window.addEventListener("keydown", handlePreviewNavigation);
+    return () => window.removeEventListener("keydown", handlePreviewNavigation);
+  }, [selected?.id, visible]);
+
   const login = async (email: string, password: string) => {
     const session = await signIn(email, password);
     setUser(session.user);
@@ -410,6 +450,16 @@ export default function DocumentArchive() {
   };
 
   const selectedVisible = visible.filter((doc) => selectedIds.includes(doc.id));
+  const selectedIndex = selected ? visible.findIndex((doc) => doc.id === selected.id) : -1;
+  const loadGalleryThumbnail = async (doc: DocumentRecord): Promise<Blob> => {
+    const sample = sampleFiles.find((item) => item.id === doc.id);
+    if (sample) {
+      const response = await fetch(sample.publicUrl);
+      if (!response.ok) throw new Error("อ่านภาพตัวอย่างไม่สำเร็จ");
+      return response.blob();
+    }
+    return documents.openContentBlob(doc.id);
+  };
   const showFileContextMenu = (event: React.MouseEvent, doc: DocumentRecord) => {
     event.preventDefault();
     event.stopPropagation();
@@ -873,7 +923,7 @@ export default function DocumentArchive() {
               {query && <button type="button" className="papra-chip" onClick={() => setQuery("")}>ค้นหา: {query} ×</button>}
             </div>
 
-            <div className="papra-results-bar"><span>{visible.length.toLocaleString("th-TH")} รายการ</span><span>รวม {formatDocumentSize(visible.reduce((sum, file) => sum + file.size, 0))}</span><div className="papra-view-switcher" role="group" aria-label="รูปแบบการแสดงผล">{([{id:"grid",label:"Grid",icon:"▦"},{id:"list",label:"List",icon:"☷"},{id:"compact",label:"Compact",icon:"≡"},{id:"gallery",label:"Gallery",icon:"▧"}] as const).map((mode) => <button key={mode.id} type="button" className={viewMode === mode.id ? "is-active" : ""} aria-pressed={viewMode === mode.id} title={mode.label} onClick={() => setViewMode(mode.id)}><span aria-hidden="true">{mode.icon}</span><small>{mode.label}</small></button>)}</div></div>
+            <div className="papra-results-bar"><span>{visible.length.toLocaleString("th-TH")} รายการ</span><span>รวม {formatDocumentSize(visible.reduce((sum, file) => sum + file.size, 0))}</span><div className="papra-view-switcher" role="group" aria-label="รูปแบบการแสดงผล">{([{id:"grid",label:"Grid",icon:"▦"},{id:"list",label:"List",icon:"☷"},{id:"compact",label:"Compact",icon:"≡"}] as const).map((mode) => <button key={mode.id} type="button" className={viewMode === mode.id ? "is-active" : ""} aria-pressed={viewMode === mode.id} title={mode.label} onClick={() => setViewMode(mode.id)}><span aria-hidden="true">{mode.icon}</span><small>{mode.label}</small></button>)}</div></div>
 
             {selectedIds.length > 0 && <div className="papra-bulk-bar"><span>เลือกแล้ว {selectedIds.length} รายการ</span>{section !== "ถังขยะ" && <button type="button" onClick={() => { setBulkMoveFolderId(""); setBulkMoveError(""); setBulkMoveOpen(true); }}>↗ ย้ายไปโฟลเดอร์</button>}<button type="button" onClick={() => void runBulkAction("pin")}>☆ ปักหมุด</button><button type="button" onClick={() => void runBulkAction(section === "ถังขยะ" ? "restore" : "trash")}>{section === "ถังขยะ" ? "กู้คืน" : "ย้ายไปถังขยะ"}</button>{section === "ถังขยะ" && <button type="button" className="papra-danger" onClick={() => void runBulkAction("permanent")} disabled={documents.busy}>ลบถาวรจาก B2</button>}<button type="button" onClick={() => setSelectedIds([])}>ยกเลิก</button></div>}
 
@@ -936,6 +986,13 @@ export default function DocumentArchive() {
         </header>
         <div className="papra-preview-body">
           {previewError ? <div className="papra-preview-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{previewError}</p></div> : previewText !== null && fileExtension(selected.name) !== "docx" ? <TextPreview name={selected.name} text={previewText} rows={csvPreviewRows} /> : previewHtml ? <article className="word-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} /> : previewUrl && (selected.kind === "รูปภาพ" || /\.(?:heic|heif)$/i.test(selected.name)) ? <ImagePreview src={previewUrl} blob={previewBlob} name={selected.name} cacheKey={`${selected.id}:${selected.updatedAt}:${selected.sha256}`} /> : previewPdfSource ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewPdfSource.url} headers={previewPdfSource.headers} /></Suspense> : previewUrl && selected.name.toLowerCase().endsWith(".pdf") ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด PDF…</div>}><PdfPreview src={previewUrl} /></Suspense> : previewUrl && (selected.kind === "Excel" || isXlsxFile(selected.name)) ? <Suspense fallback={<div className="papra-preview-message">กำลังโหลด Excel…</div>}><ExcelPreview src={previewUrl} file={previewBlob || undefined} /></Suspense> : previewUrl && (selected.mimeType.startsWith("audio/") || selected.mimeType.startsWith("video/")) ? <MediaPreview src={previewUrl} mimeType={selected.mimeType} name={selected.name} /> : previewUrl ? <div className="papra-preview-message"><strong>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับรูปแบบนี้</strong><p>ดาวน์โหลดไฟล์ต้นฉบับเพื่อเปิดดูด้วยโปรแกรมที่รองรับ</p></div> : <div className="papra-preview-message">กำลังเปิดตัวอย่าง…</div>}
+        </div>
+        <div className="papra-gallery-strip" aria-label="ไฟล์อื่นในรายการ">
+          <button type="button" className="papra-gallery-nav" onClick={() => { const previous = visible[selectedIndex - 1]; if (previous) setSelected(previous); }} disabled={selectedIndex <= 0} aria-label="ไฟล์ก่อนหน้า">‹</button>
+          <div className="papra-gallery-thumbnails">
+            {visible.map((doc, index) => <GalleryThumbnail key={doc.id} doc={doc} active={doc.id === selected.id} enabled={Math.abs(index - selectedIndex) <= 3} load={() => loadGalleryThumbnail(doc)} onClick={() => setSelected(doc)} />)}
+          </div>
+          <button type="button" className="papra-gallery-nav" onClick={() => { const next = visible[selectedIndex + 1]; if (next) setSelected(next); }} disabled={selectedIndex < 0 || selectedIndex >= visible.length - 1} aria-label="ไฟล์ถัดไป">›</button>
         </div>
         <dl className="papra-file-details"><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">
