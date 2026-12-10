@@ -25,7 +25,6 @@ function eventName(action: string) {
 
 export default function OwnerBackoffice() {
   const [data, setData] = useState<Overview | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "storage">("storage");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [forbidden, setForbidden] = useState(false);
@@ -74,16 +73,13 @@ export default function OwnerBackoffice() {
       <header className="backoffice-top">
         <div className="backoffice-brand"><span className="backoffice-brand-mark">b.</span><div><small>BACKUPMILKY</small><strong>หลังบ้านเว็บไซต์</strong></div></div>
         <div className="backoffice-top-actions">
+          <span className="backoffice-mode-label">OWNER ONLY</span>
           <button className="backoffice-theme" onClick={cycleTheme} aria-label={`เปลี่ยนธีม: ${themeLabel}`} title={`ธีม: ${themeLabel}`}>{darkMode ? "☀" : "☾"} <span>{themeLabel}</span></button>
-          <button className="backoffice-back" onClick={() => window.location.assign("/")}>← กลับคลังเอกสาร</button>
         </div>
       </header>
-      <section className="backoffice-heading"><div className="eyebrow">OWNER CONTROL CENTER</div><h1>ระบบหลังบ้าน</h1><p>ข้อมูลระบบและรายละเอียดพื้นที่จัดเก็บที่ไม่แสดงในหน้าคลังเอกสาร</p></section>
-      <nav aria-label="เมนูหลังบ้าน" className="backoffice-tabs">
-        <button type="button" className={activeTab === "overview" ? "is-active" : ""} onClick={() => setActiveTab("overview")}>ภาพรวมและกิจกรรม</button>
-        <button type="button" className={activeTab === "storage" ? "is-active" : ""} onClick={() => setActiveTab("storage")}>พื้นที่จัดเก็บเชิงลึก</button>
-      </nav>
-      {loading ? <div className="backoffice-state">กำลังโหลดข้อมูล…</div> : error ? <div className="backoffice-state backoffice-error" role="alert">{error}{forbidden ? <p>บัญชีนี้ไม่มีสิทธิ์เข้าถึงหน้าหลังบ้าน</p> : !sessionStorage.getItem(SESSION_STORAGE_KEY) ? <p><button className="primary-button" onClick={() => window.location.assign("/")}>ไปหน้าเข้าสู่ระบบ</button></p> : <p><button className="backoffice-back" onClick={() => void load()}>ลองอีกครั้ง</button></p>}</div> : data && (activeTab === "storage" ? <BackofficeStorage /> : <>
+      <section className="backoffice-heading"><div className="eyebrow">PRIVATE ADMINISTRATION</div><h1>ศูนย์ควบคุมระบบ</h1><p>พื้นที่ผู้ดูแลแยกจากคลังเอกสาร แสดงเฉพาะข้อมูลระบบ การใช้งาน และพื้นที่จัดเก็บ</p></section>
+      <BackofficeStorage />
+      {loading ? <div className="backoffice-state">กำลังโหลดสถิติการเข้าชม…</div> : error ? <div className="backoffice-state backoffice-error" role="alert">{error}{forbidden ? <p>บัญชีนี้ไม่มีสิทธิ์เข้าถึงหน้าหลังบ้าน</p> : !sessionStorage.getItem(SESSION_STORAGE_KEY) ? <p><button className="primary-button" onClick={() => window.location.assign("/")}>ไปหน้าเข้าสู่ระบบ</button></p> : <p><button className="backoffice-back" onClick={() => void load()}>ลองอีกครั้ง</button></p>}</div> : data && <>
         <section className="backoffice-stats">
           <article className="backoffice-stat"><span>การเข้าชมทั้งหมด</span><strong>{data.stats.totalVisits.toLocaleString("th-TH")}</strong><small>จำนวนครั้งที่เปิดหน้าเว็บ</small></article>
           <article className="backoffice-stat"><span>การเข้าชม 24 ชั่วโมง</span><strong>{data.stats.visits24h.toLocaleString("th-TH")}</strong><small>ย้อนหลังจากเวลาปัจจุบัน</small></article>
@@ -96,7 +92,7 @@ export default function OwnerBackoffice() {
           </tbody></table></div>}
         </section>
         <p className="backoffice-note">ตำแหน่งเป็นการประมาณจาก IP ไม่ใช่ GPS และอาจคลาดเคลื่อน โดยเฉพาะเครือข่ายมือถือหรือ VPN · เก็บประวัติไม่เกิน 90 วัน</p>
-      </>)}
+      </>}
     </div></main>
   </div>;
 }

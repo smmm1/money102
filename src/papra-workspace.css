@@ -338,3 +338,17 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .backoffice-tabs button:hover{border-color:var(--papra-accent,#78927b)}
 .backoffice-tabs button.is-active{background:var(--papra-accent-soft,#e8eee8);border-color:var(--papra-accent,#78927b);color:var(--papra-text,#292d29)}
 @media(max-width:640px){.backoffice-tabs{display:grid;grid-template-columns:1fr 1fr}.backoffice-tabs button{padding:10px 8px;font-size:12px}}
+
+/* Standalone owner console: visually separate from the document workspace. */
+.backoffice-shell{min-height:100vh;padding:28px 24px 64px;background:#f5f6f3;color:#20251f}
+.backoffice-container{width:min(1440px,100%)}
+.backoffice-top{padding:0 0 18px;border-bottom:1px solid #dfe4dc}
+.backoffice-brand-mark{border-radius:11px;background:#293b30;color:#fff}
+.backoffice-mode-label{padding:6px 10px;border:1px solid #cbd6cb;border-radius:6px;background:#eaf0e9;color:#415b46;font-size:10px;font-weight:700;letter-spacing:.8px}
+.backoffice-heading{padding:26px 0 20px}
+.backoffice-heading .eyebrow{color:#64806a}
+.backoffice-heading h1{font-size:clamp(25px,3vw,32px);letter-spacing:-.7px}
+.backoffice-heading p{font-size:13px}
+.backoffice-shell .backoffice-state{margin:12px 0;border:1px solid #e0e5dd;border-radius:10px;background:#fff}
+.backoffice-shell .backoffice-stats{margin-top:16px}
+@media(max-width:680px){.backoffice-shell{padding:16px 12px 40px}.backoffice-mode-label{font-size:9px}.backoffice-heading{padding:20px 0 14px}}
