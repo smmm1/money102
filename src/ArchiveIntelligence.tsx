@@ -168,33 +168,35 @@ export default function ArchiveIntelligence() {
     setRefreshing(true);
     try {
       const failures: string[] = [];
-      const safeLoad = async <T,>(label: string, task: Promise<T>, fallback: T): Promise<T> =>
-        task.catch(() => { failures.push(label); return fallback; });
+      const safeLoad = async <T,>(label: string, task: Promise<T>): Promise<T | null> =>
+        task.catch(() => { failures.push(label); return null; });
       const [activityData, uploadRequestData, shareData, folderData, documentData] = await Promise.all([
-        safeLoad("ประวัติกิจกรรม", request<{ activity: Activity[]; timeline?: ActivityTimelinePoint[] }>("/api/archive/activity?limit=1000&timelineDays=365"), { activity, timeline: activityTimeline }),
-        safeLoad("ลิงก์รับไฟล์", request<{ requests: UploadRequest[] }>("/api/archive/upload-requests"), { requests: uploadRequests }),
-        safeLoad("ลิงก์แชร์", request<{ shares: SharedLink[] }>("/api/archive/shares"), { shares }),
-        safeLoad("โฟลเดอร์", request<{ folders: Folder[] }>("/api/folders"), { folders }),
-        safeLoad("รายการเอกสาร", request<{ results: ArchiveDocument[] }>("/api/archive/search"), { results: documents }),
+        safeLoad("ประวัติกิจกรรม", request<{ activity: Activity[]; timeline?: ActivityTimelinePoint[] }>("/api/archive/activity?limit=1000&timelineDays=365")),
+        safeLoad("ลิงก์รับไฟล์", request<{ requests: UploadRequest[] }>("/api/archive/upload-requests")),
+        safeLoad("ลิงก์แชร์", request<{ shares: SharedLink[] }>("/api/archive/shares")),
+        safeLoad("โฟลเดอร์", request<{ folders: Folder[] }>("/api/folders")),
+        safeLoad("รายการเอกสาร", request<{ results: ArchiveDocument[] }>("/api/archive/search")),
       ]);
-      setActivity(activityData.activity || []);
-      const timelineMap = new Map((activityData.timeline || []).map(point=>[point.day,Number(point.count)||0]));
-      const todayUtc = new Date();
-      const dailyTimeline = Array.from({length:365},(_,index)=>{
-        const day = new Date(Date.UTC(todayUtc.getUTCFullYear(),todayUtc.getUTCMonth(),todayUtc.getUTCDate())-(364-index)*86400000).toISOString().slice(0,10);
-        return {day,count:timelineMap.get(day)||0};
-      });
-      setActivityTimeline(dailyTimeline);
-      setUploadRequests(uploadRequestData.requests || []);
-      setShares(shareData.shares || []);
-      setFolders(folderData.folders || []);
-      setDocuments(documentData.results || []);
+      if (activityData) {
+        setActivity(activityData.activity || []);
+        const timelineMap = new Map((activityData.timeline || []).map(point=>[point.day,Number(point.count)||0]));
+        const todayUtc = new Date();
+        const dailyTimeline = Array.from({length:365},(_,index)=>{
+          const day = new Date(Date.UTC(todayUtc.getUTCFullYear(),todayUtc.getUTCMonth(),todayUtc.getUTCDate())-(364-index)*86400000).toISOString().slice(0,10);
+          return {day,count:timelineMap.get(day)||0};
+        });
+        setActivityTimeline(dailyTimeline);
+      }
+      if (uploadRequestData) setUploadRequests(uploadRequestData.requests || []);
+      if (shareData) setShares(shareData.shares || []);
+      if (folderData) setFolders(folderData.folders || []);
+      if (documentData) setDocuments(documentData.results || []);
       setLoaded(true);
       setError(failures.length ? "โหลดข้อมูลได้บางส่วน: " + failures.join(", ") + " (ข้อมูลส่วนอื่นยังใช้งานได้)" : "");
     } finally {
       setRefreshing(false);
     }
-  }, [base, token, request, activity, activityTimeline, uploadRequests, shares, folders, documents]);
+  }, [base, token, request]);
 
   useEffect(() => {
     void validateSession()
