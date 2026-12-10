@@ -556,7 +556,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .archive-tool-refresh-v2>span{font-size:17px;line-height:1}
 .archive-tool-refresh-v2 .is-spinning{animation:archive-spin-v2 .8s linear infinite}
 @keyframes archive-spin-v2{to{transform:rotate(360deg)}}
-.archive-tool-tabs-v2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 23px;padding:0;border:0;border-radius:0;background:transparent;overflow:visible}
+.archive-tool-tabs-v2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 23px;padding:0;border:0;border-radius:0;background:transparent;overflow:visible}
 .archive-tool-tab-v2{min-width:0;min-height:68px;display:flex;align-items:center;gap:12px;padding:12px 15px;border:1px solid var(--archive-line);border-radius:11px;background:var(--archive-panel);color:var(--archive-muted);text-align:left;transition:border-color .16s,background .16s,box-shadow .16s}
 .archive-tool-tab-v2:hover{border-color:#c6d3c6;background:#fff}
 .archive-tool-tab-v2.is-active{border-color:#9caf9d;background:#f7faf7;color:var(--archive-ink);box-shadow:0 0 0 2px #e7eee7}
@@ -699,3 +699,20 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .archive-share-copy-v2 button{min-height:36px;flex:1}
 }
 @media(prefers-reduced-motion:reduce){.archive-tool-refresh-v2 .is-spinning{animation:none}.archive-tool-tab-v2{transition:none}}
+
+/* Archive link control center */
+.archive-link-actions-v3{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.archive-share-metrics-v3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.archive-share-metrics-v3>div{min-width:0;display:grid;gap:3px;padding:10px;border:1px solid #e7ece6;border-radius:8px;background:#f8faf7}
+.archive-share-metrics-v3 strong{color:#405b45;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.archive-share-metrics-v3 span{color:#7d897f;font-size:9px}
+.archive-share-check-v3{display:flex!important;align-items:center;gap:9px!important;padding:10px 11px;border:1px solid #e4eae3;border-radius:8px;background:#f8faf7}
+.archive-share-check-v3 input{width:16px!important;min-width:16px!important;min-height:16px!important;accent-color:#64856a}
+.archive-outbound-v3 .archive-share-item-v2{gap:10px}
+@media(max-width:620px){
+ .archive-tool-tabs-v2{grid-template-columns:1fr}
+ .archive-tool-tab-v2{min-height:55px}
+ .archive-share-metrics-v3 strong{font-size:15px}
+ .archive-link-actions-v3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .archive-link-actions-v3 button{width:100%;min-height:35px;padding:0 7px;font-size:9px}
+}
