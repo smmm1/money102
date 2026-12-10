@@ -120,7 +120,8 @@ async function checkAIRequestLimit(db, userId, now = Date.now()) {
   ).bind(key, windowStart, windowStart - 60000, windowStart - 60000).first();
   return Number(row?.attempts || 0) <= 12;
 }
-\nasync function issueSession(db, user) {
+
+async function issueSession(db, user) {
   const token = toBase64Url(randomBytes(32));
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
@@ -204,7 +205,8 @@ export default {
         }
         return json(request, env, { candidates: result.candidates || [], usageMetadata: result.usageMetadata || null });
       }
-\n      if (url.pathname === "/api/site/visit" && request.method === "POST") {
+
+      if (url.pathname === "/api/site/visit" && request.method === "POST") {
         const body = await parseBody(request);
         const pagePath = typeof body?.page_path === "string" ? body.page_path.slice(0, 160) : "/";
         const user = await getAuthenticatedUser(request, env.DB);
