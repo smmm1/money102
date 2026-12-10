@@ -40,7 +40,8 @@ function equalBytes(a, b) {
   return diff === 0;
 }
 function uuid() { return crypto.randomUUID(); }
-function safeFileName(value) { return String(value || "document").replace(/[\/\r\n"]/g, "_").slice(0, 180); }
+function safeFileName(value) { return String(value || "document").replace(/[\/\r
+"]/g, "_").slice(0, 180); }
 
 async function ensureSchema(db) {
   let ready = schemaReady.get(db);
@@ -302,7 +303,8 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     } else return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
     return json(request,env,{ok:true});
   }
-\n  if (path === "/api/archive/shares" && request.method === "GET") {
+
+  if (path === "/api/archive/shares" && request.method === "GET") {
     const rows = await db.prepare("SELECT s.id,s.document_id,COALESCE(d.name,s.document_id) AS document_name,s.expires_at,s.allow_download,s.created_at,s.revoked_at,s.access_count,s.last_accessed_at,(s.password_hash IS NOT NULL) AS password_protected FROM document_shares s LEFT JOIN documents d ON d.id=s.document_id AND d.owner_id=s.owner_id WHERE s.owner_id=? ORDER BY s.created_at DESC LIMIT 100").bind(user.id).all();
     return json(request,env,{shares:rows.results || []});
   }
@@ -436,7 +438,8 @@ export async function handlePublicShareRequest(request, env) {
   }
   return json(request,env,{error:"ไม่รองรับคำขอนี้"},405);
 }
-\n
+
+
 export async function handlePublicUploadRequest(request, env) {
   const url=new URL(request.url);
   const match=url.pathname.match(/^\/api\/public-upload-requests\/([A-Za-z0-9_-]{30,80})(?:\/(upload))?$/);
