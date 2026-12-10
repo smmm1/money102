@@ -1,107 +1,67 @@
 
-/* Backupmilky interaction polish: additive only; inherits the existing theme and palette. */
-html { scroll-behavior: smooth; }
-body { scrollbar-gutter: stable; }
-button, a, input, select, textarea, [role="button"] {
-  transition-property: transform, box-shadow, opacity, border-color, background-color;
-  transition-duration: 160ms;
-  transition-timing-function: ease;
-}
-button:active:not(:disabled), [role="button"]:active { transform: scale(.985); }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.papra-table-row, .papra-folder-card, .papra-button, .papra-icon-button, .papra-nav-item,
-.archive-tool-card, .archive-tool-panel, [class*="stat-card"], [class*="StatCard"] {
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-}
+
+/* Final motion details: monochrome, non-layout, and opt-in to existing elements. */
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .papra-table-row:hover, .papra-folder-card:hover, .archive-tool-card:hover, [class*="stat-card"]:hover, [class*="StatCard"]:hover {
-    transform: translateY(-1px);
+  .papra-nav-item:hover .papra-nav-icon,
+  .papra-icon-button:hover svg,
+  .papra-top-actions button:hover svg,
+  .papra-folder-card-redesigned:hover .papra-folder-card-symbol svg,
+  .archive-tool-tab:hover svg,
+  .archive-tool-card:hover svg {
+    transform: translateY(-1px) scale(1.07);
+    transform-origin: center;
   }
-  .papra-button:hover, .papra-icon-button:hover { transform: translateY(-1px); }
-}
-.papra-modal-backdrop, .papra-preview-backdrop { animation: bm-fade-in 150ms ease both; }
-.papra-modal, .papra-preview-modal { animation: bm-modal-in 190ms cubic-bezier(.2,.75,.25,1) both; }
-.papra-drop-overlay { animation: bm-fade-in 140ms ease both; }
-#root { animation: bm-page-in 180ms ease both; }
-#bm-scroll-top {
-  position: fixed; right: 20px; bottom: 22px; z-index: 80;
-  width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%;
-  background: Canvas; color: CanvasText; box-shadow: 0 3px 14px #0002;
-  opacity: 0; visibility: hidden; transform: translateY(8px);
-}
-#bm-scroll-top.is-visible { opacity: .88; visibility: visible; transform: translateY(0); }
-#bm-web-notice {
-  position: fixed; left: 50%; bottom: 22px; z-index: 100;
-  max-width: min(90vw, 420px); padding: 10px 14px; border: 1px solid currentColor;
-  border-radius: 9px; background: Canvas; color: CanvasText; box-shadow: 0 5px 24px #0002;
-  opacity: 0; visibility: hidden; transform: translate(-50%, 8px);
-  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms;
-  pointer-events: none; font-size: 12px;
-}
-#bm-web-notice.is-visible { opacity: .96; visibility: visible; transform: translate(-50%, 0); }
-.bm-file-dragging body { outline: 2px dashed currentColor; outline-offset: -8px; }
-[title]:not(button):not(a) { cursor: help; }
-@keyframes bm-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes bm-modal-in { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes bm-page-in { from { opacity: .82; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
-
-/* Optional hooks for existing loading states, counters, breadcrumbs, and icons. */
-html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent; }
-*::-webkit-scrollbar { width: 9px; height: 9px; }
-*::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: color-mix(in srgb, currentColor 26%, transparent); background-clip: padding-box; }
-[aria-busy="true"] { cursor: progress; }
-[aria-busy="true"]::after { content: ""; display: block; height: 2px; width: 100%; transform-origin: left; animation: bm-loading-pulse 1.15s ease-in-out infinite; background: currentColor; opacity: .22; }
-.papra-empty, [class*="empty-state"], [class*="EmptyState"] { animation: bm-page-in 220ms ease both; }
-.papra-breadcrumbs a, nav[aria-label*="breadcrumb"] a, nav[aria-label*="Breadcrumb"] a { transition: opacity 150ms ease, transform 150ms ease; }
-.papra-breadcrumbs a:hover, nav[aria-label*="breadcrumb"] a:hover, nav[aria-label*="Breadcrumb"] a:hover { opacity: .72; }
-button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  button:hover svg, a:hover svg, [role="button"]:hover svg { transform: scale(1.06); }
-}
-.papra-app { transition: background-color 180ms ease, color 180ms ease; }
-@keyframes bm-loading-pulse { 0%,100% { transform: scaleX(.18); opacity: .12; } 50% { transform: scaleX(.78); opacity: .3; } }
-
-/* Follow-up motion: preserve all existing dimensions, colors, and component structure. */
-.archive-stat-icon-v2, .archive-tool-tab-icon-v2, .papra-brand-mark, .papra-folder-icon, .archive-activity-icon-v2 {
-  transition: transform 180ms ease;
-}
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .archive-activity-stats-v2 article:hover .archive-stat-icon-v2,
-  .archive-tool-tab:hover .archive-tool-tab-icon-v2,
-  .papra-folder-card:hover .papra-folder-icon {
-    transform: translateY(-1px) scale(1.04);
+  .papra-nav-item:active .papra-nav-icon,
+  .papra-icon-button:active svg,
+  .papra-top-actions button:active svg {
+    transform: scale(.92);
   }
 }
-.papra-empty, .archive-activity-empty-v2, .archive-share-empty-v2 {
-  animation: bm-empty-in 240ms ease both;
+
+/* A quiet ambient ring uses only the current foreground color at very low opacity. */
+.papra-app { isolation: isolate; }
+.papra-app::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 16vh;
+  right: -112px;
+  width: 220px;
+  height: 220px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px color-mix(in srgb, currentColor 3%, transparent),
+              0 0 0 48px color-mix(in srgb, currentColor 2%, transparent);
+  opacity: .12;
+  pointer-events: none;
+  animation: bm-ambient-drift 18s ease-in-out infinite alternate;
 }
-@keyframes bm-empty-in {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.bm-theme-transition, .bm-theme-transition * {
-  transition-property: color, background-color, border-color, fill, stroke !important;
-  transition-duration: 240ms !important;
-  transition-timing-function: ease !important;
-}
-#bm-web-notice.is-installable { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
-.bm-install-action {
-  flex: 0 0 auto; padding: 5px 10px; border: 1px solid currentColor;
-  border-radius: 6px; background: transparent; color: inherit;
-  font: inherit; white-space: nowrap;
-}
-.bm-install-action:disabled { opacity: .55; cursor: wait; }
-@media (prefers-reduced-motion: reduce) {
-  .papra-empty, .archive-activity-empty-v2, .archive-share-empty-v2 { animation: none; }
+@keyframes bm-ambient-drift {
+  from { transform: translate3d(0, -7px, 0) scale(.985); }
+  to { transform: translate3d(-9px, 9px, 0) scale(1.015); }
 }
 
-/* Uppy already reports byte-level upload progress; animate only its existing progress width. */
-.uppy-StatusBar-progress, .uppy-Dashboard-Item-progress {
-  transition: width 180ms ease;
+/* Breadcrumb motion applies only if a real breadcrumb is rendered; no new bar is created. */
+.papra-breadcrumbs, nav[aria-label*="breadcrumb"], nav[aria-label*="Breadcrumb"] {
+  animation: bm-breadcrumb-enter 180ms ease both;
+}
+.papra-breadcrumbs a, nav[aria-label*="breadcrumb"] a, nav[aria-label*="Breadcrumb"] a {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+@keyframes bm-breadcrumb-enter {
+  from { opacity: .72; }
+  to { opacity: 1; }
+}
+
+/* Browser-native cross-document transition where supported; normal navigation remains the fallback. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: bm-view-out 120ms ease both; }
+::view-transition-new(root) { animation: bm-view-in 180ms ease both; }
+@keyframes bm-view-out { to { opacity: .82; } }
+@keyframes bm-view-in { from { opacity: .82; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .papra-app::before { animation: none; }
+  .papra-breadcrumbs, nav[aria-label*="breadcrumb"], nav[aria-label*="Breadcrumb"] { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
