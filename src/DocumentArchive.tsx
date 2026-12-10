@@ -34,7 +34,7 @@ const folderIconOptions = [
   { value: "star", label: "รายการโปรด" },
 ] as const;
 
-function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: "folder" | "briefcase" | "image" | "file-text" | "star"; className?: string; size?: number }) {
+function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: ArchiveIconName; className?: string; size?: number }) {
   return <ArchiveIcon name={name} className={className} size={size} />;
 }
 type Section = "ภาพรวม" | "ทั้งหมด" | "เอกสาร" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
