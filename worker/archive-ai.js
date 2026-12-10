@@ -16,6 +16,8 @@ async function ensureSchema(db) {
   let ready = schemaReady.get(db);
   if (!ready) {
     ready = (async () => {
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_search_index (document_id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,extracted_text TEXT NOT NULL DEFAULT '',indexed_at TEXT NOT NULL)").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_search_owner ON document_search_index(owner_id)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_ai_extractions (document_id TEXT NOT NULL,owner_id TEXT NOT NULL,data_json TEXT NOT NULL,source_sha256 TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(document_id,owner_id))").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_ai_extractions_owner ON document_ai_extractions(owner_id,updated_at DESC)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_relationships (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,source_document_id TEXT NOT NULL,target_document_id TEXT NOT NULL,relationship_type TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,UNIQUE(owner_id,source_document_id,target_document_id,relationship_type))").run();
@@ -165,6 +167,12 @@ export async function handleArchiveAIRequest(request, env, user) {
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
   const now = new Date().toISOString();
+
+  if (path === "/api/archive/ai/status" && request.method === "GET") {
+    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,CASE WHEN si.document_id IS NULL THEN 0 ELSE 1 END AS indexed FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 500").bind(user.id).all();
+    const documents = rows.results || [];
+    return json(request, env, { totalDocuments: documents.length, indexedDocuments: documents.filter(doc => Number(doc.indexed) === 1).length, indexedIds: documents.filter(doc => Number(doc.indexed) === 1).map(doc => doc.id), documents });
+  }
 
   if (path === "/api/archive/ai/assistant" && request.method === "POST") {
     const query = typeof body.query === "string" ? body.query.trim().slice(0, 1200) : "";
