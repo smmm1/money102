@@ -1125,13 +1125,12 @@ export default function DocumentArchive() {
         {!shareLink ? <>
           <label>ลิงก์ใช้งานได้<select value={shareExpiry} onChange={(event) => setShareExpiry(event.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
           <label>รหัสผ่าน (ไม่บังคับ)<input type="password" autoComplete="new-password" value={sharePassword} onChange={(event) => setSharePassword(event.target.value)} placeholder="อย่างน้อย 8 ตัวอักษร" /></label>
-          <label className="papra-checkbox-row"><input type="checkbox" checked={shareAllowDownload} onChange={(event) => setShareAllowDownload(event.target.checked)} /> อนุญาตให้ผู้รับดาวน์โหลดไฟล์</label>
+          <label style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 9 }}><input type="checkbox" style={{ width: 16, height: 16 }} checked={shareAllowDownload} onChange={(event) => setShareAllowDownload(event.target.checked)} /> อนุญาตให้ผู้รับดาวน์โหลดไฟล์</label>
           {shareError && <p className="papra-form-error" role="alert">{shareError}</p>}
           <footer><button type="button" className="papra-button" onClick={() => setShareTarget(null)} disabled={shareBusy}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void createShareLink()} disabled={shareBusy}>{shareBusy ? "กำลังสร้างลิงก์…" : "สร้างลิงก์"}</button></footer>
         </> : <>
           <p role="status" style={{ color: "#47734e" }}>สร้างลิงก์เรียบร้อย · หมดอายุ {new Date(shareLink.expiresAt).toLocaleString("th-TH")}</p>
           <label>ลิงก์สำหรับส่งต่อ<input readOnly value={shareLink.url} onFocus={(event) => event.currentTarget.select()} /></label>
-          {sharePassword && <small>ตั้งรหัสผ่านไว้แล้ว โปรดส่งรหัสผ่านให้ผู้รับแยกจากลิงก์</small>}
           <footer><button type="button" className="papra-button" onClick={() => setShareTarget(null)}>ปิด</button><button type="button" className="papra-button papra-primary" onClick={() => { void navigator.clipboard.writeText(shareLink.url).then(() => setNotice("คัดลอกลิงก์แล้ว")).catch(() => setShareError("คัดลอกอัตโนมัติไม่ได้ กรุณาเลือกและคัดลอกลิงก์")); }}>คัดลอกลิงก์</button></footer>
           {shareError && <p className="papra-form-error" role="alert">{shareError}</p>}
         </>}
