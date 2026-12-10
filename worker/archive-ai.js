@@ -177,8 +177,10 @@ export async function handleArchiveAIRequest(request, env, user) {
     try {
       const raw = await callGemini(request, env, [{ role: "user", parts: [{ text: prompt }, ...parts] }], { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 4096 });
       const data = parseJson(raw);
+      const serialized = JSON.stringify(data);
+      if (serialized.length > 20000) return json(request, env, { error: "ผลสกัดข้อมูลมีขนาดใหญ่เกินไป กรุณาลองใหม่" }, 502);
       await db.prepare("INSERT INTO document_ai_extractions(document_id,owner_id,data_json,source_sha256,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(document_id,owner_id) DO UPDATE SET data_json=excluded.data_json,source_sha256=excluded.source_sha256,updated_at=excluded.updated_at")
-        .bind(doc.id, user.id, JSON.stringify(data).slice(0, 20000), doc.sha256 || null, now).run();
+        .bind(doc.id, user.id, serialized, doc.sha256 || null, now).run();
       return json(request, env, { documentId: doc.id, documentName: doc.name, extraction: data, updatedAt: now });
     } catch (error) { return json(request, env, { error: error instanceof Error ? error.message : "สกัดข้อมูลไม่สำเร็จ" }, error.status || 502); }
   }
