@@ -16,7 +16,9 @@ function AppLoading() {
 }
 
 export default function App() {
-  const isBackoffice = window.location.pathname.replace(/\/+$/, "") === "/backoffice";
+  const route = window.location.pathname.replace(/\/+$/, "");
+  const isBackoffice = route === "/backoffice";
+  const isIntelligence = route === "/intelligence";
   return (
     <Suspense fallback={<AppLoading />}>
       {isBackoffice ? <OwnerBackoffice /> : isIntelligence ? <ArchiveIntelligence /> : <DocumentArchive />}
