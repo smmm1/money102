@@ -446,7 +446,7 @@ export default function ArchiveIntelligence() {
                 <button type="button" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
               </div>
               {!loaded ? (
-                <div className="archive-activity-empty-v2"><span>◷</span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานและสถิติรายวัน"}</p></div>
+                <div className="archive-activity-empty-v2"><span><ArchiveIcon name="activity" size={18} /></span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานและสถิติรายวัน"}</p></div>
               ) : filteredActivityGroups.length ? (
                 <div className="archive-activity-groups-v2 archive-activity-groups-v3">
                   {filteredActivityGroups.map(([day, items]) => (
@@ -485,7 +485,7 @@ export default function ArchiveIntelligence() {
                   ))}
                 </div>
               ) : (
-                <div className="archive-activity-empty-v2"><span>⌕</span><strong>ไม่พบกิจกรรมตามตัวกรอง</strong><p>ลองเปลี่ยนหมวดหมู่ ช่วงเวลา หรือคำค้นหา</p></div>
+                <div className="archive-activity-empty-v2"><span><ArchiveIcon name="search" size={18} /></span><strong>ไม่พบกิจกรรมตามตัวกรอง</strong><p>ลองเปลี่ยนหมวดหมู่ ช่วงเวลา หรือคำค้นหา</p></div>
               )}
             </div>
             <ActivityTrendChart data={activityTimeline}/>
@@ -500,7 +500,7 @@ export default function ArchiveIntelligence() {
             </div>
 
             <div className="archive-share-overview-v2">
-              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2">↓</span><div><strong>รับไฟล์เข้าคลังอย่างเป็นระเบียบ</strong><p>กำหนดปลายทางและวันหมดอายุได้ ผู้ส่งจะเห็นเฉพาะหน้าส่งไฟล์ ไม่สามารถเปิดดูเอกสารอื่นในคลัง</p></div></article>
+              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2"><ArchiveIcon name="inbox" size={20} /></span><div><strong>รับไฟล์เข้าคลังอย่างเป็นระเบียบ</strong><p>กำหนดปลายทางและวันหมดอายุได้ ผู้ส่งจะเห็นเฉพาะหน้าส่งไฟล์ ไม่สามารถเปิดดูเอกสารอื่นในคลัง</p></div></article>
               <article className="archive-share-limit-v2"><span>ขนาดไฟล์สูงสุด</span><strong>20 <small>MB</small></strong><p>ต่อไฟล์ · ใช้ได้โดยไม่ต้องมีบัญชี</p></article>
             </div>
 
@@ -528,7 +528,7 @@ export default function ArchiveIntelligence() {
                 <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">YOUR LINKS</span><h3>ลิงก์รับไฟล์ของคุณ</h3><p>จัดการลิงก์ที่สร้างไว้และตรวจสอบไฟล์ที่ได้รับ</p></div><span className="archive-share-total-v2">{uploadRequests.length.toLocaleString("th-TH")}</span></div>
                 <div className="archive-share-summary-v2"><span><i className="is-open" />เปิดรับอยู่ <strong>{activeRequestCount}</strong></span><span><i className="is-total" />ทั้งหมด <strong>{uploadRequests.length}</strong></span></div>
                 {!loaded ? (
-                  <div className="archive-share-empty-v2"><span>↙</span><strong>{error ? "โหลดรายการลิงก์ไม่สำเร็จ" : "กำลังโหลดรายการลิงก์…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังตรวจสอบลิงก์รับไฟล์ของคุณ"}</p></div>
+                  <div className="archive-share-empty-v2"><span><ArchiveIcon name="inbox" size={20} /></span><strong>{error ? "โหลดรายการลิงก์ไม่สำเร็จ" : "กำลังโหลดรายการลิงก์…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังตรวจสอบลิงก์รับไฟล์ของคุณ"}</p></div>
                 ) : uploadRequests.length ? (
                   <div className="archive-share-list-v2">
                     {uploadRequests.map(item => {
@@ -551,7 +551,7 @@ export default function ArchiveIntelligence() {
                     })}
                   </div>
                 ) : (
-                  <div className="archive-share-empty-v2"><span>↙</span><strong>ยังไม่มีลิงก์รับไฟล์</strong><p>สร้างลิงก์แรกของคุณจากแบบฟอร์มด้านซ้าย เมื่อมีคนส่งไฟล์เข้ามา จำนวนไฟล์จะอัปเดตที่นี่</p><button type="button" onClick={() => document.querySelector<HTMLInputElement>(".archive-share-form-v2 input")?.focus()}>เริ่มสร้างลิงก์ <span>→</span></button></div>
+                  <div className="archive-share-empty-v2"><span><ArchiveIcon name="inbox" size={20} /></span><strong>ยังไม่มีลิงก์รับไฟล์</strong><p>สร้างลิงก์แรกของคุณจากแบบฟอร์มด้านซ้าย เมื่อมีคนส่งไฟล์เข้ามา จำนวนไฟล์จะอัปเดตที่นี่</p><button type="button" onClick={() => document.querySelector<HTMLInputElement>(".archive-share-form-v2 input")?.focus()}>เริ่มสร้างลิงก์ <span>→</span></button></div>
                 )}
               </article>
             </div>
@@ -565,7 +565,7 @@ export default function ArchiveIntelligence() {
               <span className="archive-section-mark-v2"><ArchiveIcon name="share" size={20} /></span>
             </div>
             <div className="archive-share-overview-v2">
-              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2">↗</span><div><strong>คุณเป็นผู้ควบคุมลิงก์</strong><p>ปิดชั่วคราว เปิดกลับ ต่ออายุ และเปิด/ปิดสิทธิ์ดาวน์โหลดได้ โดยไม่ต้องสร้างลิงก์ใหม่</p></div></article>
+              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2"><ArchiveIcon name="share" size={20} /></span><div><strong>คุณเป็นผู้ควบคุมลิงก์</strong><p>ปิดชั่วคราว เปิดกลับ ต่ออายุ และเปิด/ปิดสิทธิ์ดาวน์โหลดได้ โดยไม่ต้องสร้างลิงก์ใหม่</p></div></article>
               <article className="archive-share-limit-v2"><span>ลิงก์ที่เปิดใช้งาน</span><strong><AnimatedCount value={activeShareCount} /></strong><p>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</p></article>
             </div>
             <div className="archive-share-workspace-v2">
@@ -609,7 +609,7 @@ export default function ArchiveIntelligence() {
                       </div>
                     </article>;
                   })}
-                </div>:<div className="archive-share-empty-v2"><span>↗</span><strong>ยังไม่มีลิงก์แชร์</strong><p>เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p></div>}
+                </div>:<div className="archive-share-empty-v2"><span><ArchiveIcon name="share" size={20} /></span><strong>ยังไม่มีลิงก์แชร์</strong><p>เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p></div>}
               </article>
             </div>
           </section>
