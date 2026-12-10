@@ -1145,3 +1145,14 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @media (prefers-reduced-motion: reduce) {
   .archive-activity-expand-v3 .archive-icon { transition: none; }
 }
+
+
+/* Keep shared SVG actions aligned in the route register and AI evidence links. */
+.route-inventory-actions a,
+.route-inventory-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.route-inventory-actions .archive-icon { width: 14px; height: 14px; flex: 0 0 auto; }
