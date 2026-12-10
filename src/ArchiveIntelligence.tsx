@@ -167,12 +167,15 @@ export default function ArchiveIntelligence() {
     if (!base || !token) throw new Error("ไม่พบการตั้งค่า API หรือเซสชันเข้าสู่ระบบ กรุณากลับไปคลังเอกสารและเข้าสู่ระบบใหม่");
     setRefreshing(true);
     try {
+      const failures: string[] = [];
+      const safeLoad = async <T,>(label: string, task: Promise<T>, fallback: T): Promise<T> =>
+        task.catch(() => { failures.push(label); return fallback; });
       const [activityData, uploadRequestData, shareData, folderData, documentData] = await Promise.all([
-        request<{ activity: Activity[]; timeline?: ActivityTimelinePoint[] }>("/api/archive/activity?limit=1000&timelineDays=365"),
-        request<{ requests: UploadRequest[] }>("/api/archive/upload-requests"),
-        request<{ shares: SharedLink[] }>("/api/archive/shares"),
-        request<{ folders: Folder[] }>("/api/folders"),
-        request<{ results: ArchiveDocument[] }>("/api/archive/search"),
+        safeLoad("ประวัติกิจกรรม", request<{ activity: Activity[]; timeline?: ActivityTimelinePoint[] }>("/api/archive/activity?limit=1000&timelineDays=365"), { activity, timeline: activityTimeline }),
+        safeLoad("ลิงก์รับไฟล์", request<{ requests: UploadRequest[] }>("/api/archive/upload-requests"), { requests: uploadRequests }),
+        safeLoad("ลิงก์แชร์", request<{ shares: SharedLink[] }>("/api/archive/shares"), { shares }),
+        safeLoad("โฟลเดอร์", request<{ folders: Folder[] }>("/api/folders"), { folders }),
+        safeLoad("รายการเอกสาร", request<{ results: ArchiveDocument[] }>("/api/archive/search"), { results: documents }),
       ]);
       setActivity(activityData.activity || []);
       const timelineMap = new Map((activityData.timeline || []).map(point=>[point.day,Number(point.count)||0]));
@@ -182,16 +185,16 @@ export default function ArchiveIntelligence() {
         return {day,count:timelineMap.get(day)||0};
       });
       setActivityTimeline(dailyTimeline);
-
       setUploadRequests(uploadRequestData.requests || []);
       setShares(shareData.shares || []);
       setFolders(folderData.folders || []);
       setDocuments(documentData.results || []);
       setLoaded(true);
+      setError(failures.length ? "โหลดข้อมูลได้บางส่วน: " + failures.join(", ") + " (ข้อมูลส่วนอื่นยังใช้งานได้)" : "");
     } finally {
       setRefreshing(false);
     }
-  }, [base, token, request]);
+  }, [base, token, request, activity, activityTimeline, uploadRequests, shares, folders, documents]);
 
   useEffect(() => {
     void validateSession()
