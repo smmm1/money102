@@ -355,7 +355,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     const shares = await Promise.all((rows.results || []).map(async row => {
       const token = await decryptShareToken(row.token_encrypted,env.SHARE_TOKEN_ENCRYPTION_KEY);
       const {token_encrypted,share_origin,...safeRow} = row;
-      return {...safeRow,share_url:token ? (share_origin || env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\\/+$/,"")+"/share/"+token : null};
+      return {...safeRow,share_url:token ? (share_origin || env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"")+"/share/"+token : null};
     }));
     return json(request,env,{shares});
   }
