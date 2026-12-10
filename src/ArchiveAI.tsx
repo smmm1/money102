@@ -97,7 +97,7 @@ export default function ArchiveAI() {
   }, [base, token]);
 
   const refresh = useCallback(async () => {
-    if (!base || !token) { window.location.replace("/"); return; }
+    if (!base || !token) throw new Error("ไม่พบการตั้งค่า API หรือเซสชันเข้าสู่ระบบ กรุณากลับไปคลังเอกสารและเข้าสู่ระบบใหม่");
     await validateSession();
     const data = await request<{documents:Array<{id:string;name:string;kind:string;mimeType?:string;size:number;updatedAt?:string}>}>("/api/documents?limit=500");
     setDocs((data.documents || []).map(d => ({ id:d.id,name:d.name,kind:d.kind,mime_type:d.mimeType,size_bytes:d.size,updated_at:d.updatedAt })));
