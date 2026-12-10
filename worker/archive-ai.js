@@ -113,28 +113,48 @@ async function callGemini(request, env, contents, generationConfig = {}, systemI
   const authUrl = String(env.AUTH_API_URL || "https://money102-api.s2mtha16.workers.dev").replace(/\/+$/, "");
   const authorization = request.headers.get("Authorization") || "";
   let response;
-  try {
-    const requestBody = JSON.stringify({ contents, generationConfig, systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 4000) }] } });
-    if (env.AI_SERVICE?.fetch) {
-      response = await env.AI_SERVICE.fetch(new Request("https://money102-api/api/ai/generate", {
-        method: "POST",
-        headers: { "Authorization": authorization, "Content-Type": "application/json" },
-        body: requestBody,
-      }));
-    } else {
-      response = await fetch(authUrl + "/api/ai/generate", {
-        method: "POST",
-        headers: { "Authorization": authorization, "Content-Type": "application/json" },
-        body: requestBody,
-      });
-    }
-  } catch (error) {
-    console.error("archive_ai_upstream_fetch_failed", { host: new URL(authUrl).host, name: error?.name || "Error" });
-    throw Object.assign(new Error("เชื่อมต่อ AI Worker ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อระหว่างระบบ"), { status: 502, code: "AI_WORKER_FETCH_FAILED" });
-  }
-  const raw = await response.text();
+  let raw = "";
   let payload = {};
-  try { payload = raw ? JSON.parse(raw) : {}; } catch {}
+  const requestBody = JSON.stringify({ contents, generationConfig, systemInstruction: { parts: [{ text: String(systemInstruction).slice(0, 4000) }] } });
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      if (env.AI_SERVICE?.fetch) {
+        response = await env.AI_SERVICE.fetch(new Request("https://money102-api/api/ai/generate", {
+          method: "POST",
+          headers: { "Authorization": authorization, "Content-Type": "application/json" },
+          body: requestBody,
+        }));
+      } else {
+        response = await fetch(authUrl + "/api/ai/generate", {
+          method: "POST",
+          headers: { "Authorization": authorization, "Content-Type": "application/json" },
+          body: requestBody,
+        });
+      }
+    } catch (error) {
+      console.error("archive_ai_upstream_fetch_failed", { host: new URL(authUrl).host, name: error?.name || "Error", attempt });
+      if (attempt < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 350 * attempt));
+        continue;
+      }
+      throw Object.assign(new Error("เชื่อมต่อ AI Worker ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อระหว่างระบบ"), { status: 502, code: "AI_WORKER_FETCH_FAILED" });
+    }
+    raw = await response.text();
+    payload = {};
+    try { payload = raw ? JSON.parse(raw) : {}; } catch {}
+    const upstreamError = typeof payload.error === "string" ? payload.error : typeof payload.error?.message === "string" ? payload.error.message : "";
+    const overloaded = response.status === 429 || response.status === 503 || response.status === 502 && (
+      payload.code === "GEMINI_HTTP_ERROR" ||
+      /high demand|temporarily unavailable|overloaded|resource exhausted|try again later/i.test(upstreamError)
+    );
+    if (!response.ok && overloaded && attempt < maxAttempts) {
+      console.warn("archive_ai_gemini_overloaded_retry", { status: response.status, attempt, code: payload.code || null });
+      await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+      continue;
+    }
+    break;
+  }
   if (!response.ok) {
     const upstreamError = typeof payload.error === "string" ? payload.error : typeof payload.error?.message === "string" ? payload.error.message : "";
     const safeMessage = upstreamError.slice(0, 300);
