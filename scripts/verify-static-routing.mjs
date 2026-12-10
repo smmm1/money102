@@ -9,6 +9,7 @@ assert.doesNotMatch(fallback, /DayTogether|__route=/);
 const redirects = await readFile("dist/_redirects", "utf8");
 const redirectLines = redirects.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 assert.ok(redirectLines.includes("/intelligence /index.html 200"));
+assert.ok(redirectLines.includes("/assistant /index.html 200"));
 assert.ok(redirectLines.includes("/share/* / 200"));
 assert.ok(redirectLines.includes("/backoffice /index.html 200"));
 assert.ok(redirectLines.includes("/backoffice/ / 200"));

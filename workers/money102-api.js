@@ -100,6 +100,27 @@ async function checkAuthRateLimit(db, request, email, now = Date.now()) {
   return ipAllowed && identityAllowed;
 }
 
+
+async function parseLargeBody(request, maxBytes = 12 * 1024 * 1024) {
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > maxBytes) return null;
+  try {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > maxBytes) return null;
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch { return null; }
+}
+
+async function checkAIRequestLimit(db, userId, now = Date.now()) {
+  const key = await sha256("gemini-user:" + userId);
+  const windowStart = Math.floor(now / 60000) * 60000;
+  const row = await db.prepare(
+    "INSERT INTO auth_rate_limits(bucket_key,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET attempts=CASE WHEN window_started_at<=? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<=? THEN excluded.window_started_at ELSE window_started_at END RETURNING attempts"
+  ).bind(key, windowStart, windowStart - 60000, windowStart - 60000).first();
+  return Number(row?.attempts || 0) <= 12;
+}
+
 async function issueSession(db, user) {
   const token = toBase64Url(randomBytes(32));
   const tokenHash = await sha256(token);
@@ -146,6 +167,43 @@ export default {
       await ensureSchema(env.DB);
       if (url.pathname === "/health" && request.method === "GET") {
         return json(request, env, { ok: true, service: "money102-auth-api", auth: "cloudflare-d1" });
+      }
+
+
+      if (url.pathname === "/api/ai/generate" && request.method === "POST") {
+        const user = await getAuthenticatedUser(request, env.DB);
+        if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
+        if (!env.AI_API_KEY) return json(request, env, { error: "ยังไม่ได้ตั้งค่า Gemini API Key บน AI Worker" }, 503);
+        if (!await checkAIRequestLimit(env.DB, user.id)) return json(request, env, { error: "ใช้งาน AI บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่" }, 429);
+        const body = await parseLargeBody(request);
+        if (!Array.isArray(body?.contents) || body.contents.length < 1 || body.contents.length > 8) return json(request, env, { error: "รูปแบบคำขอ AI ไม่ถูกต้องหรือมีขนาดใหญ่เกินไป" }, 400);
+        const safeContents = body.contents.map(item => ({
+          role: item?.role === "model" ? "model" : "user",
+          parts: Array.isArray(item?.parts) ? item.parts.slice(0, 24).map(part => {
+            if (typeof part?.text === "string") return { text: part.text.slice(0, 120000) };
+            if (part?.inline_data && typeof part.inline_data.data === "string" && typeof part.inline_data.mime_type === "string" && part.inline_data.data.length <= 8 * 1024 * 1024 && /^(application\/pdf|image\/(png|jpeg|webp|heic))$/i.test(part.inline_data.mime_type)) {
+              return { inline_data: { mime_type: part.inline_data.mime_type, data: part.inline_data.data } };
+            }
+            return null;
+          }).filter(Boolean) : [],
+        })).filter(item => item.parts.length);
+        if (!safeContents.length) return json(request, env, { error: "ไม่พบเนื้อหาที่ส่งให้ AI" }, 400);
+        const config = body.generationConfig && typeof body.generationConfig === "object" ? body.generationConfig : {};
+        const generationConfig = {
+          temperature: Math.max(0, Math.min(1, Number(config.temperature ?? 0.2))),
+          maxOutputTokens: Math.max(256, Math.min(8192, Number(config.maxOutputTokens ?? 4096))),
+          ...(config.responseMimeType === "application/json" ? { responseMimeType: "application/json" } : {}),
+        };
+        if (generationConfig.responseMimeType && config.responseSchema && typeof config.responseSchema === "object") generationConfig.responseSchema = config.responseSchema;
+        const model = typeof env.GEMINI_MODEL === "string" && /^[a-zA-Z0-9._-]{3,80}$/.test(env.GEMINI_MODEL) ? env.GEMINI_MODEL : "gemini-2.5-flash";
+        const target = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(env.AI_API_KEY);
+        const upstream = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: safeContents, generationConfig }) });
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          console.error("Gemini request failed", { status: upstream.status, userId: user.id, message: result?.error?.message?.slice(0, 300) });
+          return json(request, env, { error: upstream.status === 429 ? "โควตา Gemini เต็มหรือใช้งานถี่เกินไป" : "Gemini ประมวลผลไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า API Key และสิทธิ์ของโมเดล" }, upstream.status === 429 ? 429 : 502);
+        }
+        return json(request, env, { candidates: result.candidates || [], usageMetadata: result.usageMetadata || null });
       }
 
       if (url.pathname === "/api/site/visit" && request.method === "POST") {
