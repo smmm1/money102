@@ -196,7 +196,7 @@ export default {
           ...(config.responseMimeType === "application/json" ? { responseMimeType: "application/json" } : {}),
         };
         if (generationConfig.responseMimeType && config.responseSchema && typeof config.responseSchema === "object") generationConfig.responseSchema = config.responseSchema;
-        const model = typeof env.GEMINI_MODEL === "string" && /^[a-zA-Z0-9._-]{3,80}$/.test(env.GEMINI_MODEL) ? env.GEMINI_MODEL : "gemini-2.5-flash";
+        const model = typeof env.GEMINI_MODEL === "string" && /^[a-zA-Z0-9._-]{3,80}$/.test(env.GEMINI_MODEL) ? env.GEMINI_MODEL : "gemini-3.8-flash";
         const target = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(env.AI_API_KEY);
         const upstream = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: safeContents, ...(systemInstructionText ? { systemInstruction: { parts: [{ text: systemInstructionText }] } } : {}), generationConfig }) });
         const result = await upstream.json().catch(() => ({}));
