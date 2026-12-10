@@ -1062,6 +1062,8 @@ export default function DocumentArchive() {
             {fileExtension(downloadTarget.name) === "pdf" && ["png", "jpg"].includes(downloadFormat) && <p className="papra-export-note">PDF หลายหน้าจะส่งออกเฉพาะหน้าแรกเป็นภาพ</p>}
             {fileExtension(downloadTarget.name) === "pdf" && ["docx", "txt"].includes(downloadFormat) && <p className="papra-export-note">ดึงเฉพาะข้อความที่เลือกได้จาก PDF รูปแบบ ตาราง และภาพสแกนอาจไม่ถูกถอดออกมาครบ</p>}
             {downloadFormat === "csv" && ["xlsx", "xlsm"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">ส่งออกเฉพาะชีตแรกของ Excel เป็น CSV</p>}
+            {downloadFormat === "pdf" && ["xlsx", "xlsm"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">ส่งออกชีตแรก สูงสุด 500 แถว และ 30 คอลัมน์</p>}
+            {downloadFormat === "pdf" && ["csv", "tsv"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">ตารางที่ส่งออกจำกัด 500 แถวเพื่อป้องกันเบราว์เซอร์ทำงานหนัก</p>}
             {downloadFormat === "pdf" && ["xlsx", "xlsm", "csv", "tsv", "docx", "txt", "md", "json", "log", "yaml", "yml", "ini", "conf", "sql", "env"].includes(fileExtension(downloadTarget.name)) && <p className="papra-export-note">จะเปิดหน้าพิมพ์ของเบราว์เซอร์ จากนั้นเลือก “บันทึกเป็น PDF” รูปแบบอาจต่างจากต้นฉบับบางส่วน</p>}
             {["gif"].includes(fileExtension(downloadTarget.name)) && ["png", "jpg", "webp", "pdf"].includes(downloadFormat) && <p className="papra-export-note">ภาพเคลื่อนไหวจะถูกแปลงเป็นภาพนิ่งเฟรมแรก</p>}
             <p className="papra-export-note">ไฟล์ต้นฉบับจะไม่ถูกแก้ไข การแปลงจะสร้างไฟล์ใหม่ให้ดาวน์โหลด</p>
