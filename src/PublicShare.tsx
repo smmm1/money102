@@ -59,9 +59,17 @@ export default function PublicShare() {
         const text=await readTextBlob(blob);
         setTextContent(text);
         setTableRows(ext==="csv"||ext==="tsv"?parseCsvRows(text):[]);
+        setWordHtml("");
+      } else if(ext==="docx"){
+        const mammoth=await import("mammoth");
+        const result=await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});
+        setWordHtml(DOMPurify.sanitize(result.value));
+        setTextContent(null);
+        setTableRows([]);
       } else {
         setTextContent(null);
         setTableRows([]);
+        setWordHtml("");
       }
     } catch(e){setError(e instanceof Error?e.message:"เปิดไฟล์ไม่สำเร็จ");}
     finally{setBusy(false);}
@@ -99,7 +107,8 @@ export default function PublicShare() {
   const isExcel=["xlsx","xlsm"].includes(ext);
   const isMedia=Boolean(share?.mimeType.startsWith("video/")||share?.mimeType.startsWith("audio/")||mediaExtensions.test(share?.name||""));
   const isText=textExtensions.has(ext);
-  const previewSupported=isImage||isPdf||isExcel||isMedia||isText;
+  const isWord=ext==="docx";
+  const previewSupported=isImage||isPdf||isExcel||isMedia||isText||isWord;
   const mimeType=share?.mimeType||fileBlob?.type||"application/octet-stream";
 
   return <main style={{minHeight:"100vh",padding:"clamp(16px,3vw,32px)",background:"#f5f6f3",color:"#29312b"}}>
@@ -118,6 +127,7 @@ export default function PublicShare() {
               :isPdf?<PdfPreview src={fileUrl}/>
               :isExcel?<ExcelPreview src={fileUrl} file={fileBlob}/>
               :isMedia?<MediaPreview src={fileUrl} mimeType={mimeType} name={share.name}/>
+              :isWord?<article className="docx-preview" dangerouslySetInnerHTML={{__html:wordHtml}}/>
               :textContent!==null?<TextPreview name={share.name} text={textContent} rows={tableRows}/>
               :null}
           </Suspense>:<div className="preview-placeholder"><strong>ไฟล์ชนิดนี้ยังไม่มีตัวแสดงตัวอย่าง</strong><p>สามารถดาวน์โหลดไฟล์ต้นฉบับได้ หากเจ้าของอนุญาต</p></div>}
