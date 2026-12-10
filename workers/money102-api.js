@@ -188,7 +188,7 @@ export default {
           }).filter(Boolean) : [],
         })).filter(item => item.parts.length);
         if (!safeContents.length) return json(request, env, { error: "ไม่พบเนื้อหาที่ส่งให้ AI" }, 400);
-        const systemInstructionText = Array.isArray(body.systemInstruction?.parts) ? body.systemInstruction.parts.filter(part => typeof part?.text === "string").map(part => part.text.slice(0, 4000)).join("\\n").slice(0, 4000) : "";
+        const systemInstructionText = Array.isArray(body.systemInstruction?.parts) ? body.systemInstruction.parts.filter(part => typeof part?.text === "string").map(part => part.text.slice(0, 4000)).join("\n").slice(0, 4000) : "";
         const config = body.generationConfig && typeof body.generationConfig === "object" ? body.generationConfig : {};
         const generationConfig = {
           temperature: Math.max(0, Math.min(1, Number(config.temperature ?? 0.2))),
