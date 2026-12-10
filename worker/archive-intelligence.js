@@ -374,6 +374,19 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     const id = uuid();
     const token = randomToken(32);
     const tokenHash = await digest(token);
+    let salt = null, passHash = null;
+    if (password) {
+      salt = randomToken(16);
+      passHash = bytesToBase64Url(await passwordDigest(password,Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-salt.length%4)%4)),c=>c.charCodeAt(0))));
+    }
+    const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
+    const requestOrigin = request.headers.get("Origin") || "";
+    const allowedShareOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev","https://money102.onrender.com","https://money102-cloudflare.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    const base = (requestOrigin && allowedShareOrigins.has(requestOrigin) ? requestOrigin : env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\\/+$/,"");
+    const encryptedToken = await encryptShareToken(token,env.B2_APPLICATION_KEY);
+    await db.prepare("INSERT INTO document_shares(id,owner_id,document_id,token_hash,password_salt,password_hash,expires_at,allow_download,created_at,token_encrypted,share_origin) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id,user.id,documentId,tokenHash,salt,passHash,expiresAt,allowDownload?1:0,now,encryptedToken,base).run();
+    await addActivity(db,user.id,documentId,doc.name,"share_created",{expiresAt,allowDownload,passwordProtected:Boolean(password)});
     return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
   }
 
