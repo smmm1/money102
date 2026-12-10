@@ -94,7 +94,7 @@ async function callGemini(request, env, contents, generationConfig = {}) {
 }
 
 function normalizeEvidence(value) {
-  return String(value || "").toLocaleLowerCase("th").replace(/\\s+/g, " ").trim();
+  return String(value || "").toLocaleLowerCase("th").replace(/\s+/g, " ").trim();
 }
 
 function parseJson(text) {
