@@ -135,7 +135,7 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     if (Number(doc.size_bytes) > 25 * 1024 * 1024) return json(request,env,{error:"ไฟล์มีขนาดเกิน 25 MB ไม่สามารถจัดทำดัชนีผ่านเบราว์เซอร์ได้"},415);
     const body = await request.json().catch(()=>null);
     if (typeof body?.text !== "string" || body.text.length > 500000) return json(request,env,{error:"ข้อความสำหรับค้นหาไม่ถูกต้องหรือยาวเกินไป"},400);
-    const extracted = body.text.slice(0,500000);
+    const extracted = body.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g," ").slice(0,500000);
     await db.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
       .bind(documentId,user.id,extracted,now).run();
     return json(request,env,{ok:true,indexedCharacters:extracted.length});

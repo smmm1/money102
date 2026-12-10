@@ -13,6 +13,7 @@ import {
   type SessionUser,
 } from "./lib/auth-api";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
+import ArchiveAssistantPopup from "./ArchiveAssistantPopup";
 const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
 import AccountPanel from "./AccountPanel";
@@ -885,6 +886,7 @@ export default function DocumentArchive() {
 
       {renameTarget && <div className="papra-modal-backdrop" onClick={() => setRenameTarget(null)}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-rename-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-rename-title">เปลี่ยนชื่อเอกสาร</h2><p>ชื่อใหม่จะแสดงในคลังเอกสาร</p></div><button type="button" onClick={() => setRenameTarget(null)}>×</button></header><label>ชื่อไฟล์<input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /></label><footer><button type="button" className="papra-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></footer></section></div>}
 
+      <ArchiveAssistantPopup documents={documents.active} onOpenDocument={(id) => { const doc = documents.active.find((item) => item.id === id); if (doc) { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setSelected(doc); } }} />
       <Toaster position="bottom-center" duration={3000} closeButton theme={darkMode ? "dark" : "light"} />
     </div>
     </MotionConfig>
