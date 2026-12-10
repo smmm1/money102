@@ -50,3 +50,19 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Optional hooks for existing loading states, counters, breadcrumbs, and icons. */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent; }
+*::-webkit-scrollbar { width: 9px; height: 9px; }
+*::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: color-mix(in srgb, currentColor 26%, transparent); background-clip: padding-box; }
+[aria-busy="true"] { cursor: progress; }
+[aria-busy="true"]::after { content: ""; display: block; height: 2px; width: 100%; transform-origin: left; animation: bm-loading-pulse 1.15s ease-in-out infinite; background: currentColor; opacity: .22; }
+.papra-empty, [class*="empty-state"], [class*="EmptyState"] { animation: bm-page-in 220ms ease both; }
+.papra-breadcrumbs a, nav[aria-label*="breadcrumb"] a, nav[aria-label*="Breadcrumb"] a { transition: opacity 150ms ease, transform 150ms ease; }
+.papra-breadcrumbs a:hover, nav[aria-label*="breadcrumb"] a:hover, nav[aria-label*="Breadcrumb"] a:hover { opacity: .72; }
+button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  button:hover svg, a:hover svg, [role="button"]:hover svg { transform: scale(1.06); }
+}
+.papra-app { transition: background-color 180ms ease, color 180ms ease; }
+@keyframes bm-loading-pulse { 0%,100% { transform: scaleX(.18); opacity: .12; } 50% { transform: scaleX(.78); opacity: .3; } }
