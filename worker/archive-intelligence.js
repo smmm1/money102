@@ -102,6 +102,14 @@ export async function recordDocumentActivity(request, env, user, response) {
     else if (method === "DELETE") action = "moved_to_trash";
     else if (method === "PATCH") action = Object.hasOwn(payload,"name") ? "renamed" : Object.hasOwn(payload,"pinned") ? "pin_changed" : Object.hasOwn(payload,"folderId") ? "moved" : "updated";
     if (action) await addActivity(env.DB,user.id,id,name,action,method === "PATCH" ? payload : {});
+    if (action === "permanently_deleted") {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM document_tag_items WHERE document_id=? AND owner_id=?").bind(id,user.id),
+        env.DB.prepare("DELETE FROM document_search_index WHERE document_id=? AND owner_id=?").bind(id,user.id),
+        env.DB.prepare("UPDATE document_shares SET revoked_at=? WHERE document_id=? AND owner_id=? AND revoked_at IS NULL").bind(new Date().toISOString(),id,user.id),
+        env.DB.prepare("DELETE FROM document_share_access WHERE share_id IN (SELECT id FROM document_shares WHERE document_id=? AND owner_id=?)").bind(id,user.id),
+      ]);
+    }
   } catch (error) {
     console.error("archive_activity_write_failed", error instanceof Error ? error.message : String(error));
   }
@@ -273,6 +281,12 @@ export async function cleanupExpiredArchiveShares(env) {
   await env.DB.prepare("DELETE FROM document_share_access WHERE expires_at<=?").bind(now).run();
   await env.DB.prepare("DELETE FROM document_share_unlock_limits WHERE window_started_at<?").bind(Date.now()-86400000).run();
   await env.DB.prepare("DELETE FROM document_activity WHERE created_at<?").bind(new Date(Date.now()-365*86400000).toISOString()).run();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM document_tag_items WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_tag_items.document_id AND d.owner_id=document_tag_items.owner_id)"),
+    env.DB.prepare("DELETE FROM document_search_index WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_search_index.document_id AND d.owner_id=document_search_index.owner_id)"),
+    env.DB.prepare("UPDATE document_shares SET revoked_at=? WHERE revoked_at IS NULL AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_shares.document_id AND d.owner_id=document_shares.owner_id)").bind(now),
+    env.DB.prepare("DELETE FROM document_share_access WHERE share_id IN (SELECT id FROM document_shares WHERE revoked_at IS NOT NULL)"),
+  ]);
 }
 
 export async function handlePublicShareRequest(request, env) {
