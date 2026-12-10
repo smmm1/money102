@@ -13,7 +13,6 @@ export default function PublicShare() {
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(true);
   const [fileUrl,setFileUrl]=useState("");
-  const [fileBlob,setFileBlob]=useState<Blob|null>(null);
 
   useEffect(()=>{
     let alive=true;
@@ -39,7 +38,6 @@ export default function PublicShare() {
       const blob=await response.blob();
       const next=URL.createObjectURL(blob);
       setFileUrl(old=>{if(old)URL.revokeObjectURL(old);return next;});
-      setFileBlob(blob);
     } catch(e){setError(e instanceof Error?e.message:"เปิดไฟล์ไม่สำเร็จ");}
     finally{setBusy(false);}
   };
