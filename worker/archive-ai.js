@@ -71,7 +71,7 @@ async function readInlineFile(env, doc) {
   const bytes = new Uint8Array(await new Response(object.body).arrayBuffer());
   if (!bytes.length || bytes.length > MAX_INLINE_BYTES) return null;
   const mime = String(doc.mime_type || "application/octet-stream").toLowerCase();
-  if (mime !== "application/pdf" && !mime.startsWith("image/")) return null;
+  if (mime !== "application/pdf" && !/^image\\/(png|jpeg|webp|heic)$/i.test(mime)) return null;
   return { inline_data: { mime_type: mime, data: toBase64(bytes) } };
 }
 
@@ -119,8 +119,15 @@ export async function handleArchiveAIRequest(request, env, user) {
   await ensureSchema(env.DB);
   const db = env.DB;
   if (request.method === "POST" && !await allowAiRequest(db, user.id)) return json(request, env, { error: "ใช้งาน AI บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่" }, 429);
-  const body = request.method === "POST" ? await request.json().catch(() => null) : {};
-  if (!body || typeof body !== "object") return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
+  let body = {};
+  if (request.method === "POST") {
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > 32 * 1024) return json(request, env, { error: "คำขอมีขนาดใหญ่เกินไป" }, 413);
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 32 * 1024) return json(request, env, { error: "คำขอมีขนาดใหญ่เกินไป" }, 413);
+    try { body = JSON.parse(rawBody); } catch { return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400); }
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
   const now = new Date().toISOString();
 
   if (path === "/api/archive/ai/assistant" && request.method === "POST") {
