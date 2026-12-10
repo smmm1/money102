@@ -402,9 +402,11 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
   }
 
-  const shareMatch = path.match(/^\/api\/archive\/shares\/([0-9a-f-]{36})$/i);
-  if (shareMatch && request.method === "PATCH") {
-    const id = shareMatch[1];
+  const shareMatch = path.match(/^\/api\/archive\/shares\/([^/]{1,512})$/);
+  if (shareMatch && (request.method === "PATCH" || request.method === "DELETE")) {
+    let id = "";
+    try { id = decodeURIComponent(shareMatch[1]); } catch { return json(request,env,{error:"รหัสลิงก์ไม่ถูกต้อง"},400); }
+    if (!/^[A-Za-z0-9._~-]{1,200}$/.test(id)) return json(request,env,{error:"รหัสลิงก์ไม่ถูกต้อง"},400);
     const row = await db.prepare("SELECT id,expires_at,revoked_at,allow_download FROM document_shares WHERE id=? AND owner_id=?").bind(id,user.id).first();
     if (!row) return json(request,env,{error:"ไม่พบลิงก์แชร์"},404);
     const body = await request.json().catch(() => null);
