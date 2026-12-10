@@ -260,7 +260,9 @@ export async function handleArchiveIntelligenceRequest(request, env, user) {
     await db.prepare("INSERT INTO document_shares(id,owner_id,document_id,token_hash,password_salt,password_hash,expires_at,allow_download,created_at) VALUES(?,?,?,?,?,?,?,?,?)")
       .bind(id,user.id,documentId,tokenHash,salt,passHash,expiresAt,allowDownload?1:0,now).run();
     await addActivity(db,user.id,documentId,doc.name,"share_created",{expiresAt,allowDownload,passwordProtected:Boolean(password)});
-    const base = (env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"");
+    const requestOrigin = request.headers.get("Origin") || "";
+    const allowedShareOrigins = new Set([env.APP_ORIGIN,"https://back-up-mewkki.pages.dev",...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v=>v.trim()) : [])].filter(Boolean));
+    const base = (requestOrigin && allowedShareOrigins.has(requestOrigin) ? requestOrigin : env.APP_ORIGIN || "https://back-up-mewkki.pages.dev").replace(/\/+$/,"");
     return json(request,env,{share:{id,documentId,documentName:doc.name,token,url:base+"/share/"+token,expiresAt,allowDownload,passwordProtected:Boolean(password)}},201);
   }
 
