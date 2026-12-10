@@ -1,0 +1,213 @@
+import { getStoredObject } from "./documents.js";
+
+const schemaReady = new WeakMap();
+const encoder = new TextEncoder();
+const MAX_INLINE_BYTES = 6 * 1024 * 1024;
+
+function json(request, env, body, status = 200) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = new Set([env.APP_ORIGIN, "https://back-up-mewkki.pages.dev", ...(typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",").map(v => v.trim()) : [])].filter(Boolean));
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Vary": "Origin" };
+  if (origin && allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+async function ensureSchema(db) {
+  let ready = schemaReady.get(db);
+  if (!ready) {
+    ready = (async () => {
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_ai_extractions (document_id TEXT NOT NULL,owner_id TEXT NOT NULL,data_json TEXT NOT NULL,source_sha256 TEXT,updated_at TEXT NOT NULL,PRIMARY KEY(document_id,owner_id))").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_ai_extractions_owner ON document_ai_extractions(owner_id,updated_at DESC)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_relationships (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,source_document_id TEXT NOT NULL,target_document_id TEXT NOT NULL,relationship_type TEXT NOT NULL,notes TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL,UNIQUE(owner_id,source_document_id,target_document_id,relationship_type))").run();
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_relationships_owner ON document_relationships(owner_id,created_at DESC)").run();
+    })();
+    schemaReady.set(db, ready);
+    ready.catch(() => schemaReady.delete(db));
+  }
+  await ready;
+}
+
+function tokens(value) {
+  return (String(value || "").toLocaleLowerCase("th").match(/[a-z0-9ก-๙][a-z0-9ก-๙._-]*/gi) || [])
+    .filter(token => token.length > 1 && !["ช่วย","หน่อย","ค้นหา","หาให้","เอกสาร","ไฟล์","บริษัท","ยอด","ของเรา","เท่าไหร่","อะไร","ไหน"].includes(token));
+}
+
+function scoreDocument(doc, queryTokens) {
+  const name = String(doc.name || "").toLocaleLowerCase("th");
+  const text = String(doc.extracted_text || "").toLocaleLowerCase("th");
+  let score = 0;
+  for (const token of queryTokens) {
+    if (name.includes(token)) score += 8;
+    if (text.includes(token)) score += Math.min(10, 1 + (text.split(token).length - 1));
+  }
+  if (doc.extracted_text) score += 1;
+  return score;
+}
+
+function toBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  return btoa(binary);
+}
+
+async function readInlineFile(env, doc) {
+  if (!doc.storage_key || Number(doc.size_bytes) > MAX_INLINE_BYTES) return null;
+  const object = await getStoredObject(env, doc.storage_key);
+  if (!object?.body) return null;
+  const bytes = new Uint8Array(await new Response(object.body).arrayBuffer());
+  if (!bytes.length || bytes.length > MAX_INLINE_BYTES) return null;
+  const mime = String(doc.mime_type || "application/octet-stream").toLowerCase();
+  if (mime !== "application/pdf" && !mime.startsWith("image/")) return null;
+  return { inline_data: { mime_type: mime, data: toBase64(bytes) } };
+}
+
+async function callGemini(request, env, contents, generationConfig = {}) {
+  const authUrl = String(env.AUTH_API_URL || "https://money102-api.s2mtha16.workers.dev").replace(/\/+$/, "");
+  const authorization = request.headers.get("Authorization") || "";
+  const response = await fetch(authUrl + "/api/ai/generate", {
+    method: "POST",
+    headers: { "Authorization": authorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ contents, generationConfig }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof payload.error === "string" ? payload.error : "เรียกใช้ AI ไม่สำเร็จ";
+    throw Object.assign(new Error(message), { status: response.status });
+  }
+  const text = (payload.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n").trim();
+  if (!text) throw new Error("AI ไม่ได้ส่งคำตอบกลับมา");
+  return text;
+}
+
+function parseJson(text) {
+  const cleaned = String(text).replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  try { return JSON.parse(cleaned); }
+  catch { throw new Error("AI ส่งผลลัพธ์ที่อ่านไม่ได้ กรุณาลองใหม่"); }
+}
+
+async function getOwnedDocument(db, ownerId, id) {
+  return db.prepare("SELECT d.id,d.owner_id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.created_at,d.updated_at,COALESCE(si.extracted_text,'') AS extracted_text FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.id=? AND d.owner_id=? AND d.deleted_at IS NULL").bind(id, ownerId).first();
+}
+
+async function loadDocumentParts(request, env, doc) {
+  if (doc.extracted_text) return [{ text: "เอกสาร: " + doc.name + "\nรหัสเอกสาร: " + doc.id + "\nเนื้อหาที่สกัดไว้:\n" + doc.extracted_text.slice(0, 45000) }];
+  const inline = await readInlineFile(env, doc);
+  if (inline) return [{ text: "เอกสาร: " + doc.name + "\nรหัสเอกสาร: " + doc.id + "\nโปรดอ่านเอกสารต้นฉบับนี้โดยตรง และอ้างอิงเลขหน้าหรือส่วนที่พบตามที่เห็นจริง" }, inline];
+  return [{ text: "เอกสาร: " + doc.name + "\nรหัสเอกสาร: " + doc.id + "\n[ยังไม่มีข้อความที่จัดทำดัชนี และไม่สามารถอ่านไฟล์ชนิดนี้โดยตรงได้]" }];
+}
+
+export async function handleArchiveAIRequest(request, env, user) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (!path.startsWith("/api/archive/ai")) return null;
+  if (!user) return json(request, env, { error: "กรุณาเข้าสู่ระบบใหม่" }, 401);
+  if (!env.DB) return json(request, env, { error: "ฐานข้อมูลยังไม่พร้อม" }, 503);
+  await ensureSchema(env.DB);
+  const db = env.DB;
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") return json(request, env, { error: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
+  const now = new Date().toISOString();
+
+  if (path === "/api/archive/ai/assistant" && request.method === "POST") {
+    const query = typeof body.query === "string" ? body.query.trim().slice(0, 1200) : "";
+    if (!query) return json(request, env, { error: "พิมพ์คำถามก่อนส่ง" }, 400);
+    const rows = await db.prepare("SELECT d.id,d.name,d.kind,d.mime_type,d.size_bytes,d.storage_key,d.sha256,d.updated_at,COALESCE(si.extracted_text,'') AS extracted_text FROM documents d LEFT JOIN document_search_index si ON si.document_id=d.id AND si.owner_id=d.owner_id WHERE d.owner_id=? AND d.deleted_at IS NULL ORDER BY d.updated_at DESC LIMIT 500").bind(user.id).all();
+    const all = rows.results || [];
+    const queryTokens = tokens(query);
+    const ranked = all.map(doc => ({ doc, score: scoreDocument(doc, queryTokens) })).sort((a,b) => b.score-a.score || String(b.doc.updated_at).localeCompare(String(a.doc.updated_at)));
+    const selected = ranked.filter(item => item.score > 0).slice(0, 8).map(item => item.doc);
+    const fallback = selected.length ? selected : all.filter(doc => doc.extracted_text).slice(0, 6);
+    const docsToRead = fallback.length ? fallback : all.filter(doc => /\.pdf$/i.test(doc.name) || String(doc.mime_type || "").startsWith("image/")).slice(0, 3);
+    if (!docsToRead.length) return json(request, env, { error: all.length ? "ยังไม่มีเอกสารที่อ่านได้ในคลังนี้ กรุณาจัดทำดัชนีเอกสารก่อน" : "คลังยังไม่มีเอกสารที่ใช้งานได้", needsIndex: all.length > 0 }, 409);
+    const parts = [{ text: "คุณคือผู้ช่วยค้นหาเอกสารส่วนตัว ตอบจากหลักฐานในเอกสารที่แนบเท่านั้น ห้ามเดาข้อมูลหรือสร้างชื่อไฟล์/เลขหน้าเอง ถ้าไม่พบให้บอกว่าไม่พบ แยกยอดเงินและวันที่อย่างระมัดระวัง ระบุรหัสเอกสารตาม metadata ที่แนบมาเสมอ\nคำถาม: " + query + "\nตอบเป็น JSON เท่านั้น รูปแบบ {answer:string,matches:[{documentId:string,page:number|null,location:string,quote:string,reason:string,confidence:number}],notFound:boolean}. page ต้องเป็นเลขหน้าจริงเมื่อยืนยันได้ มิฉะนั้น null. quote ต้องเป็นข้อความที่พบจริง ไม่เกิน 240 ตัวอักษร." }];
+    const readable = [];
+    for (const doc of docsToRead) {
+      const loaded = await loadDocumentParts(request, env, doc);
+      parts.push(...loaded);
+      readable.push({ id: doc.id, name: doc.name, indexed: Boolean(doc.extracted_text), size: Number(doc.size_bytes) });
+    }
+    try {
+      const raw = await callGemini(request, env, [{ role: "user", parts }], { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 4096 });
+      const result = parseJson(raw);
+      const allowedIds = new Set(docsToRead.map(doc => doc.id));
+      const matches = Array.isArray(result.matches) ? result.matches.filter(match => allowedIds.has(match.documentId)).slice(0, 12).map(match => ({
+        documentId: match.documentId,
+        page: Number.isInteger(match.page) && match.page > 0 ? match.page : null,
+        location: typeof match.location === "string" ? match.location.slice(0, 120) : "",
+        quote: typeof match.quote === "string" ? match.quote.slice(0, 240) : "",
+        reason: typeof match.reason === "string" ? match.reason.slice(0, 300) : "",
+        confidence: Math.max(0, Math.min(1, Number(match.confidence) || 0)),
+      })) : [];
+      return json(request, env, { answer: String(result.answer || "").slice(0, 6000), matches, notFound: result.notFound === true, scanned: readable, indexedDocuments: all.filter(doc => doc.extracted_text).length, totalDocuments: all.length });
+    } catch (error) {
+      return json(request, env, { error: error instanceof Error ? error.message : "AI ค้นหาไม่สำเร็จ" }, error.status || 502);
+    }
+  }
+
+  if (path === "/api/archive/ai/extract" && request.method === "POST") {
+    const documentId = typeof body.documentId === "string" ? body.documentId : "";
+    const doc = await getOwnedDocument(db, user.id, documentId);
+    if (!doc) return json(request, env, { error: "ไม่พบเอกสาร" }, 404);
+    const parts = await loadDocumentParts(request, env, doc);
+    if (parts.some(part => part.text?.includes("ยังไม่มีข้อความที่จัดทำดัชนี"))) return json(request, env, { error: "ไฟล์ชนิดนี้ต้องจัดทำดัชนีก่อนจึงจะสกัดข้อมูลได้", needsIndex: true }, 409);
+    const prompt = "สกัดข้อมูลสำคัญจากเอกสารนี้โดยไม่เดา หากไม่มีค่าให้ใช้ null แยกข้อมูลที่อ่านได้จริงจากการคาดเดา ตอบ JSON เท่านั้น: {documentType:string,company:string|null,documentNumber:string|null,issueDate:string|null,dueDate:string|null,currency:string|null,subtotal:number|null,tax:number|null,total:number|null,parties:string[],keyValues:[{label:string,value:string,page:number|null,quote:string}],confidence:number,reviewNotes:string[]}. ใช้ ISO date YYYY-MM-DD เมื่อแปลงได้อย่างแน่ใจ ยอดเงินเป็นตัวเลขไม่ใส่ comma.";
+    try {
+      const raw = await callGemini(request, env, [{ role: "user", parts: [{ text: prompt }, ...parts] }], { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 4096 });
+      const data = parseJson(raw);
+      await db.prepare("INSERT INTO document_ai_extractions(document_id,owner_id,data_json,source_sha256,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(document_id,owner_id) DO UPDATE SET data_json=excluded.data_json,source_sha256=excluded.source_sha256,updated_at=excluded.updated_at")
+        .bind(doc.id, user.id, JSON.stringify(data).slice(0, 20000), doc.sha256 || null, now).run();
+      return json(request, env, { documentId: doc.id, documentName: doc.name, extraction: data, updatedAt: now });
+    } catch (error) { return json(request, env, { error: error instanceof Error ? error.message : "สกัดข้อมูลไม่สำเร็จ" }, error.status || 502); }
+  }
+
+  if (path === "/api/archive/ai/extractions" && request.method === "GET") {
+    const rows = await db.prepare("SELECT e.document_id,d.name,e.data_json,e.source_sha256,e.updated_at FROM document_ai_extractions e JOIN documents d ON d.id=e.document_id AND d.owner_id=e.owner_id WHERE e.owner_id=? AND d.deleted_at IS NULL ORDER BY e.updated_at DESC LIMIT 300").bind(user.id).all();
+    return json(request, env, { extractions: (rows.results || []).map(row => ({ documentId: row.document_id, documentName: row.name, extraction: JSON.parse(row.data_json), sourceSha256: row.source_sha256, updatedAt: row.updated_at })) });
+  }
+
+  if (path === "/api/archive/ai/compare" && request.method === "POST") {
+    const ids = Array.isArray(body.documentIds) ? [...new Set(body.documentIds.filter(id => typeof id === "string"))].slice(0, 2) : [];
+    if (ids.length !== 2 || ids[0] === ids[1]) return json(request, env, { error: "เลือกเอกสาร 2 ไฟล์ที่ต่างกัน" }, 400);
+    const docs = await Promise.all(ids.map(id => getOwnedDocument(db, user.id, id)));
+    if (docs.some(doc => !doc)) return json(request, env, { error: "ไม่พบเอกสารบางไฟล์หรือไม่มีสิทธิ์เข้าถึง" }, 404);
+    if (docs.some(doc => !doc.extracted_text)) return json(request, env, { error: "เอกสารทั้งสองไฟล์ต้องจัดทำดัชนีก่อนเปรียบเทียบ" }, 409);
+    const prompt = "เปรียบเทียบเอกสารสองฉบับ แยกสิ่งที่เหมือน ต่าง เพิ่ม ลบ และค่าที่เปลี่ยน โดยอ้างอิงข้อความที่แนบเท่านั้น ตอบ JSON: {summary:string,changes:[{section:string,changeType:'added'|'removed'|'changed'|'same',before:string|null,after:string|null,importance:'high'|'medium'|'low'}],warnings:string[]}. ห้ามแต่งข้อความที่ไม่มีในต้นฉบับ.";
+    try {
+      const raw = await callGemini(request, env, [{ role: "user", parts: [{ text: prompt }, { text: "เอกสาร A: " + docs[0].name + "\n" + docs[0].extracted_text.slice(0, 45000) }, { text: "เอกสาร B: " + docs[1].name + "\n" + docs[1].extracted_text.slice(0, 45000) }] }], { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 6000 });
+      return json(request, env, { documents: docs.map(doc => ({ id: doc.id, name: doc.name })), comparison: parseJson(raw) });
+    } catch (error) { return json(request, env, { error: error instanceof Error ? error.message : "เปรียบเทียบไม่สำเร็จ" }, error.status || 502); }
+  }
+
+  if (path === "/api/archive/ai/relationships" && request.method === "GET") {
+    const rows = await db.prepare("SELECT r.id,r.source_document_id,r.target_document_id,r.relationship_type,r.notes,r.created_at,s.name AS source_name,t.name AS target_name FROM document_relationships r JOIN documents s ON s.id=r.source_document_id AND s.owner_id=r.owner_id JOIN documents t ON t.id=r.target_document_id AND t.owner_id=r.owner_id WHERE r.owner_id=? AND s.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY r.created_at DESC LIMIT 1000").bind(user.id).all();
+    return json(request, env, { relationships: rows.results || [] });
+  }
+
+  if (path === "/api/archive/ai/relationships" && request.method === "POST") {
+    const sourceId = typeof body.sourceDocumentId === "string" ? body.sourceDocumentId : "";
+    const targetId = typeof body.targetDocumentId === "string" ? body.targetDocumentId : "";
+    const type = typeof body.relationshipType === "string" ? body.relationshipType.trim().slice(0, 40) : "เกี่ยวข้องกับ";
+    const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
+    if (!sourceId || !targetId || sourceId === targetId || !type) return json(request, env, { error: "ข้อมูลความสัมพันธ์ไม่ถูกต้อง" }, 400);
+    const valid = await db.prepare("SELECT id FROM documents WHERE owner_id=? AND deleted_at IS NULL AND id IN (?,?)").bind(user.id, sourceId, targetId).all();
+    if ((valid.results || []).length !== 2) return json(request, env, { error: "ไม่พบเอกสารบางไฟล์หรือไม่มีสิทธิ์เข้าถึง" }, 404);
+    const id = crypto.randomUUID();
+    try {
+      await db.prepare("INSERT INTO document_relationships(id,owner_id,source_document_id,target_document_id,relationship_type,notes,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,user.id,sourceId,targetId,type,notes,now).run();
+    } catch {
+      const existing = await db.prepare("SELECT id FROM document_relationships WHERE owner_id=? AND source_document_id=? AND target_document_id=? AND relationship_type=?").bind(user.id,sourceId,targetId,type).first();
+      if (!existing) throw new Error("บันทึกความสัมพันธ์ไม่สำเร็จ");
+      return json(request, env, { ok: true, id: existing.id, alreadyExists: true });
+    }
+    return json(request, env, { ok: true, id }, 201);
+  }
+
+  const relationshipMatch = path.match(/^\/api\/archive\/ai\/relationships\/([0-9a-f-]{36})$/i);
+  if (relationshipMatch && request.method === "DELETE") {
+    const result = await db.prepare("DELETE FROM document_relationships WHERE id=? AND owner_id=?").bind(relationshipMatch[1],user.id).run();
+    return result.meta?.changes ? json(request,env,{ok:true}) : json(request,env,{error:"ไม่พบความสัมพันธ์"},404);
+  }
+
+  return json(request, env, { error: "ไม่รองรับคำขอนี้" }, 405);
+}
