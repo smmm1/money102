@@ -121,6 +121,20 @@ const dateTimeLabel = (value: string) => {
 export default function ArchiveIntelligence() {
   const base = getApiBaseUrl();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
+  const [themeMode] = useState<"light" | "dark" | "system">(() => {
+    try { const saved = localStorage.getItem("backupmilky.theme"); return saved === "dark" || saved === "system" ? saved : "light"; }
+    catch { return "light"; }
+  });
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!media) return;
+    const update = () => setSystemDark(media.matches);
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+  const darkMode = themeMode === "dark" || (themeMode === "system" && systemDark);
   const [tab, setTab] = useState<Tab>("กิจกรรม");
   const [activity, setActivity] = useState<Activity[]>([]);
   const [activityTimeline, setActivityTimeline] = useState<ActivityTimelinePoint[]>([]);
@@ -348,7 +362,7 @@ export default function ArchiveIntelligence() {
   };
 
   return (
-    <main className="archive-intelligence archive-tools-v2">
+    <main className="papra-app archive-intelligence archive-tools-v2" data-theme={darkMode ? "dark" : "light"}>
       <header className="archive-tool-header archive-tool-header-v2">
         <div className="archive-tool-heading-v2">
           <a className="archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><span aria-hidden="true">←</span><strong>กลับคลังเอกสาร</strong></a>
