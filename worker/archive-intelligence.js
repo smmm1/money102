@@ -479,9 +479,12 @@ export async function handlePublicUploadRequest(request, env) {
     let stored=false;
     try{
       await putStoredObject(env,storageKey,bytes,{contentType:detected.mime}); stored=true;
-      await env.DB.prepare("INSERT INTO documents(id,owner_id,name,original_name,kind,mime_type,size_bytes,sha256,storage_key,pinned,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,0,?,?)").bind(documentId,row.owner_id,name,name,detected.kind,detected.mime,file.size,sha256,storageKey,createdAt,createdAt).run();
+      const documentInsert=env.DB.prepare("INSERT INTO documents(id,owner_id,name,original_name,kind,mime_type,size_bytes,sha256,storage_key,pinned,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,0,?,?)").bind(documentId,row.owner_id,name,name,detected.kind,detected.mime,file.size,sha256,storageKey,createdAt,createdAt);
       if(row.folder_id){
-        await env.DB.prepare("INSERT INTO document_folder_items(document_id,folder_id,owner_id,created_at) VALUES(?,?,?,?)").bind(documentId,row.folder_id,row.owner_id,createdAt).run();
+        const folderLink=env.DB.prepare("INSERT INTO document_folder_items(document_id,folder_id,owner_id,created_at) VALUES(?,?,?,?)").bind(documentId,row.folder_id,row.owner_id,createdAt);
+        await env.DB.batch([documentInsert,folderLink]);
+      } else {
+        await documentInsert.run();
       }
       await env.DB.prepare("UPDATE archive_upload_requests SET upload_count=upload_count+1,last_uploaded_at=? WHERE id=? AND closed_at IS NULL AND expires_at>?").bind(createdAt,row.id,createdAt).run();
       await addActivity(env.DB,row.owner_id,documentId,name,"uploaded_via_request",{requestId:row.id,requestTitle:row.title,sizeBytes:file.size});
