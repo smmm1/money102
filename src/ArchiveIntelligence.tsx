@@ -1,4 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+
+function AnimatedCount({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    const target = Math.max(0, Math.round(Number(value) || 0));
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setDisplay(target);
+      return;
+    }
+    let frame = 0;
+    const started = performance.now();
+    const duration = 520;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(target * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{display.toLocaleString("th-TH")}</>;
+}
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
 
 type Activity = {
@@ -403,19 +426,19 @@ export default function ArchiveIntelligence() {
               <span className="archive-section-mark-v2">◷</span>
             </div>
             <div className="archive-activity-stats-v2 archive-activity-stats-dashboard-v3">
-              <article><span className="archive-stat-icon-v2">≡</span><div><small>ประวัติที่โหลดได้</small><strong>{activity.length.toLocaleString("th-TH")}</strong><em>รายการจริง · สูงสุด 1,000 รายการ</em></div></article>
-              <article><span className="archive-stat-icon-v2">◷</span><div><small>กิจกรรมวันนี้</small><strong>{todayCount.toLocaleString("th-TH")}</strong><em>นับจากเวลาของอุปกรณ์</em></div></article>
-              <article><span className="archive-stat-icon-v2">↗</span><div><small>ลิงก์แชร์ที่ยังใช้งาน</small><strong>{activeShareCount.toLocaleString("th-TH")}</strong><em>ไม่นับลิงก์หมดอายุ/ถูกปิด</em></div></article>
-              <article><span className="archive-stat-icon-v2">↓</span><div><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong>{activeRequestCount.toLocaleString("th-TH")}</strong><em>ไม่นับคำขอหมดอายุ/ถูกปิด</em></div></article>
-              <article><span className="archive-stat-icon-v2">▤</span><div><small>หมวดกิจกรรมที่บันทึก</small><strong>{activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length.toLocaleString("th-TH")} / 6</strong><em>นับเฉพาะหมวดที่มีเหตุการณ์</em></div></article>
+              <article><span className="archive-stat-icon-v2">≡</span><div><small>ประวัติที่โหลดได้</small><strong><AnimatedCount value={activity.length} /></strong><em>รายการจริง · สูงสุด 1,000 รายการ</em></div></article>
+              <article><span className="archive-stat-icon-v2">◷</span><div><small>กิจกรรมวันนี้</small><strong><AnimatedCount value={todayCount} /></strong><em>นับจากเวลาของอุปกรณ์</em></div></article>
+              <article><span className="archive-stat-icon-v2">↗</span><div><small>ลิงก์แชร์ที่ยังใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่นับลิงก์หมดอายุ/ถูกปิด</em></div></article>
+              <article><span className="archive-stat-icon-v2">↓</span><div><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่นับคำขอหมดอายุ/ถูกปิด</em></div></article>
+              <article><span className="archive-stat-icon-v2">▤</span><div><small>หมวดกิจกรรมที่บันทึก</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีเหตุการณ์</em></div></article>
             </div>
             <div className="archive-activity-category-grid-v3">
               {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"archive-activity-category-v3 "+(activityCategory===meta.id?"is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
-                <span>{meta.label}</span><strong>{(activityCategoryCounts[meta.id]||0).toLocaleString("th-TH")}</strong><small>{meta.id==="file"?"อัปโหลด เปิดดู เปลี่ยนชื่อ":meta.id==="organize"?"ย้ายโฟลเดอร์ ปักหมุด":meta.id==="recycle"?"ลบ กู้คืน ลบถาวร":meta.id==="share"?"สร้าง ปิด เปิด ปรับสิทธิ์":meta.id==="inbound"?"สร้างและจัดการคำขอรับไฟล์":"เหตุการณ์ที่ยังไม่จัดหมวด"}</small>
+                <span>{meta.label}</span><strong><AnimatedCount value={activityCategoryCounts[meta.id]||0} /></strong><small>{meta.id==="file"?"อัปโหลด เปิดดู เปลี่ยนชื่อ":meta.id==="organize"?"ย้ายโฟลเดอร์ ปักหมุด":meta.id==="recycle"?"ลบ กู้คืน ลบถาวร":meta.id==="share"?"สร้าง ปิด เปิด ปรับสิทธิ์":meta.id==="inbound"?"สร้างและจัดการคำขอรับไฟล์":"เหตุการณ์ที่ยังไม่จัดหมวด"}</small>
               </button>)}
             </div>
             <div className="archive-activity-card-v2 archive-activity-ledger-v3">
-              <div className="archive-card-title-v2"><div><h3>ทะเบียนเหตุการณ์โดยละเอียด</h3><p>เลือกหมวดหมู่หรือค้นหาชื่อไฟล์ รายละเอียด และรหัสรายการได้</p></div><span>{filteredActivity.length.toLocaleString("th-TH")} / {activity.length.toLocaleString("th-TH")} รายการ</span></div>
+              <div className="archive-card-title-v2"><div><h3>ทะเบียนเหตุการณ์โดยละเอียด</h3><p>เลือกหมวดหมู่หรือค้นหาชื่อไฟล์ รายละเอียด และรหัสรายการได้</p></div><span>{filteredActivity.length.toLocaleString("th-TH")} / <AnimatedCount value={activity.length} /> รายการ</span></div>
               <div className="archive-activity-filterbar-v3">
                 <label className="archive-activity-search-v3"><span>ค้นหากิจกรรม</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภทเหตุการณ์ รหัส หรือรายละเอียด…"/></label>
                 <label><span>ช่วงเวลา</span><select value={activityRange} onChange={e=>setActivityRange(e.target.value)}><option value="all">ทั้งหมดที่โหลดมา</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">365 วันล่าสุด</option></select></label>
@@ -542,7 +565,7 @@ export default function ArchiveIntelligence() {
             </div>
             <div className="archive-share-overview-v2">
               <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2">↗</span><div><strong>คุณเป็นผู้ควบคุมลิงก์</strong><p>ปิดชั่วคราว เปิดกลับ ต่ออายุ และเปิด/ปิดสิทธิ์ดาวน์โหลดได้ โดยไม่ต้องสร้างลิงก์ใหม่</p></div></article>
-              <article className="archive-share-limit-v2"><span>ลิงก์ที่เปิดใช้งาน</span><strong>{activeShareCount.toLocaleString("th-TH")}</strong><p>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</p></article>
+              <article className="archive-share-limit-v2"><span>ลิงก์ที่เปิดใช้งาน</span><strong><AnimatedCount value={activeShareCount} /></strong><p>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</p></article>
             </div>
             <div className="archive-share-workspace-v2">
               <article className="archive-share-create-v2">
