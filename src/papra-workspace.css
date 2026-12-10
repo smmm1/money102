@@ -1103,3 +1103,45 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @media (prefers-reduced-motion: reduce) {
   .archive-icon { transition: none !important; }
 }
+
+
+/* Shared icon alignment for the remaining workspace surfaces. */
+.archive-icon { pointer-events: none; }
+.papra-button:has(> .archive-icon),
+.papra-chip:has(> .archive-icon),
+.archive-share-copy-v2 button:has(> .archive-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.papra-chip > .archive-icon { width: 12px; height: 12px; opacity: .72; }
+.papra-file-context-trigger > .archive-icon { width: 16px; height: 16px; }
+.archive-tool-tab-arrow-v2 { display: inline-flex; align-items: center; justify-content: center; }
+.archive-tool-tab-arrow-v2 .archive-icon { width: 15px; height: 15px; }
+.archive-activity-expand-v3 { display: inline-flex; align-items: center; gap: 4px; }
+.archive-activity-expand-v3 .archive-icon { width: 13px; height: 13px; transition: transform 160ms ease; }
+.archive-activity-detail-v3[open] .archive-activity-expand-v3 .archive-icon { transform: rotate(90deg); }
+.backupmilky-ai-popup-mark,
+.backupmilky-ai-popup-actions a,
+.backupmilky-ai-popup-actions button,
+.backupmilky-ai-popup-form button,
+.backupmilky-ai-fab > span,
+.account-panel-head > button,
+.account-log-icon,
+.bm-metric-icon,
+.bm-error-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.backupmilky-ai-popup-actions .archive-icon,
+.backupmilky-ai-popup-form .archive-icon { width: 16px; height: 16px; }
+.backupmilky-ai-fab .archive-icon { width: 22px; height: 22px; }
+.account-panel-head > button .archive-icon { width: 17px; height: 17px; }
+.account-log-icon .archive-icon { width: 16px; height: 16px; }
+.bm-metric-icon .archive-icon { width: 19px; height: 19px; }
+.bm-error-icon .archive-icon { width: 17px; height: 17px; }
+@media (prefers-reduced-motion: reduce) {
+  .archive-activity-expand-v3 .archive-icon { transition: none; }
+}
