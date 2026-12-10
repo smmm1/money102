@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
+import BrandedLoading from "./BrandedLoading";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { toast, Toaster } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
@@ -768,7 +769,7 @@ export default function DocumentArchive() {
   };
 
   if (checkingSession) {
-    return <main className="papra-login-shell"><div className="papra-login-card"><div className="papra-brand-mark">b.</div><p>กำลังตรวจสอบบัญชี…</p></div></main>;
+    return <BrandedLoading message="กำลังตรวจสอบบัญชี…" />;
   }
   const retrySessionValidation = async () => {
     setCheckingSession(true);
