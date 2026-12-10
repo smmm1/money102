@@ -10,7 +10,7 @@ type Doc = { id: string; name: string; kind: string; mime_type?: string; size_by
 type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number };
 type Relationship = { id: string; source_document_id: string; target_document_id: string; relationship_type: string; notes: string; source_name: string; target_name: string };
 type Extraction = { documentId: string; documentName: string; extraction: Record<string, unknown>; updatedAt: string };
-type AssistantResult = { answer: string; matches: Match[]; notFound: boolean; indexedDocuments: number; totalDocuments: number };
+type AssistantResult = { answer: string; matches: Match[]; scanned: Array<{id:string;name:string;indexed:boolean;size:number}>; notFound: boolean; indexedDocuments: number; totalDocuments: number };
 
 const panel: React.CSSProperties = { background: "var(--papra-card,#fff)", border: "1px solid var(--papra-border,#e7e9e4)", borderRadius: 16, padding: 20 };
 const inputStyle: React.CSSProperties = { width: "100%", minWidth: 0, padding: "12px 13px", border: "1px solid var(--papra-border,#dfe3dc)", borderRadius: 10, background: "var(--papra-input,#fff)", color: "inherit", font: "inherit" };
@@ -118,9 +118,18 @@ export default function ArchiveAI() {
     try {
       const response = await fetch(base + "/api/documents/" + encodeURIComponent(doc.id) + "/content", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
       if (!response.ok) throw new Error("เปิดไฟล์ไม่สำเร็จ (" + response.status + ")");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(new Blob([blob], { type: doc.mime_type || blob.type || "application/octet-stream" }));
-      setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, page }; });
+      const source = await response.blob();
+      const typedBlob = new Blob([source], { type: doc.mime_type || source.type || "application/octet-stream" });
+      const url = URL.createObjectURL(typedBlob);
+      let text = "";
+      const ext = doc.name.split(".").pop()?.toLowerCase() || "";
+      if (["txt","csv","tsv","md","markdown","json","log"].includes(ext)) text = (await typedBlob.text()).slice(0, 500000);
+      else if (ext === "docx") {
+        const { default: mammoth } = await import("mammoth");
+        text = (await mammoth.extractRawText({ arrayBuffer: await typedBlob.arrayBuffer() })).value.slice(0, 500000);
+      }
+      setPreviewText(text);
+      setPreview(old => { if (old) URL.revokeObjectURL(old.url); return { doc, url, blob: typedBlob, page }; });
     } catch(e) { setError(e instanceof Error ? e.message : "เปิดไฟล์ไม่สำเร็จ"); }
     finally { setBusy(false); }
   };
