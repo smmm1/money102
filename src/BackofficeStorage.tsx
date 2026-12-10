@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
 
 type StorageOverview = {
@@ -31,7 +31,7 @@ type B2Object = {
 type Page<T> = { objects?: T[]; documents?: T[]; next?: { startFileName: string; startFileId: string } | null; nextOffset?: number | null };
 type Tab = "summary" | "objects" | "documents";
 
-const panel: React.CSSProperties = { background: "var(--papra-surface,#fff)", border: "1px solid var(--papra-border,#e7e8e3)", borderRadius: 14, padding: 18, minWidth: 0 };
+const panel: CSSProperties = { background: "var(--papra-surface,#fff)", border: "1px solid var(--papra-border,#e7e8e3)", borderRadius: 14, padding: 18, minWidth: 0 };
 const muted: React.CSSProperties = { color: "var(--papra-muted,#747b73)" };
 const bytes = (value: number) => {
   if (!Number.isFinite(value) || value < 0) return "—";
