@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import BackofficeStorage from "./BackofficeStorage";
+import RouteInventory from "./RouteInventory";
 
 type ThemeMode = "light" | "dark" | "system";
 
@@ -11,6 +12,7 @@ export default function OwnerBackoffice() {
     } catch { return "light"; }
   });
   const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
+  const [section, setSection] = useState<"storage" | "routes">("storage");
 
   useEffect(() => { try { localStorage.setItem("backupmilky.theme", themeMode); } catch {} }, [themeMode]);
   useEffect(() => {
@@ -47,7 +49,11 @@ export default function OwnerBackoffice() {
         <h1>ระบบหลังบ้าน</h1>
         <p>ภาพรวมสถานะพื้นที่จัดเก็บและฐานข้อมูลของ Backupmilky</p>
       </section>
-      <BackofficeStorage />
+      <nav className="admin-console-nav" aria-label="เมนูหลังบ้าน">
+        <button type="button" className={section === "storage" ? "is-active" : ""} onClick={() => setSection("storage")}><span>▤</span><span><strong>พื้นที่จัดเก็บและฐานข้อมูล</strong><small>ตรวจสอบไฟล์ B2 และทะเบียน D1</small></span></button>
+        <button type="button" className={section === "routes" ? "is-active" : ""} onClick={() => setSection("routes")}><span>↗</span><span><strong>ทะเบียนลิงก์เว็บไซต์</strong><small>รายการทุกหน้าและ API ที่เว็บเรียกใช้</small></span></button>
+      </nav>
+      {section === "storage" ? <BackofficeStorage /> : <RouteInventory />}
       <footer className="admin-console-footer">BACKUPMILKY · PRIVATE SYSTEM ADMINISTRATION</footer>
     </main>
   </div>;
