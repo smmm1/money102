@@ -107,9 +107,9 @@ export async function recordDocumentActivity(request, env, user, response) {
         const form = await request.clone().formData();
         const file = form.get("file");
         const filename = String(file?.name || payload.document?.name || "").toLowerCase();
-        const textExtensions = /\\.(txt|csv|md|markdown|json|log|yaml|yml)$/i;
+        const textExtensions = /\.(txt|csv|md|markdown|json|log|yaml|yml)$/i;
         if (file && typeof file.text === "function" && Number(file.size || 0) <= 2 * 1024 * 1024 && textExtensions.test(filename)) {
-          const extracted = (await file.text()).replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/g, " ").slice(0, 200000);
+          const extracted = (await file.text()).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").slice(0, 200000);
           await env.DB.prepare("INSERT INTO document_search_index(document_id,owner_id,extracted_text,indexed_at) VALUES(?,?,?,?) ON CONFLICT(document_id) DO UPDATE SET extracted_text=excluded.extracted_text,indexed_at=excluded.indexed_at")
             .bind(id,user.id,extracted,new Date().toISOString()).run();
         }
