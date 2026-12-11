@@ -129,7 +129,7 @@ export default function DocumentArchive() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [sessionCheckError, setSessionCheckError] = useState("");
-  const [section, setSection] = useState<Section>("ภาพรวม");
+  const [section, setSection] = useState<Section>("ทั้งหมด");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
