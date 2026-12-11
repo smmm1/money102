@@ -1968,3 +1968,81 @@ button, input, select, textarea {
  .papra-overview-panel{padding:15px}
  .papra-overview-storage-value strong{font-size:25px}
 }
+
+
+/* Refined editorial dashboard — restrained contrast, architectural spacing, forest accent. */
+.papra-overview{gap:17px}
+.papra-overview-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border:0}
+.papra-overview-stat,.papra-overview-stat+.papra-overview-stat{
+ position:relative;display:flex;align-items:center;gap:13px;min-width:0;min-height:116px;
+ padding:18px 17px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+ box-shadow:0 3px 12px rgba(18,32,25,.035);text-align:left;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.papra-overview-stat:before{content:"";position:absolute;left:17px;right:17px;top:-1px;height:2px;border-radius:0 0 2px 2px;background:transparent;transition:background .18s ease}
+.papra-overview-stat:hover{transform:translateY(-2px);border-color:color-mix(in srgb,#527b65 48%,var(--line));box-shadow:0 9px 24px rgba(18,32,25,.08)}
+.papra-overview-stat:hover:before{background:#648a73}
+.papra-overview-stat-icon,.papra-overview-stat-icon.is-files,.papra-overview-stat-icon.is-folders,.papra-overview-stat-icon.is-pinned,.papra-overview-stat-icon.is-recent{
+ display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:10px;
+ background:#edf2ee;color:#426c54;
+}
+.papra-overview-stat-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.papra-overview-stat-copy small{font-size:11px;color:var(--mute);font-weight:600;letter-spacing:.1px}
+.papra-overview-stat-copy strong{font-size:29px;line-height:1.16;font-weight:700;letter-spacing:-1px;color:var(--ink);font-variant-numeric:tabular-nums}
+.papra-overview-stat-copy em{font-size:10px;line-height:1.4;font-style:normal;color:var(--mute)}
+.papra-overview-stat-arrow{flex:0 0 auto;color:var(--mute);opacity:.45;transition:transform .18s ease,color .18s ease}
+.papra-overview-stat:hover .papra-overview-stat-arrow{transform:translate(2px,-2px);color:#426c54;opacity:1}
+.papra-overview-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:13px;align-items:stretch}
+.papra-overview-panel{min-width:0;padding:19px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 3px 12px rgba(18,32,25,.025)}
+.papra-overview-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.papra-overview-panel-heading h3{font-size:13px;font-weight:700;letter-spacing:.05px}
+.papra-overview-panel-heading .papra-overview-text-link{font-size:10px;color:var(--mute)}
+.papra-overview-storage{
+ grid-column:1/-1;padding:21px 23px 19px;background:#18251f;color:#f2f5f2;
+ border:1px solid #263b30;box-shadow:0 8px 22px rgba(14,31,22,.09);
+}
+.papra-overview-storage .papra-overview-panel-heading{margin-bottom:12px}
+.papra-overview-storage .papra-overview-panel-heading h3{color:#eaf0eb}
+.papra-overview-storage .papra-overview-text-link{color:#b6c9bc}
+.papra-overview-storage-value{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.papra-overview-storage-value strong{font-size:31px;line-height:1.15;font-weight:720;letter-spacing:-1px;color:#fff;font-variant-numeric:tabular-nums}
+.papra-overview-storage-value span{font-size:11px;color:#a8b8ad}
+.papra-overview-progress{height:6px;border-radius:99px;background:#34463c;overflow:hidden}
+.papra-overview-progress span{height:100%;border-radius:99px;background:#9abda4}
+.papra-overview-storage-meta{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:10px;color:#a8b8ad}
+.papra-overview-storage-meta strong{font-weight:650;color:#e4ece6}
+.papra-overview-footnote{margin:8px 0 0;font-size:9px;color:#84988b}
+.papra-overview-type-list{display:grid;gap:12px}
+.papra-overview-type{grid-template-columns:7px 58px minmax(30px,1fr) 32px;gap:10px;padding:3px 0}
+.papra-overview-type-name,.papra-overview-type strong{font-size:11px}
+.papra-overview-type strong{font-variant-numeric:tabular-nums}
+.papra-overview-type-track{height:5px;border-radius:99px;background:var(--hover);overflow:hidden}
+.papra-overview-type-track i{height:100%;border-radius:99px;background:#668b72}
+.papra-overview-recent-item,.papra-overview-folder-item{padding:11px 0;border-bottom:1px solid var(--line);transition:background .15s ease}
+.papra-overview-recent-item:last-child{border-bottom:0}
+.papra-overview-recent-item:hover{background:var(--hover)}
+.papra-overview-recent-copy strong{font-size:11px;font-weight:650}
+.papra-overview-recent-copy small,.papra-overview-recent-size{font-size:10px}
+.papra-overview-file-icon{width:36px;height:38px;border-radius:8px}
+.papra-overview-inline-empty{padding:18px 12px;border:1px dashed var(--line);border-radius:9px;background:var(--hover);color:var(--mute);font-size:11px;text-align:center}
+.papra-app[data-theme="dark"] .papra-overview-stat,.papra-app[data-theme="dark"] .papra-overview-panel{box-shadow:none}
+.papra-app[data-theme="dark"] .papra-overview-stat-icon,.papra-app[data-theme="dark"] .papra-overview-stat-icon.is-files,.papra-app[data-theme="dark"] .papra-overview-stat-icon.is-folders,.papra-app[data-theme="dark"] .papra-overview-stat-icon.is-pinned,.papra-app[data-theme="dark"] .papra-overview-stat-icon.is-recent{background:#26382e;color:#a9c6b1}
+.papra-app[data-theme="dark"] .papra-overview-storage{background:#111c17;border-color:#263b30}
+.papra-app[data-theme="dark"] .papra-overview-storage .papra-overview-panel-heading h3,.papra-app[data-theme="dark"] .papra-overview-storage-value strong{color:#f5f8f5}
+.papra-app[data-theme="dark"] .papra-overview-type-track{background:#252a27}
+@media(max-width:1050px){.papra-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+ .papra-overview{gap:12px}
+ .papra-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .papra-overview-stat,.papra-overview-stat+.papra-overview-stat{min-height:94px;padding:12px 10px;gap:9px;border-radius:10px}
+ .papra-overview-stat:before{left:10px;right:10px}
+ .papra-overview-stat-icon,.papra-overview-stat-icon.is-files,.papra-overview-stat-icon.is-folders,.papra-overview-stat-icon.is-pinned,.papra-overview-stat-icon.is-recent{flex-basis:32px;width:32px;height:32px;border-radius:8px}
+ .papra-overview-stat-icon .archive-icon{width:16px;height:16px}
+ .papra-overview-stat-copy small{font-size:10px}
+ .papra-overview-stat-copy strong{font-size:23px}
+ .papra-overview-stat-copy em{font-size:9px}
+ .papra-overview-stat-arrow{display:none}
+ .papra-overview-grid{grid-template-columns:1fr;gap:9px}
+ .papra-overview-storage{grid-column:auto;padding:17px}
+ .papra-overview-panel{padding:15px}
+ .papra-overview-storage-value strong{font-size:27px}
+}
