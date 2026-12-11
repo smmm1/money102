@@ -1831,3 +1831,21 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 }
 .admin-console .bm-progress span,
 .admin-console .bm-track span { background:var(--accent); }
+
+.archive-tools-v2[data-theme="dark"] {
+  --papra-bg:var(--bg);
+  --papra-card:var(--panel);
+  --papra-input:var(--panel);
+  --papra-surface:var(--panel);
+  --papra-text:var(--ink);
+  --papra-muted:var(--mute);
+  --papra-border:var(--line);
+  --papra-hover:var(--hover);
+  --papra-accent:var(--accent);
+  --papra-accent-soft:var(--accent-soft);
+}
+.archive-tools-v2[data-theme="dark"] .archive-share-copy-v2 input {
+  background:var(--panel)!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
