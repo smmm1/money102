@@ -144,3 +144,99 @@
     font-size: 22px;
   }
 }
+
+/* Minimal pass: white surfaces, hairline borders, no shadows, quiet type. */
+.papra-app {
+  background: #ffffff;
+  font-size: 14px;
+}
+.papra-top {
+  min-height: 56px;
+  padding: 10px 20px;
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.papra-brand {
+  min-width: 0;
+}
+.papra-search input {
+  background: #ffffff;
+  border-color: var(--line);
+  height: 38px;
+}
+.papra-sidebar {
+  background: #ffffff;
+  border-right: 1px solid var(--line);
+  padding: 20px 12px 14px;
+  gap: 20px;
+}
+.papra-sidebar-heading {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.papra-nav-item {
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.papra-nav-item:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.papra-nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.papra-main {
+  padding: 32px 40px;
+  max-width: 1200px;
+}
+.papra-page-heading {
+  margin-bottom: 24px;
+}
+.papra-page-heading h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -.2px;
+}
+.papra-table,
+.papra-folder-card,
+.papra-folder-card-redesigned,
+.papra-overview-stat {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  background: #ffffff;
+}
+.papra-table-head {
+  background: #ffffff;
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 500;
+}
+.papra-table-row {
+  min-height: 52px;
+}
+.papra-table-row:hover,
+.papra-folder-card:hover,
+.papra-folder-card-redesigned:hover {
+  background: var(--hover);
+  box-shadow: none;
+  transform: none;
+}
+.papra-button,
+.papra-icon-button {
+  min-height: 34px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 500;
+}
+.papra-button.papra-primary {
+  font-weight: 500;
+}
+.papra-drop-overlay > div {
+  border-radius: 12px;
+}
