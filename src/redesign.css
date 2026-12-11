@@ -85,3 +85,62 @@
   color: var(--mute);
   letter-spacing: .02em;
 }
+
+/* Layout refinements: card-first file browsing, calmer rows, clearer headings. */
+.papra-main {
+  padding: 28px 32px 32px;
+}
+.papra-page-heading h1 {
+  font-size: 26px;
+  letter-spacing: -.3px;
+  text-wrap: balance;
+}
+.papra-page-heading p {
+  color: var(--mute);
+}
+.papra-sidebar {
+  padding: 22px 14px 16px;
+  gap: 22px;
+}
+.papra-nav-item {
+  border-radius: 9px;
+  min-height: 38px;
+}
+.papra-nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+.papra-table {
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(22 32 44 / 0.04);
+}
+.papra-table-row {
+  min-height: 60px;
+  transition: background-color .15s ease;
+}
+.papra-table-row:hover {
+  background: var(--hover);
+}
+.papra-folder-card,
+.papra-folder-card-redesigned {
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgb(22 32 44 / 0.04);
+}
+.papra-folder-card:hover,
+.papra-folder-card-redesigned:hover {
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px rgb(22 32 44 / 0.08);
+}
+.papra-search input {
+  height: 40px;
+}
+@media (max-width: 760px) {
+  .papra-main {
+    padding: 18px 16px 90px;
+  }
+  .papra-page-heading h1 {
+    font-size: 22px;
+  }
+}

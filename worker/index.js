@@ -21,7 +21,8 @@ function corsHeaders(request, env) {
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
-  if (allowed.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  const previewOrigin = /^https:\/\/([a-z0-9-]+\.)?back-up-mewkki\.pages\.dev$/.test(origin);
+  if (allowed.has(origin) || previewOrigin) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 
