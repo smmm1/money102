@@ -26,13 +26,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .papra-modal, .papra-preview-modal { animation: bm-modal-in 190ms cubic-bezier(.2,.75,.25,1) both; }
 .papra-drop-overlay { animation: bm-fade-in 140ms ease both; }
 #root { animation: bm-page-in 180ms ease both; }
-#bm-scroll-top {
-  position: fixed; right: 20px; bottom: 22px; z-index: 80;
-  width: 40px; height: 40px; border: 1px solid currentColor; border-radius: 50%;
-  background: Canvas; color: CanvasText; box-shadow: 0 3px 14px #0002;
-  opacity: 0; visibility: hidden; transform: translateY(8px);
-}
-#bm-scroll-top.is-visible { opacity: .88; visibility: visible; transform: translateY(0); }
 #bm-web-notice {
   position: fixed; left: 50%; bottom: 22px; z-index: 100;
   max-width: min(90vw, 420px); padding: 10px 14px; border: 1px solid currentColor;
@@ -90,13 +83,6 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
   transition-duration: 240ms !important;
   transition-timing-function: ease !important;
 }
-#bm-web-notice.is-installable { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
-.bm-install-action {
-  flex: 0 0 auto; padding: 5px 10px; border: 1px solid currentColor;
-  border-radius: 6px; background: transparent; color: inherit;
-  font: inherit; white-space: nowrap;
-}
-.bm-install-action:disabled { opacity: .55; cursor: wait; }
 @media (prefers-reduced-motion: reduce) {
   .papra-empty, .archive-activity-empty-v2, .archive-share-empty-v2 { animation: none; }
 }
