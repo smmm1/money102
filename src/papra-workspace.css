@@ -1,5 +1,5 @@
 
-:root { font-family: "Noto Sans Thai", Inter, system-ui, sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; }
+:root { font-family: "Sarabun", sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
 body { font-size: 14px; }
@@ -1848,4 +1848,11 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   background:var(--panel)!important;
   color:var(--ink)!important;
   border-color:var(--line)!important;
+}
+
+
+/* Global typography: Sarabun across every Backupmilky surface and control. */
+html, body, #root, .papra-app, .archive-tools-v2, .admin-console, .papra-public-page,
+button, input, select, textarea {
+  font-family: "Sarabun", sans-serif !important;
 }
