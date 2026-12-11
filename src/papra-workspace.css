@@ -1161,12 +1161,14 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 /* Live top-bar search suggestions */
 .papra-search-wrap {
   position: relative;
-  flex: 1 1 260px;
-  min-width: 190px;
+  flex: 1 1 520px;
+  width: 100%;
+  min-width: 280px;
   max-width: 680px;
   z-index: 30;
 }
 .papra-search-wrap .papra-search {
+  flex: 1 1 auto;
   width: 100%;
   max-width: none;
 }
@@ -1245,7 +1247,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   background: var(--hover);
 }
 @media (max-width: 680px) {
-  .papra-search-wrap { order: 3; flex-basis: 100%; max-width: none; }
+  .papra-search-wrap { order: 3; flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; }
   .papra-search-results { max-height: min(60vh, 420px); overflow-y: auto; }
   .papra-search-result-open { font-size: 0; }
 }
