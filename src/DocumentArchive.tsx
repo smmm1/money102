@@ -1,3 +1,4 @@
+import ArchiveV2 from "./ArchiveV2";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import BrandedLoading from "./BrandedLoading";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -769,6 +770,7 @@ export default function DocumentArchive() {
     kind: item,
     count: libraryItems.filter((file) => file.kind === item).length,
   }));
+  if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("ui") === "v2" && user) return <ArchiveV2 apiBase={apiBase} token={token} />;
   return (
     <MotionConfig reducedMotion="user">
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
