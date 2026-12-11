@@ -132,6 +132,8 @@ export default function DocumentArchive() {
   const [section, setSection] = useState<Section>("ภาพรวม");
   const [kind, setKind] = useState<Kind>("ทั้งหมด");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<"light" | "dark" | "system">(() => {
     try {
@@ -357,6 +359,29 @@ export default function DocumentArchive() {
   const active = documents.active;
   const trash: DocumentRecord[] = documents.trash;
   const libraryItems: DocumentRecord[] = active;
+  const searchResults = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase("th");
+    if (!term) return [];
+    return libraryItems
+      .filter((item) => item.name.toLocaleLowerCase("th").includes(term))
+      .sort((a, b) => a.name.localeCompare(b.name, "th"))
+      .slice(0, 8);
+  }, [libraryItems, query]);
+  const openSearchResult = (doc: DocumentRecord) => {
+    setSearchOpen(false);
+    setQuery("");
+    setSection("ทั้งหมด");
+    setKind("ทั้งหมด");
+    setActiveFolderId(null);
+    setSelected(doc);
+  };
+  useEffect(() => {
+    const closeSearch = (event: PointerEvent) => {
+      if (!searchWrapRef.current?.contains(event.target as Node)) setSearchOpen(false);
+    };
+    document.addEventListener("pointerdown", closeSearch);
+    return () => document.removeEventListener("pointerdown", closeSearch);
+  }, []);
   const libraryTotal = documents.stats.total;
   const recentTotal = documents.stats.recent;
   const activeFolder = documents.folders.find((folder) => folder.id === activeFolderId) || null;
@@ -775,12 +800,39 @@ export default function DocumentArchive() {
       <header className="papra-top">
         <div className="papra-brand" aria-label="คลังเอกสาร"><span className="papra-brand-mark" aria-hidden="true"><ArchiveIcon name="files" size={16} /></span></div>
         <button className="papra-mobile-menu" type="button" onClick={() => setMobileMenu((open) => !open)} aria-label="เมนู"><ArchiveIcon name="menu" size={19} /></button>
-        <label className="papra-search">
-          <span aria-hidden="true"><ArchiveIcon name="search" size={18} /></span>
-          <input ref={searchInputRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อ แท็ก หรือเอกสาร..." aria-label="ค้นหาเอกสาร" />
-          {query && <button type="button" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><ArchiveIcon name="close" size={15} /></button>}
-          <kbd>Ctrl K</kbd>
-        </label>
+        <div className="papra-search-wrap" ref={searchWrapRef}>
+          <label className="papra-search">
+            <span aria-hidden="true"><ArchiveIcon name="search" size={18} /></span>
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={query}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSearchOpen(false);
+                if (event.key === "Enter" && searchResults[0]) { event.preventDefault(); openSearchResult(searchResults[0]); }
+              }}
+              placeholder="ค้นหาชื่อไฟล์..."
+              aria-label="ค้นหาเอกสาร"
+              aria-expanded={searchOpen && Boolean(query.trim())}
+              aria-controls="papra-search-results"
+              autoComplete="off"
+            />
+            {query && <button type="button" onClick={() => { setQuery(""); setSearchOpen(true); searchInputRef.current?.focus(); }} aria-label="ล้างคำค้น"><ArchiveIcon name="close" size={15} /></button>}
+            <kbd>Ctrl K</kbd>
+          </label>
+          {searchOpen && query.trim() && <div className="papra-search-results" id="papra-search-results" role="listbox" aria-label="ผลการค้นหา">
+            {searchResults.length ? searchResults.map((doc) => (
+              <button key={doc.id} type="button" className="papra-search-result" role="option" aria-selected="false" onMouseDown={(event) => event.preventDefault()} onClick={() => openSearchResult(doc)}>
+                <span className="papra-search-result-icon"><ArchiveIcon name="file" size={17} /></span>
+                <span className="papra-search-result-copy"><strong title={doc.name}>{doc.name}</strong><small>{doc.kind} · {formatDocumentSize(doc.size)}</small></span>
+                <span className="papra-search-result-open">เปิดไฟล์ <ArchiveIcon name="chevron-right" size={14} /></span>
+              </button>
+            )) : <div className="papra-search-empty" role="status">{documents.loading ? "กำลังโหลดรายการไฟล์…" : "ไม่พบไฟล์ที่ตรงกับคำค้น"}</div>}
+            {searchResults.length > 0 && <div className="papra-search-hint">พบ {searchResults.length} รายการ{searchResults.length === 8 ? " · แสดง 8 รายการแรก" : ""} · กด Enter เพื่อเปิดรายการแรก</div>}
+          </div>}
+        </div>
         <div className="papra-top-actions">
           <button className={advancedFiltersOpen ? "papra-icon-button is-active" : "papra-icon-button"} type="button" onClick={() => setAdvancedFiltersOpen((open) => !open)} aria-label="ตัวกรอง" title="ตัวกรอง"><ArchiveIcon name="filter" /></button>
           <button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: " + themeLabel + " (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: " + themeLabel + " · กดเพื่อเปลี่ยน"}>{themeMode === "system" ? <ArchiveIcon name="theme-auto" /> : darkMode ? <ArchiveIcon name="sun" /> : <ArchiveIcon name="moon" />}</button>
