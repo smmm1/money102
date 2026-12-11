@@ -1156,3 +1156,96 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   gap: 6px;
 }
 .route-inventory-actions .archive-icon { width: 14px; height: 14px; flex: 0 0 auto; }
+
+
+/* Live top-bar search suggestions */
+.papra-search-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 190px;
+  max-width: 680px;
+  z-index: 30;
+}
+.papra-search-wrap .papra-search {
+  width: 100%;
+  max-width: none;
+}
+.papra-search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 14px 38px #0002;
+}
+.papra-search-result {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 13px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.papra-search-result:last-of-type { border-bottom: 0; }
+.papra-search-result:hover, .papra-search-result:focus-visible { background: var(--hover); }
+.papra-search-result-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--mute);
+}
+.papra-search-result-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.papra-search-result-copy strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.papra-search-result-copy small, .papra-search-result-open, .papra-search-hint {
+  color: var(--mute);
+  font-size: 10px;
+}
+.papra-search-result-open {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.papra-search-empty {
+  padding: 19px 14px;
+  color: var(--mute);
+  font-size: 12px;
+  text-align: center;
+}
+.papra-search-hint {
+  padding: 8px 13px;
+  border-top: 1px solid var(--line);
+  background: var(--hover);
+}
+@media (max-width: 680px) {
+  .papra-search-wrap { order: 3; flex-basis: 100%; max-width: none; }
+  .papra-search-results { max-height: min(60vh, 420px); overflow-y: auto; }
+  .papra-search-result-open { font-size: 0; }
+}
