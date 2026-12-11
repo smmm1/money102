@@ -6,7 +6,7 @@
  * The former green workspace theme and its legacy component styling were removed.
  */
 :root {
-  font-family: "Noto Sans Thai", Inter, system-ui, sans-serif;
+  font-family: "Sarabun", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   font-optical-sizing: auto;
