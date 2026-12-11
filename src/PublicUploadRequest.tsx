@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getApiBaseUrl } from "./lib/auth-api";
+import { useBackupmilkyTheme } from "./lib/useBackupmilkyTheme";
 
 type RequestInfo={title:string;description:string;folderName:string;expiresAt:string;maxFileBytes:number};
 const MAX_FILE_BYTES=20*1024*1024;
@@ -7,6 +8,7 @@ const sizeLabel=(n:number)=>n<1024?n+" B":n<1024*1024?(n/1024).toFixed(1)+" KB":
 
 export default function PublicUploadRequest(){
   const base=getApiBaseUrl();
+  const { darkMode, cycleTheme, themeLabel } = useBackupmilkyTheme();
   const token=window.location.pathname.split("/").filter(Boolean).at(-1)||"";
   const [info,setInfo]=useState<RequestInfo|null>(null);
   const [file,setFile]=useState<File|null>(null);
@@ -42,24 +44,24 @@ export default function PublicUploadRequest(){
     }catch(e){setError(e instanceof Error?e.message:"อัปโหลดไม่สำเร็จ");}
     finally{setBusy(false);}
   };
-  return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#f5f6f3",color:"#29312b"}}>
-    <section style={{width:"min(620px,100%)",background:"#fff",border:"1px solid #e6e9e4",borderRadius:18,padding:"clamp(20px,4vw,36px)",boxShadow:"0 12px 40px #1f2c2010"}}>
-      <div style={{fontSize:12,letterSpacing:1.5,color:"#718174",fontWeight:700}}>BACKUPMILKY · FILE REQUEST</div>
-      {busy&&!info?<p>กำลังตรวจสอบลิงก์…</p>:error&&!info?<><h1>ไม่สามารถเปิดคำขอได้</h1><p role="alert" style={{color:"#a13d32"}}>{error}</p></>:info&&<>
+  return <main className="papra-app papra-public-page" data-theme={darkMode ? "dark" : "light"} style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"var(--bg)",color:"var(--ink)"}}>
+    <section className="papra-public-card" style={{width:"min(620px,100%)",background:"var(--panel)",border:"1px solid var(--line)",borderRadius:18,padding:"clamp(20px,4vw,36px)",boxShadow:"0 12px 40px #1f2c2010"}}>
+      <div className="papra-public-brand-row"><div className="papra-public-brand">BACKUPMILKY <span>FILE REQUEST</span></div><button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: "+themeLabel+" (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: "+themeLabel+" · กดเพื่อเปลี่ยน"}>{darkMode ? "☀" : "☾"}</button></div>
+      {busy&&!info?<p>กำลังตรวจสอบลิงก์…</p>:error&&!info?<><h1>ไม่สามารถเปิดคำขอได้</h1><p role="alert" style={{color:"var(--danger)"}}>{error}</p></>:info&&<>
         <h1 style={{fontSize:26,margin:"14px 0 8px"}}>{info.title}</h1>
-        {info.description&&<p style={{lineHeight:1.7,color:"#647067"}}>{info.description}</p>}
-        <div style={{padding:14,borderRadius:10,background:"#f4f6f2",margin:"18px 0",lineHeight:1.8}}>
+        {info.description&&<p style={{lineHeight:1.7,color:"var(--mute)"}}>{info.description}</p>}
+        <div style={{padding:14,borderRadius:10,background:"var(--hover)",margin:"18px 0",lineHeight:1.8}}>
           <div>โฟลเดอร์ปลายทาง: <strong>{info.folderName}</strong></div>
           <div>ขนาดสูงสุด: <strong>20 MB ต่อไฟล์</strong></div>
           <div>ลิงก์หมดอายุ: {new Date(info.expiresAt).toLocaleString("th-TH")}</div>
         </div>
         <label htmlFor="external-upload-file" style={{display:"block",fontWeight:600,marginBottom:8}}>เลือกไฟล์ที่ต้องการส่ง</label>
-        <input id="external-upload-file" type="file" onChange={e=>{setFile(e.target.files?.[0]||null);setError("");setSuccess("");}} style={{display:"block",width:"100%",padding:12,border:"1px dashed #bdc8bd",borderRadius:10,boxSizing:"border-box"}}/>
-        {file&&<p style={{fontSize:13,color:"#68736a"}}>{file.name} · {sizeLabel(file.size)}{file.size>MAX_FILE_BYTES?" · ไฟล์ใหญ่เกินกำหนด":""}</p>}
+        <input id="external-upload-file" type="file" onChange={e=>{setFile(e.target.files?.[0]||null);setError("");setSuccess("");}} style={{display:"block",width:"100%",padding:12,border:"1px dashed var(--line)",background:"var(--panel)",color:"var(--ink)",borderRadius:10,boxSizing:"border-box"}}/>
+        {file&&<p style={{fontSize:13,color:"var(--mute)"}}>{file.name} · {sizeLabel(file.size)}{file.size>MAX_FILE_BYTES?" · ไฟล์ใหญ่เกินกำหนด":""}</p>}
         <button className="papra-button papra-primary" type="button" onClick={()=>void upload()} disabled={busy||!file||file.size>MAX_FILE_BYTES} style={{marginTop:12}}>ส่งไฟล์</button>
-        {success&&<p role="status" style={{padding:12,borderRadius:9,background:"#edf4ee",color:"#345b3b"}}>{success}</p>}
-        {error&&<p role="alert" style={{padding:12,borderRadius:9,background:"#fff0ed",color:"#9b3528"}}>{error}</p>}
-        <p style={{fontSize:12,color:"#929a92",marginTop:24}}>ส่งได้เฉพาะไฟล์ที่ระบบรองรับและไม่เกิน 20 MB ระบบจะบันทึกไฟล์เข้าคลังของเจ้าของลิงก์โดยตรง</p>
+        {success&&<p role="status" style={{padding:12,borderRadius:9,background:"var(--accent-soft)",color:"var(--accent-strong)"}}>{success}</p>}
+        {error&&<p role="alert" style={{padding:12,borderRadius:9,background:"var(--danger-soft)",color:"var(--danger)"}}>{error}</p>}
+        <p style={{fontSize:12,color:"var(--mute)",marginTop:24}}>ส่งได้เฉพาะไฟล์ที่ระบบรองรับและไม่เกิน 20 MB ระบบจะบันทึกไฟล์เข้าคลังของเจ้าของลิงก์โดยตรง</p>
       </>}
     </section>
   </main>;
