@@ -283,7 +283,8 @@ export default function DocumentArchive() {
 
   useEffect(() => {
     if (!selected) {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      // AnimatePresence keeps the preview mounted while its exit animation runs.
+      // The previous effect cleanup revokes its object URL after that animation.
       setPreviewUrl("");
       setPreviewPdfSource(null);
       setPreviewBlob(null);
@@ -337,7 +338,12 @@ export default function DocumentArchive() {
     void open();
     return () => {
       cancelled = true;
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      if (currentUrl) {
+        // Keep the source alive until Motion has finished removing the exiting
+        // preview. Revoking it immediately makes images/media flash or vanish.
+        const urlToRevoke = currentUrl;
+        window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 700);
+      }
     };
   }, [selected?.id]);
 
