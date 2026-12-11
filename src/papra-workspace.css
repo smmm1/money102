@@ -1366,3 +1366,242 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   }
 }
 
+
+
+/* Archive tools now share the main workspace design tokens and top-bar language. */
+.archive-tools-v2 {
+  --archive-bg: var(--bg);
+  --archive-panel: var(--panel);
+  --archive-ink: var(--ink);
+  --archive-muted: var(--mute);
+  --archive-line: var(--line);
+  --archive-soft: var(--hover);
+  --archive-accent: var(--accent);
+  --papra-surface: var(--panel);
+  --papra-text: var(--ink);
+  --papra-muted: var(--mute);
+  --papra-border: var(--line);
+  --papra-hover: var(--hover);
+  --papra-accent: var(--accent);
+  --papra-accent-soft: var(--hover);
+  min-height: 100vh;
+  padding: 0 0 48px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.archive-tools-v2 .archive-tool-header-v2 {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  width: 100%;
+  max-width: none;
+  min-height: 62px;
+  margin: 0;
+  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.archive-tools-v2 .archive-tool-brand {
+  flex: 0 0 auto;
+  min-width: 170px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.archive-tools-v2 .archive-tool-brand > span:last-child {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+}
+.archive-tools-v2 .archive-tool-heading-v2 {
+  min-width: 0;
+  margin-right: auto;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
+.archive-tools-v2 .archive-tool-heading-v2 .archive-tool-kicker-v2 {
+  width: 100%;
+  margin: 0;
+  color: var(--mute);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.archive-tools-v2 .archive-tool-heading-v2 h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -.3px;
+}
+.archive-tools-v2 .archive-tool-heading-v2 p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 12px;
+}
+.archive-tools-v2 .archive-tool-header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.archive-tools-v2 .archive-tool-header-actions .archive-tool-back-v2 {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border-color: var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  font-weight: 500;
+  text-decoration: none !important;
+}
+.archive-tools-v2 .archive-tool-header-actions .archive-tool-back-v2:hover {
+  background: var(--hover);
+}
+.archive-tools-v2 .archive-tool-header-actions .papra-icon-button {
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+.archive-tools-v2 .archive-tool-header-actions .archive-tool-refresh-v2 {
+  min-height: 40px;
+  padding: 0 13px;
+  border-color: var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.archive-tools-v2 .archive-tool-header-actions .archive-tool-refresh-v2:hover:not(:disabled) {
+  opacity: .88;
+  background: var(--accent);
+}
+.archive-tools-v2 .archive-tool-topnav-v4,
+.archive-tools-v2 .archive-tool-content-v2.archive-tool-layout-v4 {
+  width: min(1760px, calc(100% - 68px));
+  max-width: 1760px;
+}
+.archive-tools-v2 .archive-tool-topnav-v4 {
+  margin: 20px auto 22px;
+  border-color: var(--line);
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-v2 {
+  min-height: 54px;
+  border-radius: 8px 8px 0 0;
+  color: var(--mute);
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-v2:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-v2.is-active {
+  color: var(--ink);
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-icon-v2 {
+  background: var(--hover);
+  color: var(--ink);
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-copy-v2 strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-copy-v2 small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.archive-tools-v2 .archive-section-heading-v2 h2 {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -.35px;
+}
+.archive-tools-v2 .archive-section-heading-v2 p,
+.archive-tools-v2 .archive-card-title-v2 p {
+  color: var(--mute);
+  font-size: 13px;
+}
+.archive-tools-v2 .archive-share-create-v2,
+.archive-tools-v2 .archive-share-list-card-v2,
+.archive-tools-v2 .archive-activity-card-v2,
+.archive-tools-v2 .archive-share-item-v2,
+.archive-tools-v2 .archive-activity-category-v3,
+.archive-tools-v2 .archive-share-overview-main-v2,
+.archive-tools-v2 .archive-share-limit-v2 {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.archive-tools-v2 .archive-activity-category-v3:hover,
+.archive-tools-v2 .archive-activity-category-v3.is-active {
+  background: var(--hover);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.archive-tools-v2 .archive-tool-kicker-v2,
+.archive-tools-v2 .archive-tool-heading-v2 .archive-tool-kicker-v2 {
+  color: var(--mute);
+}
+.archive-tools-v2 input:not([type=checkbox]):not([type=color]),
+.archive-tools-v2 select,
+.archive-tools-v2 textarea {
+  min-height: 42px;
+  border-color: var(--line) !important;
+  border-radius: 8px;
+  background: var(--panel) !important;
+  color: var(--ink) !important;
+  font: inherit;
+}
+.archive-tools-v2 textarea { min-height: 88px; padding: 10px 12px; }
+.archive-tools-v2 button,
+.archive-tools-v2 a.papra-button {
+  font-family: inherit;
+}
+.archive-tools-v2 .archive-share-toggle-v2 {
+  min-height: 40px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.archive-tools-v2 .archive-tool-content-v2 {
+  margin: 0 auto;
+}
+@media (max-width: 900px) {
+  .archive-tools-v2 .archive-tool-header-v2 { gap: 12px; }
+  .archive-tools-v2 .archive-tool-brand { min-width: auto; }
+  .archive-tools-v2 .archive-tool-heading-v2 p { display: none; }
+  .archive-tools-v2 .archive-tool-topnav-v4,
+  .archive-tools-v2 .archive-tool-content-v2.archive-tool-layout-v4 {
+    width: calc(100% - 36px);
+  }
+}
+@media (max-width: 680px) {
+  .archive-tools-v2 { padding-bottom: calc(34px + env(safe-area-inset-bottom)); }
+  .archive-tools-v2 .archive-tool-header-v2 {
+    position: relative;
+    min-height: 58px;
+    padding: 9px 12px;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .archive-tools-v2 .archive-tool-brand { min-width: 0; }
+  .archive-tools-v2 .archive-tool-brand > span:last-child { display: none; }
+  .archive-tools-v2 .archive-tool-heading-v2 { flex: 1; }
+  .archive-tools-v2 .archive-tool-heading-v2 .archive-tool-kicker-v2 { display: none; }
+  .archive-tools-v2 .archive-tool-heading-v2 h1 { font-size: 17px; }
+  .archive-tools-v2 .archive-tool-header-actions { gap: 6px; }
+  .archive-tools-v2 .archive-tool-header-actions .archive-tool-back-v2 { min-height: 38px; padding: 0 9px; font-size: 12px !important; }
+  .archive-tools-v2 .archive-tool-header-actions .archive-tool-refresh-v2 { width: 40px; min-width: 40px; padding: 0; font-size: 0; }
+  .archive-tools-v2 .archive-tool-header-actions .archive-tool-refresh-v2 .archive-icon { width: 17px; height: 17px; }
+  .archive-tools-v2 .archive-tool-topnav-v4,
+  .archive-tools-v2 .archive-tool-content-v2.archive-tool-layout-v4 { width: calc(100% - 24px); }
+  .archive-tools-v2 .archive-tool-topnav-v4 { margin: 14px auto 18px; }
+}
