@@ -175,20 +175,6 @@ export default function DocumentArchive() {
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewError, setPreviewError] = useState("");
-  const [sampleFiles, setSampleFiles] = useState<Array<DocumentRecord & { publicUrl: string }>>([]);
-  const [sampleFolderMap, setSampleFolderMap] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(localStorage.getItem("backupmilky.sample-folder-map") || "{}") as Record<string, string>; }
-    catch { return {}; }
-  });
-  const [samplePinnedIds, setSamplePinnedIds] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem("backupmilky.sample-pinned") || "[]") as string[]; } catch { return []; }
-  });
-  const [sampleTrashIds, setSampleTrashIds] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem("backupmilky.sample-trash") || "[]") as string[]; } catch { return []; }
-  });
-  const [samplePermanentlyDeletedIds, setSamplePermanentlyDeletedIds] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem("backupmilky.sample-deleted") || "[]") as string[]; } catch { return []; }
-  });
   const [renameTarget, setRenameTarget] = useState<DocumentRecord | null>(null);
   const [moveTarget, setMoveTarget] = useState<DocumentRecord | null>(null);
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
@@ -275,37 +261,7 @@ export default function DocumentArchive() {
   );
 
   useEffect(() => {
-    try { localStorage.setItem("backupmilky.sample-folder-map", JSON.stringify(sampleFolderMap)); } catch { /* storage may be unavailable */ }
-  }, [sampleFolderMap]);
-  useEffect(() => { try { localStorage.setItem("backupmilky.sample-pinned", JSON.stringify(samplePinnedIds)); } catch { /* storage may be unavailable */ } }, [samplePinnedIds]);
-  useEffect(() => { try { localStorage.setItem("backupmilky.sample-trash", JSON.stringify(sampleTrashIds)); } catch { /* storage may be unavailable */ } }, [sampleTrashIds]);
-  useEffect(() => { try { localStorage.setItem("backupmilky.sample-deleted", JSON.stringify(samplePermanentlyDeletedIds)); } catch { /* storage may be unavailable */ } }, [samplePermanentlyDeletedIds]);
-
-  useEffect(() => {
-    let mounted = true;
-    fetch("/sample-files/manifest.json", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : [])
-      .then((files: Array<{ name: string; url: string; size: number; kind: DocumentRecord["kind"]; mimeType: string }>) => {
-        if (!mounted) return;
-        const now = new Date().toISOString();
-        setSampleFiles(files.map((file, index) => ({ file, index })).filter(({ file, index }) => !samplePermanentlyDeletedIds.includes(`sample-${index}-${file.name}`)).map(({ file, index }) => ({
-          id: `sample-${index}-${file.name}`,
-          name: file.name,
-          kind: file.kind,
-          mimeType: file.mimeType,
-          size: file.size,
-          sha256: "",
-          pinned: false,
-          folderId: null,
-          createdAt: now,
-          updatedAt: now,
-          deletedAt: null,
-          purgeAt: null,
-          publicUrl: file.url,
-        })));
-      })
-      .catch(() => { if (mounted) setSampleFiles([]); });
-    return () => { mounted = false; };
+    ["backupmilky.sample-folder-map", "backupmilky.sample-pinned", "backupmilky.sample-trash", "backupmilky.sample-deleted"].forEach((key) => localStorage.removeItem(key));
   }, []);
 
   useEffect(() => {
@@ -341,8 +297,7 @@ export default function DocumentArchive() {
     setPreviewText(null);
     setPreviewHtml("");
     setPreviewError("");
-    const sample = sampleFiles.find((item) => item.id === selected.id);
-    const source = sample ? sample.publicUrl : "";
+    const source = "";
     const loadPreview = async (url: string, blob: Blob) => {
       setPreviewUrl(url);
       setPreviewBlob(blob);
@@ -367,13 +322,7 @@ export default function DocumentArchive() {
           return;
         }
         let blob: Blob;
-        if (source) {
-          const response = await fetch(source);
-          if (!response.ok) throw new Error("อ่านไฟล์ตัวอย่างไม่สำเร็จ");
-          blob = await response.blob();
-        } else {
-          blob = await documents.openContentBlob(selected.id);
-        }
+        blob = await documents.openContentBlob(selected.id);
         const url = URL.createObjectURL(blob);
         currentUrl = url;
         if (cancelled) {
@@ -400,12 +349,10 @@ export default function DocumentArchive() {
   }, [notice]);
 
   const active = documents.active;
-  const demoActive = sampleFiles.filter((file) => !sampleTrashIds.includes(file.id)).map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null, pinned: samplePinnedIds.includes(file.id) }));
-  const demoTrash = sampleFiles.filter((file) => sampleTrashIds.includes(file.id)).map((file) => ({ ...file, folderId: sampleFolderMap[file.id] || null, pinned: samplePinnedIds.includes(file.id), deletedAt: file.deletedAt || new Date().toISOString() }));
-  const trash: DocumentRecord[] = [...demoTrash, ...documents.trash];
-  const libraryItems: DocumentRecord[] = [...demoActive, ...active];
-  const libraryTotal = documents.stats.total + demoActive.length;
-  const recentTotal = documents.stats.recent + demoActive.length;
+  const trash: DocumentRecord[] = documents.trash;
+  const libraryItems: DocumentRecord[] = active;
+  const libraryTotal = documents.stats.total;
+  const recentTotal = documents.stats.recent;
   const activeFolder = documents.folders.find((folder) => folder.id === activeFolderId) || null;
   const visible = useMemo(() => {
     let rows: DocumentRecord[] = section === "ถังขยะ" ? trash : libraryItems;
@@ -462,15 +409,7 @@ export default function DocumentArchive() {
 
   const selectedVisible = visible.filter((doc) => selectedIds.includes(doc.id));
   const selectedIndex = selected ? visible.findIndex((doc) => doc.id === selected.id) : -1;
-  const loadGalleryThumbnail = async (doc: DocumentRecord): Promise<Blob> => {
-    const sample = sampleFiles.find((item) => item.id === doc.id);
-    if (sample) {
-      const response = await fetch(sample.publicUrl);
-      if (!response.ok) throw new Error("อ่านภาพตัวอย่างไม่สำเร็จ");
-      return response.blob();
-    }
-    return documents.openContentBlob(doc.id);
-  };
+  const loadGalleryThumbnail = async (doc: DocumentRecord): Promise<Blob> => documents.openContentBlob(doc.id);
   const showFileContextMenu = (event: React.MouseEvent, doc: DocumentRecord) => {
     event.preventDefault();
     event.stopPropagation();
@@ -497,15 +436,7 @@ export default function DocumentArchive() {
     if (!downloadTarget || exporting) return;
     setExporting(true);
     try {
-      const sample = sampleFiles.find((item) => item.id === downloadTarget.id);
-      let sourceBlob: Blob;
-      if (sample) {
-        const response = await fetch(sample.publicUrl);
-        if (!response.ok) throw new Error("อ่านไฟล์ต้นฉบับไม่สำเร็จ");
-        sourceBlob = await response.blob();
-      } else {
-        sourceBlob = await documents.openContentBlob(downloadTarget.id);
-      }
+      const sourceBlob = await documents.openContentBlob(downloadTarget.id);
       const result = await convertDocument(sourceBlob, downloadTarget.name, downloadFormat);
       if (result.printHtml) {
         printDocumentAsPdf(result.printHtml);
@@ -537,7 +468,6 @@ export default function DocumentArchive() {
     if (action === "move") { openMoveDialog(doc); return; }
     if (action === "download") { await downloadDocument(doc); return; }
     if (action === "share") {
-      if (doc.id.startsWith("sample-")) { setNotice("ไฟล์ตัวอย่างยังสร้างลิงก์แชร์ไม่ได้ กรุณาเลือกไฟล์ที่อัปโหลดเข้าคลัง"); return; }
       setShareTarget(doc);
       setShareExpiry("24");
       setSharePassword("");
@@ -547,25 +477,21 @@ export default function DocumentArchive() {
       return;
     }
     if (action === "pin") {
-      if (doc.id.startsWith("sample-")) setSamplePinnedIds((ids) => doc.pinned ? ids.filter((id) => id !== doc.id) : [...ids, doc.id]);
-      else await doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว");
+      await doAction(() => documents.setPinned(doc.id, !doc.pinned), doc.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว");
       return;
     }
     if (action === "trash") {
       if (!window.confirm(`ย้าย "${doc.name}" ไปถังขยะหรือไม่?`)) return;
-      if (doc.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]);
-      else await doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว");
+      await doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว");
       return;
     }
     if (action === "restore") {
-      if (doc.id.startsWith("sample-")) setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id));
-      else await doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว");
+      await doAction(() => documents.restore(doc.id), "กู้คืนเอกสารแล้ว");
       return;
     }
     if (action === "permanent") {
       if (!window.confirm(`ลบ "${doc.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
-      if (doc.id.startsWith("sample-")) { setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); }
-      else await doAction(() => documents.deletePermanently(doc.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
+      await doAction(() => documents.deletePermanently(doc.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
     }
   };
   const createShareLink = async () => {
@@ -603,12 +529,7 @@ export default function DocumentArchive() {
     const allPinned = targets.every((doc) => doc.pinned);
     try {
       for (const doc of targets) {
-        if (doc.id.startsWith("sample-")) {
-          if (action === "pin") setSamplePinnedIds((ids) => allPinned ? ids.filter((id) => id !== doc.id) : [...new Set([...ids, doc.id])]);
-          if (action === "trash") setSampleTrashIds((ids) => [...new Set([...ids, doc.id])]);
-          if (action === "restore") setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id));
-          if (action === "permanent") { setSampleTrashIds((ids) => ids.filter((id) => id !== doc.id)); setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, doc.id])]); }
-        } else if (action === "pin") await documents.setPinned(doc.id, !allPinned);
+        if (action === "pin") await documents.setPinned(doc.id, !allPinned);
         else if (action === "trash") await documents.moveToTrash(doc.id);
         else if (action === "restore") await documents.restore(doc.id);
         else await documents.deletePermanently(doc.id);
@@ -695,9 +616,6 @@ export default function DocumentArchive() {
     setFolderError("");
     try {
       await documents.deleteFolder(folderId);
-      setSampleFolderMap((current) => Object.fromEntries(
-        Object.entries(current).filter(([, assignedFolderId]) => assignedFolderId !== folderId),
-      ));
       setNotice("ลบโฟลเดอร์แล้ว");
       if (activeFolderId === folderId) {
         setActiveFolderId(null);
@@ -720,16 +638,7 @@ export default function DocumentArchive() {
     if (!moveTarget || documents.busy) return;
     setMoveError("");
     try {
-      if (moveTarget.id.startsWith("sample-")) {
-        setSampleFolderMap((current) => {
-          const next = { ...current };
-          if (moveFolderId) next[moveTarget.id] = moveFolderId;
-          else delete next[moveTarget.id];
-          return next;
-        });
-      } else {
-        await documents.moveToFolder(moveTarget.id, moveFolderId || null);
-      }
+      await documents.moveToFolder(moveTarget.id, moveFolderId || null);
       setNotice(moveFolderId ? "ย้ายไฟล์ไปยังโฟลเดอร์แล้ว" : "นำไฟล์ออกจากโฟลเดอร์แล้ว");
       setMoveTarget(null);
     } catch (cause) {
@@ -743,16 +652,7 @@ export default function DocumentArchive() {
     setBulkMoveError("");
     try {
       for (const doc of targets) {
-        if (doc.id.startsWith("sample-")) {
-          setSampleFolderMap((current) => {
-            const next = { ...current };
-            if (bulkMoveFolderId) next[doc.id] = bulkMoveFolderId;
-            else delete next[doc.id];
-            return next;
-          });
-        } else {
-          await documents.moveToFolder(doc.id, bulkMoveFolderId || null);
-        }
+        await documents.moveToFolder(doc.id, bulkMoveFolderId || null);
       }
       setSelectedIds([]);
       setBulkMoveOpen(false);
@@ -794,13 +694,12 @@ export default function DocumentArchive() {
   const navItems: { label: Section; title: string; icon: ArchiveIconName; count?: number }[] = [
     { label: "ภาพรวม", title: "ภาพรวม", icon: "overview", count: libraryTotal },
     { label: "ทั้งหมด", title: "ไฟล์", icon: "files", count: libraryTotal },
-    { label: "ปักหมุด", title: "ปักหมุด", icon: "star", count: documents.stats.pinned + demoActive.filter((file) => file.pinned).length },
+    { label: "ปักหมุด", title: "ปักหมุด", icon: "star", count: documents.stats.pinned },
     { label: "ล่าสุด", title: "ล่าสุด", icon: "clock", count: recentTotal },
-    { label: "ถังขยะ", title: "ถังขยะ", icon: "trash", count: documents.stats.trash + demoTrash.length },
+    { label: "ถังขยะ", title: "ถังขยะ", icon: "trash", count: documents.stats.trash },
   ];
   const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
-  const folderCount = (folderId: string) => (documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0)
-    + sampleFiles.filter((file) => !sampleTrashIds.includes(file.id) && sampleFolderMap[file.id] === folderId).length;
+  const folderCount = (folderId: string) => documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0;
 
   // Breadcrumb actions deliberately update the existing workspace state; no URL
   // changes or full-page reloads are needed for these in-app destinations.
@@ -930,7 +829,7 @@ export default function DocumentArchive() {
             <div className="papra-overview-stats">
               <button type="button" className="papra-overview-stat" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-files"><ArchiveIcon name="files" /></span><span className="papra-overview-stat-copy"><small>ไฟล์ทั้งหมด</small><strong>{libraryTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ในคลังที่ใช้งานอยู่</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
               <button type="button" className="papra-overview-stat" onClick={() => { setSection("เอกสาร"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-folders"><ArchiveIcon name="folder" /></span><span className="papra-overview-stat-copy"><small>โฟลเดอร์</small><strong>{documents.folders.length.toLocaleString("th-TH")}</strong><em>จัดระเบียบเอกสาร</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-pinned"><ArchiveIcon name="star" /></span><span className="papra-overview-stat-copy"><small>รายการปักหมุด</small><strong>{(documents.stats.pinned + demoActive.filter((file) => file.pinned).length).toLocaleString("th-TH")}</strong><em>ไฟล์สำคัญที่บันทึกไว้</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-pinned"><ArchiveIcon name="star" /></span><span className="papra-overview-stat-copy"><small>รายการปักหมุด</small><strong>{documents.stats.pinned.toLocaleString("th-TH")}</strong><em>ไฟล์สำคัญที่บันทึกไว้</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
               <button type="button" className="papra-overview-stat" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-recent"><ArchiveIcon name="clock" /></span><span className="papra-overview-stat-copy"><small>เพิ่มใน 7 วัน</small><strong>{recentTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ที่เพิ่งเข้ามา</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
             </div>
 
@@ -985,7 +884,7 @@ export default function DocumentArchive() {
             <div className="papra-overview-shortcuts">
               <button type="button" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="star" size={20} /></span><strong>ไฟล์ปักหมุด</strong><small>เปิดเอกสารสำคัญของคุณ</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
               <button type="button" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="clock" size={20} /></span><strong>ไฟล์ล่าสุด</strong><small>กลับไปยังไฟล์ที่เพิ่งเพิ่ม</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
-              <button type="button" onClick={() => { setSection("ถังขยะ"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="trash" size={20} /></span><strong>ถังขยะ</strong><small>{(documents.stats.trash + demoTrash.length).toLocaleString("th-TH")} รายการที่ลบ</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
+              <button type="button" onClick={() => { setSection("ถังขยะ"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="trash" size={20} /></span><strong>ถังขยะ</strong><small>{documents.stats.trash.toLocaleString("th-TH")} รายการที่ลบ</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
             </div>
           </section> : section === "เอกสาร" ? <section className="papra-folder-page papra-folder-workspace">
             <div className="papra-folder-toolbar papra-folder-toolbar-redesigned">
@@ -1112,22 +1011,15 @@ export default function DocumentArchive() {
         </div>
         <dl className="papra-file-details"><div><dt>เพิ่มเมื่อ</dt><dd>{dateLabel(selected.createdAt)}</dd></div><div><dt>โฟลเดอร์</dt><dd>{selected.folderId ? documents.folders.find((folder) => folder.id === selected.folderId)?.name || "โฟลเดอร์" : "ไม่จัดหมวดหมู่"}</dd></div></dl>
         <div className="papra-drawer-actions">
-          {section === "ถังขยะ" ? <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => ids.filter((id) => id !== selected.id)); else void doAction(() => documents.restore(selected.id), "กู้คืนเอกสารแล้ว"); setSelected(null); }}>กู้คืน</button> : <button type="button" className="papra-button" onClick={() => { if (selected.id.startsWith("sample-")) setSamplePinnedIds((ids) => selected.pinned ? ids.filter((id) => id !== selected.id) : [...ids, selected.id]); else void doAction(() => documents.setPinned(selected.id, !selected.pinned), selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว"); setSelected(null); }}>{selected.pinned ? "นำหมุดออก" : "ปักหมุด"}</button>}
+          {section === "ถังขยะ" ? <button type="button" className="papra-button" onClick={() => { void doAction(() => documents.restore(selected.id), "กู้คืนเอกสารแล้ว"); setSelected(null); }}>กู้คืน</button> : <button type="button" className="papra-button" onClick={() => { void doAction(() => documents.setPinned(selected.id, !selected.pinned), selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว"); setSelected(null); }}>{selected.pinned ? "นำหมุดออก" : "ปักหมุด"}</button>}
           {section === "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => {
             if (!window.confirm(`ลบ "${selected.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
-            if (selected.id.startsWith("sample-")) {
-              setSampleTrashIds((ids) => ids.filter((id) => id !== selected.id));
-              setSamplePermanentlyDeletedIds((ids) => [...new Set([...ids, selected.id])]);
-              setSelected(null);
-              setNotice("ลบไฟล์ตัวอย่างออกจากถังขยะแล้ว");
-            } else {
-              void doAction(() => documents.deletePermanently(selected.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
-              setSelected(null);
-            }
-          }} disabled={documents.busy}>ลบถาวรจาก B2</button>}
+            void doAction(() => documents.deletePermanently(selected.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
+            setSelected(null);
+          }} disabled={documents.busy}>ลบถาวรจาก B2</button>
           <button type="button" className="papra-button" onClick={() => { openMoveDialog(selected); setSelected(null); }}>ย้ายโฟลเดอร์</button>
-          {!selected.id.startsWith("sample-") && section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
-          {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { if (selected.id.startsWith("sample-")) setSampleTrashIds((ids) => [...new Set([...ids, selected.id])]); else void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
+          {section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
+          {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
           <button type="button" className="papra-button papra-primary" onClick={() => void downloadDocument(selected)}>ดาวน์โหลด</button>
         </div>
       </motion.aside></>}</AnimatePresence>
@@ -1182,10 +1074,10 @@ export default function DocumentArchive() {
           <button type="button" role="menuitem" onClick={() => void runFileContextAction("open", contextMenu.doc)}>เปิดตัวอย่าง</button>
           {section === "ถังขยะ" ? <button type="button" role="menuitem" onClick={() => void runFileContextAction("restore", contextMenu.doc)}>กู้คืน</button> : <>
             <button type="button" role="menuitem" onClick={() => void runFileContextAction("pin", contextMenu.doc)}>{contextMenu.doc.pinned ? "นำออกจากรายการปักหมุด" : "ปักหมุด"}</button>
-            <button type="button" role="menuitem" onClick={() => void runFileContextAction("rename", contextMenu.doc)} disabled={contextMenu.doc.id.startsWith("sample-")}>เปลี่ยนชื่อ</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("rename", contextMenu.doc)} >เปลี่ยนชื่อ</button>
             <button type="button" role="menuitem" onClick={() => void runFileContextAction("move", contextMenu.doc)}>ย้ายโฟลเดอร์</button>
             <button type="button" role="menuitem" onClick={() => void runFileContextAction("download", contextMenu.doc)}>ดาวน์โหลด</button>
-            {!contextMenu.doc.id.startsWith("sample-") && <button type="button" role="menuitem" onClick={() => void runFileContextAction("share", contextMenu.doc)}>สร้างลิงก์แชร์เพื่อดู / ดาวน์โหลด</button>}
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("share", contextMenu.doc)}>สร้างลิงก์แชร์เพื่อดู / ดาวน์โหลด</button>
             <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("trash", contextMenu.doc)}>ย้ายไปถังขยะ</button>
           </>}
           {section === "ถังขยะ" && <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("permanent", contextMenu.doc)}>ลบถาวรจาก B2</button>}
