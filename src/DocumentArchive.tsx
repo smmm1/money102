@@ -769,11 +769,6 @@ export default function DocumentArchive() {
     kind: item,
     count: libraryItems.filter((file) => file.kind === item).length,
   }));
-  const dashboardFolderSummaries = documents.folders
-    .map((folder) => ({ ...folder, fileCount: libraryItems.filter((file) => file.folderId === folder.id).length }))
-    .sort((a, b) => b.fileCount - a.fileCount || a.name.localeCompare(b.name, "th"))
-    .slice(0, 4);
-  const dashboardUnfiledCount = libraryItems.filter((file) => !file.folderId).length;
   const storageUsage = documents.storageUsage;
   // Use the raw byte ratio for the progress indicator. The API's one-decimal
   // display percentage rounds tiny but real usage (for example 121 KB / 10 GB)
@@ -852,30 +847,29 @@ export default function DocumentArchive() {
           {documents.error && <div className="papra-alert" role="alert"><strong>ไม่สามารถโหลดข้อมูลบางส่วนได้</strong><span>{documents.error}</span><button type="button" onClick={() => void documents.refresh()}>ลองอีกครั้ง</button></div>}
 
           {section === "ภาพรวม" ? <section className="papra-overview" aria-label="ภาพรวมคลังเอกสาร">
-            <div className="papra-overview-stats">
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-files"><ArchiveIcon name="files" /></span><span className="papra-overview-stat-copy"><small>ไฟล์ทั้งหมด</small><strong>{libraryTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ในคลังที่ใช้งานอยู่</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("เอกสาร"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-folders"><ArchiveIcon name="folder" /></span><span className="papra-overview-stat-copy"><small>โฟลเดอร์</small><strong>{documents.folders.length.toLocaleString("th-TH")}</strong><em>จัดระเบียบเอกสาร</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-pinned"><ArchiveIcon name="star" /></span><span className="papra-overview-stat-copy"><small>รายการปักหมุด</small><strong>{documents.stats.pinned.toLocaleString("th-TH")}</strong><em>ไฟล์สำคัญที่บันทึกไว้</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
-              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-icon is-recent"><ArchiveIcon name="clock" /></span><span className="papra-overview-stat-copy"><small>เพิ่มใน 7 วัน</small><strong>{recentTotal.toLocaleString("th-TH")}</strong><em>ไฟล์ที่เพิ่งเข้ามา</em></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>
+            <div className="papra-overview-stats" aria-label="สถิติคลังเอกสาร">
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-copy"><small>ไฟล์ทั้งหมด</small><strong>{libraryTotal.toLocaleString("th-TH")}</strong></span></button>
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("เอกสาร"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-copy"><small>โฟลเดอร์</small><strong>{documents.folders.length.toLocaleString("th-TH")}</strong></span></button>
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-copy"><small>ปักหมุด</small><strong>{documents.stats.pinned.toLocaleString("th-TH")}</strong></span></button>
+              <button type="button" className="papra-overview-stat" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span className="papra-overview-stat-copy"><small>เพิ่มใน 7 วัน</small><strong>{recentTotal.toLocaleString("th-TH")}</strong></span></button>
             </div>
 
             <div className="papra-overview-grid">
               <section className="papra-overview-panel papra-overview-storage">
                 <div className="papra-overview-panel-heading">
-                  <div><span className="papra-overview-kicker">BACKBLAZE B2 · LIVE</span><h3>พื้นที่จัดเก็บ</h3><small className="papra-overview-storage-bucket">{storageUsage?.bucketName || "backupmilky-files"}</small></div>
+                  <div><h3>พื้นที่จัดเก็บ</h3></div>
                   <button type="button" className="papra-overview-text-link" onClick={() => void documents.refreshStorage()}>{documents.storageError ? <>ลองอีกครั้ง <ArchiveIcon name="refresh" size={13} /></> : <>ตรวจข้อมูลล่าสุด <ArchiveIcon name="refresh" size={13} /></>}</button>
                 </div>
                 {storageUsage ? <>
                   <div className="papra-overview-storage-value"><strong>{formatDocumentSize(storageUsage.usedBytes)}</strong><span>จากเป้าหมาย {formatDocumentSize(storageUsage.freeLimitBytes)}</span></div>
                   <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Number(storagePercent.toFixed(4))} aria-valuemin={0} aria-valuemax={100} title={`ใช้ ${formatDocumentSize(storageUsage.usedBytes)} จาก ${formatDocumentSize(storageUsage.freeLimitBytes)} (${storagePercent.toFixed(4)}%)`}><span style={{ width: storagePercent + "%", minWidth: storageUsage.usedBytes > 0 ? "2px" : "0" }} /></div>
                   <div className="papra-overview-storage-meta"><span>ใช้ไป {storagePercent.toFixed(1)}%</span><strong>{storageUsage.overFreeBytes > 0 ? "เกินเป้าหมาย " + formatDocumentSize(storageUsage.overFreeBytes) : "เหลือ " + formatDocumentSize(storageUsage.freeRemainingBytes)}</strong></div>
-                  <div className="papra-overview-storage-details"><span>{storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชันไฟล์ที่จัดเก็บอยู่</span><span>ตรวจจาก Bucket จริง</span></div>
-                  <p className="papra-overview-footnote">เป้าหมาย 10 GB · รวมไฟล์ที่ยังอยู่ในถังขยะและเวอร์ชันที่ B2 ยังเก็บไว้ · อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
+                  <p className="papra-overview-footnote">{storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชัน · อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
                 </> : <div className="papra-overview-inline-empty">{documents.storageError || "กำลังอ่านข้อมูลพื้นที่จาก Backblaze B2…"}</div>}
               </section>
 
               <section className="papra-overview-panel papra-overview-types">
-                <div className="papra-overview-panel-heading"><div><span className="papra-overview-kicker">FILE BREAKDOWN</span><h3>ประเภทเอกสาร</h3></div><button type="button" className="papra-overview-text-link" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}>ดูทั้งหมด →</button></div>
+                <div className="papra-overview-panel-heading"><div><h3>ประเภทไฟล์</h3></div><button type="button" className="papra-overview-text-link" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}>ดูทั้งหมด →</button></div>
                 <div className="papra-overview-type-list">{dashboardKindCounts.map(({ kind: fileKind, count }) => <button type="button" className="papra-overview-type" key={fileKind} onClick={() => { setSection("ทั้งหมด"); setKind(fileKind); }}>
                   <span className={"papra-overview-type-dot " + kindColor(fileKind)} />
                   <span className="papra-overview-type-name">{fileKind}</span>
@@ -885,7 +879,7 @@ export default function DocumentArchive() {
               </section>
 
               <section className="papra-overview-panel papra-overview-recent">
-                <div className="papra-overview-panel-heading"><div><span className="papra-overview-kicker">RECENTLY UPDATED</span><h3>ไฟล์ล่าสุด</h3></div><button type="button" className="papra-overview-text-link" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}>ดูทั้งหมด →</button></div>
+                <div className="papra-overview-panel-heading"><div><h3>ไฟล์ล่าสุด</h3></div><button type="button" className="papra-overview-text-link" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}>ดูทั้งหมด →</button></div>
                 {dashboardRecentFiles.length ? <div className="papra-overview-recent-list">{dashboardRecentFiles.map((file) => <button type="button" className="papra-overview-recent-item" key={file.id} onClick={() => setSelected(file)}>
                   <span className={"papra-overview-file-icon " + kindColor(file.kind)}>{(file.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase()}</span>
                   <span className="papra-overview-recent-copy"><strong title={file.name}>{file.name}</strong><small>{file.kind} · {dateLabel(file.updatedAt || file.createdAt)}</small></span>
@@ -894,24 +888,8 @@ export default function DocumentArchive() {
                 </button>)}</div> : <div className="papra-overview-inline-empty">ยังไม่มีไฟล์ในคลัง ลองอัปโหลดไฟล์แรกของคุณ</div>}
               </section>
 
-              <section className="papra-overview-panel papra-overview-folders">
-                <div className="papra-overview-panel-heading"><div><span className="papra-overview-kicker">YOUR FOLDERS</span><h3>โฟลเดอร์ที่ใช้งาน</h3></div><button type="button" className="papra-overview-text-link" onClick={() => { setSection("เอกสาร"); setKind("ทั้งหมด"); }}>จัดการ →</button></div>
-                <div className="papra-overview-folder-list">
-                  {dashboardFolderSummaries.map((folder) => <button type="button" className="papra-overview-folder-item" key={folder.id} onClick={() => { setActiveFolderId(folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); }}>
-                    <span className="papra-overview-folder-icon" style={{ color: folder.color || "#829486" }}><FolderGlyph name={folder.icon || "folder"} size={19} /></span>
-                    <span><strong>{folder.name}</strong><small>{folder.fileCount.toLocaleString("th-TH")} ไฟล์</small></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span>
-                  </button>)}
-                  {dashboardUnfiledCount > 0 && <button type="button" className="papra-overview-folder-item is-unfiled" onClick={() => { setSection("ทั้งหมด"); setFolderFilter(""); setKind("ทั้งหมด"); }}><span className="papra-overview-folder-icon"><ArchiveIcon name="files" size={19} /></span><span><strong>ยังไม่จัดโฟลเดอร์</strong><small>{dashboardUnfiledCount.toLocaleString("th-TH")} ไฟล์</small></span><span className="papra-overview-stat-arrow"><ArchiveIcon name="arrow-up-right" size={14} /></span></button>}
-                  {!dashboardFolderSummaries.length && !dashboardUnfiledCount && <div className="papra-overview-inline-empty">ยังไม่มีโฟลเดอร์</div>}
-                </div>
-              </section>
             </div>
 
-            <div className="papra-overview-shortcuts">
-              <button type="button" onClick={() => { setSection("ปักหมุด"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="star" size={20} /></span><strong>ไฟล์ปักหมุด</strong><small>เปิดเอกสารสำคัญของคุณ</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
-              <button type="button" onClick={() => { setSection("ล่าสุด"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="clock" size={20} /></span><strong>ไฟล์ล่าสุด</strong><small>กลับไปยังไฟล์ที่เพิ่งเพิ่ม</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
-              <button type="button" onClick={() => { setSection("ถังขยะ"); setKind("ทั้งหมด"); }}><span><ArchiveIcon name="trash" size={20} /></span><strong>ถังขยะ</strong><small>{documents.stats.trash.toLocaleString("th-TH")} รายการที่ลบ</small><b><ArchiveIcon name="arrow-up-right" size={14} /></b></button>
-            </div>
           </section> : section === "เอกสาร" ? <section className="papra-folder-page papra-folder-workspace">
             <div className="papra-folder-toolbar papra-folder-toolbar-redesigned">
               <div className="papra-folder-toolbar-title"><h3>โฟลเดอร์</h3><span>{documents.folders.length.toLocaleString("th-TH")} โฟลเดอร์ · {libraryItems.length.toLocaleString("th-TH")} ไฟล์</span></div>
