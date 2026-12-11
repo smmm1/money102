@@ -1161,15 +1161,16 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 /* Live top-bar search suggestions */
 .papra-search-wrap {
   position: relative;
-  flex: 1 1 520px;
-  width: 100%;
-  min-width: 280px;
-  max-width: 680px;
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 320px;
+  max-width: none;
   z-index: 30;
 }
 .papra-search-wrap .papra-search {
   flex: 1 1 auto;
   width: 100%;
+  min-width: 0;
   max-width: none;
 }
 .papra-search-results {
