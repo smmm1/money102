@@ -769,14 +769,6 @@ export default function DocumentArchive() {
     kind: item,
     count: libraryItems.filter((file) => file.kind === item).length,
   }));
-  const storageUsage = documents.storageUsage;
-  // Use the raw byte ratio for the progress indicator. The API's one-decimal
-  // display percentage rounds tiny but real usage (for example 121 KB / 10 GB)
-  // down to 0.0%, which incorrectly made the bar appear empty.
-  const storagePercent = storageUsage && storageUsage.freeLimitBytes > 0
-    ? Math.min(100, Math.max(0, storageUsage.usedBytes / storageUsage.freeLimitBytes * 100))
-    : 0;
-
   return (
     <MotionConfig reducedMotion="user">
     <div className="papra-app" data-theme={darkMode ? "dark" : "light"}>
@@ -855,19 +847,6 @@ export default function DocumentArchive() {
             </div>
 
             <div className="papra-overview-grid">
-              <section className="papra-overview-panel papra-overview-storage">
-                <div className="papra-overview-panel-heading">
-                  <div><h3>พื้นที่จัดเก็บ</h3></div>
-                  <button type="button" className="papra-overview-text-link" onClick={() => void documents.refreshStorage()}>{documents.storageError ? <>ลองอีกครั้ง <ArchiveIcon name="refresh" size={13} /></> : <>ตรวจข้อมูลล่าสุด <ArchiveIcon name="refresh" size={13} /></>}</button>
-                </div>
-                {storageUsage ? <>
-                  <div className="papra-overview-storage-value"><strong>{formatDocumentSize(storageUsage.usedBytes)}</strong><span>จากเป้าหมาย {formatDocumentSize(storageUsage.freeLimitBytes)}</span></div>
-                  <div className="papra-overview-progress" role="progressbar" aria-label="การใช้พื้นที่จัดเก็บ Backblaze B2" aria-valuenow={Number(storagePercent.toFixed(4))} aria-valuemin={0} aria-valuemax={100} title={`ใช้ ${formatDocumentSize(storageUsage.usedBytes)} จาก ${formatDocumentSize(storageUsage.freeLimitBytes)} (${storagePercent.toFixed(4)}%)`}><span style={{ width: storagePercent + "%", minWidth: storageUsage.usedBytes > 0 ? "2px" : "0" }} /></div>
-                  <div className="papra-overview-storage-meta"><span>ใช้ไป {storagePercent.toFixed(1)}%</span><strong>{storageUsage.overFreeBytes > 0 ? "เกินเป้าหมาย " + formatDocumentSize(storageUsage.overFreeBytes) : "เหลือ " + formatDocumentSize(storageUsage.freeRemainingBytes)}</strong></div>
-                  <p className="papra-overview-footnote">{storageUsage.fileVersions.toLocaleString("th-TH")} เวอร์ชัน · อัปเดต {dateLabel(storageUsage.measuredAt)}</p>
-                </> : <div className="papra-overview-inline-empty">{documents.storageError || "กำลังอ่านข้อมูลพื้นที่จาก Backblaze B2…"}</div>}
-              </section>
-
               <section className="papra-overview-panel papra-overview-types">
                 <div className="papra-overview-panel-heading"><div><h3>ประเภทไฟล์</h3></div><button type="button" className="papra-overview-text-link" onClick={() => { setSection("ทั้งหมด"); setKind("ทั้งหมด"); }}>ดูทั้งหมด →</button></div>
                 <div className="papra-overview-type-list">{dashboardKindCounts.map(({ kind: fileKind, count }) => <button type="button" className="papra-overview-type" key={fileKind} onClick={() => { setSection("ทั้งหมด"); setKind(fileKind); }}>
