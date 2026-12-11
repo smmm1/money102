@@ -22,8 +22,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   }
   .papra-button:hover, .papra-icon-button:hover { transform: translateY(-1px); }
 }
-.papra-modal-backdrop, .papra-preview-backdrop { animation: bm-fade-in 150ms ease both; }
-.papra-modal, .papra-preview-modal { animation: bm-modal-in 190ms cubic-bezier(.2,.75,.25,1) both; }
+/* Preview enter/exit motion is owned by Motion; a CSS fill-mode animation here
+   would override its exit opacity/transform and leave the blurred backdrop visible. */
+.papra-modal-backdrop { animation: bm-fade-in 150ms ease both; }
+.papra-modal { animation: bm-modal-in 190ms cubic-bezier(.2,.75,.25,1) both; }
 .papra-drop-overlay { animation: bm-fade-in 140ms ease both; }
 #root { animation: bm-page-in 180ms ease both; }
 #bm-web-notice {
