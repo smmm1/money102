@@ -1856,3 +1856,47 @@ html, body, #root, .papra-app, .archive-tools-v2, .admin-console, .papra-public-
 button, input, select, textarea {
   font-family: "Sarabun", sans-serif !important;
 }
+
+
+/* Minimal executive overview: typography, whitespace and dividers over cards. */
+.papra-overview{gap:22px}
+.papra-overview-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.papra-overview-stat{min-height:0;padding:15px 20px 15px 0;border:0;border-radius:0;background:transparent;gap:0;box-shadow:none}
+.papra-overview-stat+.papra-overview-stat{padding-left:20px;border-left:1px solid var(--line)}
+.papra-overview-stat:hover{border-color:var(--line);background:transparent;transform:none}
+.papra-overview-stat-copy{gap:5px}
+.papra-overview-stat-copy small{font-size:11px}
+.papra-overview-stat-copy strong{font-size:27px;font-weight:600;letter-spacing:-.7px}
+.papra-overview-grid{grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr);gap:0 34px;align-items:start}
+.papra-overview-panel{padding:18px 0;border:0;border-radius:0;background:transparent}
+.papra-overview-storage{grid-column:1/-1;padding:17px 0 20px;border-bottom:1px solid var(--line)}
+.papra-overview-panel-heading{margin-bottom:13px}
+.papra-overview-panel-heading h3{margin:0;font-size:14px;font-weight:600}
+.papra-overview-storage .papra-overview-panel-heading{align-items:center}
+.papra-overview-storage-value{margin:0 0 10px}
+.papra-overview-storage-value strong{font-size:25px}
+.papra-overview-progress{height:5px}
+.papra-overview-storage-meta{margin-top:7px;font-size:11px}
+.papra-overview-footnote{margin-top:8px;font-size:10px}
+.papra-overview-type-list{gap:12px}
+.papra-overview-type{grid-template-columns:9px 58px minmax(30px,1fr) 32px;gap:10px}
+.papra-overview-type-name,.papra-overview-type strong{font-size:11px}
+.papra-overview-recent-item,.papra-overview-folder-item{padding:11px 0}
+.papra-overview-recent-copy strong{font-size:11px}
+.papra-overview-recent-copy small,.papra-overview-recent-size{font-size:10px}
+@media(max-width:900px){
+ .papra-overview-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .papra-overview-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px}
+}
+@media(max-width:680px){
+ .papra-overview{gap:16px}
+ .papra-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .papra-overview-stat{padding:12px 10px 12px 0}
+ .papra-overview-stat+.papra-overview-stat{padding-left:10px}
+ .papra-overview-stat:nth-child(3){padding-left:0;border-left:0;border-top:1px solid var(--line)}
+ .papra-overview-stat:nth-child(4){border-top:1px solid var(--line)}
+ .papra-overview-stat-copy strong{font-size:23px}
+ .papra-overview-grid{grid-template-columns:1fr;gap:0}
+ .papra-overview-storage{grid-column:auto}
+ .papra-overview-panel{padding:15px 0}
+}
