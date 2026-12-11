@@ -882,7 +882,7 @@ export default function DocumentArchive() {
           <button className="papra-button papra-primary papra-upload-icon" type="button" onClick={() => fileInput.current?.click()} disabled={documents.busy} aria-label="อัปโหลดไฟล์" title="อัปโหลดไฟล์"><ArchiveIcon name="upload" size={19} /></button>
           {user.email.toLowerCase() === "s2mtha16@gmail.com" && <a className="papra-button papra-primary" href="/?view=backoffice" aria-label="เข้าสู่ระบบหลังบ้าน" title="เข้าสู่ระบบหลังบ้าน" style={{ textDecoration: "none", whiteSpace: "nowrap" }}>หลังบ้าน <ArchiveIcon name="arrow-up-right" size={14} /></a>}
           <button className="papra-avatar" type="button" onClick={() => setProfileMenuOpen((open) => !open)} aria-label="บัญชี" title="บัญชี"><ArchiveIcon name="user" size={17} /></button>
-          {profileMenuOpen && <div className="papra-account-menu"><strong>{user.email}</strong><button type="button" onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button><button type="button" onClick={() => void logout()}>ออกจากระบบ</button></div>}
+          {profileMenuOpen && <div className="papra-account-menu"><strong>{user.email}</strong><button type="button" onClick={() => { setProfileMenuOpen(false); window.dispatchEvent(new Event("backupmilky:install")); }}>ติดตั้ง Backupmilky บนอุปกรณ์</button><button type="button" onClick={() => { setProfileMenuOpen(false); setAccountOpen(true); }}>บัญชีของฉัน</button><button type="button" onClick={() => void logout()}>ออกจากระบบ</button></div>}
         </div>
         <input ref={fileInput} type="file" hidden multiple onChange={uploadSelected} />
       </header>
