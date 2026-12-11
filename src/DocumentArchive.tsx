@@ -1016,7 +1016,7 @@ export default function DocumentArchive() {
             if (!window.confirm(`ลบ "${selected.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
             void doAction(() => documents.deletePermanently(selected.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
             setSelected(null);
-          }} disabled={documents.busy}>ลบถาวรจาก B2</button>
+          }} disabled={documents.busy}>ลบถาวรจาก B2</button>}
           <button type="button" className="papra-button" onClick={() => { openMoveDialog(selected); setSelected(null); }}>ย้ายโฟลเดอร์</button>
           {section !== "ถังขยะ" && <button type="button" className="papra-button" onClick={() => { setRenameTarget(selected); setRenameValue(selected.name); setSelected(null); }}>เปลี่ยนชื่อ</button>}
           {section !== "ถังขยะ" && <button type="button" className="papra-button papra-danger" onClick={() => { void doAction(() => documents.moveToTrash(selected.id), "ย้ายไปถังขยะแล้ว"); setSelected(null); }}>ถังขยะ</button>}
