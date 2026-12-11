@@ -1252,3 +1252,117 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .papra-search-results { max-height: min(60vh, 420px); overflow-y: auto; }
   .papra-search-result-open { font-size: 0; }
 }
+
+/* Accessibility sizing pass: larger, easier-to-read controls and typography. */
+.papra-app {
+  zoom: 1.08;
+}
+.papra-app :is(p, span, small, label, button, input, select, textarea, td, th, li, a, strong, em, dt, dd) {
+  line-height: 1.5;
+}
+.papra-app :is(small, .papra-muted, .papra-sidebar-heading, .papra-eyebrow, .papra-sync, .papra-footer, .papra-table-head, .papra-file-cell small, .papra-user small, .papra-folder-open small, .papra-results-bar, .papra-chip, .papra-preview-meta, .papra-file-details dt, .papra-preview-heading > small, .papra-preview-extension, .papra-search-result-copy small, .papra-search-result-open, .papra-search-hint, .papra-overview-kicker, .papra-overview-stat-copy small, .papra-overview-stat-copy em) {
+  font-size: 12px !important;
+}
+.papra-app :is(.papra-nav-item, .papra-button, .papra-top-actions .papra-button, .papra-heading-actions .papra-button, .papra-folder-search input, .papra-filters input, .papra-filters select, .papra-form-modal input, .papra-form-modal select, .papra-search input, .papra-login-card input) {
+  font-size: 14px !important;
+}
+.papra-app :is(.papra-search input, .papra-folder-search, .papra-filters input, .papra-filters select, .papra-form-modal input, .papra-form-modal select, .papra-login-card input) {
+  min-height: 42px;
+}
+.papra-app :is(.papra-button, .papra-nav-item, .papra-heading-actions .papra-button, .papra-row-actions button, .papra-folder-settings, .papra-icon-button) {
+  min-height: 40px;
+}
+.papra-app .papra-icon-button,
+.papra-app .papra-avatar {
+  min-width: 40px;
+  min-height: 40px;
+}
+.papra-app .papra-nav-item {
+  padding: 9px 11px;
+  gap: 10px;
+}
+.papra-app .papra-table-row {
+  min-height: 68px;
+}
+.papra-app .papra-file-cell strong,
+.papra-app .papra-folder-open strong,
+.papra-app .papra-search-result-copy strong {
+  font-size: 14px !important;
+}
+.papra-app .papra-page-heading h1 {
+  font-size: 28px;
+}
+.papra-app .papra-section-heading h2 {
+  font-size: 18px;
+}
+.papra-app .papra-preview-heading h2,
+.papra-app .papra-modal h2 {
+  font-size: 18px;
+}
+.papra-app .papra-search-result {
+  min-height: 56px;
+  padding: 13px 15px;
+}
+.papra-app .papra-preview-close {
+  width: 52px;
+  height: 52px;
+}
+.papra-app :is(.papra-modal-backdrop, .papra-preview-backdrop) {
+  padding: 22px;
+}
+
+/* The tools and owner console use the same readable minimums. */
+.archive-tools-v2 {
+  zoom: 1.08;
+}
+.archive-tools-v2 :is(p, span, small, label, button, input, select, textarea, td, th, li, a, strong, em) {
+  line-height: 1.5;
+}
+.archive-tools-v2 :is(small, label, p, td, th, button, input, select, textarea, a, span) {
+  font-size: max(12px, 1em) !important;
+}
+.archive-tools-v2 :is(button, input, select, textarea) {
+  min-height: 40px;
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-v2 {
+  min-height: 58px;
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-copy-v2 strong {
+  font-size: 14px !important;
+}
+.archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-copy-v2 small {
+  font-size: 12px !important;
+}
+.backoffice-shell {
+  zoom: 1.08;
+}
+.backoffice-shell :is(small, p, td, th, label, button, input, span) {
+  font-size: max(12px, 1em) !important;
+}
+.backoffice-shell :is(button, input, select) {
+  min-height: 42px;
+}
+
+@media (max-width: 680px) {
+  .papra-app,
+  .archive-tools-v2,
+  .backoffice-shell {
+    zoom: 1.03;
+  }
+  .papra-app .papra-main {
+    padding-inline: 15px;
+  }
+  .papra-app .papra-page-heading h1 {
+    font-size: 25px;
+  }
+  .papra-app .papra-table-row {
+    min-height: 72px;
+  }
+  .papra-app .papra-preview-heading h2 {
+    font-size: 16px;
+  }
+  .archive-tools-v2 .archive-tool-topnav-v4 .archive-tool-tab-v2 {
+    min-height: 54px;
+  }
+}
+
