@@ -27,34 +27,6 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
-function showInstallPrompt(event: InstallPromptEvent) {
-  let notice = document.getElementById("bm-web-notice");
-  if (!notice) {
-    notice = document.createElement("div");
-    notice.id = "bm-web-notice";
-    notice.setAttribute("role", "status");
-    notice.setAttribute("aria-live", "polite");
-    document.body.appendChild(notice);
-  }
-  const install = document.createElement("button");
-  install.type = "button";
-  install.className = "bm-install-action";
-  install.textContent = "ติดตั้ง";
-  install.addEventListener("click", async () => {
-    install.disabled = true;
-    try {
-      await event.prompt();
-      const result = await event.userChoice;
-      notice?.classList.remove("is-installable", "is-visible");
-      if (result.outcome === "accepted") showNotice("ติดตั้ง Backupmilky แล้ว");
-    } catch {
-      install.disabled = false;
-      showNotice("ไม่สามารถเปิดหน้าต่างติดตั้งได้ในขณะนี้");
-    }
-  }, { once: true });
-  notice.replaceChildren(document.createTextNode("เพิ่ม Backupmilky ลงในหน้าจออุปกรณ์"), install);
-  notice.classList.add("is-installable", "is-visible");
-}
 
 export default function WebPolish() {
   useEffect(() => {
@@ -99,15 +71,41 @@ export default function WebPolish() {
 
     let deferredInstallPrompt: InstallPromptEvent | null = null;
     const onBeforeInstallPrompt = (event: Event) => {
+      // Keep the native browser prompt available, but never show an intrusive
+      // floating install banner. Installation is initiated from the account menu.
       event.preventDefault();
       deferredInstallPrompt = event as InstallPromptEvent;
-      showInstallPrompt(deferredInstallPrompt);
+    };
+    const onInstallRequest = async () => {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+      if (isStandalone) {
+        showNotice("Backupmilky ถูกเพิ่มบนอุปกรณ์นี้แล้ว");
+        return;
+      }
+      if (deferredInstallPrompt) {
+        const prompt = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          await prompt.prompt();
+          const result = await prompt.userChoice;
+          showNotice(result.outcome === "accepted" ? "ติดตั้ง Backupmilky แล้ว" : "ยกเลิกการติดตั้งแล้ว");
+        } catch {
+          showNotice("ไม่สามารถเปิดหน้าต่างติดตั้งได้ กรุณาลองจากเมนูเบราว์เซอร์");
+        }
+        return;
+      }
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      showNotice(isIOS
+        ? "แตะปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”"
+        : "เปิดเมนูเบราว์เซอร์ แล้วเลือก “ติดตั้ง Backupmilky” หรือ “สร้างทางลัด”");
     };
     const onAppInstalled = () => {
       deferredInstallPrompt = null;
       showNotice("ติดตั้ง Backupmilky แล้ว");
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("backupmilky:install", onInstallRequest);
     window.addEventListener("appinstalled", onAppInstalled);
 
     const onThemeClick = (event: MouseEvent) => {
@@ -123,34 +121,7 @@ export default function WebPolish() {
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
 
-    let scrollButton = document.getElementById("bm-scroll-top") as HTMLButtonElement | null;
-    if (!scrollButton) {
-      scrollButton = document.createElement("button");
-      scrollButton.id = "bm-scroll-top";
-      scrollButton.type = "button";
-      const arrowIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      arrowIcon.setAttribute("viewBox", "0 0 24 24");
-      arrowIcon.setAttribute("width", "18");
-      arrowIcon.setAttribute("height", "18");
-      arrowIcon.setAttribute("fill", "none");
-      arrowIcon.setAttribute("stroke", "currentColor");
-      arrowIcon.setAttribute("stroke-width", "1.8");
-      arrowIcon.setAttribute("stroke-linecap", "round");
-      arrowIcon.setAttribute("stroke-linejoin", "round");
-      arrowIcon.setAttribute("aria-hidden", "true");
-      arrowIcon.setAttribute("focusable", "false");
-      const arrowPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      arrowPath.setAttribute("d", "M12 19V5m-6 6 6-6 6 6");
-      arrowIcon.appendChild(arrowPath);
-      scrollButton.replaceChildren(arrowIcon);
-      scrollButton.setAttribute("aria-label", "กลับไปด้านบน");
-      scrollButton.title = "กลับไปด้านบน";
-      scrollButton.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-      document.body.appendChild(scrollButton);
-    }
-    const onScroll = () => scrollButton?.classList.toggle("is-visible", window.scrollY > 500);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+
 
     const dragEnter = (event: DragEvent) => {
       if (event.dataTransfer?.types.includes("Files")) document.documentElement.classList.add("bm-file-dragging");
@@ -173,15 +144,14 @@ export default function WebPolish() {
       window.removeEventListener("popstate", updateTitle);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("backupmilky:install", onInstallRequest);
       window.removeEventListener("appinstalled", onAppInstalled);
       document.removeEventListener("click", onThemeClick, true);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("dragenter", dragEnter);
       window.removeEventListener("dragleave", dragLeave);
       window.removeEventListener("drop", drop);
-      scrollButton?.remove();
     };
   }, []);
 
