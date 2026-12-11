@@ -4,6 +4,7 @@ import ArchiveIcon from "./ArchiveIcon";
 import * as pdfjs from "pdfjs-dist";
 import ExcelPreview from "./ExcelPreview";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { useBackupmilkyTheme } from "./lib/useBackupmilkyTheme";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -16,7 +17,7 @@ type AssistantResult = { answer: string; matches: Match[]; scanned: Array<{id:st
 const panel: React.CSSProperties = { background: "var(--papra-card,#fff)", border: "1px solid var(--papra-border,#e7e9e4)", borderRadius: 16, padding: 20 };
 const inputStyle: React.CSSProperties = { width: "100%", minWidth: 0, padding: "12px 13px", border: "1px solid var(--papra-border,#dfe3dc)", borderRadius: 10, background: "var(--papra-input,#fff)", color: "inherit", font: "inherit" };
 const buttonStyle: React.CSSProperties = { border: "1px solid var(--papra-border,#dfe3dc)", borderRadius: 10, padding: "10px 14px", background: "var(--papra-card,#fff)", color: "inherit", fontWeight: 600, cursor: "pointer" };
-const primaryStyle: React.CSSProperties = { ...buttonStyle, background: "#385b43", color: "#fff", borderColor: "#385b43" };
+const primaryStyle: React.CSSProperties = { ...buttonStyle, background: "var(--accent)", color: "var(--accent-ink)", borderColor: "var(--accent)" };
 
 async function extractBrowserText(file: Blob, name: string): Promise<string> {
   const ext = name.split(".").pop()?.toLowerCase() || "";
@@ -66,6 +67,7 @@ async function extractBrowserText(file: Blob, name: string): Promise<string> {
 
 export default function ArchiveAI() {
   const base = getApiBaseUrl();
+  const { darkMode, cycleTheme, themeLabel } = useBackupmilkyTheme();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [docs, setDocs] = useState<Doc[]>([]);
   const [indexedIds, setIndexedIds] = useState<string[]>([]);
@@ -242,11 +244,11 @@ export default function ArchiveAI() {
 
   const selectDoc = (value:string, onChange:(v:string)=>void, placeholder:string) => <select value={value} onChange={e=>onChange(e.target.value)} style={inputStyle}><option value="">{placeholder}</option>{activeDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select>;
 
-  return <main style={{minHeight:"100vh",background:"var(--papra-bg,#f6f6f3)",color:"var(--papra-text,#292d29)",padding:"24px clamp(14px,4vw,52px) 64px"}}>
+  return <main className="papra-app archive-ai-page" data-theme={darkMode ? "dark" : "light"} style={{minHeight:"100vh",background:"var(--bg)",color:"var(--ink)",padding:"24px clamp(14px,4vw,52px) 64px"}}>
     <div style={{maxWidth:1120,margin:"0 auto"}}>
       <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
         <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13,display:"inline-flex",alignItems:"center",gap:6}}><ArchiveIcon name="arrow-left" size={15} /> กลับคลังเอกสาร</a><h1 style={{fontSize:30,margin:"10px 0 4px"}}>AI ผู้ช่วยเอกสาร</h1><p style={{margin:0,opacity:.68}}>ค้นหา อ่าน สกัด และเชื่อมโยงเอกสารจากคลังส่วนตัว</p></div>
-        <button style={{...buttonStyle,display:"inline-flex",alignItems:"center",gap:7}} onClick={()=>void refresh()} disabled={busy||indexBusy}><ArchiveIcon name="refresh" size={15} /> รีเฟรช</button>
+        <div className="archive-ai-header-actions"><button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: "+themeLabel+" (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: "+themeLabel+" · กดเพื่อเปลี่ยน"}>{darkMode ? "☀" : "☾"}</button><button className="papra-button" style={{display:"inline-flex",alignItems:"center",gap:7}} onClick={()=>void refresh()} disabled={busy||indexBusy}><ArchiveIcon name="refresh" size={15} /> รีเฟรช</button></div>
       </header>
       <nav style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}>
         {([["assistant","ผู้ช่วย AI"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","ความสัมพันธ์"]] as const).map(([id,label])=><button key={id} style={tab===id?primaryStyle:buttonStyle} onClick={()=>setTab(id)}>{label}</button>)}
