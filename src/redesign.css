@@ -3,6 +3,8 @@
  * Loaded last so it overrides papra-workspace tokens and a few component rules.
  * Palette: ink-blue neutrals with one deep teal accent, used for primary actions and selection.
  */
+
+:root,
 .papra-app,
 .papra-app[data-theme="dark"] {
   color-scheme: light;
@@ -21,6 +23,16 @@
   --pdf: #b42318;
   --other: #5b6675;
   font-family: "Sarabun", "IBM Plex Sans Thai", system-ui, sans-serif;
+}
+
+.papra-login-card {
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgb(22 32 44 / 0.06);
+}
+.papra-login-card input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
 }
 
 .papra-top {
