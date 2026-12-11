@@ -362,23 +362,11 @@ export default function DocumentArchive() {
   const searchResults = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("th");
     if (!term) return [];
-    return libraryItems
-      .filter((item) => item.name.toLocaleLowerCase("th").includes(term))
-      .sort((a, b) => a.name.localeCompare(b.name, "th"))
-      .slice(0, 8);
+    return libraryItems.filter((item) => item.name.toLocaleLowerCase("th").includes(term)).sort((a, b) => a.name.localeCompare(b.name, "th")).slice(0, 8);
   }, [libraryItems, query]);
-  const openSearchResult = (doc: DocumentRecord) => {
-    setSearchOpen(false);
-    setQuery("");
-    setSection("ทั้งหมด");
-    setKind("ทั้งหมด");
-    setActiveFolderId(null);
-    setSelected(doc);
-  };
+  const openSearchResult = (doc: DocumentRecord) => { setSearchOpen(false); setQuery(""); setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setSelected(doc); };
   useEffect(() => {
-    const closeSearch = (event: PointerEvent) => {
-      if (!searchWrapRef.current?.contains(event.target as Node)) setSearchOpen(false);
-    };
+    const closeSearch = (event: PointerEvent) => { if (!searchWrapRef.current?.contains(event.target as Node)) setSearchOpen(false); };
     document.addEventListener("pointerdown", closeSearch);
     return () => document.removeEventListener("pointerdown", closeSearch);
   }, []);
@@ -803,22 +791,7 @@ export default function DocumentArchive() {
         <div className="papra-search-wrap" ref={searchWrapRef}>
           <label className="papra-search">
             <span aria-hidden="true"><ArchiveIcon name="search" size={18} /></span>
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={query}
-              onFocus={() => setSearchOpen(true)}
-              onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setSearchOpen(false);
-                if (event.key === "Enter" && searchResults[0]) { event.preventDefault(); openSearchResult(searchResults[0]); }
-              }}
-              placeholder="ค้นหาชื่อไฟล์..."
-              aria-label="ค้นหาเอกสาร"
-              aria-expanded={searchOpen && Boolean(query.trim())}
-              aria-controls="papra-search-results"
-              autoComplete="off"
-            />
+            <input ref={searchInputRef} type="search" value={query} onFocus={() => setSearchOpen(true)} onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }} onKeyDown={(event) => { if (event.key === "Escape") setSearchOpen(false); if (event.key === "Enter" && searchResults[0]) { event.preventDefault(); openSearchResult(searchResults[0]); } }} placeholder="ค้นหาชื่อไฟล์..." aria-label="ค้นหาเอกสาร" aria-expanded={searchOpen && Boolean(query.trim())} aria-controls="papra-search-results" autoComplete="off" />
             {query && <button type="button" onClick={() => { setQuery(""); setSearchOpen(true); searchInputRef.current?.focus(); }} aria-label="ล้างคำค้น"><ArchiveIcon name="close" size={15} /></button>}
             <kbd>Ctrl K</kbd>
           </label>
@@ -1118,3 +1091,36 @@ export default function DocumentArchive() {
           <footer><button type="button" className="papra-button" onClick={() => setShareTarget(null)} disabled={shareBusy}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void createShareLink()} disabled={shareBusy}>{shareBusy ? "กำลังสร้างลิงก์…" : "สร้างลิงก์"}</button></footer>
         </> : <>
           <p role="status" style={{ color: "#47734e" }}>สร้างลิงก์เรียบร้อย · หมดอายุ {new Date(shareLink.expiresAt).toLocaleString("th-TH")}</p>
+          <label>ลิงก์สำหรับส่งต่อ<input readOnly value={shareLink.url} onFocus={(event) => event.currentTarget.select()} /></label>
+          <footer><button type="button" className="papra-button" onClick={() => setShareTarget(null)}>ปิด</button><button type="button" className="papra-button papra-primary" onClick={() => { void navigator.clipboard.writeText(shareLink.url).then(() => setNotice("คัดลอกลิงก์แล้ว")).catch(() => setShareError("คัดลอกอัตโนมัติไม่ได้ กรุณาเลือกและคัดลอกลิงก์")); }}>คัดลอกลิงก์</button></footer>
+          {shareError && <p className="papra-form-error" role="alert">{shareError}</p>}
+        </>}
+      </section></div>}
+
+      {renameTarget && <div className="papra-modal-backdrop" onClick={() => setRenameTarget(null)}><section className="papra-modal papra-form-modal" role="dialog" aria-modal="true" aria-labelledby="papra-rename-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="papra-rename-title">เปลี่ยนชื่อเอกสาร</h2><p>ชื่อใหม่จะแสดงในคลังเอกสาร</p></div><button type="button" onClick={() => setRenameTarget(null)}><ArchiveIcon name="close" size={16} /></button></header><label>ชื่อไฟล์<input autoFocus value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void saveRename(); }} /></label><footer><button type="button" className="papra-button" onClick={() => setRenameTarget(null)}>ยกเลิก</button><button type="button" className="papra-button papra-primary" onClick={() => void saveRename()} disabled={!renameValue.trim() || documents.busy}>บันทึก</button></footer></section></div>}
+
+      {contextMenu && <><button type="button" className="papra-context-dismiss" aria-label="ปิดเมนูคำสั่ง" onClick={() => setContextMenu(null)} /><div className="papra-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} role="menu" aria-label="คำสั่งเพิ่มเติม">
+        {contextMenu.type === "file" ? <>
+          <div className="papra-context-heading" title={contextMenu.doc.name}>{contextMenu.doc.name}</div>
+          <button type="button" role="menuitem" onClick={() => void runFileContextAction("open", contextMenu.doc)}>เปิดตัวอย่าง</button>
+          {section === "ถังขยะ" ? <button type="button" role="menuitem" onClick={() => void runFileContextAction("restore", contextMenu.doc)}>กู้คืน</button> : <>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("pin", contextMenu.doc)}>{contextMenu.doc.pinned ? "นำออกจากรายการปักหมุด" : "ปักหมุด"}</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("rename", contextMenu.doc)} >เปลี่ยนชื่อ</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("move", contextMenu.doc)}>ย้ายโฟลเดอร์</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("download", contextMenu.doc)}>ดาวน์โหลด</button>
+            <button type="button" role="menuitem" onClick={() => void runFileContextAction("share", contextMenu.doc)}>สร้างลิงก์แชร์เพื่อดู / ดาวน์โหลด</button>
+            <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("trash", contextMenu.doc)}>ย้ายไปถังขยะ</button>
+          </>}
+          {section === "ถังขยะ" && <button type="button" role="menuitem" className="is-danger" onClick={() => void runFileContextAction("permanent", contextMenu.doc)}>ลบถาวรจาก B2</button>}
+        </> : <>
+          <div className="papra-context-heading">{contextMenu.folder.name}</div>
+          <button type="button" role="menuitem" onClick={() => { setActiveFolderId(contextMenu.folder.id); setSection("โฟลเดอร์"); setKind("ทั้งหมด"); setContextMenu(null); }}>เปิดโฟลเดอร์</button>
+          <button type="button" role="menuitem" onClick={() => { openFolderDialog(contextMenu.folder); setContextMenu(null); }}>ตั้งค่าโฟลเดอร์</button>
+        </>}
+      </div></>}
+      <ArchiveAssistantPopup documents={documents.active} onOpenDocument={(id) => { const doc = documents.active.find((item) => item.id === id); if (doc) { setSection("ทั้งหมด"); setKind("ทั้งหมด"); setActiveFolderId(null); setSelected(doc); } }} />
+      <Toaster position="bottom-center" duration={3000} closeButton theme={darkMode ? "dark" : "light"} />
+    </div>
+    </MotionConfig>
+  );
+}
