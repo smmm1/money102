@@ -145,7 +145,7 @@ const dateTimeLabel = (value: string) => {
 export default function ArchiveIntelligence() {
   const base = getApiBaseUrl();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
-  const [themeMode] = useState<"light" | "dark" | "system">(() => {
+  const [themeMode, setThemeMode] = useState<"light" | "dark" | "system">(() => {
     try { const saved = localStorage.getItem("backupmilky.theme"); return saved === "dark" || saved === "system" ? saved : "light"; }
     catch { return "light"; }
   });
@@ -388,16 +388,25 @@ export default function ArchiveIntelligence() {
   return (
     <main className="papra-app archive-intelligence archive-tools-v2" data-theme={darkMode ? "dark" : "light"}>
       <header className="archive-tool-header archive-tool-header-v2">
+        <a className="papra-brand archive-tool-brand" href="/" aria-label="กลับไปหน้า Backupmilky">
+          <span className="papra-brand-mark" aria-hidden="true"><ArchiveIcon name="files" size={16} /></span>
+          <span>Backupmilky</span>
+        </a>
         <div className="archive-tool-heading-v2">
-          <a className="archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><ArchiveIcon name="arrow-left" size={16} /><strong>กลับคลังเอกสาร</strong></a>
           <span className="archive-tool-kicker-v2">WORKSPACE / TOOLS</span>
           <h1>เครื่องมือคลัง</h1>
           <p>ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ทั้งหมดในที่เดียว</p>
         </div>
-        <button className="archive-tool-refresh-v2" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>
-          <ArchiveIcon name="refresh" size={16} className={refreshing ? "is-spinning" : ""} />
-          {refreshing ? "กำลังอัปเดต" : "รีเฟรชข้อมูล"}
-        </button>
+        <div className="archive-tool-header-actions">
+          <a className="papra-button archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><ArchiveIcon name="arrow-left" size={15} /> กลับคลังเอกสาร</a>
+          <button className="papra-icon-button papra-theme-control" type="button" onClick={() => setThemeMode(current => current === "light" ? "dark" : current === "dark" ? "system" : "light")} aria-label="เปลี่ยนธีมเว็บไซต์" title="เปลี่ยนธีมเว็บไซต์">
+            {themeMode === "system" ? <ArchiveIcon name="theme-auto" /> : darkMode ? <ArchiveIcon name="sun" /> : <ArchiveIcon name="moon" />}
+          </button>
+          <button className="papra-button papra-primary archive-tool-refresh-v2" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>
+            <ArchiveIcon name="refresh" size={16} className={refreshing ? "is-spinning" : ""} />
+            {refreshing ? "กำลังอัปเดต" : "รีเฟรชข้อมูล"}
+          </button>
+        </div>
       </header>
 
       <nav className="archive-tool-tabs archive-tool-tabs-v2 archive-tool-topnav-v4" aria-label="เมนูเครื่องมือคลัง">
