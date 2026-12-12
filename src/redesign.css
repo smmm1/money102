@@ -4432,3 +4432,12 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 /* ===== Logo: one ink mark everywhere (replaces the green "B" tile) ===== */
 .v2-mark, .ps-mark { background: none; color: inherit; width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 0; display: block; }
 .adm-mark { background: none; color: inherit; width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 0; display: block; }
+
+/* ===== Fixes: sidebar logo, nav label alignment, preview download button ===== */
+.v2 .v2-side .v2-mark { background: none; color: inherit; width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 0; display: block; }
+.v2 .v2-nav { display: flex; align-items: center; gap: 10px; }
+.v2 .v2-nav .v2-navico { flex: none; display: block; }
+.v2 .v2-nav .v2-nav-text { flex: 1; min-width: 0; padding: 0; margin: 0; min-width: 0; background: none; border-radius: 0; color: inherit; font-size: 13px; line-height: 1.3; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2 .pvx-btn, .v2-modal .pvx-btn { background: #16202c; border-color: #16202c; color: #fff; }
+.v2 .pvx-btn:hover, .v2-modal .pvx-btn:hover { background: #26364a; color: #fff; }
+.v2 .pvx-btn svg, .v2-modal .pvx-btn svg { flex: none; color: #fff; }
