@@ -1184,3 +1184,48 @@
 .v2-thumb { overflow: hidden; }
 .v2-thumb-doc { object-fit: contain; background: #fff; }
 .v2-thumb-text { display: block; width: 100%; height: 100%; padding: 8px; box-sizing: border-box; font-size: 10px; line-height: 1.45; color: #3c4757; overflow: hidden; text-align: left; background: #fff; }
+
+/* ===== Preview components (moved from legacy papra CSS; same rules) ===== */
+.papra-preview-body .document-image-preview { display:block; max-width:100%; max-height:65vh; margin:auto; object-fit:contain; }
+.papra-preview-body .text-preview { max-height:58vh; overflow:auto; padding:15px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font:11px/1.7 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.papra-preview-message { min-height:180px; display:grid; place-content:center; justify-items:center; color:var(--mute); text-align:center; font-size:12px; }
+.papra-preview-message p { font-size:11px; }
+.media-preview { display:grid; gap:10px; width:100%; max-width:100%; align-content:start; }
+.media-preview-video { display:block; width:100%; max-height:65vh; border-radius:8px; background:#111; }
+.media-preview-audio { display:block; width:100%; max-width:680px; margin:24px auto 8px; }
+.media-preview-caption { margin:0; color:var(--mute); font-size:10px; overflow-wrap:anywhere; }
+.pdf-preview-shell { display:grid; gap:9px; }
+.pdf-preview-status,.pdf-page-count { padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--mute); font-size:10px; }
+.pdf-pages { display:grid; justify-items:center; gap:12px; }
+.pdf-page-placeholder { width:min(100%,850px); border:1px solid var(--line); background:var(--panel); box-shadow:0 2px 8px #0000000a; }
+.pdf-page-canvas { display:block; max-width:100%; }
+.excel-preview,.csv-preview { display:grid; gap:9px; min-width:0; }
+.excel-toolbar,.csv-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; color:var(--mute); font-size:10px; }
+.excel-sheet-tabs { display:flex; gap:4px; overflow:auto; }
+.excel-sheet-tabs button,.excel-pagination button { padding:5px 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel); color:var(--ink); font-size:10px; white-space:nowrap; }
+.excel-sheet-tabs button.active { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.excel-table-wrap,.csv-table-wrap { max-width:100%; overflow:auto; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
+.excel-table,.csv-table { width:max-content; min-width:100%; border-collapse:collapse; font-size:10px; }
+.excel-table th,.excel-table td,.csv-table th,.csv-table td { min-width:90px; max-width:300px; padding:7px 9px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); text-align:left; white-space:pre-wrap; overflow-wrap:anywhere; }
+.excel-table th,.csv-table th { background:var(--hover); font-weight:600; }
+.excel-table .excel-row-number { min-width:40px; color:var(--mute); text-align:right; }
+.excel-pagination { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; color:var(--mute); font-size:9px; }
+.excel-pagination>div { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.excel-pagination strong { padding:0 5px; font-size:9px; }
+.excel-pagination button:disabled { opacity:.4; }
+.excel-preview-note,.csv-preview-limit { color:var(--mute); font-size:9px; }
+.markdown-preview { padding:15px; border:1px solid var(--line); border-radius:7px; background:var(--panel); }
+.markdown-preview h2 { font-size:17px; }
+.markdown-preview h3 { font-size:14px; }
+.markdown-preview p { font-size:11px; line-height:1.7; }
+.markdown-space { height:8px; }
+.text-preview { max-height:60vh; overflow:auto; margin:0; padding:15px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font:11px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.preview-placeholder { min-height:180px; display:grid; place-content:center; justify-items:center; padding:22px; border:1px dashed var(--line); border-radius:8px; background:var(--panel); color:var(--mute); text-align:center; }
+.preview-placeholder strong { color:var(--ink); font-size:12px; }
+.preview-placeholder p,.preview-placeholder small { color:var(--mute); font-size:10px; }
+.papra-gallery-thumb-preview .document-image-preview{width:100%;height:58px;max-width:100%;max-height:58px;margin:0;object-fit:cover}
+.papra-gallery-thumb-preview .papra-preview-message{min-height:0;font-size:8px}
+@media(max-width:680px) {
+.papra-gallery-thumb-preview .document-image-preview{height:48px;max-height:48px}
+}
+.papra-public-page .preview-placeholder { background:var(--panel); border-color:var(--line); }
