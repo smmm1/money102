@@ -386,43 +386,21 @@ export default function ArchiveIntelligence() {
   };
 
   return (
-    <main className="papra-app archive-intelligence archive-tools-v2" data-theme={darkMode ? "dark" : "light"}>
-      <header className="archive-tool-header archive-tool-header-v2">
-        <a className="papra-brand archive-tool-brand" href="/" aria-label="กลับไปหน้า Backupmilky">
-          <span className="papra-brand-mark" aria-hidden="true"><ArchiveIcon name="files" size={16} /></span>
-          <span>Backupmilky</span>
-        </a>
-        <div className="archive-tool-heading-v2">
-          <span className="archive-tool-kicker-v2">WORKSPACE / TOOLS</span>
-          <h1>เครื่องมือคลัง</h1>
-          <p>ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ทั้งหมดในที่เดียว</p>
+    <div className="ai2-wrap ai2-intel" data-theme={darkMode ? "dark" : "light"}>
+      <header className="ai2-top">
+        <div className="ai2-title">
+          <h1>คลังเครื่องมือ</h1>
+          <p>ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ในที่เดียว</p>
         </div>
-        <div className="archive-tool-header-actions">
-          <a className="papra-button archive-tool-back-v2" href="/" aria-label="กลับไปหน้าคลังเอกสาร"><ArchiveIcon name="arrow-left" size={15} /> กลับคลังเอกสาร</a>
-          <button className="papra-icon-button papra-theme-control" type="button" onClick={() => setThemeMode(current => current === "light" ? "dark" : current === "dark" ? "system" : "light")} aria-label="เปลี่ยนธีมเว็บไซต์" title="เปลี่ยนธีมเว็บไซต์">
-            {themeMode === "system" ? <ArchiveIcon name="theme-auto" /> : darkMode ? <ArchiveIcon name="sun" /> : <ArchiveIcon name="moon" />}
-          </button>
-          <button className="papra-button papra-primary archive-tool-refresh-v2" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>
-            <ArchiveIcon name="refresh" size={16} className={refreshing ? "is-spinning" : ""} />
-            {refreshing ? "กำลังอัปเดต" : "รีเฟรชข้อมูล"}
-          </button>
+        <div className="ai2-actions">
+          <button className="ai2-btn" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>{refreshing ? "กำลังอัปเดต…" : "รีเฟรช"}</button>
         </div>
       </header>
 
-      <nav className="archive-tool-tabs archive-tool-tabs-v2 archive-tool-topnav-v4" aria-label="เมนูเครื่องมือคลัง">
-          {tabs.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className={"archive-tool-tab archive-tool-tab-v2 " + (tab === item.id ? "is-active" : "")}
-              aria-current={tab === item.id ? "page" : undefined}
-              onClick={() => setTab(item.id)}
-            >
-              <span className="archive-tool-tab-icon-v2"><ArchiveIcon name={item.icon} size={18} /></span>
-              <span className="archive-tool-tab-copy-v2"><strong>{item.title}</strong><small>{item.description}</small></span>
-              <span className="archive-tool-tab-arrow-v2"><ArchiveIcon name="chevron-right" size={15} /></span>
-            </button>
-          ))}
+      <nav className="ai2-tabs" role="tablist" aria-label="เมนูเครื่องมือคลัง">
+        {tabs.map(item => (
+          <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={"ai2-tab" + (tab === item.id ? " is-active" : "")} onClick={() => setTab(item.id)}>{item.title}</button>
+        ))}
       </nav>
 
       <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v4">
@@ -625,6 +603,6 @@ export default function ArchiveIntelligence() {
         )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
