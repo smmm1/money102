@@ -435,12 +435,12 @@ export default function ArchiveIntelligence() {
               <div><span className="archive-tool-kicker-v2">ACTIVITY DASHBOARD / AUDIT TRAIL</span><h2>แดชบอร์ดกิจกรรม</h2><p>ภาพรวมจากบันทึกจริงในระบบ พร้อมประวัติที่ตรวจสอบรายละเอียดและค้นหาย้อนหลังได้</p></div>
               <span className="archive-section-mark-v2"><ArchiveIcon name="activity" size={20} /></span>
             </div>
-            <div className="archive-activity-stats-v2 archive-activity-stats-dashboard-v3">
-              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="history" /></span><div><small>ประวัติที่โหลดได้</small><strong><AnimatedCount value={activity.length} /></strong><em>รายการจริง · สูงสุด 1,000 รายการ</em></div></article>
-              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="clock" /></span><div><small>กิจกรรมวันนี้</small><strong><AnimatedCount value={todayCount} /></strong><em>นับจากเวลาของอุปกรณ์</em></div></article>
-              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="share" /></span><div><small>ลิงก์แชร์ที่ยังใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่นับลิงก์หมดอายุ/ถูกปิด</em></div></article>
-              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="inbox" /></span><div><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่นับคำขอหมดอายุ/ถูกปิด</em></div></article>
-              <article><span className="archive-stat-icon-v2"><ArchiveIcon name="files" /></span><div><small>หมวดกิจกรรมที่บันทึก</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีเหตุการณ์</em></div></article>
+            <div className="ai-stat-row">
+              <div className="ai-stat"><small>ประวัติที่โหลดได้</small><strong><AnimatedCount value={activity.length} /></strong><em>สูงสุด 1,000 รายการ</em></div>
+              <div className="ai-stat"><small>กิจกรรมวันนี้</small><strong><AnimatedCount value={todayCount} /></strong><em>ตามเวลาของอุปกรณ์</em></div>
+              <div className="ai-stat"><small>ลิงก์แชร์ที่ใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่รวมลิงก์หมดอายุ</em></div>
+              <div className="ai-stat"><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่รวมคำขอหมดอายุ</em></div>
+              <div className="ai-stat"><small>หมวดที่มีเหตุการณ์</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีข้อมูล</em></div>
             </div>
             <div className="archive-activity-category-grid-v3">
               {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"archive-activity-category-v3 "+(activityCategory===meta.id?"is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>

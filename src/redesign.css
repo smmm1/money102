@@ -781,3 +781,10 @@
 @media (max-width: 620px) {
   .bm-two-col { grid-template-columns: 1fr !important; }
 }
+
+/* ===== Intelligence: clean stat row ===== */
+.ai-stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.ai-stat { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; padding: 16px 18px; display: grid; gap: 4px; }
+.ai-stat small { color: #5b6675; font-size: 12px; font-weight: 600; }
+.ai-stat strong { font-size: 24px; font-weight: 700; color: #16202c; letter-spacing: -.01em; }
+.ai-stat em { color: #5b6675; font-size: 12px; font-style: normal; }
