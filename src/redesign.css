@@ -537,3 +537,11 @@
 .v2-navico { width: 18px; height: 18px; }
 .v2-storage { border: 0; padding: 0 12px; }
 .v2-side-foot { padding-top: 16px; }
+
+/* Sidebar active state: text and icon only, no bars or fills */
+.v2 .v2-side .v2-nav.is-active,
+.v2 .v2-side .v2-nav.is-active:hover { background: transparent !important; color: #0f6b6b !important; box-shadow: none !important; }
+.v2 .v2-side .v2-nav.is-active::before,
+.v2 .v2-side .v2-nav.is-active::after { content: none !important; display: none !important; }
+.v2 .v2-side .v2-nav.is-active span:not(.v2-nav-text) { background: transparent !important; color: #0f6b6b !important; padding: 0 !important; border-radius: 0 !important; }
+.v2 .v2-side .v2-nav span:not(.v2-nav-text) { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
