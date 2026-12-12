@@ -260,23 +260,65 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <p className="v2-muted">เลือกไฟล์เพื่อดูรายละเอียด</p>
         )}
       </aside>
-      {previewDoc && (
-        <div className="v2-modal" role="dialog" aria-modal="true" aria-label={"ตัวอย่าง " + previewDoc.name} onKeyDown={(e) => { if (e.key === "Escape") setPreviewId(null); }}>
-          <div className="v2-modal-scrim" onClick={() => setPreviewId(null)} />
-          <section className="v2-modal-card">
-            <header className="v2-modal-head">
-              <div className="v2-modal-title"><strong>{previewDoc.name}</strong><span className="v2-muted">{formatDocumentSize(previewDoc.size)}</span></div>
-              <div className="v2-actions">
-                <button className="v2-btn" onClick={() => void downloadDoc(previewDoc)}><Icon name="download" size={15} />ดาวน์โหลด</button>
-                <button className="v2-btn" onClick={() => setPreviewId(null)} aria-label="ปิด"><Icon name="close" size={15} />ปิด</button>
+      {previewDoc && (() => {
+        const idx = list.findIndex((d) => d.id === previewDoc.id);
+        const step = (n: number) => {
+          const next = idx >= 0 ? list[idx + n] : undefined;
+          if (next) setPreviewId(next.id);
+        };
+        return (
+          <div
+            className="v2-modal pvx"
+            role="dialog"
+            aria-modal="true"
+            aria-label={"ตัวอย่าง " + previewDoc.name}
+            tabIndex={-1}
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setPreviewId(null);
+              else if (e.key === "ArrowRight") step(1);
+              else if (e.key === "ArrowLeft") step(-1);
+            }}
+          >
+            <div className="v2-modal-scrim" onClick={() => setPreviewId(null)} />
+            <section className="pvx-card">
+              <header className="pvx-head">
+                <span className={"pvx-badge k-" + previewDoc.kind}>
+                  <Icon name={kindIconName(previewDoc.kind)} size={16} />
+                </span>
+                <div className="pvx-title">
+                  <strong title={previewDoc.name}>{previewDoc.name}</strong>
+                  <span>
+                    {KIND_LABEL[previewDoc.kind as Kind] ?? previewDoc.kind} · {formatDocumentSize(previewDoc.size)}
+                    {idx >= 0 ? " · " + (idx + 1) + " / " + list.length : ""}
+                  </span>
+                </div>
+                <div className="pvx-actions">
+                  <button className="pvx-icon" onClick={() => step(-1)} disabled={idx <= 0} aria-label="ไฟล์ก่อนหน้า">
+                    <Icon name="arrow-left" size={16} />
+                  </button>
+                  <button className="pvx-icon" onClick={() => step(1)} disabled={idx < 0 || idx >= list.length - 1} aria-label="ไฟล์ถัดไป">
+                    <Icon name="chevron-right" size={16} />
+                  </button>
+                  <button className="pvx-btn" onClick={() => void downloadDoc(previewDoc)}>
+                    <Icon name="download" size={15} />ดาวน์โหลด
+                  </button>
+                  <button className="pvx-icon" onClick={() => setPreviewId(null)} aria-label="ปิด (Esc)">
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
+              </header>
+              <div className="pvx-body">
+                <PreviewPane key={previewDoc.id} doc={previewDoc} api={previewApi} />
               </div>
-            </header>
-            <div className="v2-modal-body">
-              <PreviewPane key={previewDoc.id} doc={previewDoc} api={previewApi} />
-            </div>
-          </section>
-        </div>
-      )}
+              <footer className="pvx-foot">
+                <span><kbd>←</kbd><kbd>→</kbd> เปลี่ยนไฟล์</span>
+                <span><kbd>Esc</kbd> ปิด</span>
+              </footer>
+            </section>
+          </div>
+        );
+      })()}
     </div>
   );
 }
