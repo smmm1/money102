@@ -1,7 +1,7 @@
-/intelligence /index.html 200
-/assistant /index.html 200
+/intelligence / 200
+/assistant / 200
 /share/* / 200
-/backoffice /index.html 200
+/backoffice / 200
 /backoffice/ / 200
 /backoffice/* / 200
 /request/* / 200
