@@ -10,7 +10,8 @@ import CardThumb from "./CardThumb";
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
-type View = "all" | "recent" | "starred" | "trash" | "folder" | "assistant" | "intelligence";
+type View = "all" | "recent" | "starred" | "trash" | "folder" | "folders" | "assistant" | "intelligence";
+const FOLDER_COLORS = ["#0f6b6b", "#2f6fb0", "#7a5bb5", "#c2662d", "#b5485b", "#5b6675"];
 type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
 
 const KIND_LABEL: Record<Kind, string> = { PDF: "PDF", Excel: "ตาราง", Word: "เอกสาร", รูปภาพ: "รูปภาพ", อื่นๆ: "อื่นๆ" };
@@ -27,6 +28,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
   const [mode, setMode] = useState<"list" | "grid">("list");
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropKey, setDropKey] = useState<string | null>(null);
+  const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -54,7 +58,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   const count = (fn: (d: DocumentRecord) => boolean) => docs.active.filter(fn).length;
-  const heading = view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
+  const heading = view === "folders" ? "โฟลเดอร์" : view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
 
   function go(next: View, extra?: { folder?: string | null; kind?: Kind | null }) {
     setView(next);
@@ -92,10 +96,52 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     if (fileInput.current) fileInput.current.value = "";
   }
 
-  async function newFolder() {
-    const name = window.prompt("ชื่อโฟลเดอร์ใหม่");
-    if (!name?.trim()) return;
-    await act("สร้างโฟลเดอร์แล้ว", () => docs.createFolder({ name: name.trim(), color: "#0f6b6b", icon: "folder" }));
+  // Drag and drop: any file row or card can be dropped on a folder (or on "ไฟล์ทั้งหมด" to unfile it).
+  function dragStartDoc(id: string) {
+    return (e: React.DragEvent) => {
+      e.dataTransfer.setData("text/plain", id);
+      e.dataTransfer.effectAllowed = "move";
+      setDragId(id);
+    };
+  }
+  function dragOver(key: string) {
+    return (e: React.DragEvent) => {
+      if (!dragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (dropKey !== key) setDropKey(key);
+    };
+  }
+  function dropMove(target: string | null) {
+    return (e: React.DragEvent) => {
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text/plain") || dragId;
+      setDropKey(null);
+      setDragId(null);
+      if (!id) return;
+      const doc = docs.active.find((d) => d.id === id);
+      if (!doc || (doc.folderId ?? null) === target) return;
+      void act("ย้ายไฟล์แล้ว", () => docs.moveToFolder(id, target));
+    };
+  }
+  function newFolder() {
+    setFolderDialog({ name: "", color: FOLDER_COLORS[0] });
+  }
+  function editFolder(f: { id: string; name: string; color: string }) {
+    setFolderDialog({ id: f.id, name: f.name, color: f.color });
+  }
+  async function saveFolder() {
+    if (!folderDialog) return;
+    const name = folderDialog.name.trim();
+    if (!name) return;
+    const dialog = folderDialog;
+    setFolderDialog(null);
+    if (dialog.id) await act("บันทึกโฟลเดอร์แล้ว", () => docs.updateFolder(dialog.id!, { name, color: dialog.color }));
+    else await act("สร้างโฟลเดอร์แล้ว", () => docs.createFolder({ name, color: dialog.color, icon: "folder" }));
+  }
+  async function removeFolder(f: { id: string; name: string }) {
+    if (!window.confirm(`ลบโฟลเดอร์ "${f.name}"? ไฟล์ข้างในจะไม่ถูกลบ แต่จะกลับไปอยู่ในไฟล์ทั้งหมด`)) return;
+    await act("ลบโฟลเดอร์แล้ว", () => docs.deleteFolder(f.id));
   }
 
   async function rename(doc: DocumentRecord) {
@@ -104,8 +150,15 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     await act("เปลี่ยนชื่อแล้ว", () => docs.rename(doc.id, name.trim()));
   }
 
-  const navBtn = (active: boolean, onClick: () => void, icon: IconName | null, label: string, count?: number | null, dot?: string) => (
-    <button className={"v2-nav" + (active ? " is-active" : "")} onClick={onClick} aria-current={active ? "page" : undefined}>
+  const navBtn = (active: boolean, onClick: () => void, icon: IconName | null, label: string, count?: number | null, dot?: string, drop?: string | null) => (
+    <button
+      className={"v2-nav" + (active ? " is-active" : "") + (drop !== undefined && dropKey === (drop ?? "root") ? " is-drop" : "")}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      onDragOver={drop !== undefined ? dragOver(drop ?? "root") : undefined}
+      onDragLeave={drop !== undefined ? () => setDropKey(null) : undefined}
+      onDrop={drop !== undefined ? dropMove(drop) : undefined}
+    >
       {icon ? <Icon name={icon} size={16} className="v2-navico" /> : <i className={"v2-dot " + (dot ?? "")} aria-hidden="true" />}
       <span className="v2-nav-text">{label}</span>
       {count != null && <em className="v2-count">{count}</em>}
@@ -116,7 +169,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <div className="v2-brand"><span className="v2-mark" aria-hidden="true">B</span>Backupmilky</div>
       <nav className="v2-sec" aria-label="คลังไฟล์">
         <div className="v2-label">คลังไฟล์</div>
-        {navBtn(view === "all" && !kind, () => go("all"), "all", "ไฟล์ทั้งหมด", docs.active.length)}
+        {navBtn(view === "all" && !kind, () => go("all"), "all", "ไฟล์ทั้งหมด", docs.active.length, undefined, null)}
         {navBtn(view === "recent", () => go("recent"), "recent", "เพิ่มล่าสุด")}
         {navBtn(view === "starred", () => go("starred"), "pin", "ปักหมุด", count((d) => d.pinned))}
         {navBtn(view === "trash", () => go("trash"), "trash", "ถังขยะ", docs.trash.length)}
@@ -131,9 +184,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         {KINDS.map((k) => navBtn(view === "all" && kind === k, () => go("all", { kind: k }), null, KIND_LABEL[k], count((d) => d.kind === k), "k-" + k))}
       </div>
       <div className="v2-sec">
-        <div className="v2-label v2-row-between">โฟลเดอร์ <button className="v2-link" onClick={() => void newFolder()}>+ เพิ่ม</button></div>
+        <div className="v2-label v2-row-between"><button className="v2-link" onClick={() => go("folders")}>โฟลเดอร์</button><button className="v2-link" onClick={() => newFolder()}>+ เพิ่ม</button></div>
         {docs.folders.length === 0 && <div className="v2-muted v2-pad">ยังไม่มีโฟลเดอร์</div>}
-        {docs.folders.map((f) => navBtn(view === "folder" && folderId === f.id, () => go("folder", { folder: f.id }), "folder", f.name, f.fileCount))}
+        {docs.folders.map((f) => navBtn(view === "folder" && folderId === f.id, () => go("folder", { folder: f.id }), "folder", f.name, f.fileCount, undefined, f.id))}
       </div>
       <div className="v2-storage">
         <div className="v2-muted">พื้นที่ที่ใช้</div>
@@ -191,19 +244,43 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <div className="v2-head">
           <div>
             <h1>{heading}</h1>
-            <p>{docs.loading ? "กำลังโหลด…" : `${list.length} รายการ`}</p>
+            <p>{docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : `${list.length} รายการ`}</p>
           </div>
         </div>
 
         {notice && <div className="v2-notice" role="status" onClick={() => setNotice(null)}>{notice}</div>}
         {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
 
-        {list.length === 0 && !docs.loading ? (
+        {view === "folders" ? (
+          <div className="v2-folders">
+            <button type="button" className={"v2-fcard v2-fcard-root" + (dropKey === "root" ? " is-drop" : "")} onClick={() => go("all")} onDragOver={dragOver("root")} onDragLeave={() => setDropKey(null)} onDrop={dropMove(null)}>
+              <span className="v2-fdot" style={{ background: "#8a94a3" }} />
+              <span className="v2-fname">ไฟล์ทั้งหมด</span>
+              <span className="v2-fcount">{count(() => true).toLocaleString("th-TH")} ไฟล์</span>
+            </button>
+            {docs.folders.map((f) => (
+              <div key={f.id} className={"v2-fcard" + (dropKey === f.id ? " is-drop" : "")} onDragOver={dragOver(f.id)} onDragLeave={() => setDropKey(null)} onDrop={dropMove(f.id)}>
+                <button type="button" className="v2-fopen" onClick={() => go("folder", { folder: f.id })}>
+                  <span className="v2-fdot" style={{ background: f.color }} />
+                  <span className="v2-fname">{f.name}</span>
+                  <span className="v2-fcount">{f.fileCount.toLocaleString("th-TH")} ไฟล์</span>
+                </button>
+                <div className="v2-factions">
+                  <button type="button" className="v2-link" onClick={() => editFolder(f)}>เปลี่ยนชื่อ</button>
+                  <button type="button" className="v2-link v2-danger-text" onClick={() => void removeFolder(f)}>ลบ</button>
+                </div>
+              </div>
+            ))}
+            {docs.folders.length === 0 && (
+              <div className="v2-empty v2-empty-wide"><strong>ยังไม่มีโฟลเดอร์</strong><span>สร้างโฟลเดอร์ แล้วลากไฟล์มาวางเพื่อจัดหมวด</span></div>
+            )}
+          </div>
+        ) : list.length === 0 && !docs.loading ? (
           <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span></div>
         ) : mode === "list" ? (
           <div className="v2-list">
             {list.map((d) => (
-              <button key={d.id} className={d.id === selectedId ? "v2-row is-selected" : "v2-row"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -215,7 +292,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : (
           <div className="v2-grid">
             {list.map((d) => (
-              <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -319,6 +396,26 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </div>
         );
       })()}
+      {folderDialog && (
+        <div className="v2-dialog-backdrop" onKeyDown={(e) => { if (e.key === "Escape") setFolderDialog(null); }}>
+          <form className="v2-dialog" role="dialog" aria-modal="true" aria-label={folderDialog.id ? "เปลี่ยนชื่อโฟลเดอร์" : "สร้างโฟลเดอร์"} onSubmit={(e) => { e.preventDefault(); void saveFolder(); }}>
+            <h2>{folderDialog.id ? "เปลี่ยนชื่อโฟลเดอร์" : "สร้างโฟลเดอร์"}</h2>
+            <label className="v2-field">
+              <span>ชื่อโฟลเดอร์</span>
+              <input autoFocus value={folderDialog.name} maxLength={80} placeholder="เช่น ใบเสร็จ 2026" onChange={(e) => setFolderDialog({ ...folderDialog, name: e.target.value })} />
+            </label>
+            <div className="v2-swatches" role="radiogroup" aria-label="สีโฟลเดอร์">
+              {FOLDER_COLORS.map((c) => (
+                <button type="button" key={c} role="radio" aria-checked={folderDialog.color === c} aria-label={c} className={"v2-swatch" + (folderDialog.color === c ? " is-on" : "")} style={{ background: c }} onClick={() => setFolderDialog({ ...folderDialog, color: c })} />
+              ))}
+            </div>
+            <div className="v2-dialog-actions">
+              <button type="button" className="v2-btn" onClick={() => setFolderDialog(null)}>ยกเลิก</button>
+              <button type="submit" className="v2-btn v2-primary" disabled={!folderDialog.name.trim() || docs.busy}>บันทึก</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
