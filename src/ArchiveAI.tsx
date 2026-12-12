@@ -5,6 +5,8 @@ import * as pdfjs from "pdfjs-dist";
 import ExcelPreview from "./ExcelPreview";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { useBackupmilkyTheme } from "./lib/useBackupmilkyTheme";
+import { buildZip } from "./lib/zip-store";
+import { formatDocumentSize } from "./lib/document-api";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -71,7 +73,10 @@ export default function ArchiveAI() {
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [docs, setDocs] = useState<Doc[]>([]);
   const [indexedIds, setIndexedIds] = useState<string[]>([]);
-  const [tab, setTab] = useState<"assistant" | "extract" | "compare" | "map">("assistant");
+  const [tab, setTab] = useState<"assistant" | "extract" | "compare" | "map" | "download">("assistant");
+  const [dlSelected, setDlSelected] = useState<string[]>([]);
+  const [dlBusy, setDlBusy] = useState(false);
+  const [dlProgress, setDlProgress] = useState("");
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<AssistantResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -244,8 +249,49 @@ export default function ArchiveAI() {
 
   const selectDoc = (value:string, onChange:(v:string)=>void, placeholder:string) => <select value={value} onChange={e=>onChange(e.target.value)}><option value="">{placeholder}</option>{activeDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select>;
 
-  const tabs: Array<[typeof tab, string]> = [["assistant","ถามเอกสาร"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","เชื่อมโยง"]];
+  const tabs: Array<[typeof tab, string]> = [["assistant","ถามเอกสาร"],["download","ดาวน์โหลด"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","เชื่อมโยง"]];
   const pickedName = (id: string) => docs.find(d => d.id === id)?.name || "";
+  const selectedDocs = docs.filter(d => dlSelected.includes(d.id));
+  const selectedBytes = selectedDocs.reduce((sum, d) => sum + (d.size_bytes || 0), 0);
+  const toggleDl = (id: string) => setDlSelected(cur => cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
+  const downloadSelected = async () => {
+    if (!selectedDocs.length) return;
+    if (selectedBytes > 1024 * 1024 * 1024) { setError("ไฟล์ที่เลือกรวมเกิน 1 GB กรุณาเลือกให้น้อยลงแล้วโหลดเป็นชุด"); return; }
+    setDlBusy(true); setError("");
+    try {
+      const seen = new Map<string, number>();
+      const entries: { name: string; data: Uint8Array }[] = [];
+      for (let i = 0; i < selectedDocs.length; i++) {
+        const doc = selectedDocs[i];
+        setDlProgress("กำลังเตรียมไฟล์ " + (i + 1) + "/" + selectedDocs.length);
+        const response = await fetch(base + "/api/documents/" + encodeURIComponent(doc.id) + "/content", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+        if (!response.ok) throw new Error("โหลด " + doc.name + " ไม่สำเร็จ (" + response.status + ")");
+        const data = new Uint8Array(await response.arrayBuffer());
+        let name = doc.name.replace(/[\\/:*?"<>|]/g, "_") || "file";
+        const n = seen.get(name) ?? 0;
+        seen.set(name, n + 1);
+        if (n) {
+          const dot = name.lastIndexOf(".");
+          name = dot > 0 ? name.slice(0, dot) + " (" + (n + 1) + ")" + name.slice(dot) : name + " (" + (n + 1) + ")";
+        }
+        entries.push({ name, data });
+      }
+      setDlProgress("กำลังรวมเป็นไฟล์ ZIP");
+      const url = URL.createObjectURL(buildZip(entries));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "backupmilky-" + new Date().toISOString().slice(0, 10) + ".zip";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "ดาวน์โหลดไม่สำเร็จ");
+    } finally {
+      setDlBusy(false);
+      setDlProgress("");
+    }
+  };
   const body = (
     <div className="ai2-wrap ai2-intel ai2-assistant" data-theme={darkMode ? "dark" : "light"}>
       <header className="ai2-top">
@@ -264,6 +310,30 @@ export default function ArchiveAI() {
       </div>
 
       {error && <div role="alert" className="ai2-alert">{error}</div>}
+
+      {tab==="download" && <section className="ai2-stack">
+        <div className="ai2-card">
+          <h2>ดาวน์โหลดไฟล์</h2>
+          <p className="ai2-muted">เลือกไฟล์ที่ต้องการ แล้วโหลดรวมเป็นไฟล์ ZIP เดียว (แสดงสูงสุด 500 ไฟล์ล่าสุด)</p>
+          <div className="ai2-row">
+            <button type="button" className="ai2-btn" onClick={()=>setDlSelected(docs.map(d=>d.id))} disabled={dlBusy||!docs.length}>เลือกทั้งหมด</button>
+            <button type="button" className="ai2-btn" onClick={()=>setDlSelected([])} disabled={dlBusy||!dlSelected.length}>ยกเลิกการเลือก</button>
+          </div>
+        </div>
+        <div className="ai2-card">
+          {docs.length ? <ul className="ai2-list">{docs.map(d=><li key={d.id} className="ai2-item">
+            <label className="ai2-row">
+              <input type="checkbox" className="ai2-check" checked={dlSelected.includes(d.id)} onChange={()=>toggleDl(d.id)} />
+              <span>{d.name}</span>
+              <span className="ai2-muted">{d.kind} · {formatDocumentSize(d.size_bytes)}</span>
+            </label>
+          </li>)}</ul> : <p className="ai2-muted">ยังไม่มีไฟล์ในคลัง</p>}
+        </div>
+        <div className="ai2-card ai2-foot">
+          <span>เลือก {selectedDocs.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(selectedBytes)}</span>
+          <button type="button" className="ai2-primary" onClick={()=>void downloadSelected()} disabled={dlBusy||!selectedDocs.length}>{dlBusy ? dlProgress : "ดาวน์โหลด ZIP"}</button>
+        </div>
+      </section>}
 
       {tab==="assistant" && <section className="ai2-stack">
         <div className="ai2-card">
