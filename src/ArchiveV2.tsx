@@ -145,9 +145,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   );
   if (view === "assistant" || view === "intelligence") {
     return (
-      <div className="v2">
+      <div className="v2 is-tool">
         {sideEl}
         <main className="v2-main v2-tool">
+          <header className="v2-tool-head">
+            <span className="v2-tool-kicker">เครื่องมือคลัง</span>
+            <h1>{view === "assistant" ? "ผู้ช่วย AI" : "คลังเครื่องมือ"}</h1>
+            <p>{view === "assistant" ? "ถาม สกัด เปรียบเทียบ และเชื่อมโยงเอกสารจากคลัง" : "ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ทั้งหมดในที่เดียว"}</p>
+          </header>
           <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}>
             {view === "assistant" ? <ArchiveAI /> : <ArchiveIntelligence />}
           </Suspense>

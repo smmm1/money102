@@ -853,3 +853,17 @@
 .ai2-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #eceef2; }
 .ai2-modal-head strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: #16202c; }
 .ai2-modal-head small { color: #5b6675; font-size: 12px; }
+
+/* ===== Tool views inside the workspace: one site, one chrome ===== */
+.v2.is-tool { grid-template-columns: 252px minmax(0,1fr); }
+.v2-tool-head { margin-bottom: 22px; display: grid; gap: 4px; }
+.v2-tool-kicker { color: #5b6675; font-size: 12px; letter-spacing: .08em; font-weight: 600; }
+.v2-tool-head h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; color: #16202c; }
+.v2-tool-head p { margin: 0; color: #5b6675; font-size: 14px; }
+.v2-tool .ai2-top { display: none; }
+.v2-tool .ai2-page { background: transparent; padding: 0; min-height: 0; }
+.v2-tool .ai2-wrap { max-width: none; }
+.v2-tool .archive-tool-header,
+.v2-tool .archive-tool-header-v2 { display: none !important; }
+.v2-tool .archive-intelligence { background: transparent !important; padding: 0 !important; min-height: 0 !important; zoom: 1 !important; }
+.v2-tool .archive-tools-v2 { zoom: 1 !important; }
