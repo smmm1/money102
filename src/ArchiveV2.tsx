@@ -6,6 +6,7 @@ import { useDocuments } from "./hooks/useDocuments";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 import { Icon, kindIconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
+import CardThumb, { isImageDoc } from "./CardThumb";
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
@@ -207,7 +208,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-grid">
             {list.map((d) => (
               <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
-                <span className={"v2-thumb k-" + d.kind}><KindIcon kind={d.kind} /></span>
+                <span className={"v2-thumb k-" + d.kind}>{isImageDoc(d.name, d.mimeType) ? <CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /> : <KindIcon kind={d.kind} />}</span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
               </button>
