@@ -6,10 +6,22 @@ type SheetData = {
   columnCount: number;
   state: string;
 };
-type SheetRow = { number: number; cells: string[] };
+type CellView = {
+  t: string;
+  b?: 1;
+  i?: 1;
+  u?: 1;
+  c?: string;
+  bg?: string;
+  h?: "left" | "center" | "right";
+  w?: 1;
+  fs?: number;
+  bd?: 1;
+};
+type SheetRow = { number: number; cells: CellView[]; h?: number };
 type WorkerResponse =
   | { type: "loaded"; sheets: SheetData[] }
-  | { type: "rows"; requestId: number; rows: SheetRow[] }
+  | { type: "rows"; requestId: number; rows: SheetRow[]; widths: number[] }
   | { type: "error"; requestId?: number; error: string };
 const ROWS_PER_PAGE = 500;
 
@@ -20,6 +32,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   const [activeSheet, setActiveSheet] = useState(0);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [colWidths, setColWidths] = useState<number[]>([]);
   const [rowsLoading, setRowsLoading] = useState(false);
   const [error, setError] = useState("");
   const [rowsError, setRowsError] = useState("");
@@ -47,6 +60,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       } else if (message.type === "rows") {
         if (message.requestId !== requestIdRef.current) return;
         setVisibleRows(message.rows);
+        setColWidths(message.widths);
         setRowsLoading(false);
         setRowsError("");
       } else if (message.type === "error") {
@@ -147,8 +161,9 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       {rowsLoading && <div className="preview-placeholder" role="status">กำลังเตรียมแถวข้อมูล…</div>}
       {rowsError && <div className="preview-placeholder" role="alert">{rowsError}</div>}
       {!rowsLoading && !rowsError && <table className="excel-table">
+        <colgroup><col style={{ width: 56 }} />{Array.from({ length: columnCount }, (_, index) => <col key={index} style={colWidths[index] ? { width: colWidths[index] } : undefined} />)}</colgroup>
         <thead><tr><th className="excel-row-number">แถว</th>{Array.from({ length: columnCount }, (_, index) => <th key={index}>{columnLabel(index + 1)}</th>)}</tr></thead>
-        <tbody>{visibleRows.map((row) => <tr key={row.number} style={initialRowNumber === row.number ? { background: "#eaf2e8", outline: "2px solid #6f946f", outlineOffset: "-2px" } : undefined}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((value, colIndex) => <td key={colIndex}>{value}</td>)}</tr>)}</tbody>
+        <tbody>{visibleRows.map((row) => <tr key={row.number} style={{ ...(row.h ? { height: row.h } : {}), ...(initialRowNumber === row.number ? { background: "#eaf2e8", outline: "2px solid #6f946f", outlineOffset: "-2px" } : {}) }}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((cell, colIndex) => <td key={colIndex} className={cell.bd ? "xl-border" : undefined} style={{ background: cell.bg, color: cell.c, fontWeight: cell.b ? 700 : undefined, fontStyle: cell.i ? "italic" : undefined, textDecoration: cell.u ? "underline" : undefined, textAlign: cell.h, whiteSpace: cell.w ? "pre-wrap" : undefined, fontSize: cell.fs ? Math.round(cell.fs * 1.33) + "px" : undefined }}>{cell.t}</td>)}</tr>)}</tbody>
       </table>}
     </div>
     <div className="excel-pagination">
