@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import ImagePreview from "./ImagePreview";
 import MediaPreview from "./MediaPreview";
@@ -185,6 +185,35 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomable]);
 
+  // Fit the sheet to the width of the preview area, so a spreadsheet is readable without hunting for zoom.
+  const fitWidth = useCallback(() => {
+    setZoom((prev) => {
+      const root = rootRef.current;
+      const body = root?.parentElement;
+      const stage = root?.querySelector<HTMLElement>(".pvz-stage");
+      if (!body || !stage || stage.scrollWidth === 0) return prev;
+      const natural = stage.scrollWidth / prev;
+      const available = body.clientWidth - 48;
+      if (natural <= available) return 1;
+      return clampZoom(available / natural);
+    });
+  }, []);
+
+  // Sheets: fit to width once the sheet has rendered, unless the person has already changed the zoom.
+  useEffect(() => {
+    if (!SHEET.includes(ext)) return;
+    const stage = rootRef.current?.querySelector<HTMLElement>(".pvz-stage");
+    if (!stage || typeof ResizeObserver === "undefined") return;
+    let done = false;
+    const observer = new ResizeObserver(() => {
+      if (done || stage.scrollWidth === 0) return;
+      done = true;
+      fitWidth();
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [doc.id, ext, fitWidth]);
+
   // Images: drag to pan when zoomed in. The scrolling ancestor is the preview body.
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
     const scroller = rootRef.current?.parentElement;
@@ -211,7 +240,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
           <button type="button" onClick={() => setZoom((z) => clamp(z - ZOOM_STEP))} disabled={zoom <= ZOOM_MIN} aria-label="ซูมออก">−</button>
           <button type="button" className="pvz-level" onClick={() => setZoom(1)} aria-label="รีเซ็ตเป็น 100%">{Math.round(zoom * 100)}%</button>
           <button type="button" onClick={() => setZoom((z) => clamp(z + ZOOM_STEP))} disabled={zoom >= ZOOM_MAX} aria-label="ซูมเข้า">+</button>
-          <button type="button" onClick={() => setZoom(1)} disabled={zoom === 1}>พอดี</button>
+          <button type="button" onClick={fitWidth}>พอดีความกว้าง</button>
         </div>
       )}
       {/* PDF re-renders its canvases at the zoom level; everything else scales with CSS zoom. */}
