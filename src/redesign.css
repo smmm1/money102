@@ -4509,3 +4509,15 @@ button.v2-storage:hover { background: #f4f5f7; }
 /* Image pan: grab cursor when zoomed in */
 .pvz-stage.can-pan { cursor: grab; }
 .pvz-stage.can-pan.is-panning { cursor: grabbing; user-select: none; }
+/* Preview on small screens: wrap toolbars, keep controls reachable */
+@media (max-width: 760px) {
+  .pvz-bar { align-self: stretch; justify-content: flex-end; margin: -6px 0 10px; }
+  .excel-toolbar { flex-wrap: wrap; }
+  .excel-pagination { flex-wrap: wrap; }
+  .excel-table-wrap { max-height: 60vh; }
+  .pvx-head { gap: 8px; padding: 10px; }
+  .pvx-icon { width: 36px; height: 36px; }
+  .pvx-title strong { font-size: 13.5px; }
+  .pvx-body { padding: 12px; }
+  .pvx-binary { padding: 18px; margin: 12px auto; }
+}
