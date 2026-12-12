@@ -256,7 +256,6 @@ export default function ArchiveAI() {
   const toggleDl = (id: string) => setDlSelected(cur => cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
   const downloadSelected = async () => {
     if (!selectedDocs.length) return;
-    if (selectedBytes > 1024 * 1024 * 1024) { setError("ไฟล์ที่เลือกรวมเกิน 1 GB กรุณาเลือกให้น้อยลงแล้วโหลดเป็นชุด"); return; }
     setDlBusy(true); setError("");
     try {
       const seen = new Map<string, number>();
