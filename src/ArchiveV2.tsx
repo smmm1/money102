@@ -4,7 +4,7 @@ const ArchiveAI = lazy(() => import("./ArchiveAI"));
 const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
 import { useDocuments } from "./hooks/useDocuments";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
-import { Icon, kindIconName } from "./icons";
+import { Icon, kindIconName, type IconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 import CardThumb from "./CardThumb";
 
@@ -104,44 +104,47 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     await act("เปลี่ยนชื่อแล้ว", () => docs.rename(doc.id, name.trim()));
   }
 
+  const navBtn = (active: boolean, onClick: () => void, icon: IconName | null, label: string, count?: number | null, dot?: string) => (
+    <button className={"v2-nav" + (active ? " is-active" : "")} onClick={onClick} aria-current={active ? "page" : undefined}>
+      {icon ? <Icon name={icon} size={16} className="v2-navico" /> : <i className={"v2-dot " + (dot ?? "")} aria-hidden="true" />}
+      <span className="v2-nav-text">{label}</span>
+      {count != null && <em className="v2-count">{count}</em>}
+    </button>
+  );
   const sideEl = (
     <aside className="v2-side" aria-label="เมนู">
-        <div className="v2-brand">Backupmilky</div>
-        <nav className="v2-nav-group">
-          <button className={view === "all" && !kind ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all")}><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ไฟล์ทั้งหมด</span> <span>{docs.active.length}</span></button>
-          <button className={view === "recent" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("recent")}><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เพิ่มล่าสุด</span></button>
-          <button className={view === "starred" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("starred")}><Icon name="pin" size={16} className="v2-navico" /><span className="v2-nav-text">ปักหมุด</span> <span>{count((d) => d.pinned)}</span></button>
-          <button className={view === "trash" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("trash")}><Icon name="trash" size={16} className="v2-navico" /><span className="v2-nav-text">ถังขยะ</span> <span>{docs.trash.length}</span></button>
-                  <button className={view === "assistant" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("assistant")}><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ผู้ช่วย AI</span></button>
-          <button className={view === "intelligence" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("intelligence")}><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เครื่องมือคลัง</span></button>
-        </nav>
-        <div className="v2-nav-group">
-          <div className="v2-label">ประเภท</div>
-          {KINDS.map((k) => (
-            <button key={k} className={view === "all" && kind === k ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all", { kind: k })}>
-              <i className={"v2-dot k-" + k} /><span className="v2-nav-text">{KIND_LABEL[k]}</span> <span>{count((d) => d.kind === k)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="v2-nav-group">
-          <div className="v2-label v2-row-between">โฟลเดอร์ <button className="v2-link" onClick={() => void newFolder()}>+ เพิ่ม</button></div>
-          {docs.folders.length === 0 && <div className="v2-muted v2-pad">ยังไม่มีโฟลเดอร์</div>}
-          {docs.folders.map((f) => (
-            <button key={f.id} className={view === "folder" && folderId === f.id ? "v2-nav is-active" : "v2-nav"} onClick={() => go("folder", { folder: f.id })}>
-              <Icon name="folder" size={16} className="v2-navico" /><span className="v2-nav-text">{f.name}</span> <span>{f.fileCount}</span>
-            </button>
-          ))}
-        </div>
-        <div className="v2-storage">
-          <div className="v2-muted">พื้นที่ที่ใช้</div>
-          <div className="v2-meter"><span style={{ width: Math.min(100, docs.storageUsage?.freeUsagePercent ?? 0) + "%" }} /></div>
-          <div className="v2-muted">{docs.storageUsage ? formatDocumentSize(docs.storageUsage.usedBytes) + " จาก " + formatDocumentSize(docs.storageUsage.freeLimitBytes) : docs.storageError ?? "กำลังโหลด…"}</div>
-        </div>
-        <div className="v2-side-foot">
-          <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
-          {accountOpen && <button className="v2-nav" onClick={onLogout}><Icon name="logout" size={16} className="v2-navico" /><span className="v2-nav-text">ออกจากระบบ</span></button>}
-        </div>
-      </aside> 
+      <div className="v2-brand"><span className="v2-mark" aria-hidden="true">B</span>Backupmilky</div>
+      <nav className="v2-sec" aria-label="คลังไฟล์">
+        <div className="v2-label">คลังไฟล์</div>
+        {navBtn(view === "all" && !kind, () => go("all"), "all", "ไฟล์ทั้งหมด", docs.active.length)}
+        {navBtn(view === "recent", () => go("recent"), "recent", "เพิ่มล่าสุด")}
+        {navBtn(view === "starred", () => go("starred"), "pin", "ปักหมุด", count((d) => d.pinned))}
+        {navBtn(view === "trash", () => go("trash"), "trash", "ถังขยะ", docs.trash.length)}
+      </nav>
+      <nav className="v2-sec" aria-label="เครื่องมือ">
+        <div className="v2-label">เครื่องมือ</div>
+        {navBtn(view === "assistant", () => go("assistant"), "sparkles", "ผู้ช่วย AI")}
+        {navBtn(view === "intelligence", () => go("intelligence"), "tools", "เครื่องมือคลัง")}
+      </nav>
+      <div className="v2-sec">
+        <div className="v2-label">ประเภท</div>
+        {KINDS.map((k) => navBtn(view === "all" && kind === k, () => go("all", { kind: k }), null, KIND_LABEL[k], count((d) => d.kind === k), "k-" + k))}
+      </div>
+      <div className="v2-sec">
+        <div className="v2-label v2-row-between">โฟลเดอร์ <button className="v2-link" onClick={() => void newFolder()}>+ เพิ่ม</button></div>
+        {docs.folders.length === 0 && <div className="v2-muted v2-pad">ยังไม่มีโฟลเดอร์</div>}
+        {docs.folders.map((f) => navBtn(view === "folder" && folderId === f.id, () => go("folder", { folder: f.id }), "folder", f.name, f.fileCount))}
+      </div>
+      <div className="v2-storage">
+        <div className="v2-muted">พื้นที่ที่ใช้</div>
+        <div className="v2-meter"><span style={{ width: Math.min(100, docs.storageUsage?.freeUsagePercent ?? 0) + "%" }} /></div>
+        <div className="v2-muted">{docs.storageUsage ? formatDocumentSize(docs.storageUsage.usedBytes) + " จาก " + formatDocumentSize(docs.storageUsage.freeLimitBytes) : docs.storageError ?? "กำลังโหลด…"}</div>
+      </div>
+      <div className="v2-side-foot">
+        <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
+        {accountOpen && navBtn(false, onLogout, "logout", "ออกจากระบบ")}
+      </div>
+    </aside>
   );
   if (view === "assistant" || view === "intelligence") {
     return (
