@@ -1091,3 +1091,9 @@
   .ai2-intel .act-item time { display: none; }
   .ai2-intel .act-body { padding-left: 8px; }
 }
+
+/* ===== Tool views: align to the left edge of the workspace ===== */
+.v2-tool .ai2-wrap,
+.v2-tool .ai2-intel,
+.v2-tool .ai2-page { margin: 0 !important; max-width: none !important; width: 100%; }
+.v2-tool .ai2-intel { justify-items: stretch; }
