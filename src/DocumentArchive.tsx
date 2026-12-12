@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import ArchiveV2 from "./ArchiveV2";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import BrandedLoading from "./BrandedLoading";
@@ -107,20 +108,27 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
   };
 
   return (
-    <main className="papra-login-shell">
-      <form className="papra-login-card" onSubmit={submit}>
-        <div className="papra-brand-mark">b.</div>
-        <div className="papra-eyebrow">PERSONAL DOCUMENT ARCHIVE</div>
-        <h1>เข้าสู่คลังเอกสาร</h1>
-        <p>ลงชื่อเข้าใช้เพื่อเข้าถึงเอกสารส่วนตัวของคุณ</p>
-        {sessionError && <div className="papra-login-error" role="alert">{sessionError}<button type="button" onClick={onRetrySession}>ลองตรวจสอบ Session อีกครั้ง</button></div>}
-        <label htmlFor="login-email">อีเมล</label>
-        <input id="login-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-        <label htmlFor="login-password">รหัสผ่าน</label>
-        <input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-        {error && <div className="papra-login-error" role="alert">{error}</div>}
-        <button className="papra-button papra-primary" type="submit" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
-        <small>ระบบนี้ใช้บัญชีเดิมเท่านั้น ไม่เปิดสมัครสมาชิกจากหน้านี้</small>
+    <main className="login">
+      <form className="login-card" onSubmit={submit} noValidate={false}>
+        <div className="login-mark" aria-hidden="true"><Icon name="folder" size={20} /></div>
+        <h1>เข้าสู่ระบบ</h1>
+        <p className="login-sub">คลังเอกสารส่วนตัว</p>
+
+        {sessionError && <div className="login-error" role="alert">{sessionError}{onRetrySession && <button type="button" className="login-link" onClick={onRetrySession}>ลองอีกครั้ง</button>}</div>}
+
+        <div className="login-field">
+          <label htmlFor="login-email">อีเมล</label>
+          <input id="login-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+        </div>
+        <div className="login-field">
+          <label htmlFor="login-password">รหัสผ่าน</label>
+          <input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+        </div>
+
+        {error && <div className="login-error" role="alert">{error}</div>}
+
+        <button className="login-submit" type="submit" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
+        <small className="login-note">ใช้บัญชีที่มีอยู่เท่านั้น</small>
       </form>
     </main>
   );

@@ -497,3 +497,20 @@
 .v2-thumb { flex-direction: row; }
 .v2-thumb .ui-icon { width: 26px; height: 26px; }
 .v2-nav .v2-nav-text { flex: 1; text-align: left; }
+
+/* Login: minimal, centered, one column */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #fafbfc; color: #16202c; font-size: 14px; }
+.login-card { width: min(360px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 36px 32px; border: 1px solid #eceef2; border-radius: 16px; background: #fff; }
+.login-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #0f6b6b; color: #fff; }
+.login h1 { margin: 8px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.2px; }
+.login-sub { margin: -8px 0 6px; color: #5b6675; font-size: 13px; }
+.login-field { display: flex; flex-direction: column; gap: 6px; }
+.login-field label { color: #5b6675; font-size: 12px; }
+.login-field input { height: 42px; padding: 0 12px; border: 1px solid #e2e5ea; border-radius: 10px; background: #fff; outline: none; font: inherit; }
+.login-field input:focus { border-color: #0f6b6b; box-shadow: 0 0 0 3px #dcefee; }
+.login-submit { height: 44px; margin-top: 4px; border: 0; border-radius: 10px; background: #0f6b6b; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.login-submit:hover { background: #0b5252; }
+.login-submit:disabled { opacity: .6; cursor: default; }
+.login-error { padding: 10px 12px; border-radius: 10px; background: #fdeceb; color: #b42318; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.login-link { align-self: flex-start; border: 0; background: none; color: #b42318; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
+.login-note { color: #8a94a3; font-size: 12px; text-align: center; }
