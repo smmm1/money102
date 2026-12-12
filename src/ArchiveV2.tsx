@@ -114,6 +114,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             </button>
           ))}
         </div>
+        <div className="v2-storage">
+          <div className="v2-muted">พื้นที่ที่ใช้</div>
+          <div className="v2-meter"><span style={{ width: Math.min(100, docs.storageUsage?.freeUsagePercent ?? 0) + "%" }} /></div>
+          <div className="v2-muted">{docs.storageUsage ? formatDocumentSize(docs.storageUsage.usedBytes) + " จาก " + formatDocumentSize(docs.storageUsage.freeLimitBytes) : docs.storageError ?? "กำลังโหลด…"}</div>
+        </div>
         <div className="v2-side-foot">
           <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
           {accountOpen && <button className="v2-nav" onClick={onLogout}>ออกจากระบบ</button>}

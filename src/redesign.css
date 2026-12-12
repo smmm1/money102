@@ -433,3 +433,6 @@
   .v2-row { grid-template-columns: minmax(0,1fr) 80px; }
   .v2-row span:nth-child(n+3) { display: none; }
 }
+.v2-storage { display: flex; flex-direction: column; gap: 6px; padding: 0 10px; font-size: 12px; }
+.v2-meter { height: 6px; border-radius: 6px; background: #eef1f5; overflow: hidden; }
+.v2-meter span { display: block; height: 100%; background: #0f6b6b; border-radius: 6px; }
