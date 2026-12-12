@@ -2,6 +2,7 @@ import { useState } from "react";
 import BackofficeStorage from "./BackofficeStorage";
 import RouteInventory from "./RouteInventory";
 import { Icon } from "./icons";
+import BrandMark from "./BrandMark";
 
 type Section = "storage" | "routes";
 
@@ -12,7 +13,7 @@ export default function OwnerBackoffice() {
     <div className="adm">
       <header className="adm-top">
         <a className="adm-brand" href="/" aria-label="กลับหน้าคลังเอกสาร">
-          <span className="adm-mark" aria-hidden="true">B</span>
+          <BrandMark className="adm-mark" />
           <span>Backupmilky</span>
           <span className="adm-tag">ผู้ดูแลระบบ</span>
         </a>
