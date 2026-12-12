@@ -408,73 +408,86 @@ export default function ArchiveIntelligence() {
         {error && <div className="archive-tool-error-v2" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
 
         {tab === "กิจกรรม" && (
-          <section className="archive-activity-page-v2 archive-activity-center-v3">
-            <div className="archive-section-heading-v2">
-              <div><span className="archive-tool-kicker-v2">ACTIVITY DASHBOARD / AUDIT TRAIL</span><h2>แดชบอร์ดกิจกรรม</h2><p>ภาพรวมจากบันทึกจริงในระบบ พร้อมประวัติที่ตรวจสอบรายละเอียดและค้นหาย้อนหลังได้</p></div>
-              <span className="archive-section-mark-v2"><ArchiveIcon name="activity" size={20} /></span>
+          <section className="sh-page">
+            <div className="sh-head">
+              <div>
+                <h2>กิจกรรม</h2>
+                <p>บันทึกการใช้งานจริงในคลัง ค้นหาและดูรายละเอียดย้อนหลังได้</p>
+              </div>
+              <div className="sh-stat">
+                <span>กิจกรรมวันนี้</span>
+                <strong><AnimatedCount value={todayCount} /></strong>
+                <small>โหลดแล้ว {activity.length.toLocaleString("th-TH")} รายการ · สูงสุด 1,000</small>
+              </div>
             </div>
+
             <div className="ai-stat-row">
-              <div className="ai-stat"><small>ประวัติที่โหลดได้</small><strong><AnimatedCount value={activity.length} /></strong><em>สูงสุด 1,000 รายการ</em></div>
-              <div className="ai-stat"><small>กิจกรรมวันนี้</small><strong><AnimatedCount value={todayCount} /></strong><em>ตามเวลาของอุปกรณ์</em></div>
               <div className="ai-stat"><small>ลิงก์แชร์ที่ใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่รวมลิงก์หมดอายุ</em></div>
               <div className="ai-stat"><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่รวมคำขอหมดอายุ</em></div>
               <div className="ai-stat"><small>หมวดที่มีเหตุการณ์</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีข้อมูล</em></div>
             </div>
+
             <div className="ai2-cats">
               {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"ai2-cat"+(activityCategory===meta.id?" is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
-                <span>{meta.label}</span><strong><AnimatedCount value={activityCategoryCounts[meta.id]||0} /></strong><small>{meta.id==="file"?"อัปโหลด เปิดดู เปลี่ยนชื่อ":meta.id==="organize"?"ย้ายโฟลเดอร์ ปักหมุด":meta.id==="recycle"?"ลบ กู้คืน ลบถาวร":meta.id==="share"?"สร้าง ปิด เปิด ปรับสิทธิ์":meta.id==="inbound"?"สร้างและจัดการคำขอรับไฟล์":"เหตุการณ์ที่ยังไม่จัดหมวด"}</small>
+                <span>{meta.label}</span><strong><AnimatedCount value={activityCategoryCounts[meta.id]||0} /></strong>
               </button>)}
             </div>
-            <div className="ai2-card">
-              <div className="archive-card-title-v2"><div><h3>ทะเบียนเหตุการณ์โดยละเอียด</h3><p>เลือกหมวดหมู่หรือค้นหาชื่อไฟล์ รายละเอียด และรหัสรายการได้</p></div><span>{filteredActivity.length.toLocaleString("th-TH")} / <AnimatedCount value={activity.length} /> รายการ</span></div>
-              <div className="ai2-row ai2-filters">
-                <label className="ai2-field ai2-search"><span>ค้นหากิจกรรม</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภทเหตุการณ์ รหัส หรือรายละเอียด…"/></label>
-                <label><span>ช่วงเวลา</span><select value={activityRange} onChange={e=>setActivityRange(e.target.value)}><option value="all">ทั้งหมดที่โหลดมา</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">365 วันล่าสุด</option></select></label>
-                <button type="button" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
+
+            <div className="sh-card">
+              <div className="sh-list-head">
+                <h3>ทะเบียนเหตุการณ์</h3>
+                <span className="sh-muted">{filteredActivity.length.toLocaleString("th-TH")} รายการที่ตรงตัวกรอง</span>
               </div>
+              <div className="ai2-row ai2-filters">
+                <label className="ai2-field ai2-search"><span>ค้นหา</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภท หรือรหัส" /></label>
+                <label className="ai2-field"><span>ช่วงเวลา</span><select value={activityRange} onChange={e=>setActivityRange(e.target.value)}><option value="all">ทั้งหมดที่โหลดมา</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option></select></label>
+                <button type="button" className="sh-btn" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
+              </div>
+
               {!loaded ? (
-                <div className="archive-activity-empty-v2"><span><ArchiveIcon name="activity" size={18} /></span><strong>{error ? "กิจกรรมโหลดไม่สำเร็จ" : "กำลังโหลดกิจกรรม…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังดึงประวัติการใช้งานและสถิติรายวัน"}</p></div>
+                <p className="sh-muted">{error ? "โหลดกิจกรรมไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดกิจกรรม…"}</p>
               ) : filteredActivityGroups.length ? (
-                <div className="archive-activity-groups-v2 archive-activity-groups-v3">
+                <div className="act-groups">
                   {filteredActivityGroups.map(([day, items]) => (
-                    <section className="archive-activity-day-v2" key={day}>
-                      <h4>{dateLabel(day)}<span>{items.length.toLocaleString("th-TH")} เหตุการณ์</span></h4>
-                      <div className="archive-activity-list-v2">
+                    <section className="act-day" key={day}>
+                      <h4>{dateLabel(day)} <span>{items.length.toLocaleString("th-TH")} รายการ</span></h4>
+                      <ul className="act-list">
                         {items.map(item => {
                           const category=activityCategoryMeta.find(meta=>meta.actions.includes(item.action));
                           const details=Object.entries(item.details||{});
-                          return <details className="archive-activity-detail-v3" key={item.id}>
-                            <summary className="archive-activity-item-v2">
-                              <span className={"archive-activity-icon-v2 action-"+(item.action||"other")}><ArchiveIcon name={actionIcon[item.action] || "activity"} size={16} /></span>
-                              <div className="archive-activity-copy-v2">
-                                <strong>{actionLabel[item.action]||item.action||"กิจกรรมไม่ระบุประเภท"}</strong>
-                                <span>{item.document_name||"รายการในคลัง"} · {category?.label||"กิจกรรมอื่น"}</span>
+                          return <li key={item.id}>
+                            <details className="act-item">
+                              <summary>
+                                <span className={"act-icon action-"+(item.action||"other")}><ArchiveIcon name={actionIcon[item.action] || "activity"} size={15} /></span>
+                                <span className="act-copy">
+                                  <strong>{actionLabel[item.action]||item.action||"กิจกรรมไม่ระบุประเภท"}</strong>
+                                  <small>{item.document_name||"รายการในคลัง"} · {category?.label||"กิจกรรมอื่น"}</small>
+                                </span>
+                                <time>{dateTimeLabel(item.created_at)}</time>
+                              </summary>
+                              <div className="act-body">
+                                <dl className="act-grid">
+                                  <div><dt>ประเภท</dt><dd>{category?.label||"กิจกรรมอื่น"}</dd></div>
+                                  <div><dt>การดำเนินการ</dt><dd>{actionLabel[item.action]||item.action}</dd></div>
+                                  <div><dt>ชื่อรายการ</dt><dd>{item.document_name||"—"}</dd></div>
+                                  <div><dt>วันและเวลา</dt><dd>{dateTimeLabel(item.created_at)}</dd></div>
+                                  <div><dt>รหัสกิจกรรม</dt><dd className="act-mono">{item.id}</dd></div>
+                                  <div><dt>รหัสเอกสาร</dt><dd className="act-mono">{item.document_id||"ไม่มีการผูกกับเอกสาร"}</dd></div>
+                                </dl>
+                                {details.length>0 ? <dl className="act-grid">{details.map(([key,value])=><div key={key}><dt>{detailLabels[key]||key}</dt><dd>{detailValue(value)}</dd></div>)}</dl> : <p className="sh-muted">ไม่มีข้อมูลประกอบเพิ่มเติม</p>}
                               </div>
-                              <time>{dateTimeLabel(item.created_at)}</time>
-                              <span className="archive-activity-expand-v3">รายละเอียด <ArchiveIcon name="chevron-right" size={13} /></span>
-                            </summary>
-                            <div className="archive-activity-detail-body-v3">
-                              <div className="archive-activity-detail-grid-v3">
-                                <div><small>ประเภทเหตุการณ์</small><strong>{category?.label||"กิจกรรมอื่น"}</strong></div>
-                                <div><small>การดำเนินการ</small><strong>{actionLabel[item.action]||item.action}</strong></div>
-                                <div><small>ชื่อรายการ</small><strong>{item.document_name||"—"}</strong></div>
-                                <div><small>วันและเวลา</small><strong>{dateTimeLabel(item.created_at)}</strong></div>
-                                <div><small>รหัสกิจกรรม</small><strong className="archive-activity-mono-v3">{item.id}</strong></div>
-                                <div><small>รหัสเอกสาร</small><strong className="archive-activity-mono-v3">{item.document_id||"ไม่มีการผูกกับเอกสาร"}</strong></div>
-                              </div>
-                              {details.length>0?<div className="archive-activity-detail-data-v3"><h5>ข้อมูลประกอบเหตุการณ์ ({details.length} ช่อง)</h5><dl>{details.map(([key,value])=><div key={key}><dt>{detailLabels[key]||key}</dt><dd>{detailValue(value)}</dd></div>)}</dl></div>:<p className="archive-activity-no-detail-v3">เหตุการณ์นี้ไม่มีข้อมูลประกอบเพิ่มเติมในบันทึกเดิม</p>}
-                              <p className="archive-activity-source-note-v3">แหล่งข้อมูล: บันทึกกิจกรรมในฐานข้อมูล · เวลาแสดงตามเขตเวลาของอุปกรณ์</p>
-                            </div>
-                          </details>;
+                            </details>
+                          </li>;
                         })}
-                      </div>
+                      </ul>
                     </section>
                   ))}
                 </div>
               ) : (
-                <div className="archive-activity-empty-v2"><span><ArchiveIcon name="search" size={18} /></span><strong>ไม่พบกิจกรรมตามตัวกรอง</strong><p>ลองเปลี่ยนหมวดหมู่ ช่วงเวลา หรือคำค้นหา</p></div>
+                <p className="sh-muted">ไม่พบกิจกรรมตามตัวกรอง ลองเปลี่ยนหมวด ช่วงเวลา หรือคำค้นหา</p>
               )}
             </div>
+
             <ActivityTrendChart data={activityTimeline}/>
           </section>
         )}

@@ -1067,3 +1067,27 @@
   .ai2-intel .sh-copy { flex-wrap: wrap; }
 }
 .ai2-intel .sh-field > span em { font-style: normal; font-weight: 500; color: #8a94a3; margin-left: 4px; }
+
+/* ===== Activity tab (act-*) ===== */
+.ai2-intel .act-groups { display: grid; gap: 14px; }
+.ai2-intel .act-day h4 { margin: 0 0 4px; display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 650; color: #5b6675; }
+.ai2-intel .act-day h4 span { font-weight: 500; font-size: 12px; }
+.ai2-intel .act-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ai2-intel .act-list > li { border-top: 1px solid #eceef2; }
+.ai2-intel .act-item summary { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 8px; cursor: pointer; list-style: none; border-radius: 8px; }
+.ai2-intel .act-item summary::-webkit-details-marker { display: none; }
+.ai2-intel .act-item summary:hover { background: #f4f5f7; }
+.ai2-intel .act-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #f4f5f7; color: #5b6675; }
+.ai2-intel .act-copy { display: grid; gap: 1px; min-width: 0; }
+.ai2-intel .act-copy strong { font-size: 13px; font-weight: 600; color: #16202c; }
+.ai2-intel .act-copy small { font-size: 12px; color: #5b6675; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai2-intel .act-item time { font-size: 12px; color: #5b6675; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ai2-intel .act-body { display: grid; gap: 12px; padding: 4px 8px 14px 48px; }
+.ai2-intel .act-grid { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 16px; }
+.ai2-intel .act-grid dt { font-size: 11px; font-weight: 600; color: #5b6675; }
+.ai2-intel .act-grid dd { margin: 2px 0 0; font-size: 13px; color: #16202c; word-break: break-word; }
+.ai2-intel .act-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px !important; }
+@media (max-width: 640px) {
+  .ai2-intel .act-item time { display: none; }
+  .ai2-intel .act-body { padding-left: 8px; }
+}
