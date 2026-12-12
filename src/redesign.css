@@ -4428,3 +4428,6 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 @media (max-width: 760px) {
   .v2-folders { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 }
+
+/* ===== Logo: one ink mark everywhere (replaces the green "B" tile) ===== */
+.v2-mark, .ps-mark { background: none; color: inherit; width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 0; display: block; }

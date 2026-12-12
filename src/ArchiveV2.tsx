@@ -7,6 +7,7 @@ import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 import { Icon, kindIconName, type IconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 import CardThumb from "./CardThumb";
+import BrandMark from "./BrandMark";
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
@@ -167,7 +168,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   );
   const sideEl = (
     <aside className="v2-side" aria-label="เมนู">
-      <div className="v2-brand"><span className="v2-mark" aria-hidden="true">B</span>Backupmilky</div>
+      <div className="v2-brand"><BrandMark className="v2-mark" />Backupmilky</div>
       <nav className="v2-sec" aria-label="คลังไฟล์">
         <div className="v2-label">คลังไฟล์</div>
         {navBtn(view === "all" && !kind, () => go("all"), "all", "ไฟล์ทั้งหมด", docs.active.length, undefined, null)}
