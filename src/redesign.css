@@ -4521,3 +4521,7 @@ button.v2-storage:hover { background: #f4f5f7; }
   .pvx-body { padding: 12px; }
   .pvx-binary { padding: 18px; margin: 12px auto; }
 }
+
+/* ===== Design pass: one primary colour (ink) for every primary button; teal stays for selection and focus ===== */
+.v2-primary, .ps-primary { background: #16202c; border-color: #16202c; color: #fff; }
+.v2-primary:hover:not(:disabled), .ps-primary:hover:not(:disabled) { background: #26364a; }
