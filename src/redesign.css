@@ -750,6 +750,7 @@
 .archive-intelligence .archive-activity-ledger-v3 { border: 1px solid #e2e5ea; border-radius: 12px; overflow: hidden; }
 @media (max-width: 640px) {
   .archive-intelligence { padding: 16px 12px 48px !important; }
+}
 /* ===== Owner backoffice content: consistency pass ===== */
 .bm-insight, .bm-table-wrap, .bm-breakdown, .bm-note, .bm-error, .route-inventory-hero, .route-inventory-list, .route-inventory-notice {
   background: #fff;
