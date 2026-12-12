@@ -38,7 +38,7 @@ self.onmessage = async (event: MessageEvent<IncomingMessage>) => {
       (_, index) => {
         const number = message.startRow + index;
         const row = worksheet.findRow(number);
-        const cells = mergedRowCells(row, worksheet.columnCount);
+        const cells = mergedRowCells(worksheet, number, worksheet.columnCount);
         const height = row?.height ? Math.round(row.height * 1.33) : undefined;
         return height ? { number, cells, h: height } : { number, cells };
       },
@@ -84,6 +84,7 @@ export type CellView = {
   fs?: number;
   bd?: 1;
   span?: number;
+  rowSpan?: number;
   skip?: 1;
 };
 
@@ -143,10 +144,11 @@ function cellView(cell: unknown): CellView {
 }
 
 // Merged ranges: the top-left cell spans its columns; covered cells are skipped.
-function mergedRowCells(row: { getCell: (column: number) => unknown } | undefined, columnCount: number): CellView[] {
+function mergedRowCells(worksheet: { getRow: (n: number) => { getCell: (c: number) => unknown } }, rowNumber: number, columnCount: number): CellView[] {
+  const row = worksheet.getRow(rowNumber);
   const views: CellView[] = [];
   for (let column = 1; column <= columnCount; column++) {
-    const cell = row?.getCell(column) as
+    const cell = row.getCell(column) as
       | { isMerged?: boolean; master?: { address?: string }; address?: string; value?: unknown; text?: string; style?: Record<string, unknown> }
       | undefined;
     if (cell?.isMerged && cell.master && cell.master.address !== cell.address) {
@@ -157,11 +159,21 @@ function mergedRowCells(row: { getCell: (column: number) => unknown } | undefine
     if (cell?.isMerged && cell.master?.address === cell.address) {
       let span = 1;
       while (column + span <= columnCount) {
-        const next = row?.getCell(column + span) as { isMerged?: boolean; master?: { address?: string } } | undefined;
+        const next = row.getCell(column + span) as { isMerged?: boolean; master?: { address?: string } } | undefined;
         if (!next?.isMerged || next.master?.address !== cell.address) break;
         span++;
       }
       if (span > 1) view.span = span;
+      // Vertical merges: count rows below that this merged block covers.
+      let rowSpan = 1;
+      while (rowSpan < 1000) {
+        const below = worksheet.getRow(rowNumber + rowSpan).getCell(column) as
+          | { isMerged?: boolean; master?: { address?: string } }
+          | undefined;
+        if (!below?.isMerged || below.master?.address !== cell.address) break;
+        rowSpan++;
+      }
+      if (rowSpan > 1) view.rowSpan = rowSpan;
     }
     views.push(view);
   }

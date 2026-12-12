@@ -4135,3 +4135,16 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 .excel-table td { max-width: none; }
 .excel-table td.xl-border { border-color: #9aa3b0; }
 .excel-table th { min-width: 0; }
+
+/* Preview on small screens: wrap toolbars, keep controls reachable */
+@media (max-width: 760px) {
+  .pvz-bar { align-self: stretch; justify-content: flex-end; margin: -6px 0 10px; }
+  .excel-toolbar { flex-wrap: wrap; }
+  .excel-pagination { flex-wrap: wrap; }
+  .excel-table-wrap { max-height: 60vh; }
+  .pvx-head { gap: 8px; padding: 10px; }
+  .pvx-icon { width: 36px; height: 36px; }
+  .pvx-title strong { font-size: 13.5px; }
+  .pvx-body { padding: 12px; }
+  .pvx-binary { padding: 18px; margin: 12px auto; }
+}
