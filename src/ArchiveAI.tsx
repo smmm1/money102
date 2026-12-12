@@ -247,17 +247,15 @@ export default function ArchiveAI() {
   const tabs: Array<[typeof tab, string]> = [["assistant","ถามเอกสาร"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","เชื่อมโยง"]];
   const pickedName = (id: string) => docs.find(d => d.id === id)?.name || "";
   const body = (
-    <div className="ai2-wrap">
+    <div className="ai2-wrap ai2-intel ai2-assistant" data-theme={darkMode ? "dark" : "light"}>
       <header className="ai2-top">
         <div className="ai2-title">
           <a className="ai2-back" href="/" aria-label="กลับคลังเอกสาร"><ArchiveIcon name="arrow-left" size={15} /> คลังเอกสาร</a>
-          <h1>ผู้ช่วยเอกสาร</h1>
-          <p>ถาม สกัด เปรียบเทียบ และเชื่อมโยงเอกสารจากคลังของคุณ</p>
         </div>
         <div className="ai2-actions">
-          <span className="ai2-count">{docs.length.toLocaleString("th-TH")} ไฟล์</span>
+          <span className="ai2-kpi-inline">{docs.length.toLocaleString("th-TH")} ไฟล์</span>
           <button type="button" className="ai2-btn" onClick={()=>void refresh()} disabled={busy||indexBusy}>รีเฟรช</button>
-          <button type="button" className="ai2-icon" onClick={cycleTheme} aria-label={"ธีม: "+themeLabel} title={"ธีม: "+themeLabel}>{darkMode ? "☀" : "☾"}</button>
+          <button type="button" className="ai2-btn ai2-icon" onClick={cycleTheme} aria-label={"ธีม: "+themeLabel} title={"ธีม: "+themeLabel}>{darkMode ? "☀" : "☾"}</button>
         </div>
       </header>
 
