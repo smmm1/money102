@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "./lib/auth-api";
 import { Icon } from "./icons";
+import BrandMark from "./BrandMark";
 
 type RequestInfo = { title: string; description: string; folderName: string; expiresAt: string; maxFileBytes: number };
 
@@ -73,7 +74,7 @@ export default function PublicUploadRequest() {
   return (
     <main className="ps">
       <header className="ps-top">
-        <div className="ps-brand"><span className="ps-mark" aria-hidden="true">B</span>Backupmilky</div>
+        <div className="ps-brand"><BrandMark className="ps-mark" />Backupmilky</div>
         <span className="ps-tag">ขอไฟล์</span>
       </header>
 

@@ -3,6 +3,7 @@ import { getApiBaseUrl } from "./lib/auth-api";
 import PreviewPane, { downloadBlob } from "./PreviewPane";
 import { Icon } from "./icons";
 import type { DocumentRecord } from "./lib/document-api";
+import BrandMark from "./BrandMark";
 
 type ShareInfo = { name: string; mimeType: string; size: number; expiresAt: string; passwordRequired: boolean; allowDownload: boolean };
 type Blocked = "share_revoked" | "share_expired" | "share_unavailable" | "share_not_found";
@@ -138,7 +139,7 @@ export default function PublicShare() {
   return (
     <main className="ps">
       <header className="ps-top">
-        <div className="ps-brand"><span className="ps-mark" aria-hidden="true">B</span>Backupmilky</div>
+        <div className="ps-brand"><BrandMark className="ps-mark" />Backupmilky</div>
         <span className="ps-tag">ลิงก์แชร์</span>
       </header>
 
