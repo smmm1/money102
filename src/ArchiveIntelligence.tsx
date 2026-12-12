@@ -388,10 +388,6 @@ export default function ArchiveIntelligence() {
   return (
     <div className="ai2-wrap ai2-intel" data-theme={darkMode ? "dark" : "light"}>
       <header className="ai2-top">
-        <div className="ai2-title">
-          <h1>คลังเครื่องมือ</h1>
-          <p>ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ในที่เดียว</p>
-        </div>
         <div className="ai2-actions">
           <button className="ai2-btn" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>{refreshing ? "กำลังอัปเดต…" : "รีเฟรช"}</button>
         </div>
