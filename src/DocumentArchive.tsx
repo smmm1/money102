@@ -129,7 +129,6 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
         {error && <div className="login-error" role="alert">{error}</div>}
 
         <button className="login-submit" type="submit" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
-        <small className="login-note">ใช้บัญชีที่มีอยู่เท่านั้น</small>
       </form>
     </main>
   );

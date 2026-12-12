@@ -4481,3 +4481,9 @@ button.v2-storage:hover { background: #f4f5f7; }
 .ai2-btn, .ai2-primary, .v2-btn, .ps-wrap button { min-height: var(--ui-btn-h); border-radius: 10px; }
 .ai2-primary { background: var(--ui-ink); border-color: var(--ui-ink); color: #fff; }
 .ai2-primary:hover:not(:disabled) { background: #26364a; }
+.login-card { align-items: center; text-align: center; gap: 16px; }
+.login-mark { width: 40px; height: 40px; }
+.login h1 { margin-top: 12px; }
+.login-sub { margin: -10px 0 10px; }
+.login-field { width: 100%; text-align: left; }
+.login-submit { width: 100%; }
