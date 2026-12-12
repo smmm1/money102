@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useMemo, useRef, useState } from "react";
+
+const ArchiveAI = lazy(() => import("./ArchiveAI"));
+const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
 import { useDocuments } from "./hooks/useDocuments";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
 import { Icon, kindIconName } from "./icons";
@@ -6,7 +9,7 @@ import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
-type View = "all" | "recent" | "starred" | "trash" | "folder";
+type View = "all" | "recent" | "starred" | "trash" | "folder" | "assistant" | "intelligence";
 type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
 
 const KIND_LABEL: Record<Kind, string> = { PDF: "PDF", Excel: "ตาราง", Word: "เอกสาร", รูปภาพ: "รูปภาพ", อื่นๆ: "อื่นๆ" };
@@ -100,17 +103,16 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     await act("เปลี่ยนชื่อแล้ว", () => docs.rename(doc.id, name.trim()));
   }
 
-  return (
-    <div className="v2">
-      <aside className="v2-side" aria-label="เมนู">
+  const sideEl = (
+    <aside className="v2-side" aria-label="เมนู">
         <div className="v2-brand">Backupmilky</div>
         <nav className="v2-nav-group">
           <button className={view === "all" && !kind ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all")}><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ไฟล์ทั้งหมด</span> <span>{docs.active.length}</span></button>
           <button className={view === "recent" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("recent")}><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เพิ่มล่าสุด</span></button>
           <button className={view === "starred" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("starred")}><Icon name="pin" size={16} className="v2-navico" /><span className="v2-nav-text">ปักหมุด</span> <span>{count((d) => d.pinned)}</span></button>
           <button className={view === "trash" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("trash")}><Icon name="trash" size={16} className="v2-navico" /><span className="v2-nav-text">ถังขยะ</span> <span>{docs.trash.length}</span></button>
-                  <a className="v2-nav" href="/?page=assistant"><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ผู้ช่วย AI</span></a>
-          <a className="v2-nav" href="/?page=intelligence"><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เครื่องมือคลัง</span></a>
+                  <button className={view === "assistant" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("assistant")}><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ผู้ช่วย AI</span></button>
+          <button className={view === "intelligence" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("intelligence")}><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เครื่องมือคลัง</span></button>
         </nav>
         <div className="v2-nav-group">
           <div className="v2-label">ประเภท</div>
@@ -138,7 +140,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
           {accountOpen && <button className="v2-nav" onClick={onLogout}><Icon name="logout" size={16} className="v2-navico" /><span className="v2-nav-text">ออกจากระบบ</span></button>}
         </div>
-      </aside>
+      </aside> 
+  );
+  if (view === "assistant" || view === "intelligence") {
+    return (
+      <div className="v2">
+        {sideEl}
+        <main className="v2-main v2-tool">
+          <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}>
+            {view === "assistant" ? <ArchiveAI /> : <ArchiveIntelligence />}
+          </Suspense>
+        </main>
+      </div>
+    );
+  }
+  return (
+    <div className="v2">
+      {sideEl}
 
       <main className="v2-main">
         <header className="v2-top">
