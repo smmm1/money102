@@ -442,15 +442,15 @@ export default function ArchiveIntelligence() {
               <div className="ai-stat"><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่รวมคำขอหมดอายุ</em></div>
               <div className="ai-stat"><small>หมวดที่มีเหตุการณ์</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีข้อมูล</em></div>
             </div>
-            <div className="archive-activity-category-grid-v3">
-              {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"archive-activity-category-v3 "+(activityCategory===meta.id?"is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
+            <div className="ai2-cats">
+              {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"ai2-cat"+(activityCategory===meta.id?" is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
                 <span>{meta.label}</span><strong><AnimatedCount value={activityCategoryCounts[meta.id]||0} /></strong><small>{meta.id==="file"?"อัปโหลด เปิดดู เปลี่ยนชื่อ":meta.id==="organize"?"ย้ายโฟลเดอร์ ปักหมุด":meta.id==="recycle"?"ลบ กู้คืน ลบถาวร":meta.id==="share"?"สร้าง ปิด เปิด ปรับสิทธิ์":meta.id==="inbound"?"สร้างและจัดการคำขอรับไฟล์":"เหตุการณ์ที่ยังไม่จัดหมวด"}</small>
               </button>)}
             </div>
-            <div className="archive-activity-card-v2 archive-activity-ledger-v3">
+            <div className="ai2-card">
               <div className="archive-card-title-v2"><div><h3>ทะเบียนเหตุการณ์โดยละเอียด</h3><p>เลือกหมวดหมู่หรือค้นหาชื่อไฟล์ รายละเอียด และรหัสรายการได้</p></div><span>{filteredActivity.length.toLocaleString("th-TH")} / <AnimatedCount value={activity.length} /> รายการ</span></div>
-              <div className="archive-activity-filterbar-v3">
-                <label className="archive-activity-search-v3"><span>ค้นหากิจกรรม</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภทเหตุการณ์ รหัส หรือรายละเอียด…"/></label>
+              <div className="ai2-row ai2-filters">
+                <label className="ai2-field ai2-search"><span>ค้นหากิจกรรม</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภทเหตุการณ์ รหัส หรือรายละเอียด…"/></label>
                 <label><span>ช่วงเวลา</span><select value={activityRange} onChange={e=>setActivityRange(e.target.value)}><option value="all">ทั้งหมดที่โหลดมา</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">365 วันล่าสุด</option></select></label>
                 <button type="button" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
               </div>
