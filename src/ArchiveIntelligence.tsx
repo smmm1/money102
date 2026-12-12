@@ -59,15 +59,15 @@ function ActivityTrendChart({data}:{data:ActivityTimelinePoint[]}) {
   const coords = data.map((point,index)=>`${24+(index/Math.max(1,data.length-1))*952},${174-(point.count/max)*142}`).join(" ");
   const total = data.reduce((sum,point)=>sum+point.count,0);
   const peak = data.reduce((best,point)=>point.count>best.count?point:best,{day:"",count:0});
-  return <section className="archive-activity-trend-v3">
-    <div className="archive-activity-trend-head-v3"><div><span className="archive-tool-kicker-v2">365-DAY ACTIVITY TREND</span><h3>เส้นแนวโน้มกิจกรรมตลอด 1 ปี</h3><p>จำนวนเหตุการณ์ต่อวัน · รวม {total.toLocaleString("th-TH")} รายการในช่วงที่แสดง</p></div><div className="archive-activity-peak-v3"><strong>{peak.count.toLocaleString("th-TH")}</strong><span>สูงสุดในวันเดียว</span></div></div>
-    <div className="archive-activity-chart-scroll-v3"><svg className="archive-activity-chart-v3" viewBox="0 0 1000 220" role="img" aria-label="กราฟเส้นจำนวนกิจกรรมรายวันย้อนหลัง 365 วัน">
-      {[32,82,132,182].map(y=><line key={y} x1="24" x2="976" y1={y} y2={y} className="archive-chart-grid-v3"/>)}
-      <polyline points={coords} className="archive-chart-line-v3" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
-      {data.filter((_,i)=>i%14===0 || i===data.length-1).map((point)=>{const index=data.indexOf(point);const x=24+(index/Math.max(1,data.length-1))*952;const y=174-(point.count/max)*142;return <circle key={point.day} cx={x} cy={y} r="3.2" className="archive-chart-point-v3"><title>{point.day}: {point.count} กิจกรรม</title></circle>;})}
-      <text x="24" y="207" className="archive-chart-label-v3">{data[0]?.day || ""}</text><text x="500" y="207" textAnchor="middle" className="archive-chart-label-v3">{data[Math.floor(data.length/2)]?.day || ""}</text><text x="976" y="207" textAnchor="end" className="archive-chart-label-v3">{data[data.length-1]?.day || ""}</text>
+  return <section className="ai2-trend">
+    <div className="ai2-trend-head"><div><span className="ai2-kicker">365-DAY ACTIVITY TREND</span><h3>เส้นแนวโน้มกิจกรรมตลอด 1 ปี</h3><p>จำนวนเหตุการณ์ต่อวัน · รวม {total.toLocaleString("th-TH")} รายการในช่วงที่แสดง</p></div><div className="ai2-peak"><strong>{peak.count.toLocaleString("th-TH")}</strong><span>สูงสุดในวันเดียว</span></div></div>
+    <div className="ai2-trend-scroll"><svg className="ai2-trend-svg" viewBox="0 0 1000 220" role="img" aria-label="กราฟเส้นจำนวนกิจกรรมรายวันย้อนหลัง 365 วัน">
+      {[32,82,132,182].map(y=><line key={y} x1="24" x2="976" y1={y} y2={y} className="ai2-grid"/>)}
+      <polyline points={coords} className="ai2-line" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+      {data.filter((_,i)=>i%14===0 || i===data.length-1).map((point)=>{const index=data.indexOf(point);const x=24+(index/Math.max(1,data.length-1))*952;const y=174-(point.count/max)*142;return <circle key={point.day} cx={x} cy={y} r="3.2" className="ai2-point"><title>{point.day}: {point.count} กิจกรรม</title></circle>;})}
+      <text x="24" y="207" className="ai2-axis">{data[0]?.day || ""}</text><text x="500" y="207" textAnchor="middle" className="ai2-axis">{data[Math.floor(data.length/2)]?.day || ""}</text><text x="976" y="207" textAnchor="end" className="ai2-axis">{data[data.length-1]?.day || ""}</text>
     </svg></div>
-    <div className="archive-activity-trend-foot-v3"><span>จุดสูงสุด: {peak.day || "—"}</span><span>ข้อมูลรายวันจากฐานข้อมูลกิจกรรม · วันไม่มีเหตุการณ์แสดงเป็น 0</span></div>
+    <div className="ai2-trend-foot"><span>จุดสูงสุด: {peak.day || "—"}</span><span>ข้อมูลรายวันจากฐานข้อมูลกิจกรรม · วันไม่มีเหตุการณ์แสดงเป็น 0</span></div>
   </section>;
 }
 
@@ -403,9 +403,9 @@ export default function ArchiveIntelligence() {
         ))}
       </nav>
 
-      <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v4">
-        <div className="archive-tool-main-v3">
-        {error && <div className="archive-tool-error-v2" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
+      <section className="ai2-body">
+        <div className="ai2-main">
+        {error && <div className="ai2-alert" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
 
         {tab === "กิจกรรม" && (
           <section className="sh-page">
