@@ -1017,3 +1017,52 @@
   .ai2-intel .archive-share-workspace-v2 { grid-template-columns: 1fr; }
   .ai2-intel .archive-share-form-row-v2 { grid-template-columns: 1fr; }
 }
+
+/* ===== Share tab (sh-*) ===== */
+.ai2-intel .sh-page { display: grid; gap: 16px; }
+.ai2-intel .sh-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.ai2-intel .sh-head h2 { margin: 0; font-size: 22px; font-weight: 700; color: #16202c; }
+.ai2-intel .sh-head p { margin: 4px 0 0; color: #5b6675; font-size: 14px; }
+.ai2-intel .sh-stat { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; padding: 14px 18px; display: grid; gap: 2px; min-width: 200px; }
+.ai2-intel .sh-stat span, .ai2-intel .sh-stat small { color: #5b6675; font-size: 12px; }
+.ai2-intel .sh-stat strong { font-size: 24px; font-weight: 700; color: #16202c; }
+.ai2-intel .sh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; align-items: start; }
+.ai2-intel .sh-card { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; padding: 20px; display: grid; gap: 14px; }
+.ai2-intel .sh-card h3 { margin: 0; font-size: 16px; font-weight: 650; color: #16202c; }
+.ai2-intel .sh-list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ai2-intel .sh-form { display: grid; gap: 12px; }
+.ai2-intel .sh-field { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: #5b6675; }
+.ai2-intel .sh-field input, .ai2-intel .sh-field select, .ai2-intel .sh-copy input {
+  border: 1px solid #d6dbe2; border-radius: 10px; background: #fff; color: #16202c; padding: 9px 12px; font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; min-width: 0;
+}
+.ai2-intel .sh-field input:focus, .ai2-intel .sh-field select:focus, .ai2-intel .sh-copy input:focus { outline: none; border-color: #0f6b6b; box-shadow: 0 0 0 3px #dcefee; }
+.ai2-intel .sh-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.ai2-intel .sh-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #16202c; }
+.ai2-intel .sh-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ai2-intel .sh-muted { color: #5b6675; font-size: 12px; margin: 0; }
+.ai2-intel .sh-primary { border: 1px solid #0f6b6b; background: #0f6b6b; color: #fff; border-radius: 10px; padding: 9px 16px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ai2-intel .sh-primary:hover:not(:disabled) { background: #0c5757; }
+.ai2-intel .sh-primary:disabled { opacity: .5; cursor: not-allowed; }
+.ai2-intel .sh-btn { border: 1px solid #d6dbe2; background: #fff; color: #16202c; border-radius: 9px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ai2-intel .sh-btn:hover:not(:disabled) { background: #f4f5f7; }
+.ai2-intel .sh-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ai2-intel .sh-btn.is-danger { color: #9b3528; border-color: #e7b5ac; }
+.ai2-intel .sh-created { background: #eef7f1; border: 1px solid #c4e3cf; border-radius: 12px; padding: 12px; display: grid; gap: 8px; font-size: 13px; }
+.ai2-intel .sh-copy { display: flex; gap: 6px; align-items: center; }
+.ai2-intel .sh-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ai2-intel .sh-item { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid #eceef2; }
+.ai2-intel .sh-item:first-child { border-top: 0; padding-top: 0; }
+.ai2-intel .sh-item-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ai2-intel .sh-item-top strong { font-size: 14px; font-weight: 650; color: #16202c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai2-intel .sh-badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #f4f5f7; color: #5b6675; white-space: nowrap; }
+.ai2-intel .sh-badge.is-open { background: #eef7f1; color: #287447; }
+.ai2-intel .sh-badge.is-expired { background: #fbf6ea; color: #8a6a1e; }
+.ai2-intel .sh-metrics { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #5b6675; }
+.ai2-intel .sh-metrics b { color: #16202c; font-size: 14px; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.ai2-intel .sh-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 12px; color: #5b6675; }
+.ai2-intel .sh-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .ai2-intel .sh-grid { grid-template-columns: 1fr; }
+  .ai2-intel .sh-card { padding: 16px; }
+  .ai2-intel .sh-copy { flex-wrap: wrap; }
+}

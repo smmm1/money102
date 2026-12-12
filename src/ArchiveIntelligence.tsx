@@ -546,58 +546,108 @@ export default function ArchiveIntelligence() {
         )}
 
         {tab === "แชร์ไฟล์" && (
-          <section className="archive-share-page-v2 archive-outbound-v3">
-            <div className="archive-section-heading-v2">
-              <div><span className="archive-tool-kicker-v2">OUTBOUND SHARING</span><h2>แชร์ไฟล์ให้ดูหรือดาวน์โหลด</h2><p>สร้างลิงก์จากไฟล์ในคลัง แล้วกลับมาปรับสิทธิ์หรือวันหมดอายุได้ตลอด</p></div>
-              <span className="archive-section-mark-v2"><ArchiveIcon name="share" size={20} /></span>
+          <section className="sh-page">
+            <div className="sh-head">
+              <div>
+                <h2>แชร์ไฟล์</h2>
+                <p>สร้างลิงก์จากไฟล์ในคลัง แล้วปรับสิทธิ์หรือวันหมดอายุได้ตลอด</p>
+              </div>
+              <div className="sh-stat">
+                <span>ลิงก์ที่เปิดใช้งาน</span>
+                <strong><AnimatedCount value={activeShareCount} /></strong>
+                <small>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</small>
+              </div>
             </div>
-            <div className="archive-share-overview-v2">
-              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2"><ArchiveIcon name="share" size={20} /></span><div><strong>คุณเป็นผู้ควบคุมลิงก์</strong><p>ปิดชั่วคราว เปิดกลับ ต่ออายุ และเปิด/ปิดสิทธิ์ดาวน์โหลดได้ โดยไม่ต้องสร้างลิงก์ใหม่</p></div></article>
-              <article className="archive-share-limit-v2"><span>ลิงก์ที่เปิดใช้งาน</span><strong><AnimatedCount value={activeShareCount} /></strong><p>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</p></article>
-            </div>
-            <div className="archive-share-workspace-v2">
-              <article className="archive-share-create-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">CREATE PUBLIC LINK</span><h3>สร้างลิงก์แชร์ไฟล์</h3><p>เลือกไฟล์และกำหนดสิทธิ์ก่อนส่งลิงก์</p></div><span className="archive-create-mark-v2"><ArchiveIcon name="plus" size={20} /></span></div>
-                <div className="archive-share-form-v2">
-                  <label>เลือกไฟล์ในคลัง<select value={shareDocumentId} onChange={e=>setShareDocumentId(e.target.value)}><option value="">เลือกเอกสาร…</option>{documents.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></label>
-                  <div className="archive-share-form-row-v2">
-                    <label>ลิงก์หมดอายุ<select value={shareExpiry} onChange={e=>setShareExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
-                    <label>รหัสผ่าน (ไม่บังคับ)<input type="password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} minLength={8} maxLength={128} placeholder="อย่างน้อย 8 ตัวอักษร"/></label>
+
+            <div className="sh-grid">
+              <div className="sh-card">
+                <h3>สร้างลิงก์ใหม่</h3>
+                <div className="sh-form">
+                  <label className="sh-field">
+                    <span>ไฟล์</span>
+                    <select value={shareDocumentId} onChange={e=>setShareDocumentId(e.target.value)}>
+                      <option value="">เลือกเอกสาร…</option>
+                      {documents.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                    </select>
+                  </label>
+                  <div className="sh-row">
+                    <label className="sh-field">
+                      <span>หมดอายุ</span>
+                      <select value={shareExpiry} onChange={e=>setShareExpiry(e.target.value)}>
+                        <option value="1">1 ชั่วโมง</option>
+                        <option value="24">24 ชั่วโมง</option>
+                        <option value="72">3 วัน</option>
+                        <option value="168">7 วัน</option>
+                        <option value="720">30 วัน</option>
+                      </select>
+                    </label>
+                    <label className="sh-field">
+                      <span>รหัสผ่าน (ไม่บังคับ)</span>
+                      <input type="password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} minLength={8} maxLength={128} placeholder="อย่างน้อย 8 ตัวอักษร" />
+                    </label>
                   </div>
-                  <label className="archive-share-check-v3"><input type="checkbox" checked={shareAllowDownload} onChange={e=>setShareAllowDownload(e.target.checked)}/> อนุญาตให้ดาวน์โหลดไฟล์ต้นฉบับ</label>
+                  <label className="sh-check">
+                    <input type="checkbox" checked={shareAllowDownload} onChange={e=>setShareAllowDownload(e.target.checked)} />
+                    <span>อนุญาตให้ดาวน์โหลดไฟล์ต้นฉบับ</span>
+                  </label>
                 </div>
-                <div className="archive-share-create-footer-v2"><span>ลิงก์จะเปิดดูตัวอย่างได้ตามชนิดไฟล์</span><button className="papra-button papra-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":<><ArchiveIcon name="plus" size={15}/> สร้างลิงก์แชร์</>}</button></div>
-                {createdShare&&<div className="archive-share-created-v2" role="status"><div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์แชร์สำเร็จ</strong><small>คัดลอกเก็บไว้ก่อนปิดหน้านี้</small></div></div><div className="archive-share-copy-v2"><input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์"/><button type="button" onClick={()=>void copyShareLink(createdShare.url)}><ArchiveIcon name="copy" size={14} /> คัดลอกลิงก์</button></div></div>}
-              </article>
-              <article className="archive-share-list-card-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">LINK MANAGEMENT</span><h3>ลิงก์แชร์ของคุณ</h3><p>สถิติการเปิดหน้า ดูตัวอย่าง และดาวน์โหลด แยกตามลิงก์</p></div><span className="archive-share-total-v2">{shares.length}</span></div>
-                <div className="archive-share-summary-v2"><span><i className="is-open"/>เปิดใช้งาน <strong>{activeShareCount}</strong></span><span><i className="is-total"/>ทั้งหมด <strong>{shares.length}</strong></span></div>
-                {!loaded?<div className="archive-share-empty-v2"><strong>กำลังโหลดลิงก์…</strong></div>:shares.length? <div className="archive-share-list-v2">
+                <div className="sh-foot">
+                  <span className="sh-muted">ผู้รับเปิดดูตัวอย่างได้ตามชนิดไฟล์</span>
+                  <button className="sh-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":"สร้างลิงก์"}</button>
+                </div>
+                {createdShare && <div className="sh-created" role="status">
+                  <strong>สร้างลิงก์สำเร็จ</strong>
+                  <div className="sh-copy">
+                    <input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์" />
+                    <button type="button" className="sh-btn" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอก</button>
+                  </div>
+                </div>}
+              </div>
+
+              <div className="sh-card">
+                <div className="sh-list-head">
+                  <h3>ลิงก์ของคุณ</h3>
+                  <span className="sh-muted">เปิดใช้งาน {activeShareCount} · ทั้งหมด {shares.length}</span>
+                </div>
+                {!loaded ? <p className="sh-muted">กำลังโหลดลิงก์…</p> : shares.length ? <ul className="sh-list">
                   {shares.map(item=>{
                     const expired=new Date(item.expires_at).getTime()<=Date.now();
                     const paused=!!item.revoked_at;
                     const active=!paused&&!expired;
-                    return <article className="archive-share-item-v2" key={item.id}>
-                      <div className="archive-share-item-top-v2"><span className="archive-share-item-icon-v2"><ArchiveIcon name="share" size={16} /></span><span className={"archive-share-status-v2 is-"+(active?"open":expired?"expired":"closed")}>{active?"เปิดใช้งาน":expired?"หมดอายุ":"ปิดชั่วคราว"}</span></div>
-                      <strong className="archive-share-item-title-v2">{item.document_name}</strong>
-                      <div className="archive-share-metrics-v3">
-                        <div><strong>{Number(item.page_view_count||0).toLocaleString("th-TH")}</strong><span>เข้าหน้าลิงก์</span></div>
-                        <div><strong>{Number(item.preview_count||0).toLocaleString("th-TH")}</strong><span>เปิดดู/พรีวิว</span></div>
-                        <div><strong>{Number(item.download_count||0).toLocaleString("th-TH")}</strong><span>ดาวน์โหลด</span></div>
+                    const status = active ? "เปิดใช้งาน" : expired ? "หมดอายุ" : "ปิดชั่วคราว";
+                    return <li className="sh-item" key={item.id}>
+                      <div className="sh-item-top">
+                        <strong>{item.document_name}</strong>
+                        <span className={"sh-badge is-"+(active?"open":expired?"expired":"closed")}>{status}</span>
                       </div>
-                      <div className="archive-share-item-meta-v2"><span>หมดอายุ<b>{dateTimeLabel(item.expires_at)}</b></span><span>เข้าถึงล่าสุด<b>{item.last_accessed_at?dateTimeLabel(item.last_accessed_at):"ยังไม่มี"}</b></span><span>รหัสผ่าน<b>{item.password_protected?"ตั้งไว้":"ไม่มี"}</b></span><span>ดาวน์โหลด<b>{item.allow_download?"อนุญาต":"ไม่อนุญาต"}</b></span></div>
-                      {item.share_url ? <div className="archive-share-copy-v2 archive-share-saved-url-v3"><input readOnly value={item.share_url} onFocus={e=>e.currentTarget.select()} aria-label={"URL ของ "+item.document_name}/><button type="button" onClick={()=>void copyShareLink(item.share_url!)}>คัดลอก URL</button><button type="button" onClick={()=>window.open(item.share_url!,"_blank","noopener,noreferrer")}>เปิดลิงก์</button></div> : <p className="archive-share-legacy-note-v3">ลิงก์นี้สร้างก่อนระบบบันทึก URL แบบเข้ารหัส จึงเรียก URL เดิมคืนไม่ได้ หากยังมี URL ที่คัดลอกไว้ ให้ใช้ลิงก์เดิมต่อไป</p>}
-                      <div className="archive-link-actions-v3">
-                        <button className={"archive-share-toggle-v2 "+(active?"":"is-reopen")} type="button" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
-                        <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุตามเวลาที่เลือก</button>
-                        <button className="archive-share-toggle-v2 is-reopen" type="button" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
-                        {createdShare?.id===item.id&&<button className="archive-share-toggle-v2 is-reopen" type="button" onClick={()=>void copyShareLink(createdShare.url)}><ArchiveIcon name="copy" size={14} /> คัดลอกลิงก์</button>}
-                        <button className="archive-share-toggle-v2 is-danger" type="button" disabled={busy} onClick={()=>void deleteShare(item)}>ลบลิงก์ถาวร</button>
+                      <div className="sh-metrics">
+                        <span><b>{Number(item.page_view_count||0).toLocaleString("th-TH")}</b> เข้าชม</span>
+                        <span><b>{Number(item.preview_count||0).toLocaleString("th-TH")}</b> เปิดดู</span>
+                        <span><b>{Number(item.download_count||0).toLocaleString("th-TH")}</b> ดาวน์โหลด</span>
                       </div>
-                    </article>;
+                      <div className="sh-meta">
+                        <span>หมดอายุ {dateTimeLabel(item.expires_at)}</span>
+                        <span>เข้าถึงล่าสุด {item.last_accessed_at ? dateTimeLabel(item.last_accessed_at) : "ยังไม่มี"}</span>
+                        <span>รหัสผ่าน {item.password_protected ? "ตั้งไว้" : "ไม่มี"}</span>
+                        <span>ดาวน์โหลด {item.allow_download ? "อนุญาต" : "ไม่อนุญาต"}</span>
+                      </div>
+                      {item.share_url
+                        ? <div className="sh-copy">
+                            <input readOnly value={item.share_url} onFocus={e=>e.currentTarget.select()} aria-label={"URL ของ "+item.document_name} />
+                            <button type="button" className="sh-btn" onClick={()=>void copyShareLink(item.share_url!)}>คัดลอก</button>
+                            <button type="button" className="sh-btn" onClick={()=>window.open(item.share_url!,"_blank","noopener,noreferrer")}>เปิด</button>
+                          </div>
+                        : <p className="sh-muted">ลิงก์นี้สร้างก่อนระบบเก็บ URL จึงคัดลอกไม่ได้</p>}
+                      <div className="sh-actions">
+                        <button type="button" className="sh-btn" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
+                        <button type="button" className="sh-btn" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุ</button>
+                        <button type="button" className="sh-btn" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
+                        <button type="button" className="sh-btn is-danger" disabled={busy} onClick={()=>void deleteShare(item)}>ลบถาวร</button>
+                      </div>
+                    </li>;
                   })}
-                </div>:<div className="archive-share-empty-v2"><span><ArchiveIcon name="share" size={20} /></span><strong>ยังไม่มีลิงก์แชร์</strong><p>เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p></div>}
-              </article>
+                </ul> : <p className="sh-muted">ยังไม่มีลิงก์ เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p>}
+              </div>
             </div>
           </section>
         )}
