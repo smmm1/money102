@@ -64,7 +64,7 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
     {open && <section role="dialog" aria-label="AI ผู้ช่วยเอกสาร" className="backupmilky-ai-popup">
       <header className="backupmilky-ai-popup-header">
         <div className="backupmilky-ai-popup-brand"><span className="backupmilky-ai-popup-mark"><ArchiveIcon name="sparkles" size={18} /></span><span><strong>AI ผู้ช่วยเอกสาร</strong><small>ค้นหาจากคลังส่วนตัวของคุณ</small></span></div>
-        <div className="backupmilky-ai-popup-actions"><a href="/assistant" title="เปิดผู้ช่วยเต็มหน้า" aria-label="เปิดผู้ช่วยเต็มหน้า"><ArchiveIcon name="arrow-up-right" size={16} /></a><button type="button" onClick={() => setOpen(false)} aria-label="ปิดแชต"><ArchiveIcon name="close" size={16} /></button></div>
+        <div className="backupmilky-ai-popup-actions"><a href="/?page=assistant" title="เปิดผู้ช่วยเต็มหน้า" aria-label="เปิดผู้ช่วยเต็มหน้า"><ArchiveIcon name="arrow-up-right" size={16} /></a><button type="button" onClick={() => setOpen(false)} aria-label="ปิดแชต"><ArchiveIcon name="close" size={16} /></button></div>
       </header>
       <div className="backupmilky-ai-mode" role="group" aria-label="โหมด AI">
         <button type="button" className={mode === "chat" ? "is-active" : ""} onClick={() => { setMode("chat"); setError(""); }}>คุยทั่วไป</button>
@@ -73,7 +73,7 @@ export default function ArchiveAssistantPopup({ documents, onOpenDocument }: { d
       <div className="backupmilky-ai-popup-messages" aria-live="polite">
         {messages.map((message, index) => <article key={index} className={"backupmilky-ai-message " + (message.role === "user" ? "is-user" : "is-assistant")}>
           <p>{message.text}</p>
-          {message.error && message.text.includes("จัดทำดัชนี") && <a className="backupmilky-ai-full-link" href="/assistant">เปิดผู้ช่วยเต็มหน้าเพื่อเตรียมเอกสาร <ArchiveIcon name="arrow-up-right" size={13} /></a>}
+          {message.error && message.text.includes("จัดทำดัชนี") && <a className="backupmilky-ai-full-link" href="/?page=assistant">เปิดผู้ช่วยเต็มหน้าเพื่อเตรียมเอกสาร <ArchiveIcon name="arrow-up-right" size={13} /></a>}
           {message.matches?.length ? <div className="backupmilky-ai-matches">{message.matches.map((match, matchIndex) => <button type="button" key={match.documentId + "-" + matchIndex} onClick={() => { onOpenDocument(match.documentId); setOpen(false); }}><strong>{docName(match.documentId)}</strong><span>{match.page ? "หน้า " + match.page : match.location || "พบข้อมูลที่เกี่ยวข้อง"} · {Math.round(match.confidence * 100)}%</span>{match.quote && <small>“{match.quote}”</small>}</button>)}</div> : null}
         </article>)}
         {busy && <div className="backupmilky-ai-typing"><i/><i/><i/> กำลังค้นเอกสาร…</div>}
