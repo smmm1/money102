@@ -4557,3 +4557,6 @@ button.v2-storage:hover { background: #f4f5f7; }
   .ps-wrap { padding: 20px 14px 40px; }
   .v2-modal.pvx { padding: 0; }
 }
+
+/* Admin tables scroll sideways on small screens instead of breaking the page */
+.bm-admin table, .adm table { display: block; max-width: 100%; overflow-x: auto; }
