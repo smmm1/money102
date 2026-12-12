@@ -408,7 +408,6 @@ export default function ArchiveIntelligence() {
             <div className="ai2-panel-head">
               <div>
                 <h2>กิจกรรม</h2>
-                <p>บันทึกการใช้งานจริงในคลัง ค้นหาและดูรายละเอียดย้อนหลังได้</p>
               </div>
               <div className="ai2-kpi">
                 <span>กิจกรรมวันนี้</span>
@@ -494,7 +493,6 @@ export default function ArchiveIntelligence() {
             <div className="ai2-panel-head">
               <div>
                 <h2>รับไฟล์จากภายนอก</h2>
-                <p>สร้างลิงก์ให้คนนอกส่งไฟล์เข้าคลังได้โดยไม่ต้องมีบัญชี ผู้ส่งเห็นเฉพาะหน้าส่งไฟล์</p>
               </div>
               <div className="ai2-kpi">
                 <span>คำขอที่เปิดรับอยู่</span>
@@ -598,7 +596,6 @@ export default function ArchiveIntelligence() {
             <div className="ai2-panel-head">
               <div>
                 <h2>แชร์ไฟล์</h2>
-                <p>สร้างลิงก์จากไฟล์ในคลัง แล้วปรับสิทธิ์หรือวันหมดอายุได้ตลอด</p>
               </div>
               <div className="ai2-kpi">
                 <span>ลิงก์ที่เปิดใช้งาน</span>
