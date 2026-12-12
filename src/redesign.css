@@ -1229,3 +1229,86 @@
 .papra-gallery-thumb-preview .document-image-preview{height:48px;max-height:48px}
 }
 .papra-public-page .preview-placeholder { background:var(--panel); border-color:var(--line); }
+
+/* ===== Account, backoffice and chart components (moved from legacy CSS; same rules) ===== */
+.papra-account-menu { position:absolute; right:0; top:44px; z-index:30; width:230px; padding:10px; display:grid; gap:4px; border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:0 12px 35px #0002; }
+.papra-account-menu strong { overflow:hidden; padding:7px; font-size:11px; text-overflow:ellipsis; }
+.papra-account-menu button { padding:8px; border:0; border-radius:6px; background:transparent; text-align:left; font-size:12px; }
+.papra-account-menu button:hover { background:var(--hover); }
+.modal-backdrop.account-backdrop { position:fixed; inset:0; z-index:70; display:grid; place-items:center; padding:18px; background:#0006; }
+.account-panel { width:min(560px,100%); max-height:90dvh; display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); box-shadow:0 20px 60px #0002; }
+.account-panel-head { display:flex; justify-content:space-between; align-items:flex-start; padding:17px 19px; border-bottom:1px solid var(--line); }
+.account-panel-head h2 { margin:2px 0 0; font-size:16px; }
+.account-eyebrow { color:var(--mute); font-size:9px; letter-spacing:1px; }
+.account-panel-head button { width:30px; height:30px; border:0; border-radius:6px; background:var(--hover); font-size:19px; }
+.account-identity { display:flex; align-items:center; gap:11px; padding:15px 19px; border-bottom:1px solid var(--line); }
+.account-avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:var(--hover); font-weight:700; }
+.account-identity strong,.account-identity small { display:block; }
+.account-identity strong { font-size:12px; }
+.account-identity small { color:var(--mute); font-size:10px; }
+.account-log-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 19px 8px; }
+.account-log-heading strong { font-size:12px; }
+.account-log-heading p { margin:3px 0 0; color:var(--mute); font-size:10px; }
+.account-log-heading>span { color:var(--mute); font-size:10px; }
+.account-empty { padding:22px; color:var(--mute); font-size:11px; text-align:center; }
+.account-error { color:#b42318; }
+.account-log-list { min-height:0; overflow:auto; padding:0 19px; }
+.account-log-item { display:flex; gap:10px; padding:11px 0; border-bottom:1px solid var(--line); }
+.account-log-icon { width:28px; height:28px; flex:0 0 28px; display:grid; place-items:center; border-radius:7px; background:var(--hover); }
+.account-log-main strong,.account-log-main small { display:block; }
+.account-log-main strong { font-size:11px; }
+.account-log-main small { margin-top:3px; color:var(--mute); font-size:9px; }
+.account-privacy { margin:0; padding:10px 19px; color:var(--mute); font-size:9px; }
+.account-panel-foot { display:flex; justify-content:flex-end; gap:7px; padding:12px 19px; border-top:1px solid var(--line); }
+.account-panel-foot .filter-button,.account-panel-foot .primary-button { min-height:34px; padding:0 12px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--ink); font-size:11px; }
+.account-panel-foot .primary-button { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.papra-account-menu-link{display:flex;align-items:center;justify-content:space-between;padding:8px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;text-decoration:none;font-size:12px;cursor:pointer}
+.papra-account-menu-link:hover{background:var(--hover)}
+.archive-activity-trend-v3{padding:18px;border:1px solid var(--archive-line);border-radius:12px;background:var(--archive-panel)}
+.archive-activity-trend-head-v3{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.archive-activity-trend-head-v3 h3{margin:4px 0;font-size:16px}
+.archive-activity-trend-head-v3 p{margin:0;color:var(--archive-muted);font-size:11px}
+.archive-activity-peak-v3{display:grid;gap:3px;text-align:right}
+.archive-activity-peak-v3 strong{font-size:24px;color:#405b45;font-variant-numeric:tabular-nums}
+.archive-activity-peak-v3 span{font-size:9px;color:var(--archive-muted)}
+.archive-activity-chart-scroll-v3{width:100%;overflow-x:auto;margin-top:12px}
+.archive-activity-chart-v3{display:block;width:100%;min-width:760px;height:auto;overflow:visible}
+.archive-chart-grid-v3{stroke:#e8ede7;stroke-width:1;stroke-dasharray:3 5}
+.archive-chart-line-v3{stroke:#62836a;fill:none}
+.archive-chart-point-v3{fill:#62836a;stroke:white;stroke-width:1.5}
+.archive-chart-label-v3{fill:#89948a;font-size:10px}
+.archive-activity-trend-foot-v3{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:var(--archive-muted);font-size:9px}
+@media(max-width:480px) {
+.archive-activity-trend-v3{padding:12px}
+.archive-activity-trend-foot-v3{flex-direction:column}
+}
+.backupmilky-ai-popup-mark,
+.backupmilky-ai-popup-actions a,
+.backupmilky-ai-popup-actions button,
+.backupmilky-ai-popup-form button,
+.backupmilky-ai-fab > span,
+.account-panel-head > button,
+.account-log-icon,
+.bm-metric-icon,
+.bm-error-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.backupmilky-ai-popup-actions .archive-icon,
+.backupmilky-ai-popup-form .archive-icon { width: 16px; height: 16px; }
+.account-panel-head > button .archive-icon { width: 17px; height: 17px; }
+.account-log-icon .archive-icon { width: 16px; height: 16px; }
+.bm-error-icon .archive-icon { width: 17px; height: 17px; }
+.papra-app .papra-modal,
+.papra-app .papra-preview-modal,
+.papra-app .account-panel { background:var(--panel); color:var(--ink); border-color:var(--line); }
+.archive-tools-v2 .archive-activity-bar-v3,
+.archive-tools-v2 .archive-activity-chart-v3 [style*="background"] { accent-color:var(--accent); }
+.admin-console .bm-admin {
+  --bm-orange:var(--accent);
+  --bm-green:var(--accent);
+  --bm-green-soft:var(--accent-soft);
+}
+.admin-console .bm-progress span,
+.admin-console .bm-track span { background:var(--accent); }
