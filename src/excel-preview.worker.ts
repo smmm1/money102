@@ -38,9 +38,7 @@ self.onmessage = async (event: MessageEvent<IncomingMessage>) => {
       (_, index) => {
         const number = message.startRow + index;
         const row = worksheet.findRow(number);
-        const cells = Array.from({ length: worksheet.columnCount }, (_, columnIndex) =>
-          cellView(row?.getCell(columnIndex + 1)),
-        );
+        const cells = mergedRowCells(row, worksheet.columnCount);
         const height = row?.height ? Math.round(row.height * 1.33) : undefined;
         return height ? { number, cells, h: height } : { number, cells };
       },
@@ -85,6 +83,8 @@ export type CellView = {
   w?: 1;
   fs?: number;
   bd?: 1;
+  span?: number;
+  skip?: 1;
 };
 
 // Office default theme colours, indexed the way Excel stores theme references.
@@ -140,4 +140,30 @@ function cellView(cell: unknown): CellView {
   if (typeof font.size === "number") view.fs = font.size;
   if (border && Object.values(border).some((side) => side?.style)) view.bd = 1;
   return view;
+}
+
+// Merged ranges: the top-left cell spans its columns; covered cells are skipped.
+function mergedRowCells(row: { getCell: (column: number) => unknown } | undefined, columnCount: number): CellView[] {
+  const views: CellView[] = [];
+  for (let column = 1; column <= columnCount; column++) {
+    const cell = row?.getCell(column) as
+      | { isMerged?: boolean; master?: { address?: string }; address?: string; value?: unknown; text?: string; style?: Record<string, unknown> }
+      | undefined;
+    if (cell?.isMerged && cell.master && cell.master.address !== cell.address) {
+      views.push({ t: "", skip: 1 });
+      continue;
+    }
+    const view = cellView(cell);
+    if (cell?.isMerged && cell.master?.address === cell.address) {
+      let span = 1;
+      while (column + span <= columnCount) {
+        const next = row?.getCell(column + span) as { isMerged?: boolean; master?: { address?: string } } | undefined;
+        if (!next?.isMerged || next.master?.address !== cell.address) break;
+        span++;
+      }
+      if (span > 1) view.span = span;
+    }
+    views.push(view);
+  }
+  return views;
 }
