@@ -4441,3 +4441,20 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 .v2 .pvx-btn, .v2-modal .pvx-btn { background: #16202c; border-color: #16202c; color: #fff; }
 .v2 .pvx-btn:hover, .v2-modal .pvx-btn:hover { background: #26364a; color: #fff; }
 .v2 .pvx-btn svg, .v2-modal .pvx-btn svg { flex: none; color: #fff; }
+
+/* ===== Storage: clickable sidebar summary and storage page ===== */
+button.v2-storage { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 8px; padding: 6px 4px; }
+button.v2-storage:hover { background: #f4f5f7; }
+.v2-storage-page { display: grid; gap: 18px; max-width: 720px; }
+.v2-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.v2-stat { display: grid; gap: 4px; padding: 14px; border: 1px solid #e2e5ea; border-radius: 12px; background: #fff; }
+.v2-stat span { font-size: 12.5px; color: #8a94a3; }
+.v2-stat strong { font-size: 18px; font-weight: 600; color: #16202c; font-variant-numeric: tabular-nums; }
+.v2-meter-lg { height: 8px; }
+.v2-stor-sec { display: grid; gap: 10px; padding: 16px; border: 1px solid #e2e5ea; border-radius: 12px; background: #fff; }
+.v2-stor-sec h3 { margin: 0; font-size: 14px; font-weight: 600; color: #16202c; }
+.v2-stor-sec dl { margin: 0; display: grid; gap: 8px; }
+.v2-stor-sec dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+.v2-stor-sec dt { color: #5b6675; }
+.v2-stor-sec dd { margin: 0; color: #16202c; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .v2-stat-grid { grid-template-columns: 1fr; } }
