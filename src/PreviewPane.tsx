@@ -112,7 +112,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
   }, [doc.id, doc.updatedAt, ext]);
 
   if (error) return <div className="pv-message"><strong>เปิดตัวอย่างไม่ได้</strong><p>{error}</p></div>;
-  if (loading && !url) return <div className="pv-message">กำลังโหลด…</div>;
+  if (loading && !url) return <div className="pvx-loading" aria-busy="true" aria-label="กำลังโหลดตัวอย่าง"><span /><span /><span /></div>;
 
   if (ext === "pdf" && url) {
     const stream = api.openContentStream(doc.id);
@@ -141,7 +141,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
     return <MediaPreview src={url} mimeType={doc.mimeType || (AUDIO.includes(ext) ? "audio/" + ext : "video/" + ext)} name={doc.name} />;
   }
   return (
-    <div className="pv-info">
+    <div className="pvx-binary">
       <strong>ไฟล์ไบนารี</strong>
       <dl>
         <dt>นามสกุล</dt><dd>{ext ? "." + ext : "ไม่มี"}</dd>
