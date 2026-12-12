@@ -201,6 +201,15 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       </div>
     </aside>
   );
+  const tabBar = (
+    <nav className="v2-tabbar" aria-label="เมนูมือถือ">
+      <button type="button" className={view === "all" && !kind ? "is-active" : ""} aria-current={view === "all" && !kind ? "page" : undefined} onClick={() => go("all")}><Icon name="all" size={18} /><span>ไฟล์</span></button>
+      <button type="button" className={view === "recent" ? "is-active" : ""} aria-current={view === "recent" ? "page" : undefined} onClick={() => go("recent")}><Icon name="recent" size={18} /><span>ล่าสุด</span></button>
+      <button type="button" className={view === "folders" || view === "folder" ? "is-active" : ""} aria-current={view === "folders" || view === "folder" ? "page" : undefined} onClick={() => go("folders")}><Icon name="folder" size={18} /><span>โฟลเดอร์</span></button>
+      <button type="button" className={view === "assistant" ? "is-active" : ""} aria-current={view === "assistant" ? "page" : undefined} onClick={() => go("assistant")}><Icon name="sparkles" size={18} /><span>ผู้ช่วย</span></button>
+      <button type="button" className={view === "intelligence" ? "is-active" : ""} aria-current={view === "intelligence" ? "page" : undefined} onClick={() => go("intelligence")}><Icon name="tools" size={18} /><span>เครื่องมือ</span></button>
+    </nav>
+  );
   if (view === "assistant" || view === "intelligence") {
     return (
       <div className="v2 is-tool">
@@ -215,6 +224,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {view === "assistant" ? <ArchiveAI /> : <ArchiveIntelligence />}
           </Suspense>
         </main>
+        {tabBar}
       </div>
     );
   }
@@ -450,6 +460,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </form>
         </div>
       )}
+      {tabBar}
     </div>
   );
 }
