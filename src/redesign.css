@@ -1158,3 +1158,24 @@
 .bm-admin .bm-search, .bm-admin .bm-select { border-radius: 10px; padding: 9px 12px; }
 .bm-admin .bm-button { border-radius: 10px; font-size: 13px; }
 .bm-admin .bm-insight { padding: 12px 0; }
+
+/* ===== Route register (owner backoffice): same system ===== */
+.route-inventory { display: grid; gap: 14px; font-size: 13px; color: #16202c; }
+.route-inventory-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.route-inventory-hero h2 { margin: 4px 0 2px; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.route-inventory-hero p { margin: 0; color: #5b6675; font-size: 13px; }
+.route-inventory-kicker { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #5b6675; }
+.route-inventory-notice { background: #fbf6ea; border: 1px solid #ecdcae; border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; font-size: 13px; color: #5b4a1f; }
+.route-inventory-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.route-inventory-switch { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; }
+.route-inventory-switch button { border: 0; background: transparent; color: #5b6675; padding: 8px 14px; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+.route-inventory-switch button.is-active { background: #dcefee; color: #0f6b6b; }
+.route-inventory-list { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; overflow: hidden; }
+.route-inventory-row { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 12px; padding: 14px 16px; border-top: 1px solid #eceef2; }
+.route-inventory-row:first-child { border-top: 0; }
+.route-inventory-index { color: #8a94a3; font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.route-inventory-body { display: grid; gap: 4px; min-width: 0; }
+.route-inventory-title { font-weight: 600; font-size: 14px; color: #16202c; }
+.route-inventory-footer { color: #5b6675; font-size: 12px; padding: 4px 2px; }
+.route-inventory input, .route-inventory select { border: 1px solid #d6dbe2; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13px; background: #fff; color: #16202c; }
+@media (max-width: 640px) { .route-inventory-row { grid-template-columns: 1fr; } .route-inventory-index { display: none; } }
