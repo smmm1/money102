@@ -8,16 +8,23 @@ import type { DocumentRecord } from "./lib/document-api";
 const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));
 
-const IMAGE = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif", "heic", "heif"];
+const IMAGE = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif", "heic", "heif", "tif", "tiff", "ico"];
 const SHEET = ["xlsx", "xlsm", "xls", "xlsb", "ods"];
-const TEXT = ["txt", "md", "markdown", "json", "log", "yaml", "yml", "ini", "conf", "env", "sql", "xml", "html", "htm", "css", "js", "jsx", "ts", "tsx", "py", "sh", "toml"];
+const TEXT = ["txt", "md", "markdown", "json", "log", "yaml", "yml", "ini", "conf", "env", "sql", "xml", "html", "htm", "css", "js", "jsx", "ts", "tsx", "py", "sh", "toml", "properties", "gitignore", "dockerfile", "makefile", "rb", "go", "rs", "java", "kt", "swift", "c", "h", "cpp", "hpp", "cs", "php", "vue", "svelte", "scss", "less", "lock", "rtf"];
 const CSV = ["csv", "tsv"];
-const AUDIO = ["mp3", "wav", "ogg", "m4a", "aac", "flac", "opus"];
-const VIDEO = ["mp4", "webm", "mov", "m4v", "ogv"];
+const AUDIO = ["mp3", "wav", "ogg", "m4a", "aac", "flac", "opus", "wma", "amr"];
+const VIDEO = ["mp4", "webm", "mov", "m4v", "ogv", "mkv", "avi", "3gp"];
+const TEXT_EXT_EXTRA = ["rtf", "properties", "gitignore", "dockerfile", "makefile", "rb", "go", "rs", "java", "kt", "swift", "c", "h", "cpp", "hpp", "cs", "php", "vue", "svelte", "scss", "less", "lock"];
 
 export function canPreview(name: string): boolean {
   const ext = fileExtension(name);
-  return [...IMAGE, ...SHEET, ...TEXT, ...CSV, ...AUDIO, ...VIDEO, "pdf", "docx"].includes(ext);
+  return true;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + " MB";
+  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return bytes + " B";
 }
 
 export function downloadBlob(blob: Blob, name: string) {
@@ -72,6 +79,16 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
           const { default: mammoth } = await import("mammoth");
           const result = await mammoth.convertToHtml({ arrayBuffer: await data.arrayBuffer() });
           if (!cancelled) setHtml(DOMPurify.sanitize(result.value));
+        } else if (!IMAGE.includes(ext) && !SHEET.includes(ext) && !AUDIO.includes(ext) && !VIDEO.includes(ext) && ext !== "pdf") {
+          const head = new Uint8Array(await data.slice(0, 4096).arrayBuffer());
+          const binary = head.some((byte) => byte === 0);
+          if (!binary || TEXT.includes(ext) || CSV.includes(ext)) {
+            let content = await readTextBlob(data);
+            if (ext === "json") {
+              try { content = JSON.stringify(JSON.parse(content), null, 2); } catch { /* keep original */ }
+            }
+            if (!cancelled) setText(binary ? null : content);
+          }
         } else if (TEXT.includes(ext) || CSV.includes(ext)) {
           let content = await readTextBlob(data);
           if (ext === "json") {
@@ -117,13 +134,22 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
   if (TEXT.includes(ext) && text !== null) {
     return <TextPreview name={doc.name} text={text} rows={[]} />;
   }
+  if (!TEXT.includes(ext) && !CSV.includes(ext) && text !== null) {
+    return <TextPreview name={doc.name} text={text} rows={[]} />;
+  }
   if ((AUDIO.includes(ext) || VIDEO.includes(ext)) && url) {
     return <MediaPreview src={url} mimeType={doc.mimeType || (AUDIO.includes(ext) ? "audio/" + ext : "video/" + ext)} name={doc.name} />;
   }
   return (
-    <div className="pv-message">
-      <strong>ยังไม่รองรับพรีวิวไฟล์ประเภทนี้</strong>
-      <p>ดาวน์โหลดแล้วเปิดด้วยโปรแกรมบนเครื่องของคุณ</p>
+    <div className="pv-info">
+      <strong>ไฟล์ไบนารี</strong>
+      <dl>
+        <dt>นามสกุล</dt><dd>{ext ? "." + ext : "ไม่มี"}</dd>
+        <dt>ประเภท</dt><dd>{doc.mimeType || "ไม่ทราบ"}</dd>
+        <dt>ขนาด</dt><dd>{formatBytes(doc.size)}</dd>
+        <dt>SHA-256</dt><dd className="pv-hash">{doc.sha256}</dd>
+      </dl>
+      <p>พรีวิวไฟล์ประเภทนี้ในเบราว์เซอร์ไม่ได้ ดาวน์โหลดแล้วเปิดด้วยโปรแกรมที่เหมาะสมบนเครื่องของคุณ</p>
     </div>
   );
 }
