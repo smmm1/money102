@@ -11,7 +11,7 @@ import BrandMark from "./BrandMark";
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
-type View = "all" | "recent" | "starred" | "trash" | "folder" | "folders" | "assistant" | "intelligence";
+type View = "all" | "recent" | "starred" | "trash" | "folder" | "folders" | "storage" | "assistant" | "intelligence";
 const FOLDER_COLORS = ["#0f6b6b", "#2f6fb0", "#7a5bb5", "#c2662d", "#b5485b", "#5b6675"];
 type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
 
@@ -59,7 +59,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   const count = (fn: (d: DocumentRecord) => boolean) => docs.active.filter(fn).length;
-  const heading = view === "folders" ? "โฟลเดอร์" : view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
+  const heading = view === "storage" ? "พื้นที่จัดเก็บ" : view === "folders" ? "โฟลเดอร์" : view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
 
   function go(next: View, extra?: { folder?: string | null; kind?: Kind | null }) {
     setView(next);
@@ -190,11 +190,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         {docs.folders.length === 0 && <div className="v2-muted v2-pad">ยังไม่มีโฟลเดอร์</div>}
         {docs.folders.map((f) => navBtn(view === "folder" && folderId === f.id, () => go("folder", { folder: f.id }), "folder", f.name, f.fileCount, undefined, f.id))}
       </div>
-      <div className="v2-storage">
+      <button type="button" className="v2-storage" onClick={() => go("storage")} aria-label="ดูรายละเอียดพื้นที่จัดเก็บ">
         <div className="v2-muted">พื้นที่ที่ใช้</div>
         <div className="v2-meter"><span style={{ width: Math.min(100, docs.storageUsage?.freeUsagePercent ?? 0) + "%" }} /></div>
         <div className="v2-muted">{docs.storageUsage ? formatDocumentSize(docs.storageUsage.usedBytes) + " จาก " + formatDocumentSize(docs.storageUsage.freeLimitBytes) : docs.storageError ?? "กำลังโหลด…"}</div>
-      </div>
+      </button>
       <div className="v2-side-foot">
         <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
         {accountOpen && navBtn(false, onLogout, "logout", "ออกจากระบบ")}
@@ -246,14 +246,46 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <div className="v2-head">
           <div>
             <h1>{heading}</h1>
-            <p>{docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : `${list.length} รายการ`}</p>
+            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : `${list.length} รายการ`}</p>
           </div>
         </div>
 
         {notice && <div className="v2-notice" role="status" onClick={() => setNotice(null)}>{notice}</div>}
         {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
 
-        {view === "folders" ? (
+        {view === "storage" ? (
+          <div className="v2-storage-page">
+            {docs.storageUsage ? (() => {
+              const u = docs.storageUsage;
+              const sum = (xs: DocumentRecord[]) => xs.reduce((n, d) => n + d.size, 0);
+              return (
+                <>
+                  <div className="v2-stat-grid">
+                    <div className="v2-stat"><span>ใช้ไปแล้ว</span><strong>{formatDocumentSize(u.usedBytes)}</strong></div>
+                    <div className="v2-stat"><span>เหลือ</span><strong>{formatDocumentSize(u.freeRemainingBytes)}</strong></div>
+                    <div className="v2-stat"><span>เพดานอ้างอิง</span><strong>{formatDocumentSize(u.freeLimitBytes)}</strong></div>
+                  </div>
+                  <div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div>
+                  <section className="v2-stor-sec">
+                    <h3>Backblaze B2</h3>
+                    <dl>
+                      <div><dt>พื้นที่ที่ใช้</dt><dd>{formatDocumentSize(u.usedBytes)}</dd></div>
+                      <div><dt>เวอร์ชันของไฟล์</dt><dd>{u.fileVersions.toLocaleString("th-TH")}</dd></div>
+                      {u.overFreeBytes > 0 && <div><dt>เกินเพดานอ้างอิง</dt><dd>{formatDocumentSize(u.overFreeBytes)}</dd></div>}
+                    </dl>
+                  </section>
+                  <section className="v2-stor-sec">
+                    <h3>Cloudflare D1 · ทะเบียนไฟล์</h3>
+                    <dl>
+                      <div><dt>ไฟล์ที่ใช้งาน</dt><dd>{docs.active.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(sum(docs.active))}</dd></div>
+                      <div><dt>ในถังขยะ</dt><dd>{docs.trash.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(sum(docs.trash))}</dd></div>
+                    </dl>
+                  </section>
+                </>
+              );
+            })() : <p className="v2-muted">{docs.storageError ?? "กำลังโหลดข้อมูลพื้นที่…"}</p>}
+          </div>
+        ) : view === "folders" ? (
           <div className="v2-folders">
             <button type="button" className={"v2-fcard v2-fcard-root" + (dropKey === "root" ? " is-drop" : "")} onClick={() => go("all")} onDragOver={dragOver("root")} onDragLeave={() => setDropKey(null)} onDrop={dropMove(null)}>
               <span className="v2-fdot" style={{ background: "#8a94a3" }} />
