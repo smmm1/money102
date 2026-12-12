@@ -4,6 +4,15 @@
  * Palette: ink-blue neutrals with one deep teal accent, used for primary actions and selection.
  */
 
+/* Base element rules (moved unchanged from papra-workspace.css) */
+:root { font-family: "Sarabun", sans-serif; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
+body { font-size: 14px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+
 :root,
 .papra-app,
 .papra-app[data-theme="dark"] {
