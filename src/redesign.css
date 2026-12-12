@@ -973,3 +973,47 @@
   .ai2-intel .archive-activity-detail-body-v3 { padding-left: 10px; }
   .ai2-intel .archive-activity-detail-data-v3 dl > div { grid-template-columns: 1fr; }
 }
+
+/* ===== Intelligence: inbound and share tabs (clean, same system) ===== */
+.ai2-intel .archive-share-page-v2 { display: grid; gap: 14px; }
+.ai2-intel .archive-share-overview-v2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.ai2-intel .archive-share-overview-v2 > article,
+.ai2-intel .archive-share-create-v2,
+.ai2-intel .archive-share-list-card-v2 { background: #fff; border: 1px solid #e2e5ea; border-radius: 14px; padding: 18px; display: grid; gap: 10px; }
+.ai2-intel .archive-share-overview-main-v2 { grid-template-columns: auto minmax(0,1fr); align-items: center; }
+.ai2-intel .archive-share-overview-main-v2 strong { font-size: 15px; font-weight: 650; color: #16202c; }
+.ai2-intel .archive-share-overview-main-v2 p, .ai2-intel .archive-share-overview-v2 p { margin: 0; color: #5b6675; font-size: 13px; }
+.ai2-intel .archive-share-overview-icon-v2 { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #dcefee; color: #0f6b6b; }
+.ai2-intel .archive-share-limit-v2 strong { font-size: 22px; font-weight: 700; color: #16202c; }
+.ai2-intel .archive-share-limit-v2 small { font-size: 13px; color: #5b6675; }
+.ai2-intel .archive-share-workspace-v2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.ai2-intel .archive-share-form-v2 { display: grid; gap: 12px; }
+.ai2-intel .archive-share-form-v2 label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: #5b6675; }
+.ai2-intel .archive-share-form-v2 label span { font-weight: 500; color: #8a94a3; }
+.ai2-intel .archive-share-form-row-v2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ai2-intel .archive-share-toggle-v2 { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #e2e5ea; border-radius: 10px; font-size: 13px; color: #16202c; cursor: pointer; background: #fff; }
+.ai2-intel .archive-share-toggle-v2.is-reopen { border-color: #0f6b6b; color: #0f6b6b; }
+.ai2-intel .archive-share-toggle-v2.is-danger { color: #9b3528; }
+.ai2-intel .archive-share-create-footer-v2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ai2-intel .archive-share-created-v2 { background: #eef7f1; border: 1px solid #c4e3cf; border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
+.ai2-intel .archive-share-created-heading-v2 { font-size: 14px; font-weight: 650; color: #16202c; }
+.ai2-intel .archive-share-saved-url-v3 { font-size: 12px; word-break: break-all; color: #3c4757; }
+.ai2-intel .archive-share-check-v3 { font-size: 12px; color: #5b6675; }
+.ai2-intel .archive-share-list-v2 { display: grid; gap: 2px; }
+.ai2-intel .archive-share-item-v2 { display: grid; gap: 6px; padding: 12px 10px; border-top: 1px solid #eceef2; border-radius: 0; }
+.ai2-intel .archive-share-item-v2:first-child { border-top: 0; }
+.ai2-intel .archive-share-item-top-v2 { display: flex; align-items: center; gap: 10px; }
+.ai2-intel .archive-share-item-icon-v2 { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #f4f5f7; color: #5b6675; }
+.ai2-intel .archive-share-item-title-v2 { font-size: 14px; font-weight: 600; color: #16202c; }
+.ai2-intel .archive-share-item-description-v2, .ai2-intel .archive-share-item-meta-v2, .ai2-intel .archive-share-legacy-note-v3, .ai2-intel .archive-share-empty-v2 { font-size: 12px; color: #5b6675; margin: 0; }
+.ai2-intel .archive-share-copy-v2, .ai2-intel .archive-share-item-v2 > button { font-size: 12px; }
+.ai2-intel .archive-share-metrics-v3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.ai2-intel .archive-share-metrics-v3 > * { background: #f4f5f7; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #5b6675; }
+.ai2-intel .archive-share-summary-v2, .ai2-intel .archive-share-total-v2 { font-size: 13px; color: #5b6675; }
+.ai2-intel .archive-share-total-v2 strong { color: #16202c; font-weight: 700; }
+.ai2-intel .archive-share-empty-v2 { text-align: center; padding: 24px 12px; }
+.ai2-intel .archive-share-created-v2 .archive-share-copy-v2 { justify-self: start; }
+@media (max-width: 640px) {
+  .ai2-intel .archive-share-workspace-v2 { grid-template-columns: 1fr; }
+  .ai2-intel .archive-share-form-row-v2 { grid-template-columns: 1fr; }
+}
