@@ -4506,3 +4506,6 @@ button.v2-storage:hover { background: #f4f5f7; }
   .login-hero { display: none; }
 }
 .login { width: 100%; place-items: stretch; margin: 0; }
+/* Image pan: grab cursor when zoomed in */
+.pvz-stage.can-pan { cursor: grab; }
+.pvz-stage.can-pan.is-panning { cursor: grabbing; user-select: none; }

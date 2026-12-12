@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import ImagePreview from "./ImagePreview";
 import MediaPreview from "./MediaPreview";
@@ -160,14 +160,52 @@ const ZOOM_MAX = 3;
 const ZOOM_STEP = 0.25;
 const ZOOMABLE_EXT = [...IMAGE, ...SHEET, ...TEXT, ...CSV, "pdf", "docx"];
 
+const clampZoom = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
+
 export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Api }) {
   const [zoom, setZoom] = useState(1);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number; scroller: HTMLElement } | null>(null);
   const ext = fileExtension(doc.name);
   const zoomable = ZOOMABLE_EXT.includes(ext);
   const isPdf = ext === "pdf";
-  const clamp = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
+  const isImage = IMAGE.includes(ext);
+  const clamp = clampZoom;
+
+  // Ctrl/⌘ + wheel zooms. Non-passive so the browser page zoom does not fire.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !zoomable) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      setZoom((z) => clampZoom(z * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoomable]);
+
+  // Images: drag to pan when zoomed in. The scrolling ancestor is the preview body.
+  const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    const scroller = rootRef.current?.parentElement;
+    if (!isImage || zoom <= 1 || !scroller) return;
+    drag.current = { x: event.clientX, y: event.clientY, left: scroller.scrollLeft, top: scroller.scrollTop, scroller };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.classList.add("is-panning");
+  };
+  const movePan = (event: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    d.scroller.scrollLeft = d.left - (event.clientX - d.x);
+    d.scroller.scrollTop = d.top - (event.clientY - d.y);
+  };
+  const endPan = (event: React.PointerEvent<HTMLDivElement>) => {
+    drag.current = null;
+    event.currentTarget.classList.remove("is-panning");
+  };
+
   return (
-    <div className="pvz">
+    <div className="pvz" ref={rootRef}>
       {zoomable && (
         <div className="pvz-bar" role="toolbar" aria-label="ขนาดการแสดงผล">
           <button type="button" onClick={() => setZoom((z) => clamp(z - ZOOM_STEP))} disabled={zoom <= ZOOM_MIN} aria-label="ซูมออก">−</button>
@@ -177,7 +215,14 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
         </div>
       )}
       {/* PDF re-renders its canvases at the zoom level; everything else scales with CSS zoom. */}
-      <div className={"pvz-stage" + (zoom !== 1 ? " is-zoomed" : "")} style={!isPdf && zoomable ? { zoom: String(zoom) } : undefined}>
+      <div
+        className={"pvz-stage" + (zoom !== 1 ? " is-zoomed" : "") + (isImage && zoom > 1 ? " can-pan" : "")}
+        style={!isPdf && zoomable ? { zoom: String(zoom) } : undefined}
+        onPointerDown={startPan}
+        onPointerMove={movePan}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+      >
         <PreviewBody doc={doc} api={api} pdfZoom={isPdf ? zoom : 1} />
       </div>
     </div>
