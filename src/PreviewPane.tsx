@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import DOMPurify from "dompurify";
 import ImagePreview from "./ImagePreview";
 import MediaPreview from "./MediaPreview";
@@ -43,12 +43,14 @@ type Api = {
   openContentStream: (id: string) => { url: string; headers: Record<string, string> };
 };
 
-export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Api }) {
+function PreviewBody({ doc, api, pdfZoom = 1 }: { doc: DocumentRecord; api: Api; pdfZoom?: number }) {
   const ext = fileExtension(doc.name);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState("");
   const [text, setText] = useState<string | null>(null);
   const [html, setHtml] = useState("");
+  // Stable per document: a new object on every render would reload the PDF.
+  const pdfHeaders = useMemo(() => api.openContentStream(doc.id).headers, [doc.id, doc.updatedAt]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -115,8 +117,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
   if (loading && !url) return <div className="pvx-loading" aria-busy="true" aria-label="กำลังโหลดตัวอย่าง"><span /><span /><span /></div>;
 
   if (ext === "pdf" && url) {
-    const stream = api.openContentStream(doc.id);
-    return <Suspense fallback={<div className="pv-message">กำลังโหลด PDF…</div>}><PdfPreview src={url} headers={stream.headers} /></Suspense>;
+    return <Suspense fallback={<div className="pv-message">กำลังโหลด PDF…</div>}><PdfPreview src={url} headers={pdfHeaders} zoom={pdfZoom} /></Suspense>;
   }
   if (IMAGE.includes(ext) && blob && url) {
     return <ImagePreview src={url} blob={blob} name={doc.name} cacheKey={`${doc.id}:${doc.updatedAt}:${doc.sha256}`} />;
@@ -150,6 +151,35 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
         <dt>SHA-256</dt><dd className="pv-hash">{doc.sha256}</dd>
       </dl>
       <p>พรีวิวไฟล์ประเภทนี้ในเบราว์เซอร์ไม่ได้ ดาวน์โหลดแล้วเปิดด้วยโปรแกรมที่เหมาะสมบนเครื่องของคุณ</p>
+    </div>
+  );
+}
+
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.25;
+const ZOOMABLE_EXT = [...IMAGE, ...SHEET, ...TEXT, ...CSV, "pdf", "docx"];
+
+export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Api }) {
+  const [zoom, setZoom] = useState(1);
+  const ext = fileExtension(doc.name);
+  const zoomable = ZOOMABLE_EXT.includes(ext);
+  const isPdf = ext === "pdf";
+  const clamp = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
+  return (
+    <div className="pvz">
+      {zoomable && (
+        <div className="pvz-bar" role="toolbar" aria-label="ขนาดการแสดงผล">
+          <button type="button" onClick={() => setZoom((z) => clamp(z - ZOOM_STEP))} disabled={zoom <= ZOOM_MIN} aria-label="ซูมออก">−</button>
+          <button type="button" className="pvz-level" onClick={() => setZoom(1)} aria-label="รีเซ็ตเป็น 100%">{Math.round(zoom * 100)}%</button>
+          <button type="button" onClick={() => setZoom((z) => clamp(z + ZOOM_STEP))} disabled={zoom >= ZOOM_MAX} aria-label="ซูมเข้า">+</button>
+          <button type="button" onClick={() => setZoom(1)} disabled={zoom === 1}>พอดี</button>
+        </div>
+      )}
+      {/* PDF re-renders its canvases at the zoom level; everything else scales with CSS zoom. */}
+      <div className={"pvz-stage" + (zoom !== 1 ? " is-zoomed" : "")} style={!isPdf && zoomable ? { zoom: String(zoom) } : undefined}>
+        <PreviewBody doc={doc} api={api} pdfZoom={isPdf ? zoom : 1} />
+      </div>
     </div>
   );
 }

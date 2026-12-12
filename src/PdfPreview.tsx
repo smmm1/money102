@@ -8,7 +8,7 @@ const EMPTY_HEADERS: Record<string, string> = {};
 
 type PdfDocument = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
 
-export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: string; headers?: Record<string, string> }) {
+export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: { src: string; headers?: Record<string, string>; zoom?: number }) {
   const host = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<PdfDocument | null>(null);
   const renderedPages = useRef(new Set<number>());
@@ -105,6 +105,10 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
     const pdf = pdfRef.current;
     if (!root || !pdf || pageCount === 0) return;
 
+    // Zoom changes re-render every visible page at the new size.
+    renderedPages.current.clear();
+    for (const task of renderTasks.current.values()) task.cancel();
+    renderTasks.current.clear();
     let cancelled = false;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -126,7 +130,7 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
             }
 
             const natural = page.getViewport({ scale: 1 });
-            const cssWidth = Math.min(root.clientWidth || 820, 1100);
+            const cssWidth = Math.min(root.clientWidth || 820, 1100) * zoom;
             const viewport = page.getViewport({ scale: cssWidth / natural.width });
             wrapper.style.aspectRatio = `${natural.width} / ${natural.height}`;
 
@@ -160,14 +164,17 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS }: { src: stri
       }
     }, { root: null, rootMargin: "600px 0px", threshold: 0.01 });
 
-    root.querySelectorAll<HTMLElement>("[data-page]").forEach((page) => observer.observe(page));
+    root.querySelectorAll<HTMLElement>("[data-page]").forEach((page) => {
+      page.style.width = `${zoom * 100}%`;
+      observer.observe(page);
+    });
     return () => {
       cancelled = true;
       observer.disconnect();
       for (const task of renderTasks.current.values()) task.cancel();
       renderTasks.current.clear();
     };
-  }, [pageCount]);
+  }, [pageCount, zoom]);
 
   return (
     <div className="pdf-preview-shell">
