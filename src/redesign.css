@@ -726,3 +726,28 @@
   .archive-ai-page { padding: 16px 12px 48px !important; }
   .archive-ai-page article { padding: 16px !important; }
 }
+
+/* ===== Tools / intelligence page: consistency pass ===== */
+.archive-intelligence {
+  background: #f4f5f7 !important;
+  color: #16202c !important;
+}
+.archive-intelligence .archive-tool-header-v2 h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+.archive-intelligence .archive-tool-kicker-v2 { color: #5b6675; letter-spacing: .08em; }
+.archive-intelligence .archive-tool-content > section,
+.archive-intelligence .papra-card {
+  background: #fff !important;
+  border: 1px solid #e2e5ea !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgba(16,24,40,.04) !important;
+}
+.archive-intelligence .papra-button.papra-primary,
+.archive-intelligence button[class*="primary"] {
+  background: #0f6b6b !important;
+  border-color: #0f6b6b !important;
+  color: #fff !important;
+}
+.archive-intelligence .archive-activity-ledger-v3 { border: 1px solid #e2e5ea; border-radius: 12px; overflow: hidden; }
+@media (max-width: 640px) {
+  .archive-intelligence { padding: 16px 12px 48px !important; }
+}
