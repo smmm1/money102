@@ -473,3 +473,19 @@
 .v2-side-foot { padding-top: 14px; border-top: 1px solid #eceef2; }
 .v2-account { display: flex; align-items: center; gap: 8px; border-radius: 8px; }
 .v2-account:hover { background: #f4f5f7; }
+
+/* Type icons and color dots */
+.v2-badge { display: inline-flex; align-items: center; gap: 5px; }
+.v2-badge svg { color: var(--kt); }
+.v2-thumb { flex-direction: column; gap: 6px; }
+.v2-thumb svg { width: 22px; height: 22px; }
+.v2-thumb small { font-size: 11px; font-weight: 600; }
+.v2-preview { flex-direction: column; gap: 8px; }
+.v2-preview svg { width: 34px; height: 34px; }
+.v2-preview small { font-size: 13px; font-weight: 600; }
+.v2-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--kt); flex: 0 0 8px; margin-right: 2px; }
+.v2-nav { justify-content: flex-start; gap: 8px; }
+.v2-nav .v2-nav-text { flex: 1; }
+.v2-nav > span:last-child { margin-left: auto; }
+.v2-nav:has(.v2-dot) > span:last-child { margin-left: auto; }
+.v2-nav .v2-dot { margin-right: 0; }

@@ -8,6 +8,14 @@ type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
 const KIND_LABEL: Record<Kind, string> = { PDF: "PDF", Excel: "ตาราง", Word: "เอกสาร", รูปภาพ: "รูปภาพ", อื่นๆ: "อื่นๆ" };
 const KINDS: Kind[] = ["PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"];
 
+function KindIcon({ kind }: { kind: string }) {
+  const common = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (kind === "PDF" || kind === "Word") return <svg {...common}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>;
+  if (kind === "Excel") return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></svg>;
+  if (kind === "รูปภาพ") return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-8 8" /></svg>;
+  return <svg {...common}><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /></svg>;
+}
+
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
 
@@ -101,7 +109,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-label">ประเภท</div>
           {KINDS.map((k) => (
             <button key={k} className={view === "all" && kind === k ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all", { kind: k })}>
-              {KIND_LABEL[k]} <span>{count((d) => d.kind === k)}</span>
+              <i className={"v2-dot k-" + k} /><span className="v2-nav-text">{KIND_LABEL[k]}</span> <span>{count((d) => d.kind === k)}</span>
             </button>
           ))}
         </div>
@@ -163,7 +171,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {list.map((d) => (
               <button key={d.id} className={d.id === selectedId ? "v2-row is-selected" : "v2-row"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
                 <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
-                <span className={"v2-badge k-" + d.kind}>{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
+                <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
               </button>
@@ -173,7 +181,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-grid">
             {list.map((d) => (
               <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
-                <span className={"v2-thumb k-" + d.kind}>{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
+                <span className={"v2-thumb k-" + d.kind}><KindIcon kind={d.kind} /><small>{KIND_LABEL[d.kind as Kind] ?? d.kind}</small></span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
               </button>
@@ -185,7 +193,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <aside className="v2-detail" aria-label="รายละเอียดไฟล์">
         {selected ? (
           <>
-            <div className={"v2-preview k-" + selected.kind}>{KIND_LABEL[selected.kind as Kind] ?? selected.kind}</div>
+            <div className={"v2-preview k-" + selected.kind}><KindIcon kind={selected.kind} /><small>{KIND_LABEL[selected.kind as Kind] ?? selected.kind}</small></div>
             <h2>{selected.name}</h2>
             <dl>
               <dt>ประเภท</dt><dd>{KIND_LABEL[selected.kind as Kind] ?? selected.kind}</dd>
