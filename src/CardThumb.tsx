@@ -1,37 +1,76 @@
 import { useEffect, useState } from "react";
+import * as pdfjs from "pdfjs-dist";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { Icon, kindIconName } from "./icons";
+
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Props = { name: string; mimeType?: string | null; kind: string; load: () => Promise<Blob> };
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
+const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|log|xml|ya?ml)$/i;
+const PDF_EXT = /\.pdf$/i;
 
 export function isImageDoc(name: string, mimeType?: string | null) {
   return (mimeType || "").startsWith("image/") || IMAGE_EXT.test(name);
 }
 
+function thumbKind(name: string, mimeType?: string | null): "image" | "pdf" | "text" | "none" {
+  if (isImageDoc(name, mimeType)) return "image";
+  if ((mimeType || "") === "application/pdf" || PDF_EXT.test(name)) return "pdf";
+  if ((mimeType || "").startsWith("text/") || TEXT_EXT.test(name)) return "text";
+  return "none";
+}
+
 export default function CardThumb({ name, mimeType, kind, load }: Props) {
+  const mode = thumbKind(name, mimeType);
   const [url, setUrl] = useState<string | null>(null);
-  const image = isImageDoc(name, mimeType);
+  const [snippet, setSnippet] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!image) return;
+    if (mode === "none") return;
     let alive = true;
     let objectUrl: string | null = null;
+    let pdfTask: ReturnType<typeof pdfjs.getDocument> | null = null;
+
     load()
-      .then((blob) => {
+      .then(async (blob) => {
         if (!alive) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
+        if (mode === "image") {
+          objectUrl = URL.createObjectURL(blob);
+          setUrl(objectUrl);
+        } else if (mode === "text") {
+          const text = (await blob.slice(0, 2048).text()).replace(/\s+/g, " ").trim();
+          if (alive) setSnippet(text.slice(0, 220));
+        } else if (mode === "pdf") {
+          pdfTask = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+          const pdf = await pdfTask.promise;
+          const page = await pdf.getPage(1);
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: 220 / base.width });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return;
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          if (alive) setUrl(canvas.toDataURL("image/jpeg", 0.85));
+          await pdf.destroy();
+        }
       })
       .catch(() => undefined);
+
     return () => {
       alive = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
+      pdfTask?.destroy().catch(() => undefined);
     };
-    // load identity changes per render; the document id/name is the real key
+    // the document identity is name + mime; load is recreated each render on purpose
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, mimeType, image]);
+  }, [name, mimeType, mode]);
 
-  if (image && url) return <img src={url} alt="" loading="lazy" className="v2-thumb-img" />;
+  if (mode === "image" && url) return <img src={url} alt="" loading="lazy" className="v2-thumb-img" />;
+  if (mode === "pdf" && url) return <img src={url} alt="" loading="lazy" className="v2-thumb-img v2-thumb-doc" />;
+  if (mode === "text" && snippet) return <span className="v2-thumb-text" aria-hidden="true">{snippet}</span>;
   return <Icon name={kindIconName(kind)} size={14} />;
 }
