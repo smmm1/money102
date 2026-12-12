@@ -4525,3 +4525,20 @@ button.v2-storage:hover { background: #f4f5f7; }
 /* ===== Design pass: one primary colour (ink) for every primary button; teal stays for selection and focus ===== */
 .v2-primary, .ps-primary { background: #16202c; border-color: #16202c; color: #fff; }
 .v2-primary:hover:not(:disabled), .ps-primary:hover:not(:disabled) { background: #26364a; }
+
+/* ===== Preview: quiet viewer. Slim top bar, neutral canvas, no badges or footer strip ===== */
+.v2-modal.pvx .v2-modal-scrim { background: rgb(22 32 44 / 0.6); backdrop-filter: none; }
+.pvx-card { border: 0; border-radius: 12px; box-shadow: 0 24px 60px rgb(22 32 44 / 0.28); }
+.pvx-head { height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid #e2e5ea; }
+.pvx-badge { display: none; }
+.pvx-title strong { font-size: 14px; font-weight: 600; }
+.pvx-title span { font-size: 12px; }
+.pvx-icon { width: 36px; height: 36px; }
+.pvx-body { background: #f1f2f5; padding: 24px; }
+.pvx-body > * { animation: none; }
+.pvx-foot { display: none; }
+.pvx-btn { height: 34px; padding: 0 14px; border-radius: 8px; box-shadow: none; }
+@media (max-width: 760px) {
+  .pvx-card { border-radius: 0; box-shadow: none; }
+  .pvx-body { padding: 12px; }
+}
