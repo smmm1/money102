@@ -4487,3 +4487,22 @@ button.v2-storage:hover { background: #f4f5f7; }
 .login-sub { margin: -10px 0 10px; }
 .login-field { width: 100%; text-align: left; }
 .login-submit { width: 100%; }
+
+/* ===== Login: split layout, brand panel on the left, form on the right; stacks on small screens ===== */
+.login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; padding: 0; background: #fff; }
+.login-hero { background: #16202c; color: #fff; padding: 56px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.login-hero-mark { width: 44px; height: 44px; display: block; background: none; color: inherit; }
+.login-hero h2 { margin: 18px 0 0; font-size: 28px; font-weight: 650; letter-spacing: -.4px; line-height: 1.25; }
+.login-hero p { margin: 0; color: #b8c2cf; font-size: 15px; }
+.login-hero ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; color: #dfe5ec; font-size: 14px; }
+.login-hero li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #6fb8b8; margin-right: 10px; vertical-align: middle; }
+.login-pane { display: grid; place-items: center; padding: 32px; }
+.login .login-card { width: min(340px, 100%); align-items: stretch; text-align: left; gap: 14px; }
+.login .login-head { display: grid; gap: 8px; margin-bottom: 8px; }
+.login .login-head h1 { margin: 6px 0 0; font-size: 22px; }
+.login .login-sub { margin: 0; }
+@media (max-width: 860px) {
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login-hero { display: none; }
+}
+.login { width: 100%; place-items: stretch; margin: 0; }
