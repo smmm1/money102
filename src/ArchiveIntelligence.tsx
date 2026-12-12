@@ -59,15 +59,15 @@ function ActivityTrendChart({data}:{data:ActivityTimelinePoint[]}) {
   const coords = data.map((point,index)=>`${24+(index/Math.max(1,data.length-1))*952},${174-(point.count/max)*142}`).join(" ");
   const total = data.reduce((sum,point)=>sum+point.count,0);
   const peak = data.reduce((best,point)=>point.count>best.count?point:best,{day:"",count:0});
-  return <section className="archive-activity-trend-v3">
-    <div className="archive-activity-trend-head-v3"><div><span className="archive-tool-kicker-v2">365-DAY ACTIVITY TREND</span><h3>เส้นแนวโน้มกิจกรรมตลอด 1 ปี</h3><p>จำนวนเหตุการณ์ต่อวัน · รวม {total.toLocaleString("th-TH")} รายการในช่วงที่แสดง</p></div><div className="archive-activity-peak-v3"><strong>{peak.count.toLocaleString("th-TH")}</strong><span>สูงสุดในวันเดียว</span></div></div>
-    <div className="archive-activity-chart-scroll-v3"><svg className="archive-activity-chart-v3" viewBox="0 0 1000 220" role="img" aria-label="กราฟเส้นจำนวนกิจกรรมรายวันย้อนหลัง 365 วัน">
-      {[32,82,132,182].map(y=><line key={y} x1="24" x2="976" y1={y} y2={y} className="archive-chart-grid-v3"/>)}
-      <polyline points={coords} className="archive-chart-line-v3" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
-      {data.filter((_,i)=>i%14===0 || i===data.length-1).map((point)=>{const index=data.indexOf(point);const x=24+(index/Math.max(1,data.length-1))*952;const y=174-(point.count/max)*142;return <circle key={point.day} cx={x} cy={y} r="3.2" className="archive-chart-point-v3"><title>{point.day}: {point.count} กิจกรรม</title></circle>;})}
-      <text x="24" y="207" className="archive-chart-label-v3">{data[0]?.day || ""}</text><text x="500" y="207" textAnchor="middle" className="archive-chart-label-v3">{data[Math.floor(data.length/2)]?.day || ""}</text><text x="976" y="207" textAnchor="end" className="archive-chart-label-v3">{data[data.length-1]?.day || ""}</text>
+  return <section className="ai2-trend">
+    <div className="ai2-trend-head"><div><span className="ai2-kicker">365-DAY ACTIVITY TREND</span><h3>เส้นแนวโน้มกิจกรรมตลอด 1 ปี</h3><p>จำนวนเหตุการณ์ต่อวัน · รวม {total.toLocaleString("th-TH")} รายการในช่วงที่แสดง</p></div><div className="ai2-peak"><strong>{peak.count.toLocaleString("th-TH")}</strong><span>สูงสุดในวันเดียว</span></div></div>
+    <div className="ai2-trend-scroll"><svg className="ai2-trend-svg" viewBox="0 0 1000 220" role="img" aria-label="กราฟเส้นจำนวนกิจกรรมรายวันย้อนหลัง 365 วัน">
+      {[32,82,132,182].map(y=><line key={y} x1="24" x2="976" y1={y} y2={y} className="ai2-grid"/>)}
+      <polyline points={coords} className="ai2-line" fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+      {data.filter((_,i)=>i%14===0 || i===data.length-1).map((point)=>{const index=data.indexOf(point);const x=24+(index/Math.max(1,data.length-1))*952;const y=174-(point.count/max)*142;return <circle key={point.day} cx={x} cy={y} r="3.2" className="ai2-point"><title>{point.day}: {point.count} กิจกรรม</title></circle>;})}
+      <text x="24" y="207" className="ai2-axis">{data[0]?.day || ""}</text><text x="500" y="207" textAnchor="middle" className="ai2-axis">{data[Math.floor(data.length/2)]?.day || ""}</text><text x="976" y="207" textAnchor="end" className="ai2-axis">{data[data.length-1]?.day || ""}</text>
     </svg></div>
-    <div className="archive-activity-trend-foot-v3"><span>จุดสูงสุด: {peak.day || "—"}</span><span>ข้อมูลรายวันจากฐานข้อมูลกิจกรรม · วันไม่มีเหตุการณ์แสดงเป็น 0</span></div>
+    <div className="ai2-trend-foot"><span>จุดสูงสุด: {peak.day || "—"}</span><span>ข้อมูลรายวันจากฐานข้อมูลกิจกรรม · วันไม่มีเหตุการณ์แสดงเป็น 0</span></div>
   </section>;
 }
 
@@ -403,49 +403,49 @@ export default function ArchiveIntelligence() {
         ))}
       </nav>
 
-      <section className="archive-tool-content archive-tool-content-v2 archive-tool-layout-v4">
-        <div className="archive-tool-main-v3">
-        {error && <div className="archive-tool-error-v2" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
+      <section className="ai2-body">
+        <div className="ai2-main">
+        {error && <div className="ai2-alert" role="alert"><span><ArchiveIcon name="alert" size={17} /></span><p>{error}</p><button type="button" onClick={() => setError("")} aria-label="ปิดข้อความแจ้งเตือน"><ArchiveIcon name="close" size={15} /></button></div>}
 
         {tab === "กิจกรรม" && (
-          <section className="sh-page">
-            <div className="sh-head">
+          <section className="ai2-panel">
+            <div className="ai2-panel-head">
               <div>
                 <h2>กิจกรรม</h2>
                 <p>บันทึกการใช้งานจริงในคลัง ค้นหาและดูรายละเอียดย้อนหลังได้</p>
               </div>
-              <div className="sh-stat">
+              <div className="ai2-kpi">
                 <span>กิจกรรมวันนี้</span>
                 <strong><AnimatedCount value={todayCount} /></strong>
                 <small>โหลดแล้ว {activity.length.toLocaleString("th-TH")} รายการ · สูงสุด 1,000</small>
               </div>
             </div>
 
-            <div className="ai-stat-row">
-              <div className="ai-stat"><small>ลิงก์แชร์ที่ใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่รวมลิงก์หมดอายุ</em></div>
-              <div className="ai-stat"><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่รวมคำขอหมดอายุ</em></div>
-              <div className="ai-stat"><small>หมวดที่มีเหตุการณ์</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีข้อมูล</em></div>
+            <div className="ai2-kpis">
+              <div className="ai2-kpi"><small>ลิงก์แชร์ที่ใช้งาน</small><strong><AnimatedCount value={activeShareCount} /></strong><em>ไม่รวมลิงก์หมดอายุ</em></div>
+              <div className="ai2-kpi"><small>คำขอรับไฟล์ที่เปิดอยู่</small><strong><AnimatedCount value={activeRequestCount} /></strong><em>ไม่รวมคำขอหมดอายุ</em></div>
+              <div className="ai2-kpi"><small>หมวดที่มีเหตุการณ์</small><strong><AnimatedCount value={activityCategoryMeta.filter(meta=>activityCategoryCounts[meta.id]>0).length} /> / 6</strong><em>นับเฉพาะหมวดที่มีข้อมูล</em></div>
             </div>
 
-            <div className="ai2-cats">
+            <div className="ai2-split ai2-split-aside"><aside className="ai2-aside"><div className="ai2-cats">
               {activityCategoryMeta.map(meta=><button type="button" key={meta.id} className={"ai2-cat"+(activityCategory===meta.id?" is-active":"")} onClick={()=>setActivityCategory(activityCategory===meta.id?"all":meta.id)}>
                 <span>{meta.label}</span><strong><AnimatedCount value={activityCategoryCounts[meta.id]||0} /></strong>
               </button>)}
-            </div>
-
-            <div className="sh-card">
-              <div className="sh-list-head">
+            </div></aside>
+            <div className="ai2-main-col">
+            <div className="ai2-card">
+              <div className="ai2-list-head">
                 <h3>ทะเบียนเหตุการณ์</h3>
-                <span className="sh-muted">{filteredActivity.length.toLocaleString("th-TH")} รายการที่ตรงตัวกรอง</span>
+                <span className="ai2-muted">{filteredActivity.length.toLocaleString("th-TH")} รายการที่ตรงตัวกรอง</span>
               </div>
               <div className="ai2-row ai2-filters">
                 <label className="ai2-field ai2-search"><span>ค้นหา</span><input value={activitySearch} onChange={e=>setActivitySearch(e.target.value)} placeholder="ชื่อไฟล์ ประเภท หรือรหัส" /></label>
                 <label className="ai2-field"><span>ช่วงเวลา</span><select value={activityRange} onChange={e=>setActivityRange(e.target.value)}><option value="all">ทั้งหมดที่โหลดมา</option><option value="7">7 วันล่าสุด</option><option value="30">30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option></select></label>
-                <button type="button" className="sh-btn" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
+                <button type="button" className="ai2-btn" onClick={()=>{setActivityCategory("all");setActivitySearch("");setActivityRange("all");}}>ล้างตัวกรอง</button>
               </div>
 
               {!loaded ? (
-                <p className="sh-muted">{error ? "โหลดกิจกรรมไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดกิจกรรม…"}</p>
+                <p className="ai2-muted">{error ? "โหลดกิจกรรมไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดกิจกรรม…"}</p>
               ) : filteredActivityGroups.length ? (
                 <div className="act-groups">
                   {filteredActivityGroups.map(([day, items]) => (
@@ -474,7 +474,7 @@ export default function ArchiveIntelligence() {
                                   <div><dt>รหัสกิจกรรม</dt><dd className="act-mono">{item.id}</dd></div>
                                   <div><dt>รหัสเอกสาร</dt><dd className="act-mono">{item.document_id||"ไม่มีการผูกกับเอกสาร"}</dd></div>
                                 </dl>
-                                {details.length>0 ? <dl className="act-grid">{details.map(([key,value])=><div key={key}><dt>{detailLabels[key]||key}</dt><dd>{detailValue(value)}</dd></div>)}</dl> : <p className="sh-muted">ไม่มีข้อมูลประกอบเพิ่มเติม</p>}
+                                {details.length>0 ? <dl className="act-grid">{details.map(([key,value])=><div key={key}><dt>{detailLabels[key]||key}</dt><dd>{detailValue(value)}</dd></div>)}</dl> : <p className="ai2-muted">ไม่มีข้อมูลประกอบเพิ่มเติม</p>}
                               </div>
                             </details>
                           </li>;
@@ -484,49 +484,50 @@ export default function ArchiveIntelligence() {
                   ))}
                 </div>
               ) : (
-                <p className="sh-muted">ไม่พบกิจกรรมตามตัวกรอง ลองเปลี่ยนหมวด ช่วงเวลา หรือคำค้นหา</p>
+                <p className="ai2-muted">ไม่พบกิจกรรมตามตัวกรอง ลองเปลี่ยนหมวด ช่วงเวลา หรือคำค้นหา</p>
               )}
             </div>
 
             <ActivityTrendChart data={activityTimeline}/>
+            </div></div>
           </section>
         )}
 
         {tab === "รับไฟล์" && (
-          <section className="sh-page">
-            <div className="sh-head">
+          <section className="ai2-panel">
+            <div className="ai2-panel-head">
               <div>
                 <h2>รับไฟล์จากภายนอก</h2>
                 <p>สร้างลิงก์ให้คนนอกส่งไฟล์เข้าคลังได้โดยไม่ต้องมีบัญชี ผู้ส่งเห็นเฉพาะหน้าส่งไฟล์</p>
               </div>
-              <div className="sh-stat">
+              <div className="ai2-kpi">
                 <span>คำขอที่เปิดรับอยู่</span>
                 <strong><AnimatedCount value={activeRequestCount} /></strong>
                 <small>จากทั้งหมด {uploadRequests.length.toLocaleString("th-TH")} รายการ · สูงสุด 20 MB ต่อไฟล์</small>
               </div>
             </div>
 
-            <div className="sh-grid">
-              <div className="sh-card">
+            <div className="ai2-split">
+              <div className="ai2-card">
                 <h3>สร้างลิงก์รับไฟล์</h3>
-                <div className="sh-form">
-                  <label className="sh-field">
+                <div className="ai2-form">
+                  <label className="ai2-field">
                     <span>ชื่อคำขอ <em>จำเป็น</em></span>
                     <input value={requestTitle} onChange={e => setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น เอกสารประกอบการสมัคร" />
                   </label>
-                  <label className="sh-field">
+                  <label className="ai2-field">
                     <span>คำอธิบายสำหรับผู้ส่ง <em>ไม่บังคับ</em></span>
                     <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} maxLength={500} rows={3} placeholder="แจ้งรายละเอียดหรือเอกสารที่ต้องการ" />
                   </label>
-                  <div className="sh-row">
-                    <label className="sh-field">
+                  <div className="ai2-row">
+                    <label className="ai2-field">
                       <span>บันทึกไว้ที่</span>
                       <select value={requestFolder} onChange={e => setRequestFolder(e.target.value)}>
                         <option value="">คลังหลัก</option>
                         {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                       </select>
                     </label>
-                    <label className="sh-field">
+                    <label className="ai2-field">
                       <span>หมดอายุ</span>
                       <select value={requestExpiry} onChange={e => setRequestExpiry(e.target.value)}>
                         <option value="1">1 ชั่วโมง</option>
@@ -538,58 +539,58 @@ export default function ArchiveIntelligence() {
                     </label>
                   </div>
                 </div>
-                <div className="sh-foot">
-                  <span className="sh-muted">ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span>
-                  <button className="sh-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : "สร้างลิงก์"}</button>
+                <div className="ai2-foot">
+                  <span className="ai2-muted">ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span>
+                  <button className="ai2-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : "สร้างลิงก์"}</button>
                 </div>
                 {createdUploadRequest && (
-                  <div className="sh-created" role="status">
+                  <div className="ai2-created" role="status">
                     <strong>สร้างลิงก์สำเร็จ</strong>
-                    <span className="sh-muted">หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</span>
-                    <div className="sh-copy">
+                    <span className="ai2-muted">หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</span>
+                    <div className="ai2-copy">
                       <input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} />
-                      <button type="button" className="sh-btn" onClick={() => void copyCreatedLink()}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+                      <button type="button" className="ai2-btn" onClick={() => void copyCreatedLink()}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="sh-card">
-                <div className="sh-list-head">
+              <div className="ai2-card">
+                <div className="ai2-list-head">
                   <h3>ลิงก์รับไฟล์ของคุณ</h3>
-                  <span className="sh-muted">เปิดรับอยู่ {activeRequestCount} · ทั้งหมด {uploadRequests.length}</span>
+                  <span className="ai2-muted">เปิดรับอยู่ {activeRequestCount} · ทั้งหมด {uploadRequests.length}</span>
                 </div>
                 {!loaded ? (
-                  <p className="sh-muted">{error ? "โหลดรายการลิงก์ไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดรายการลิงก์…"}</p>
+                  <p className="ai2-muted">{error ? "โหลดรายการลิงก์ไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดรายการลิงก์…"}</p>
                 ) : uploadRequests.length ? (
-                  <ul className="sh-list">
+                  <ul className="ai2-list">
                     {uploadRequests.map(item => {
                       const expired = new Date(item.expires_at).getTime() <= Date.now();
                       const closed = !!item.closed_at;
                       const badge = closed ? "closed" : expired ? "expired" : "open";
                       return (
-                        <li className="sh-item" key={item.id}>
-                          <div className="sh-item-top">
+                        <li className="ai2-item" key={item.id}>
+                          <div className="ai2-item-top">
                             <strong title={item.title}>{item.title}</strong>
-                            <span className={"sh-badge is-" + badge}>{closed ? "ปิดรับแล้ว" : expired ? "หมดอายุ" : "เปิดรับอยู่"}</span>
+                            <span className={"ai2-badge is-" + badge}>{closed ? "ปิดรับแล้ว" : expired ? "หมดอายุ" : "เปิดรับอยู่"}</span>
                           </div>
-                          <p className="sh-muted">{item.description || "ไม่มีคำอธิบายเพิ่มเติม"}</p>
-                          <div className="sh-meta">
+                          <p className="ai2-muted">{item.description || "ไม่มีคำอธิบายเพิ่มเติม"}</p>
+                          <div className="ai2-meta">
                             <span>โฟลเดอร์ {item.folder_id ? (folders.find(f => f.id === item.folder_id)?.name || "โฟลเดอร์ที่เลือก") : "คลังหลัก"}</span>
                             <span>รับแล้ว {item.upload_count} ไฟล์</span>
                             <span>หมดอายุ {dateTimeLabel(item.expires_at)}</span>
                           </div>
-                          <div className="sh-actions">
-                            {!expired && <button type="button" className="sh-btn" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับอีกครั้ง" : "ปิดรับไฟล์"}</button>}
-                            <button type="button" className="sh-btn" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุและเปิดรับ" : "ขยายเวลา " + requestExpiry + " ชม."}</button>
-                            <button type="button" className="sh-btn is-danger" onClick={() => void deleteUploadRequest(item)} disabled={busy}>ลบถาวร</button>
+                          <div className="ai2-item-actions">
+                            {!expired && <button type="button" className="ai2-btn" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับอีกครั้ง" : "ปิดรับไฟล์"}</button>}
+                            <button type="button" className="ai2-btn" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุและเปิดรับ" : "ขยายเวลา " + requestExpiry + " ชม."}</button>
+                            <button type="button" className="ai2-btn is-danger" onClick={() => void deleteUploadRequest(item)} disabled={busy}>ลบถาวร</button>
                           </div>
                         </li>
                       );
                     })}
                   </ul>
                 ) : (
-                  <p className="sh-muted">ยังไม่มีลิงก์รับไฟล์ สร้างลิงก์แรกจากแบบฟอร์มด้านซ้าย</p>
+                  <p className="ai2-muted">ยังไม่มีลิงก์รับไฟล์ สร้างลิงก์แรกจากแบบฟอร์มด้านซ้าย</p>
                 )}
               </div>
             </div>
@@ -597,32 +598,32 @@ export default function ArchiveIntelligence() {
         )}
 
         {tab === "แชร์ไฟล์" && (
-          <section className="sh-page">
-            <div className="sh-head">
+          <section className="ai2-panel">
+            <div className="ai2-panel-head">
               <div>
                 <h2>แชร์ไฟล์</h2>
                 <p>สร้างลิงก์จากไฟล์ในคลัง แล้วปรับสิทธิ์หรือวันหมดอายุได้ตลอด</p>
               </div>
-              <div className="sh-stat">
+              <div className="ai2-kpi">
                 <span>ลิงก์ที่เปิดใช้งาน</span>
                 <strong><AnimatedCount value={activeShareCount} /></strong>
                 <small>จากทั้งหมด {shares.length.toLocaleString("th-TH")} ลิงก์</small>
               </div>
             </div>
 
-            <div className="sh-grid">
-              <div className="sh-card">
+            <div className="ai2-split">
+              <div className="ai2-card">
                 <h3>สร้างลิงก์ใหม่</h3>
-                <div className="sh-form">
-                  <label className="sh-field">
+                <div className="ai2-form">
+                  <label className="ai2-field">
                     <span>ไฟล์</span>
                     <select value={shareDocumentId} onChange={e=>setShareDocumentId(e.target.value)}>
                       <option value="">เลือกเอกสาร…</option>
                       {documents.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
                     </select>
                   </label>
-                  <div className="sh-row">
-                    <label className="sh-field">
+                  <div className="ai2-row">
+                    <label className="ai2-field">
                       <span>หมดอายุ</span>
                       <select value={shareExpiry} onChange={e=>setShareExpiry(e.target.value)}>
                         <option value="1">1 ชั่วโมง</option>
@@ -632,72 +633,72 @@ export default function ArchiveIntelligence() {
                         <option value="720">30 วัน</option>
                       </select>
                     </label>
-                    <label className="sh-field">
+                    <label className="ai2-field">
                       <span>รหัสผ่าน (ไม่บังคับ)</span>
                       <input type="password" value={sharePassword} onChange={e=>setSharePassword(e.target.value)} minLength={8} maxLength={128} placeholder="อย่างน้อย 8 ตัวอักษร" />
                     </label>
                   </div>
-                  <label className="sh-check">
+                  <label className="ai2-check">
                     <input type="checkbox" checked={shareAllowDownload} onChange={e=>setShareAllowDownload(e.target.checked)} />
                     <span>อนุญาตให้ดาวน์โหลดไฟล์ต้นฉบับ</span>
                   </label>
                 </div>
-                <div className="sh-foot">
-                  <span className="sh-muted">ผู้รับเปิดดูตัวอย่างได้ตามชนิดไฟล์</span>
-                  <button className="sh-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":"สร้างลิงก์"}</button>
+                <div className="ai2-foot">
+                  <span className="ai2-muted">ผู้รับเปิดดูตัวอย่างได้ตามชนิดไฟล์</span>
+                  <button className="ai2-primary" type="button" onClick={()=>void createShare()} disabled={busy||!shareDocumentId||(!!sharePassword&&sharePassword.length<8)}>{busy?"กำลังสร้าง…":"สร้างลิงก์"}</button>
                 </div>
-                {createdShare && <div className="sh-created" role="status">
+                {createdShare && <div className="ai2-created" role="status">
                   <strong>สร้างลิงก์สำเร็จ</strong>
-                  <div className="sh-copy">
+                  <div className="ai2-copy">
                     <input readOnly value={createdShare.url} onFocus={e=>e.currentTarget.select()} aria-label="ลิงก์แชร์ไฟล์" />
-                    <button type="button" className="sh-btn" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอก</button>
+                    <button type="button" className="ai2-btn" onClick={()=>void copyShareLink(createdShare.url)}>คัดลอก</button>
                   </div>
                 </div>}
               </div>
 
-              <div className="sh-card">
-                <div className="sh-list-head">
+              <div className="ai2-card">
+                <div className="ai2-list-head">
                   <h3>ลิงก์ของคุณ</h3>
-                  <span className="sh-muted">เปิดใช้งาน {activeShareCount} · ทั้งหมด {shares.length}</span>
+                  <span className="ai2-muted">เปิดใช้งาน {activeShareCount} · ทั้งหมด {shares.length}</span>
                 </div>
-                {!loaded ? <p className="sh-muted">กำลังโหลดลิงก์…</p> : shares.length ? <ul className="sh-list">
+                {!loaded ? <p className="ai2-muted">กำลังโหลดลิงก์…</p> : shares.length ? <ul className="ai2-list">
                   {shares.map(item=>{
                     const expired=new Date(item.expires_at).getTime()<=Date.now();
                     const paused=!!item.revoked_at;
                     const active=!paused&&!expired;
                     const status = active ? "เปิดใช้งาน" : expired ? "หมดอายุ" : "ปิดชั่วคราว";
-                    return <li className="sh-item" key={item.id}>
-                      <div className="sh-item-top">
+                    return <li className="ai2-item" key={item.id}>
+                      <div className="ai2-item-top">
                         <strong>{item.document_name}</strong>
-                        <span className={"sh-badge is-"+(active?"open":expired?"expired":"closed")}>{status}</span>
+                        <span className={"ai2-badge is-"+(active?"open":expired?"expired":"closed")}>{status}</span>
                       </div>
-                      <div className="sh-metrics">
+                      <div className="ai2-metrics">
                         <span><b>{Number(item.page_view_count||0).toLocaleString("th-TH")}</b> เข้าชม</span>
                         <span><b>{Number(item.preview_count||0).toLocaleString("th-TH")}</b> เปิดดู</span>
                         <span><b>{Number(item.download_count||0).toLocaleString("th-TH")}</b> ดาวน์โหลด</span>
                       </div>
-                      <div className="sh-meta">
+                      <div className="ai2-meta">
                         <span>หมดอายุ {dateTimeLabel(item.expires_at)}</span>
                         <span>เข้าถึงล่าสุด {item.last_accessed_at ? dateTimeLabel(item.last_accessed_at) : "ยังไม่มี"}</span>
                         <span>รหัสผ่าน {item.password_protected ? "ตั้งไว้" : "ไม่มี"}</span>
                         <span>ดาวน์โหลด {item.allow_download ? "อนุญาต" : "ไม่อนุญาต"}</span>
                       </div>
                       {item.share_url
-                        ? <div className="sh-copy">
+                        ? <div className="ai2-copy">
                             <input readOnly value={item.share_url} onFocus={e=>e.currentTarget.select()} aria-label={"URL ของ "+item.document_name} />
-                            <button type="button" className="sh-btn" onClick={()=>void copyShareLink(item.share_url!)}>คัดลอก</button>
-                            <button type="button" className="sh-btn" onClick={()=>window.open(item.share_url!,"_blank","noopener,noreferrer")}>เปิด</button>
+                            <button type="button" className="ai2-btn" onClick={()=>void copyShareLink(item.share_url!)}>คัดลอก</button>
+                            <button type="button" className="ai2-btn" onClick={()=>window.open(item.share_url!,"_blank","noopener,noreferrer")}>เปิด</button>
                           </div>
-                        : <p className="sh-muted">ลิงก์นี้สร้างก่อนระบบเก็บ URL จึงคัดลอกไม่ได้</p>}
-                      <div className="sh-actions">
-                        <button type="button" className="sh-btn" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
-                        <button type="button" className="sh-btn" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุ</button>
-                        <button type="button" className="sh-btn" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
-                        <button type="button" className="sh-btn is-danger" disabled={busy} onClick={()=>void deleteShare(item)}>ลบถาวร</button>
+                        : <p className="ai2-muted">ลิงก์นี้สร้างก่อนระบบเก็บ URL จึงคัดลอกไม่ได้</p>}
+                      <div className="ai2-item-actions">
+                        <button type="button" className="ai2-btn" disabled={busy} onClick={()=>void updateShare(item.id,{active:!active,...(expired?{expiresInHours:Number(shareExpiry)}:{})})}>{active?"ปิดลิงก์":"เปิดลิงก์"}</button>
+                        <button type="button" className="ai2-btn" disabled={busy} onClick={()=>void updateShare(item.id,{expiresInHours:Number(shareExpiry)})}>ต่ออายุ</button>
+                        <button type="button" className="ai2-btn" disabled={busy} onClick={()=>void updateShare(item.id,{allowDownload:!item.allow_download})}>{item.allow_download?"ปิดดาวน์โหลด":"อนุญาตดาวน์โหลด"}</button>
+                        <button type="button" className="ai2-btn is-danger" disabled={busy} onClick={()=>void deleteShare(item)}>ลบถาวร</button>
                       </div>
                     </li>;
                   })}
-                </ul> : <p className="sh-muted">ยังไม่มีลิงก์ เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p>}
+                </ul> : <p className="ai2-muted">ยังไม่มีลิงก์ เลือกไฟล์จากแบบฟอร์มเพื่อสร้างลิงก์แรก</p>}
               </div>
             </div>
           </section>
