@@ -242,75 +242,121 @@ export default function ArchiveAI() {
     finally { setBusy(false); }
   };
 
-  const selectDoc = (value:string, onChange:(v:string)=>void, placeholder:string) => <select value={value} onChange={e=>onChange(e.target.value)} style={inputStyle}><option value="">{placeholder}</option>{activeDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select>;
+  const selectDoc = (value:string, onChange:(v:string)=>void, placeholder:string) => <select value={value} onChange={e=>onChange(e.target.value)}><option value="">{placeholder}</option>{activeDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select>;
 
-  return <main className="papra-app archive-ai-page" data-theme={darkMode ? "dark" : "light"} style={{minHeight:"100vh",background:"var(--bg)",color:"var(--ink)",padding:"24px clamp(14px,4vw,52px) 64px"}}>
-    <div style={{maxWidth:1120,margin:"0 auto"}}>
-      <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,flexWrap:"wrap",marginBottom:22}}>
-        <div><a href="/" style={{color:"inherit",textDecoration:"none",fontSize:13,display:"inline-flex",alignItems:"center",gap:6}}><ArchiveIcon name="arrow-left" size={15} /> กลับคลังเอกสาร</a><h1 style={{fontSize:30,margin:"10px 0 4px"}}>AI ผู้ช่วยเอกสาร</h1><p style={{margin:0,opacity:.68}}>ค้นหา อ่าน สกัด และเชื่อมโยงเอกสารจากคลังส่วนตัว</p></div>
-        <div className="archive-ai-header-actions"><button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: "+themeLabel+" (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: "+themeLabel+" · กดเพื่อเปลี่ยน"}>{darkMode ? "☀" : "☾"}</button><button className="papra-button" style={{display:"inline-flex",alignItems:"center",gap:7}} onClick={()=>void refresh()} disabled={busy||indexBusy}><ArchiveIcon name="refresh" size={15} /> รีเฟรช</button></div>
+  const tabs: Array<[typeof tab, string]> = [["assistant","ถามเอกสาร"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","เชื่อมโยง"]];
+  const pickedName = (id: string) => docs.find(d => d.id === id)?.name || "";
+  const body = (
+    <div className="ai2-wrap">
+      <header className="ai2-top">
+        <div className="ai2-title">
+          <a className="ai2-back" href="/" aria-label="กลับคลังเอกสาร"><ArchiveIcon name="arrow-left" size={15} /> คลังเอกสาร</a>
+          <h1>ผู้ช่วยเอกสาร</h1>
+          <p>ถาม สกัด เปรียบเทียบ และเชื่อมโยงเอกสารจากคลังของคุณ</p>
+        </div>
+        <div className="ai2-actions">
+          <span className="ai2-count">{docs.length.toLocaleString("th-TH")} ไฟล์</span>
+          <button type="button" className="ai2-btn" onClick={()=>void refresh()} disabled={busy||indexBusy}>รีเฟรช</button>
+          <button type="button" className="ai2-icon" onClick={cycleTheme} aria-label={"ธีม: "+themeLabel} title={"ธีม: "+themeLabel}>{darkMode ? "☀" : "☾"}</button>
+        </div>
       </header>
-      <nav style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:18}}>
-        {([["assistant","ผู้ช่วย AI"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","ความสัมพันธ์"]] as const).map(([id,label])=><button key={id} style={tab===id?primaryStyle:buttonStyle} onClick={()=>setTab(id)}>{label}</button>)}
-      </nav>
-      {error && <div role="alert" style={{...panel,borderColor:"#e7b5ac",color:"#9b3528",marginBottom:14}}>{error}</div>}
-      {tab==="assistant" && <section style={{display:"grid",gap:14}}>
-        <article style={panel}>
-          <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap"}}><div><h2 style={{margin:"0 0 5px"}}>ถามอะไรก็ได้เกี่ยวกับเอกสาร</h2><p style={{margin:0,opacity:.65,fontSize:13}}>AI จะอ่านเอกสารใหม่อัตโนมัติเมื่อค้นครั้งแรก แล้วค้น D1 พร้อมเปิดไฟล์ตรงตำแหน่งที่พบ</p></div><span style={{fontSize:12,opacity:.7}}>{docs.length} ไฟล์ในคลัง</span></div>
-          <form onSubmit={e=>{e.preventDefault();void ask();}} style={{display:"grid",gap:10,marginTop:16}}>
-            <textarea value={query} onChange={e=>setQuery(e.target.value)} rows={3} placeholder="เช่น หาบริษัท ABC ที่มียอด 125,000 บาท หรือสรุปยอดใบแจ้งหนี้ทั้งหมดของบริษัทนี้" style={{...inputStyle,resize:"vertical"}}/>
-            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button style={primaryStyle} disabled={busy||!query.trim()}>{busy?"กำลังค้นและอ่านเอกสาร…":"ค้นหาในคลังด้วย AI"}</button><button type="button" style={buttonStyle} disabled={indexBusy||busy} onClick={()=>void indexAll()}>{indexBusy?"กำลังจัดทำดัชนี…":"จัดทำดัชนีเอกสารเพื่อค้นหา"}</button></div>
+
+      <div className="ai2-tabs" role="tablist">
+        {tabs.map(([id,label]) => <button key={id} type="button" role="tab" aria-selected={tab===id} className={"ai2-tab"+(tab===id?" is-active":"")} onClick={()=>setTab(id)}>{label}</button>)}
+      </div>
+
+      {error && <div role="alert" className="ai2-alert">{error}</div>}
+
+      {tab==="assistant" && <section className="ai2-stack">
+        <div className="ai2-card">
+          <h2>ถามอะไรก็ได้เกี่ยวกับเอกสาร</h2>
+          <p className="ai2-muted">ระบบจะอ่านไฟล์ให้อัตโนมัติเมื่อค้นครั้งแรก แล้วพาไปยังตำแหน่งที่พบ</p>
+          <form className="ai2-form" onSubmit={e=>{e.preventDefault();void ask();}}>
+            <textarea value={query} onChange={e=>setQuery(e.target.value)} rows={3} placeholder="เช่น หาบริษัท ABC ที่มียอด 125,000 บาท" />
+            <div className="ai2-row">
+              <button className="ai2-primary" disabled={busy||!query.trim()}>{busy?"กำลังค้นหา…":"ค้นหาด้วย AI"}</button>
+              <button type="button" className="ai2-btn" disabled={indexBusy||busy} onClick={()=>void indexAll()}>{indexBusy?"กำลังจัดทำดัชนี…":"จัดทำดัชนีเอกสาร"}</button>
+            </div>
           </form>
-          {indexStatus && <p role="status" style={{fontSize:13,marginBottom:0,opacity:.75}}>{indexStatus}</p>}
-        </article>
-        {answer && <article style={panel}>
-          <h2 style={{marginTop:0}}>คำตอบ</h2><p style={{whiteSpace:"pre-wrap",lineHeight:1.75}}>{answer.answer}</p>
-          <div style={{fontSize:12,opacity:.65,marginBottom:12}}>ตรวจสอบ {answer.scanned.length} ไฟล์ · มีดัชนี {answer.indexedDocuments}/{answer.totalDocuments} ไฟล์</div>
-          {answer.matches.map((match,index)=>{const doc=docs.find(item=>item.id===match.documentId);return <div key={match.documentId+index} style={{borderTop:"1px solid var(--papra-border,#e7e9e4)",padding:"13px 0",display:"grid",gap:6}}>
-            <strong>{doc?.name || match.documentId}</strong>
-            <span style={{fontSize:13,opacity:.7}}>{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · ความมั่นใจ {Math.round(match.confidence*100)}% · {match.verified?"ตรวจข้อความอ้างอิงแล้ว":"AI อ่านจากไฟล์ต้นฉบับ"}</span>
-            {match.quote && <blockquote style={{margin:0,padding:"8px 12px",borderLeft:"3px solid #78927B",background:"var(--papra-bg,#f6f6f3)",borderRadius:6,fontSize:13}}>{match.quote}</blockquote>}
-            <span style={{fontSize:13}}>{match.reason}</span>
-            {doc && <button type="button" style={{...buttonStyle,justifySelf:"start"}} onClick={()=>void openFile(doc.id,match.page,match.location)}><ArchiveIcon name="arrow-up-right" size={15} /> เปิดไฟล์{match.page?" หน้าที่ "+match.page:""}</button>}
-          </div>})}
-          {!answer.matches.length && <p style={{opacity:.65}}>AI ยังไม่พบตำแหน่งเอกสารที่ยืนยันได้</p>}
-        </article>}
+          {indexStatus && <p role="status" className="ai2-muted">{indexStatus}</p>}
+        </div>
+        {answer && <div className="ai2-card">
+          <h2>คำตอบ</h2>
+          <p className="ai2-answer">{answer.answer}</p>
+          <p className="ai2-muted">ตรวจสอบ {answer.scanned.length} ไฟล์ · จัดทำดัชนีแล้ว {answer.indexedDocuments}/{answer.totalDocuments} ไฟล์</p>
+          {answer.matches.length ? <ul className="ai2-list">{answer.matches.map((match,index)=>{const doc=docs.find(item=>item.id===match.documentId);return <li key={match.documentId+index} className="ai2-item">
+            <div className="ai2-item-head"><strong>{doc?.name || match.documentId}</strong><span className="ai2-chip">{Math.round(match.confidence*100)}%</span></div>
+            <span className="ai2-muted">{match.page?"หน้า "+match.page:match.location||"ตำแหน่งไม่ระบุ"} · {match.verified?"ตรวจข้อความอ้างอิงแล้ว":"อ่านจากไฟล์ต้นฉบับ"}</span>
+            {match.quote && <blockquote className="ai2-quote">{match.quote}</blockquote>}
+            {match.reason && <span className="ai2-muted">{match.reason}</span>}
+            {doc && <button type="button" className="ai2-btn ai2-start" onClick={()=>void openFile(doc.id,match.page,match.location)}>เปิดไฟล์{match.page?" หน้า "+match.page:""}</button>}
+          </li>})}</ul> : <p className="ai2-muted">ยังไม่พบตำแหน่งที่ยืนยันได้</p>}
+        </div>}
       </section>}
-      {tab==="extract" && <section style={{display:"grid",gap:14}}>
-        <article style={panel}><h2 style={{marginTop:0}}>สกัดข้อมูลสำคัญจากเอกสาร</h2><p style={{opacity:.68}}>ดึงชื่อบริษัท เลขที่เอกสาร วันที่ ยอดก่อนภาษี ภาษี และยอดรวม พร้อมข้อความอ้างอิงเพื่อให้ตรวจสอบได้</p><div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:8}}>{selectDoc(selectedExtract,setSelectedExtract,"เลือกเอกสาร")}<button style={primaryStyle} disabled={busy||!selectedExtract} onClick={()=>void extract()}>สกัดข้อมูล</button></div></article>
-        {extraction && <article style={panel}><h3 style={{marginTop:0}}>{extraction.documentName}</h3><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13,lineHeight:1.6,background:"var(--papra-bg,#f6f6f3)",padding:14,borderRadius:10}}>{JSON.stringify(extraction.extraction,null,2)}</pre></article>}
-        {extractions.length>0 && <article style={panel}><h3 style={{marginTop:0}}>ข้อมูลที่เคยสกัดไว้</h3>{extractions.map(item=><div key={item.documentId} style={{padding:"10px 0",borderTop:"1px solid var(--papra-border,#e7e9e4)"}}><strong>{item.documentName}</strong><div style={{fontSize:12,opacity:.65}}>อัปเดต {new Date(item.updatedAt).toLocaleString("th-TH")}</div><button style={{...buttonStyle,marginTop:7}} onClick={()=>{setSelectedExtract(item.documentId);setExtraction(item);}}>ดูข้อมูล</button></div>)}</article>}
+
+      {tab==="extract" && <section className="ai2-stack">
+        <div className="ai2-card">
+          <h2>สกัดข้อมูลสำคัญ</h2>
+          <p className="ai2-muted">ดึงชื่อบริษัท เลขที่เอกสาร วันที่ ยอดก่อนภาษี ภาษี และยอดรวม พร้อมข้อความอ้างอิง</p>
+          <div className="ai2-row">{selectDoc(selectedExtract,setSelectedExtract,"เลือกเอกสาร")}<button className="ai2-primary" disabled={busy||!selectedExtract} onClick={()=>void extract()}>{busy?"กำลังสกัด…":"สกัดข้อมูล"}</button></div>
+        </div>
+        {extraction && <div className="ai2-card"><h3>{extraction.documentName}</h3><pre className="ai2-pre">{JSON.stringify(extraction.extraction,null,2)}</pre></div>}
+        {extractions.length>0 && <div className="ai2-card"><h3>ข้อมูลที่เคยสกัดไว้</h3><ul className="ai2-list">{extractions.map(item=><li key={item.documentId} className="ai2-item"><strong>{item.documentName}</strong><span className="ai2-muted">อัปเดต {new Date(item.updatedAt).toLocaleString("th-TH")}</span><button type="button" className="ai2-btn ai2-start" onClick={()=>{setSelectedExtract(item.documentId);setExtraction(item);}}>ดูข้อมูล</button></li>)}</ul></div>}
       </section>}
-      {tab==="compare" && <section style={{display:"grid",gap:14}}>
-        <article style={panel}><h2 style={{marginTop:0}}>เปรียบเทียบเอกสาร 2 ฉบับ</h2><p style={{opacity:.68}}>ต้องจัดทำดัชนีข้อความของทั้งสองไฟล์ก่อน ระบบจะหาข้อความที่เพิ่ม ลบ และเปลี่ยนแปลง</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:10}}>{selectDoc(compareA,setCompareA,"เอกสารฉบับ A")}{selectDoc(compareB,setCompareB,"เอกสารฉบับ B")}</div><button style={{...primaryStyle,marginTop:12}} disabled={busy||!compareA||!compareB||compareA===compareB} onClick={()=>void compare()}>เปรียบเทียบเอกสาร</button></article>
-        {comparison && <article style={panel}>
-          <h3 style={{marginTop:0}}>ผลการเปรียบเทียบ</h3>
-          {typeof comparison.summary === "string" && <p style={{lineHeight:1.7}}>{comparison.summary}</p>}
-          {Array.isArray(comparison.changes) ? comparison.changes.map((raw,index) => {
+
+      {tab==="compare" && <section className="ai2-stack">
+        <div className="ai2-card">
+          <h2>เปรียบเทียบเอกสาร 2 ฉบับ</h2>
+          <p className="ai2-muted">ระบบจะหาข้อความที่เพิ่ม ลบ และเปลี่ยนแปลง</p>
+          <div className="ai2-grid2">{selectDoc(compareA,setCompareA,"เอกสารฉบับ A")}{selectDoc(compareB,setCompareB,"เอกสารฉบับ B")}</div>
+          <div className="ai2-row"><button className="ai2-primary" disabled={busy||!compareA||!compareB||compareA===compareB} onClick={()=>void compare()}>{busy?"กำลังเปรียบเทียบ…":"เปรียบเทียบ"}</button></div>
+        </div>
+        {comparison && <div className="ai2-card">
+          <h3>ผลการเปรียบเทียบ{pickedName(compareA) && pickedName(compareB) ? " · " + pickedName(compareA) + " / " + pickedName(compareB) : ""}</h3>
+          {typeof comparison.summary === "string" && <p className="ai2-answer">{comparison.summary}</p>}
+          {Array.isArray(comparison.changes) ? <ul className="ai2-list">{comparison.changes.map((raw,index) => {
             const change = raw as {section?:string;changeType?:string;before?:string|null;after?:string|null;importance?:string};
-            const added = change.changeType === "added";
-            const removed = change.changeType === "removed";
-            const label = added ? "เพิ่มเข้ามา" : removed ? "ถูกลบ" : change.changeType === "changed" ? "มีการเปลี่ยนแปลง" : "เหมือนเดิม";
-            const tone = added ? "#287447" : removed ? "#a33c32" : change.changeType === "changed" ? "#9a681c" : "#647067";
-            return <div key={index} style={{borderTop:"1px solid var(--papra-border,#e7e9e4)",padding:"13px 0",display:"grid",gap:8}}>
-              <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><strong>{change.section || "ส่วนที่เปรียบเทียบ"}</strong><span style={{fontSize:12,fontWeight:700,color:tone,background:tone+"18",padding:"4px 8px",borderRadius:999}}>{label}</span>{change.importance && <small style={{opacity:.6}}>ความสำคัญ: {change.importance}</small>}</div>
-              {change.before && <div style={{padding:10,borderRadius:8,background:"#a33c3210",borderLeft:"3px solid #a33c32",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#a33c32",fontWeight:700}}>เดิม</small><div>{String(change.before)}</div></div>}
-              {change.after && <div style={{padding:10,borderRadius:8,background:"#28744710",borderLeft:"3px solid #287447",fontSize:13,whiteSpace:"pre-wrap"}}><small style={{color:"#287447",fontWeight:700}}>ใหม่</small><div>{String(change.after)}</div></div>}
-            </div>;
-          }) : <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",fontSize:13}}>{JSON.stringify(comparison,null,2)}</pre>}
-          {Array.isArray(comparison.warnings) && comparison.warnings.length > 0 && <div style={{marginTop:12,padding:12,borderRadius:10,background:"var(--papra-bg,#f6f6f3)"}}><strong>ข้อควรตรวจสอบ</strong><ul>{comparison.warnings.map((warning,index)=><li key={index}>{String(warning)}</li>)}</ul></div>}
-        </article>}
+            const label = change.changeType === "added" ? "เพิ่มเข้ามา" : change.changeType === "removed" ? "ถูกลบ" : change.changeType === "changed" ? "เปลี่ยนแปลง" : "เหมือนเดิม";
+            return <li key={index} className={"ai2-item ai2-change-"+(change.changeType||"same")}>
+              <div className="ai2-item-head"><strong>{change.section || "ส่วนที่เปรียบเทียบ"}</strong><span className="ai2-chip">{label}</span></div>
+              {change.importance && <span className="ai2-muted">ความสำคัญ: {change.importance}</span>}
+              {change.before && <div className="ai2-diff ai2-diff-before"><small>เดิม</small><div>{String(change.before)}</div></div>}
+              {change.after && <div className="ai2-diff ai2-diff-after"><small>ใหม่</small><div>{String(change.after)}</div></div>}
+            </li>;
+          })}</ul> : <pre className="ai2-pre">{JSON.stringify(comparison,null,2)}</pre>}
+          {Array.isArray(comparison.warnings) && comparison.warnings.length > 0 && <div className="ai2-warn"><strong>ควรตรวจสอบ</strong><ul>{comparison.warnings.map((warning,index)=><li key={index}>{String(warning)}</li>)}</ul></div>}
+        </div>}
       </section>}
-      {tab==="map" && <section style={{display:"grid",gap:14}}>
-        <article style={panel}><h2 style={{marginTop:0}}>เชื่อมโยงเอกสาร</h2><p style={{opacity:.68}}>สร้างความสัมพันธ์ระหว่างเอกสาร เช่น ใบเสนอราคา → ใบแจ้งหนี้ → ใบเสร็จ โดยไม่ย้ายหรือรวมไฟล์ต้นฉบับ</p><div style={{display:"grid",gap:9}}>{selectDoc(sourceId,setSourceId,"เอกสารต้นทาง")}{selectDoc(targetId,setTargetId,"เอกสารปลายทาง")}<select value={relationType} onChange={e=>setRelationType(e.target.value)} style={inputStyle}><option>เกี่ยวข้องกับ</option><option>ใบเสนอราคา → ใบแจ้งหนี้</option><option>ใบแจ้งหนี้ → ใบเสร็จ</option><option>สัญญา → เอกสารแนบ</option><option>ฉบับแก้ไขของ</option><option>หลักฐานการชำระเงินของ</option></select><input value={relationNotes} onChange={e=>setRelationNotes(e.target.value)} placeholder="หมายเหตุ (ไม่บังคับ)" style={inputStyle}/><button style={primaryStyle} disabled={busy||!sourceId||!targetId||sourceId===targetId} onClick={()=>void addRelationship()}>＋ บันทึกความสัมพันธ์</button></div></article>
-        <article style={panel}><h3 style={{marginTop:0}}>แผนผังความสัมพันธ์ ({relationships.length})</h3>{relationships.length===0?<p style={{opacity:.65}}>ยังไม่มีการเชื่อมโยงเอกสาร</p>:relationships.map(rel=><div key={rel.id} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto minmax(0,1fr) auto",alignItems:"center",gap:8,padding:"12px 0",borderTop:"1px solid var(--papra-border,#e7e9e4)"}}><span style={{fontSize:13,overflowWrap:"anywhere"}}>{rel.source_name}</span><span style={{fontSize:12,color:"#5b805f"}}>{rel.relationship_type} →</span><span style={{fontSize:13,overflowWrap:"anywhere"}}>{rel.target_name}{rel.notes?" · "+rel.notes:""}</span><button style={buttonStyle} onClick={()=>void removeRelationship(rel.id)} aria-label="ลบความสัมพันธ์">ลบ</button></div>)}</article>
+
+      {tab==="map" && <section className="ai2-stack">
+        <div className="ai2-card">
+          <h2>เชื่อมโยงเอกสาร</h2>
+          <p className="ai2-muted">เช่น ใบเสนอราคา → ใบแจ้งหนี้ → ใบเสร็จ โดยไม่ย้ายหรือรวมไฟล์ต้นฉบับ</p>
+          <div className="ai2-grid2">{selectDoc(sourceId,setSourceId,"เอกสารต้นทาง")}{selectDoc(targetId,setTargetId,"เอกสารปลายทาง")}</div>
+          <div className="ai2-grid2">
+            <select value={relationType} onChange={e=>setRelationType(e.target.value)}><option>เกี่ยวข้องกับ</option><option>ใบเสนอราคา → ใบแจ้งหนี้</option><option>ใบแจ้งหนี้ → ใบเสร็จ</option><option>สัญญา → เอกสารแนบ</option><option>ฉบับแก้ไขของ</option><option>หลักฐานการชำระเงินของ</option></select>
+            <input value={relationNotes} onChange={e=>setRelationNotes(e.target.value)} placeholder="หมายเหตุ (ไม่บังคับ)" />
+          </div>
+          <div className="ai2-row"><button className="ai2-primary" disabled={busy||!sourceId||!targetId||sourceId===targetId} onClick={()=>void addRelationship()}>บันทึกความสัมพันธ์</button></div>
+        </div>
+        <div className="ai2-card">
+          <h3>ความสัมพันธ์ที่บันทึกไว้ ({relationships.length})</h3>
+          {relationships.length===0 ? <p className="ai2-muted">ยังไม่มีการเชื่อมโยง</p> : <ul className="ai2-list">{relationships.map(rel=><li key={rel.id} className="ai2-item ai2-rel">
+            <span>{rel.source_name}</span><span className="ai2-arrow">{rel.relationship_type} →</span><span>{rel.target_name}{rel.notes?" · "+rel.notes:""}</span>
+            <button type="button" className="ai2-btn" onClick={()=>void removeRelationship(rel.id)} aria-label="ลบความสัมพันธ์">ลบ</button>
+          </li>)}</ul>}
+        </div>
       </section>}
     </div>
+  );
+
+  return <div className="ai2-page" data-theme={darkMode ? "dark" : "light"}>
+    {body}
     {preview && <div role="dialog" aria-modal="true" onClick={closePreview} style={{position:"fixed",inset:0,zIndex:300,background:"#101510b8",backdropFilter:"blur(7px)",display:"grid",placeItems:"center",padding:12}}>
       <div onClick={e=>e.stopPropagation()} style={{width:"min(1100px,100%)",height:"min(90vh,900px)",background:"var(--papra-card,#fff)",borderRadius:16,display:"flex",flexDirection:"column",overflow:"hidden"}}>
         <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px",borderBottom:"1px solid var(--papra-border,#e7e9e4)"}}><div style={{minWidth:0}}><strong style={{display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{preview.doc.name}</strong><small style={{opacity:.65}}>{preview.page?"ตำแหน่งที่พบ: หน้า "+preview.page:preview.location||"ตัวอย่างเอกสาร"}</small></div><button type="button" style={buttonStyle} onClick={closePreview}>✕ ปิด</button></header>
         <div style={{flex:1,minHeight:0,padding:8}}>{preview.doc.mime_type==="application/pdf"?<iframe title={preview.doc.name} src={preview.url+(preview.page?"#page="+preview.page:"")} style={{width:"100%",height:"100%",border:0}}/>:preview.doc.mime_type?.startsWith("image/")?<img src={preview.url} alt={preview.doc.name} style={{maxWidth:"100%",maxHeight:"100%",display:"block",margin:"auto",objectFit:"contain"}}/>:preview.doc.kind==="Excel"||/\.xlsx$/i.test(preview.doc.name)?<ExcelPreview src={preview.url} file={preview.blob} initialSheetName={preview.location.match(/(?:sheet|แผ่นงาน)\s*[:=]?\s*([^,;|]+)/i)?.[1]?.trim()} initialRowNumber={Number(preview.location.match(/(?:row|แถว)\s*[:=]?\s*(\d+)/i)?.[1] || 0) || undefined}/>:previewText?<pre style={{whiteSpace:"pre-wrap",overflow:"auto",height:"100%",margin:0,padding:16}}>{previewText}</pre>:<div style={{padding:18}}><p>ยังไม่มีตัวแสดงตัวอย่างเฉพาะสำหรับไฟล์นี้</p><a href={preview.url} target="_blank" rel="noreferrer">เปิดไฟล์ในแท็บใหม่</a></div>}</div>
       </div>
     </div>}
-  </main>;
+  </div>;
 }
