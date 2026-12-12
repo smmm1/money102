@@ -566,3 +566,28 @@
 .pv-info dd { margin: 0; }
 .pv-info p { margin: 0; color: #5b6675; font-size: 13px; }
 .pv-hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; overflow-wrap: anywhere; }
+
+/* Public share page */
+.ps { min-height: 100vh; display: flex; flex-direction: column; background: #fafbfc; color: #16202c; font-size: 14px; }
+.ps-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #fff; border-bottom: 1px solid #eceef2; }
+.ps-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+.ps-mark { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: #0f6b6b; color: #fff; font-size: 13px; font-weight: 700; }
+.ps-tag { color: #8a94a3; font-size: 12px; }
+.ps-wrap { width: min(980px, 100%); margin: 0 auto; padding: 32px 20px 48px; flex: 1; display: flex; flex-direction: column; gap: 20px; }
+.ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.ps-title h1 { margin: 0 0 6px; font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.ps-title p { margin: 0; color: #5b6675; font-size: 13px; }
+.ps-btn { height: 40px; padding: 0 16px; border: 1px solid #e2e5ea; border-radius: 10px; background: #fff; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; }
+.ps-btn:disabled { opacity: .55; cursor: default; }
+.ps-primary { background: #0f6b6b; border-color: #0f6b6b; color: #fff; font-weight: 600; }
+.ps-unlock { display: flex; flex-direction: column; gap: 8px; max-width: 360px; padding: 22px; background: #fff; border: 1px solid #eceef2; border-radius: 14px; }
+.ps-unlock label { color: #5b6675; font-size: 12px; }
+.ps-unlock input { height: 42px; padding: 0 12px; border: 1px solid #e2e5ea; border-radius: 10px; font: inherit; outline: none; }
+.ps-unlock input:focus { border-color: #0f6b6b; box-shadow: 0 0 0 3px #dcefee; }
+.ps-unlock .ps-btn { margin-top: 6px; justify-content: center; }
+.ps-error { color: #b42318; font-size: 13px; margin: 0; }
+.ps-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 50vh; text-align: center; color: #5b6675; }
+.ps-state h1 { margin: 0; color: #16202c; font-size: 22px; font-weight: 600; }
+.ps-state p { margin: 0; max-width: 460px; }
+.ps-viewer { background: #fff; border: 1px solid #eceef2; border-radius: 14px; padding: 16px; min-height: 240px; }
+.ps-foot { padding: 16px; text-align: center; color: #8a94a3; font-size: 12px; }
