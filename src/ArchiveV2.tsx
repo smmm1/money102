@@ -1,0 +1,215 @@
+import { useMemo, useRef, useState } from "react";
+import { useDocuments } from "./hooks/useDocuments";
+import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
+
+type View = "all" | "recent" | "starred" | "trash" | "folder";
+type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
+
+const KIND_LABEL: Record<Kind, string> = { PDF: "PDF", Excel: "ตาราง", Word: "เอกสาร", รูปภาพ: "รูปภาพ", อื่นๆ: "อื่นๆ" };
+const KINDS: Kind[] = ["PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"];
+
+const dateLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+
+export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase: string; token: string; email: string; onLogout: () => void }) {
+  const docs = useDocuments(apiBase, token);
+  const [view, setView] = useState<View>("all");
+  const [folderId, setFolderId] = useState<string | null>(null);
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"new" | "name" | "size">("new");
+  const [mode, setMode] = useState<"list" | "grid">("list");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const base = view === "trash" ? docs.trash : docs.active;
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let items = base.filter((d) => {
+      if (view === "starred" && !d.pinned) return false;
+      if (view === "folder" && d.folderId !== folderId) return false;
+      if (kind && d.kind !== kind) return false;
+      if (q && !d.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (view === "recent") items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 30);
+    if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name, "th"));
+    else if (sort === "size") items = [...items].sort((a, b) => b.size - a.size);
+    else items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return items;
+  }, [base, view, folderId, kind, query, sort]);
+
+  const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
+  const count = (fn: (d: DocumentRecord) => boolean) => docs.active.filter(fn).length;
+  const heading = view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
+
+  function go(next: View, extra?: { folder?: string | null; kind?: Kind | null }) {
+    setView(next);
+    setFolderId(extra?.folder ?? null);
+    setKind(extra?.kind ?? null);
+    setSelectedId(null);
+  }
+
+  async function act(label: string, fn: () => Promise<unknown>) {
+    try {
+      await fn();
+      setNotice(label);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "ทำรายการไม่สำเร็จ");
+    }
+  }
+
+  async function openDoc(doc: DocumentRecord) {
+    const blob = await docs.openContentBlob(doc.id);
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener");
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  async function onPick(files: FileList | null) {
+    if (!files) return;
+    for (const file of Array.from(files)) await act("อัปโหลดแล้ว " + file.name, () => docs.upload(file));
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  async function newFolder() {
+    const name = window.prompt("ชื่อโฟลเดอร์ใหม่");
+    if (!name?.trim()) return;
+    await act("สร้างโฟลเดอร์แล้ว", () => docs.createFolder({ name: name.trim(), color: "#0f6b6b", icon: "folder" }));
+  }
+
+  async function rename(doc: DocumentRecord) {
+    const name = window.prompt("ชื่อไฟล์ใหม่", doc.name);
+    if (!name?.trim() || name.trim() === doc.name) return;
+    await act("เปลี่ยนชื่อแล้ว", () => docs.rename(doc.id, name.trim()));
+  }
+
+  return (
+    <div className="v2">
+      <aside className="v2-side" aria-label="เมนู">
+        <div className="v2-brand">Backupmilky</div>
+        <nav className="v2-nav-group">
+          <button className={view === "all" && !kind ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all")}>ไฟล์ทั้งหมด <span>{docs.active.length}</span></button>
+          <button className={view === "recent" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("recent")}>เพิ่มล่าสุด</button>
+          <button className={view === "starred" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("starred")}>ปักหมุด <span>{count((d) => d.pinned)}</span></button>
+          <button className={view === "trash" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("trash")}>ถังขยะ <span>{docs.trash.length}</span></button>
+        </nav>
+        <div className="v2-nav-group">
+          <div className="v2-label">ประเภท</div>
+          {KINDS.map((k) => (
+            <button key={k} className={view === "all" && kind === k ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all", { kind: k })}>
+              {KIND_LABEL[k]} <span>{count((d) => d.kind === k)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="v2-nav-group">
+          <div className="v2-label v2-row-between">โฟลเดอร์ <button className="v2-link" onClick={() => void newFolder()}>+ เพิ่ม</button></div>
+          {docs.folders.length === 0 && <div className="v2-muted v2-pad">ยังไม่มีโฟลเดอร์</div>}
+          {docs.folders.map((f) => (
+            <button key={f.id} className={view === "folder" && folderId === f.id ? "v2-nav is-active" : "v2-nav"} onClick={() => go("folder", { folder: f.id })}>
+              {f.name} <span>{f.fileCount}</span>
+            </button>
+          ))}
+        </div>
+        <div className="v2-side-foot">
+          <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
+          {accountOpen && <button className="v2-nav" onClick={onLogout}>ออกจากระบบ</button>}
+        </div>
+      </aside>
+
+      <main className="v2-main">
+        <header className="v2-top">
+          <input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
+            <option value="new">ล่าสุดก่อน</option>
+            <option value="name">ชื่อ A–Z</option>
+            <option value="size">ขนาด</option>
+          </select>
+          <div className="v2-seg" role="group" aria-label="รูปแบบการแสดงผล">
+            <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>รายการ</button>
+            <button type="button" aria-pressed={mode === "grid"} onClick={() => setMode("grid")}>การ์ด</button>
+          </div>
+          <button className="v2-btn v2-primary" onClick={() => fileInput.current?.click()} disabled={docs.busy}>อัปโหลด</button>
+          <input ref={fileInput} type="file" multiple hidden onChange={(e) => void onPick(e.target.files)} />
+        </header>
+
+        <button className="v2-drop" onClick={() => fileInput.current?.click()} disabled={docs.busy}>
+          <strong>ลากไฟล์มาวางหรือกดเพื่อเลือก</strong>
+          <span>PDF, Excel, Word และรูปภาพ</span>
+        </button>
+
+        <div className="v2-head">
+          <div>
+            <h1>{heading}</h1>
+            <p>{docs.loading ? "กำลังโหลด…" : `${list.length} รายการ`}</p>
+          </div>
+        </div>
+
+        {notice && <div className="v2-notice" role="status" onClick={() => setNotice(null)}>{notice}</div>}
+        {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
+
+        {list.length === 0 && !docs.loading ? (
+          <div className="v2-empty">{view === "trash" ? "ถังขยะว่างอยู่" : "ยังไม่มีไฟล์ในมุมมองนี้"}</div>
+        ) : mode === "list" ? (
+          <div className="v2-list">
+            {list.map((d) => (
+              <button key={d.id} className={d.id === selectedId ? "v2-row is-selected" : "v2-row"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
+                <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
+                <span className="v2-muted">{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
+                <span className="v2-muted">{formatDocumentSize(d.size)}</span>
+                <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="v2-grid">
+            {list.map((d) => (
+              <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
+                <span className="v2-thumb">{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
+                <span className="v2-name">{d.name}</span>
+                <span className="v2-muted">{formatDocumentSize(d.size)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <aside className="v2-detail" aria-label="รายละเอียดไฟล์">
+        {selected ? (
+          <>
+            <h2>{selected.name}</h2>
+            <dl>
+              <dt>ประเภท</dt><dd>{KIND_LABEL[selected.kind as Kind] ?? selected.kind}</dd>
+              <dt>ขนาด</dt><dd>{formatDocumentSize(selected.size)}</dd>
+              <dt>แก้ไขล่าสุด</dt><dd>{dateLabel(selected.updatedAt)}</dd>
+            </dl>
+            {view === "trash" ? (
+              <div className="v2-actions">
+                <button className="v2-btn v2-primary" onClick={() => void act("กู้คืนแล้ว", () => docs.restore(selected.id))}>กู้คืน</button>
+                <button className="v2-btn v2-danger" onClick={() => { if (window.confirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(selected.id)); }}>ลบถาวร</button>
+              </div>
+            ) : (
+              <div className="v2-actions">
+                <button className="v2-btn v2-primary" onClick={() => void openDoc(selected)}>เปิดดู</button>
+                <button className="v2-btn" onClick={() => void act(selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว", () => docs.setPinned(selected.id, !selected.pinned))}>{selected.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>
+                <button className="v2-btn" onClick={() => void rename(selected)}>เปลี่ยนชื่อ</button>
+                <label className="v2-btn v2-select-wrap">ย้ายโฟลเดอร์
+                  <select value={selected.folderId ?? ""} onChange={(e) => void act("ย้ายโฟลเดอร์แล้ว", () => docs.moveToFolder(selected.id, e.target.value || null))}>
+                    <option value="">ไม่มีโฟลเดอร์</option>
+                    {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </select>
+                </label>
+                <button className="v2-btn v2-danger" onClick={() => void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(selected.id))}>ย้ายไปถังขยะ</button>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="v2-muted">เลือกไฟล์เพื่อดูรายละเอียด</p>
+        )}
+      </aside>
+    </div>
+  );
+}
