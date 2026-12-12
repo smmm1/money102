@@ -1,61 +1,50 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import BackofficeStorage from "./BackofficeStorage";
 import RouteInventory from "./RouteInventory";
-import ArchiveIcon from "./ArchiveIcon";
+import { Icon } from "./icons";
 
-type ThemeMode = "light" | "dark" | "system";
+type Section = "storage" | "routes";
 
 export default function OwnerBackoffice() {
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem("backupmilky.theme");
-      return saved === "dark" || saved === "system" ? saved : "light";
-    } catch { return "light"; }
-  });
-  const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
-  const [section, setSection] = useState<"storage" | "routes">("storage");
+  const [section, setSection] = useState<Section>("storage");
 
-  useEffect(() => { try { localStorage.setItem("backupmilky.theme", themeMode); } catch {} }, [themeMode]);
-  useEffect(() => {
-    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (!media) return;
-    const update = () => setSystemDark(media.matches);
-    update();
-    media.addEventListener?.("change", update);
-    return () => media.removeEventListener?.("change", update);
-  }, []);
+  return (
+    <div className="adm">
+      <header className="adm-top">
+        <a className="adm-brand" href="/" aria-label="กลับหน้าคลังเอกสาร">
+          <span className="adm-mark" aria-hidden="true">B</span>
+          <span>Backupmilky</span>
+          <span className="adm-tag">ผู้ดูแลระบบ</span>
+        </a>
+        <div className="adm-top-right">
+          <span className="adm-access">สิทธิ์เจ้าของเท่านั้น</span>
+          <a className="adm-btn" href="/">
+            <Icon name="all" size={15} />กลับหน้าคลัง
+          </a>
+        </div>
+      </header>
 
-  const darkMode = themeMode === "dark" || (themeMode === "system" && systemDark);
-  const themeLabel = themeMode === "system" ? "ตามอุปกรณ์" : themeMode === "dark" ? "มืด" : "สว่าง";
-  const cycleTheme = () => setThemeMode((current) => current === "light" ? "dark" : current === "dark" ? "system" : "light");
+      <main className="adm-main">
+        <div className="adm-intro">
+          <h1>ระบบหลังบ้าน</h1>
+          <p>สถานะพื้นที่จัดเก็บ ฐานข้อมูล และลิงก์ทั้งหมดของ Backupmilky</p>
+        </div>
 
-  return <div className="papra-app admin-console" data-theme={darkMode ? "dark" : "light"}>
-    <header className="papra-top admin-console-header">
-      <a className="papra-brand admin-console-brand" href="/" aria-label="กลับหน้าคลังเอกสาร">
-        <span className="papra-brand-mark" aria-hidden="true"><ArchiveIcon name="files" size={16} /></span>
-        <span>BACKUPMILKY <small>OWNER CONSOLE</small></span>
-      </a>
-      <div className="papra-top-actions">
-        <span className="admin-console-access">OWNER ACCESS ONLY</span>
-        <button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme}
-          aria-label={"ธีมเว็บไซต์: " + themeLabel + " (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: " + themeLabel + " · กดเพื่อเปลี่ยน"}>
-          {themeMode === "system" ? <ArchiveIcon name="theme-auto" /> : darkMode ? <ArchiveIcon name="sun" /> : <ArchiveIcon name="moon" />}
-        </button>
-        <a className="papra-button" href="/" aria-label="กลับไปหน้าคลังเอกสาร">กลับหน้าคลัง <ArchiveIcon name="arrow-up-right" size={14} /></a>
-      </div>
-    </header>
-    <main className="admin-console-main">
-      <section className="admin-console-intro">
-        <div className="papra-eyebrow">INFRASTRUCTURE · STORAGE · DATABASE</div>
-        <h1>ระบบหลังบ้าน</h1>
-        <p>ภาพรวมสถานะพื้นที่จัดเก็บและฐานข้อมูลของ Backupmilky</p>
-      </section>
-      <nav className="admin-console-nav" aria-label="เมนูหลังบ้าน">
-        <button type="button" className={section === "storage" ? "is-active" : ""} onClick={() => setSection("storage")}><span><ArchiveIcon name="database" size={19} /></span><span><strong>พื้นที่จัดเก็บและฐานข้อมูล</strong><small>ตรวจสอบไฟล์ B2 และทะเบียน D1</small></span></button>
-        <button type="button" className={section === "routes" ? "is-active" : ""} onClick={() => setSection("routes")}><span><ArchiveIcon name="route" size={19} /></span><span><strong>ทะเบียนลิงก์เว็บไซต์</strong><small>รายการทุกหน้าและ API ที่เว็บเรียกใช้</small></span></button>
-      </nav>
-      {section === "storage" ? <BackofficeStorage /> : <RouteInventory />}
-      <footer className="admin-console-footer">BACKUPMILKY · PRIVATE SYSTEM ADMINISTRATION</footer>
-    </main>
-  </div>;
+        <nav className="adm-tabs" aria-label="เมนูหลังบ้าน">
+          <button type="button" className={section === "storage" ? "adm-tab is-active" : "adm-tab"} aria-current={section === "storage" ? "page" : undefined} onClick={() => setSection("storage")}>
+            <strong>พื้นที่จัดเก็บและฐานข้อมูล</strong>
+            <small>ไฟล์ B2 และทะเบียน D1</small>
+          </button>
+          <button type="button" className={section === "routes" ? "adm-tab is-active" : "adm-tab"} aria-current={section === "routes" ? "page" : undefined} onClick={() => setSection("routes")}>
+            <strong>ทะเบียนลิงก์เว็บไซต์</strong>
+            <small>หน้าและ API ที่เว็บเรียกใช้</small>
+          </button>
+        </nav>
+
+        {section === "storage" ? <BackofficeStorage /> : <RouteInventory />}
+
+        <footer className="adm-foot">Backupmilky · ระบบส่วนตัว</footer>
+      </main>
+    </div>
+  );
 }
