@@ -1132,3 +1132,29 @@
 .backupmilky-ai-popup-form button { font-size: 13px !important; }
 .backupmilky-ai-popup-foot { font-size: 11px !important; color: #8a94a3; }
 .backupmilky-ai-fab { background: #0f6b6b !important; color: #fff !important; box-shadow: 0 8px 20px rgba(15,107,107,.25) !important; }
+
+/* ===== Loading screen (ui-loading) ===== */
+.ui-loading { min-height: 100vh; display: grid; place-items: center; background: #f4f5f7; padding: 24px; }
+.ui-loading-card { background: #fff; border: 1px solid #e2e5ea; border-radius: 16px; padding: 28px 32px; display: grid; justify-items: center; gap: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.ui-loading-mark { width: 40px; height: 40px; border-radius: 12px; background: #0f6b6b; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+.ui-loading-spin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #dcefee; border-top-color: #0f6b6b; animation: ui-spin .8s linear infinite; }
+.ui-loading-card p { margin: 0; font-size: 14px; color: #5b6675; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-loading-spin { animation-duration: 2.4s; } }
+
+/* ===== Owner backoffice storage: same palette and type sizes as the site ===== */
+.bm-admin {
+  --bm-ink: #16202c; --bm-muted: #5b6675; --bm-line: #e2e5ea; --bm-panel: #fff; --bm-soft: #f4f5f7;
+  --bm-green: #0f6b6b; --bm-green-soft: #dcefee; --bm-orange: #b7791f; --bm-red: #9b3528;
+  font-size: 14px;
+}
+.bm-admin .bm-search, .bm-admin .bm-select, .bm-admin .bm-empty, .bm-admin .bm-insight,
+.bm-admin .bm-footer, .bm-admin .bm-loading, .bm-admin .bm-error, .bm-admin .bm-error strong,
+.bm-admin .bm-error p, .bm-admin .bm-updated, .bm-admin .bm-subline {
+  font-size: 13px !important;
+}
+.bm-admin .bm-kicker { font-size: 12px; }
+.bm-admin .bm-search:focus, .bm-admin .bm-select:focus { border-color: #0f6b6b; box-shadow: 0 0 0 3px #dcefee; }
+.bm-admin .bm-search, .bm-admin .bm-select { border-radius: 10px; padding: 9px 12px; }
+.bm-admin .bm-button { border-radius: 10px; font-size: 13px; }
+.bm-admin .bm-insight { padding: 12px 0; }

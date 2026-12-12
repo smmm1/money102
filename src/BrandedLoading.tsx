@@ -1,20 +1,15 @@
-import ArchiveIcon from "./ArchiveIcon";
-
 type BrandedLoadingProps = {
   message?: string;
 };
 
 export default function BrandedLoading({ message = "กำลังเปิดคลังเอกสาร…" }: BrandedLoadingProps) {
   return (
-    <main className="bm-loading-shell" role="status" aria-live="polite" aria-busy="true">
-      <div className="bm-loading-card">
-        <span className="papra-brand-mark bm-loading-mark" aria-hidden="true">b.</span>
-        <span className="bm-loading-indicator" aria-hidden="true">
-          <ArchiveIcon name="refresh" size={18} />
-        </span>
+    <div className="ui-loading" role="status" aria-live="polite" aria-busy="true">
+      <div className="ui-loading-card">
+        <span className="ui-loading-mark" aria-hidden="true">B</span>
+        <span className="ui-loading-spin" aria-hidden="true" />
         <p>{message}</p>
-        <span className="bm-loading-caption">BACKUPMILKY</span>
       </div>
-    </main>
+    </div>
   );
 }
