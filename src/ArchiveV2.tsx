@@ -92,7 +92,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   async function onPick(files: FileList | null) {
     if (!files) return;
-    for (const file of Array.from(files)) await act("อัปโหลดแล้ว " + file.name, () => docs.upload(file));
+    const target = view === "folder" ? folderId : null;
+    for (const file of Array.from(files)) await act("อัปโหลดแล้ว " + file.name, () => docs.upload(file, undefined, undefined, target));
     if (fileInput.current) fileInput.current.value = "";
   }
 

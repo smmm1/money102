@@ -18,7 +18,7 @@ export type DocumentState = {
   busy: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  upload: (file: File, name?: string, onProgress?: (percent: number) => void) => Promise<DocumentRecord>;
+  upload: (file: File, name?: string, onProgress?: (percent: number) => void, folderId?: string | null) => Promise<DocumentRecord>;
   rename: (id: string, name: string) => Promise<void>;
   setPinned: (id: string, pinned: boolean) => Promise<void>;
   createFolder: (input: { name: string; color: string; icon: string }) => Promise<void>;
@@ -134,12 +134,14 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     }
   }, [refresh]);
 
-  const upload = useCallback(async (file: File, name?: string, onProgress?: (percent: number) => void) => {
+  const upload = useCallback(async (file: File, name?: string, onProgress?: (percent: number) => void, folderId?: string | null) => {
     if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
     setBusy(true);
     setError(null);
     try {
-      const created = await api.upload(file, name, onProgress);
+      let created = await api.upload(file, name, onProgress);
+      // The upload endpoint does not accept a folder, so file the new document into the open folder right after.
+      if (folderId) created = await api.moveToFolder(created.id, folderId);
       setActive((current) => [created, ...current]);
       await refreshStorage();
       return created;
