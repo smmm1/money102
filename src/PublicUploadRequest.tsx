@@ -1,68 +1,129 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "./lib/auth-api";
-import { useBackupmilkyTheme } from "./lib/useBackupmilkyTheme";
+import { Icon } from "./icons";
 
-type RequestInfo={title:string;description:string;folderName:string;expiresAt:string;maxFileBytes:number};
-const MAX_FILE_BYTES=20*1024*1024;
-const sizeLabel=(n:number)=>n<1024?n+" B":n<1024*1024?(n/1024).toFixed(1)+" KB":(n/1024/1024).toFixed(1)+" MB";
+type RequestInfo = { title: string; description: string; folderName: string; expiresAt: string; maxFileBytes: number };
 
-export default function PublicUploadRequest(){
-  const base=getApiBaseUrl();
-  const { darkMode, cycleTheme, themeLabel } = useBackupmilkyTheme();
-  const token=window.location.pathname.split("/").filter(Boolean).at(-1)||"";
-  const [info,setInfo]=useState<RequestInfo|null>(null);
-  const [file,setFile]=useState<File|null>(null);
-  const [busy,setBusy]=useState(true);
-  const [error,setError]=useState("");
-  const [success,setSuccess]=useState("");
-  useEffect(()=>{
-    let alive=true;
-    void (async()=>{
-      try{
-        const response=await fetch(base+"/api/public-upload-requests/"+encodeURIComponent(token),{cache:"no-store"});
-        const payload=await response.json();
-        if(!response.ok)throw new Error(payload.error||"เปิดลิงก์ไม่สำเร็จ");
-        if(alive)setInfo(payload.request);
-      }catch(e){if(alive)setError(e instanceof Error?e.message:"ไม่สามารถเปิดลิงก์ได้");}
-      finally{if(alive)setBusy(false);}
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const sizeLabel = (n: number) => (n < 1024 ? n + " B" : n < 1024 * 1024 ? (n / 1024).toFixed(1) + " KB" : (n / 1024 / 1024).toFixed(1) + " MB");
+
+export default function PublicUploadRequest() {
+  const base = getApiBaseUrl();
+  const token = window.location.pathname.split("/").filter(Boolean).at(-1) || "";
+  const [info, setInfo] = useState<RequestInfo | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const response = await fetch(base + "/api/public-upload-requests/" + encodeURIComponent(token), { cache: "no-store" });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "เปิดลิงก์ไม่สำเร็จ");
+        if (alive) setInfo(payload.request);
+      } catch (cause) {
+        if (alive) setError(cause instanceof Error ? cause.message : "ไม่สามารถเปิดลิงก์ได้");
+      } finally {
+        if (alive) setBusy(false);
+      }
     })();
-    return ()=>{alive=false;};
-  },[base,token]);
-  const upload=async()=>{
-    if(!file)return;
-    if(file.size>MAX_FILE_BYTES){setError("ไฟล์มีขนาดเกิน 20 MB");return;}
-    setBusy(true);setError("");setSuccess("");
-    try{
-      const form=new FormData();form.append("file",file,file.name);
-      const response=await fetch(base+"/api/public-upload-requests/"+encodeURIComponent(token)+"/upload",{method:"POST",body:form,cache:"no-store"});
-      const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(payload.error||"ส่งไฟล์ไม่สำเร็จ");
-      setSuccess("ส่งไฟล์ "+payload.name+" สำเร็จแล้ว");
+    return () => {
+      alive = false;
+    };
+  }, [base, token]);
+
+  function choose(next: File | null) {
+    setFile(next);
+    setError("");
+    setSuccess("");
+  }
+
+  async function upload() {
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      setError("ไฟล์มีขนาดเกิน 20 MB");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      const response = await fetch(base + "/api/public-upload-requests/" + encodeURIComponent(token) + "/upload", { method: "POST", body: form, cache: "no-store" });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "ส่งไฟล์ไม่สำเร็จ");
+      setSuccess("ส่ง " + payload.name + " เรียบร้อยแล้ว");
       setFile(null);
-      const input=document.getElementById("external-upload-file") as HTMLInputElement|null;
-      if(input)input.value="";
-    }catch(e){setError(e instanceof Error?e.message:"อัปโหลดไม่สำเร็จ");}
-    finally{setBusy(false);}
-  };
-  return <main className="papra-app papra-public-page" data-theme={darkMode ? "dark" : "light"} style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"var(--bg)",color:"var(--ink)"}}>
-    <section className="papra-public-card" style={{width:"min(620px,100%)",background:"var(--panel)",border:"1px solid var(--line)",borderRadius:18,padding:"clamp(20px,4vw,36px)",boxShadow:"0 12px 40px #1f2c2010"}}>
-      <div className="papra-public-brand-row"><div className="papra-public-brand">BACKUPMILKY <span>FILE REQUEST</span></div><button className="papra-icon-button papra-theme-control" type="button" onClick={cycleTheme} aria-label={"ธีมเว็บไซต์: "+themeLabel+" (กดเพื่อเปลี่ยน)"} title={"ธีมเว็บไซต์: "+themeLabel+" · กดเพื่อเปลี่ยน"}>{darkMode ? "☀" : "☾"}</button></div>
-      {busy&&!info?<p>กำลังตรวจสอบลิงก์…</p>:error&&!info?<><h1>ไม่สามารถเปิดคำขอได้</h1><p role="alert" style={{color:"var(--danger)"}}>{error}</p></>:info&&<>
-        <h1 style={{fontSize:26,margin:"14px 0 8px"}}>{info.title}</h1>
-        {info.description&&<p style={{lineHeight:1.7,color:"var(--mute)"}}>{info.description}</p>}
-        <div style={{padding:14,borderRadius:10,background:"var(--hover)",margin:"18px 0",lineHeight:1.8}}>
-          <div>โฟลเดอร์ปลายทาง: <strong>{info.folderName}</strong></div>
-          <div>ขนาดสูงสุด: <strong>20 MB ต่อไฟล์</strong></div>
-          <div>ลิงก์หมดอายุ: {new Date(info.expiresAt).toLocaleString("th-TH")}</div>
-        </div>
-        <label htmlFor="external-upload-file" style={{display:"block",fontWeight:600,marginBottom:8}}>เลือกไฟล์ที่ต้องการส่ง</label>
-        <input id="external-upload-file" type="file" onChange={e=>{setFile(e.target.files?.[0]||null);setError("");setSuccess("");}} style={{display:"block",width:"100%",padding:12,border:"1px dashed var(--line)",background:"var(--panel)",color:"var(--ink)",borderRadius:10,boxSizing:"border-box"}}/>
-        {file&&<p style={{fontSize:13,color:"var(--mute)"}}>{file.name} · {sizeLabel(file.size)}{file.size>MAX_FILE_BYTES?" · ไฟล์ใหญ่เกินกำหนด":""}</p>}
-        <button className="papra-button papra-primary" type="button" onClick={()=>void upload()} disabled={busy||!file||file.size>MAX_FILE_BYTES} style={{marginTop:12}}>ส่งไฟล์</button>
-        {success&&<p role="status" style={{padding:12,borderRadius:9,background:"var(--accent-soft)",color:"var(--accent-strong)"}}>{success}</p>}
-        {error&&<p role="alert" style={{padding:12,borderRadius:9,background:"var(--danger-soft)",color:"var(--danger)"}}>{error}</p>}
-        <p style={{fontSize:12,color:"var(--mute)",marginTop:24}}>ส่งได้เฉพาะไฟล์ที่ระบบรองรับและไม่เกิน 20 MB ระบบจะบันทึกไฟล์เข้าคลังของเจ้าของลิงก์โดยตรง</p>
-      </>}
-    </section>
-  </main>;
+      if (input.current) input.current.value = "";
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "อัปโหลดไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const tooLarge = Boolean(file && file.size > MAX_FILE_BYTES);
+
+  return (
+    <main className="ps">
+      <header className="ps-top">
+        <div className="ps-brand"><span className="ps-mark" aria-hidden="true">B</span>Backupmilky</div>
+        <span className="ps-tag">ขอไฟล์</span>
+      </header>
+
+      <section className="ps-wrap ps-narrow">
+        {busy && !info ? (
+          <div className="ps-state"><p role="status">กำลังตรวจสอบลิงก์…</p></div>
+        ) : !info ? (
+          <div className="ps-state" role="alert"><h1>ไม่สามารถเปิดคำขอได้</h1><p>{error}</p></div>
+        ) : (
+          <>
+            <div className="ps-title">
+              <h1>{info.title}</h1>
+              {info.description && <p className="ps-desc">{info.description}</p>}
+            </div>
+
+            <dl className="ps-meta">
+              <div><dt>โฟลเดอร์ปลายทาง</dt><dd>{info.folderName}</dd></div>
+              <div><dt>ขนาดสูงสุด</dt><dd>20 MB ต่อไฟล์</dd></div>
+              <div><dt>หมดอายุ</dt><dd>{new Date(info.expiresAt).toLocaleString("th-TH")}</dd></div>
+            </dl>
+
+            <button
+              type="button"
+              className={"ps-drop" + (dragging ? " is-over" : "") + (file ? " has-file" : "")}
+              onClick={() => input.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); choose(e.dataTransfer.files[0] ?? null); }}
+              disabled={busy}
+            >
+              <Icon name="upload" size={22} />
+              <strong>{file ? file.name : "ลากไฟล์มาวาง หรือกดเพื่อเลือก"}</strong>
+              <span>{file ? sizeLabel(file.size) + (tooLarge ? " · เกินขนาดที่กำหนด" : "") : "ไฟล์ละไม่เกิน 20 MB"}</span>
+            </button>
+            <input id="external-upload-file" ref={input} type="file" hidden onChange={(e) => choose(e.target.files?.[0] ?? null)} />
+
+            <div className="ps-actions">
+              {file && <button type="button" className="ps-btn" onClick={() => choose(null)} disabled={busy}>เลือกไฟล์ใหม่</button>}
+              <button type="button" className="ps-btn ps-primary" onClick={() => void upload()} disabled={busy || !file || tooLarge}>{busy ? "กำลังส่ง…" : "ส่งไฟล์"}</button>
+            </div>
+
+            {success && <p className="ps-ok" role="status">{success}</p>}
+            {error && <p className="ps-error" role="alert">{error}</p>}
+
+            <p className="ps-note">ระบบจะบันทึกไฟล์เข้าคลังของเจ้าของลิงก์โดยตรง</p>
+          </>
+        )}
+      </section>
+
+      <footer className="ps-foot">ลิงก์นี้จำกัดตามวันหมดอายุที่เจ้าของกำหนด</footer>
+    </main>
+  );
 }
