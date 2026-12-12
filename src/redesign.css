@@ -436,3 +436,21 @@
 .v2-storage { display: flex; flex-direction: column; gap: 6px; padding: 0 10px; font-size: 12px; }
 .v2-meter { height: 6px; border-radius: 6px; background: #eef1f5; overflow: hidden; }
 .v2-meter span { display: block; height: 100%; background: #0f6b6b; border-radius: 6px; }
+
+/* Detail polish: kind tints, preview block, search clear, empty state */
+.k-PDF { --kt: #b42318; --kb: #fdeceb; }
+.k-Excel { --kt: #1e7a46; --kb: #e7f5ec; }
+.k-Word { --kt: #1f5bb8; --kb: #e8f0fd; }
+.k-รูปภาพ { --kt: #7a4bb5; --kb: #f1ecfb; }
+.k-อื่นๆ { --kt: #5b6675; --kb: #f4f5f7; }
+.v2-badge { justify-self: start; padding: 2px 8px; border-radius: 999px; background: var(--kb); color: var(--kt); font-size: 12px; font-weight: 500; }
+.v2-thumb { background: var(--kb) !important; color: var(--kt) !important; }
+.v2-preview { aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: 12px; background: var(--kb); color: var(--kt); font-size: 22px; font-weight: 700; letter-spacing: .02em; }
+.v2-search-wrap { position: relative; flex: 1; min-width: 200px; display: flex; }
+.v2-search-wrap .v2-search { flex: 1; padding-right: 32px; }
+.v2-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #8a94a3; font-size: 18px; cursor: pointer; }
+.v2-empty { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.v2-empty span { color: #5b6675; font-size: 13px; }
+.v2-detail h2 { font-size: 15px; }
+.v2-drop strong { font-weight: 500; }
+.v2-row:focus-visible, .v2-card:focus-visible, .v2-btn:focus-visible, .v2-nav:focus-visible, .v2-drop:focus-visible { outline: 2px solid #0f6b6b; outline-offset: 2px; }

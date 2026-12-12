@@ -127,7 +127,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
       <main className="v2-main">
         <header className="v2-top">
-          <input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น">×</button>}</div>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
             <option value="new">ล่าสุดก่อน</option>
             <option value="name">ชื่อ A–Z</option>
@@ -142,7 +142,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         </header>
 
         <button className="v2-drop" onClick={() => fileInput.current?.click()} disabled={docs.busy}>
-          <strong>ลากไฟล์มาวางหรือกดเพื่อเลือก</strong>
+          <strong>{docs.busy ? "กำลังอัปโหลด…" : "ลากไฟล์มาวางหรือกดเพื่อเลือก"}</strong>
           <span>PDF, Excel, Word และรูปภาพ</span>
         </button>
 
@@ -157,13 +157,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
 
         {list.length === 0 && !docs.loading ? (
-          <div className="v2-empty">{view === "trash" ? "ถังขยะว่างอยู่" : "ยังไม่มีไฟล์ในมุมมองนี้"}</div>
+          <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span></div>
         ) : mode === "list" ? (
           <div className="v2-list">
             {list.map((d) => (
               <button key={d.id} className={d.id === selectedId ? "v2-row is-selected" : "v2-row"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
                 <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
-                <span className="v2-muted">{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
+                <span className={"v2-badge k-" + d.kind}>{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
               </button>
@@ -173,7 +173,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-grid">
             {list.map((d) => (
               <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
-                <span className="v2-thumb">{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
+                <span className={"v2-thumb k-" + d.kind}>{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
               </button>
@@ -185,6 +185,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <aside className="v2-detail" aria-label="รายละเอียดไฟล์">
         {selected ? (
           <>
+            <div className={"v2-preview k-" + selected.kind}>{KIND_LABEL[selected.kind as Kind] ?? selected.kind}</div>
             <h2>{selected.name}</h2>
             <dl>
               <dt>ประเภท</dt><dd>{KIND_LABEL[selected.kind as Kind] ?? selected.kind}</dd>
@@ -207,7 +208,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
                 </label>
-                <button className="v2-btn v2-danger" onClick={() => void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(selected.id))}>ย้ายไปถังขยะ</button>
+                <button className="v2-btn v2-danger" onClick={() => { if (window.confirm("ย้ายไฟล์นี้ไปถังขยะ?")) void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(selected.id)); }}>ย้ายไปถังขยะ</button>
               </div>
             )}
           </>
