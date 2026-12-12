@@ -27,6 +27,7 @@ import MediaPreview from "./MediaPreview";
 import DOMPurify from "dompurify";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
 import { convertDocument, getExportOptions, printDocumentAsPdf } from "./lib/file-converter";
+import BrandMark from "./BrandMark";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
 const folderIconOptions = [
@@ -110,7 +111,7 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
   return (
     <main className="login">
       <form className="login-card" onSubmit={submit} noValidate={false}>
-        <div className="login-mark" aria-hidden="true"><Icon name="folder" size={20} /></div>
+        <BrandMark className="login-mark" />
         <h1>เข้าสู่ระบบ</h1>
         <p className="login-sub">คลังเอกสารส่วนตัว</p>
 

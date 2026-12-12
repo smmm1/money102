@@ -4458,3 +4458,13 @@ button.v2-storage:hover { background: #f4f5f7; }
 .v2-stor-sec dt { color: #5b6675; }
 .v2-stor-sec dd { margin: 0; color: #16202c; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .v2-stat-grid { grid-template-columns: 1fr; } }
+
+/* ===== Login: minimal, ink logo, no coloured tile ===== */
+.login { background: #fff; }
+.login-card { width: min(320px, 100%); padding: 0; gap: 14px; border: 0; background: transparent; }
+.login-mark { width: 44px; height: 44px; display: block; background: none; color: inherit; }
+.login h1 { margin-top: 10px; }
+.login-field input:focus { border-color: #16202c; box-shadow: 0 0 0 3px #e8ebf0; }
+.login-submit { background: #16202c; }
+.login-submit:hover { background: #26364a; }
+.login-note { color: #6b7585; }
