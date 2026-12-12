@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getAuthApiBaseUrl } from "./lib/auth-api";
 import type { SessionUser } from "./lib/auth-api";
-import ArchiveIcon from "./ArchiveIcon";
+import { Icon as ArchiveIcon } from "./icons";
 
 type Props = { user: SessionUser; token: string; onClose: () => void; onLogout: () => void };
 type AccessLog = { id: string; action: string; ip_address: string | null; country: string | null; region: string | null; city: string | null; timezone: string | null; user_agent: string | null; created_at: string };

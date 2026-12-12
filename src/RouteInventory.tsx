@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import ArchiveIcon from "./ArchiveIcon";
+import { Icon as ArchiveIcon } from "./icons";
 
 type InventoryRow = { path:string; title?:string; purpose:string; access:string; link?:string; note?:string; alias?:boolean; method?:string };
 const pages: InventoryRow[] = [

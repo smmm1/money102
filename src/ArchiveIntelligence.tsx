@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ArchiveIcon, { type ArchiveIconName } from "./ArchiveIcon";
+import { Icon as ArchiveIcon, type IconName as ArchiveIconName } from "./icons";
 
 function AnimatedCount({ value }: { value: number }) {
   const [display, setDisplay] = useState(0);

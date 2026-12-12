@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
 import type { DocumentRecord } from "./lib/document-api";
-import ArchiveIcon from "./ArchiveIcon";
+import { Icon as ArchiveIcon } from "./icons";
 
 type Match = { documentId: string; page: number | null; location: string; quote: string; reason: string; confidence: number; verified: boolean };
 type Result = { answer: string; matches: Match[]; notFound: boolean; indexedDocuments?: number; totalDocuments?: number };

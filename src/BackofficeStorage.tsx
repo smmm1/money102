@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY } from "./lib/auth-api";
-import ArchiveIcon, { type ArchiveIconName } from "./ArchiveIcon";
+import { Icon as ArchiveIcon, type IconName as ArchiveIconName } from "./icons";
 
 type AdminDocument = {
   id: string; owner_id: string; name: string; original_name?: string; kind: string;

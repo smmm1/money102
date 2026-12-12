@@ -16,7 +16,7 @@ import {
   type SessionUser,
 } from "./lib/auth-api";
 import { formatDocumentSize, type DocumentRecord, type FolderRecord } from "./lib/document-api";
-import ArchiveIcon, { type ArchiveIconName } from "./ArchiveIcon";
+import { Icon as ArchiveIcon, type IconName as ArchiveIconName } from "./icons";
 import ArchiveAssistantPopup from "./ArchiveAssistantPopup";
 const PdfPreview = lazy(() => import("./PdfPreview"));
 const ExcelPreview = lazy(() => import("./ExcelPreview"));

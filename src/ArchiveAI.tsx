@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
-import ArchiveIcon from "./ArchiveIcon";
+import { Icon as ArchiveIcon } from "./icons";
 import * as pdfjs from "pdfjs-dist";
 import ExcelPreview from "./ExcelPreview";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
