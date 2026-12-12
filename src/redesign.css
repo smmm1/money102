@@ -750,4 +750,33 @@
 .archive-intelligence .archive-activity-ledger-v3 { border: 1px solid #e2e5ea; border-radius: 12px; overflow: hidden; }
 @media (max-width: 640px) {
   .archive-intelligence { padding: 16px 12px 48px !important; }
+/* ===== Owner backoffice content: consistency pass ===== */
+.bm-insight, .bm-table-wrap, .bm-breakdown, .bm-note, .bm-error, .route-inventory-hero, .route-inventory-list, .route-inventory-notice {
+  background: #fff;
+  border: 1px solid #e2e5ea;
+  border-radius: 14px;
+}
+.bm-insight, .bm-breakdown, .route-inventory-hero { padding: 18px; }
+.bm-table-wrap { overflow: auto; }
+.bm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bm-search, .bm-select {
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #d6dbe2;
+  border-radius: 10px;
+  background: #fff;
+  color: #16202c;
+  font: inherit;
+  font-size: 13px;
+}
+.bm-search:focus, .bm-select:focus {
+  outline: none;
+  border-color: #0f6b6b;
+  box-shadow: 0 0 0 3px #dcefee;
+}
+.bm-error { color: #9b3528; border-color: #e7b5ac; background: #fdf3f1; padding: 14px 16px; }
+.bm-subline, .bm-updated, .route-inventory-note, .route-inventory-kicker { color: #5b6675; font-size: 13px; }
+.route-inventory-switch { border-radius: 10px; }
+@media (max-width: 620px) {
+  .bm-two-col { grid-template-columns: 1fr !important; }
 }
