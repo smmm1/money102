@@ -4011,3 +4011,22 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
   .v2 .v2-side .v2-nav { width: auto; white-space: nowrap; }
   .v2 .v2-side .v2-side-foot { margin-top: 0; padding: 0; border-top: 0; flex-direction: row; }
 }
+
+/* ===== App frame: one column grid for every view (final) =====
+   Sidebar is a fixed 240px column; the main column takes the rest and
+   starts flush against it. Tool views use the same frame, so the tools
+   page no longer sits off-centre or leaves a stray column. */
+.v2 { grid-template-columns: 240px minmax(0, 1fr); }
+.v2.is-tool { grid-template-columns: 240px minmax(0, 1fr); }
+.v2 > .v2-main { width: 100%; min-width: 0; margin: 0; justify-self: stretch; box-sizing: border-box; }
+.v2 > .v2-side { min-width: 0; }
+.v2-main.v2-tool { padding: 28px 36px 48px; }
+.v2-tool-head { width: 100%; max-width: none; margin: 0 0 22px; text-align: left; justify-items: start; }
+.v2-tool > .ai2-page, .v2-tool > .ai2-wrap, .v2-tool .ai2-wrap, .v2-tool .ai2-intel, .v2-tool .ai2-page {
+  width: 100%; max-width: none; margin: 0; justify-self: stretch; text-align: left;
+}
+.v2-tool .ai2-tabs { justify-content: flex-start; margin-left: 0; margin-right: auto; }
+@media (max-width: 900px) {
+  .v2, .v2.is-tool { grid-template-columns: minmax(0, 1fr); }
+  .v2-main.v2-tool { padding: 20px 16px 40px; }
+}
