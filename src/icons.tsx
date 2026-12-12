@@ -3,7 +3,7 @@
 // so every screen stays visually consistent and ready for motion later.
 export type IconName =
   | "all" | "recent" | "pin" | "trash" | "folder" | "doc" | "sheet" | "image" | "file"
-  | "plus" | "search" | "upload" | "logout" | "close";
+  | "plus" | "search" | "upload" | "logout" | "close" | "eye" | "download";
 
 const PATHS: Record<IconName, string[]> = {
   all: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
@@ -20,6 +20,8 @@ const PATHS: Record<IconName, string[]> = {
   upload: ["M12 16V4", "M7 9l5-5 5 5", "M4 20h16"],
   logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9"],
   close: ["M6 6l12 12", "M18 6L6 18"],
+  eye: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"],
+  download: ["M12 4v12", "M7 11l5 5 5-5", "M4 20h16"],
 };
 
 export function Icon({ name, size = 16, className = "" }: { name: IconName; size?: number; className?: string }) {

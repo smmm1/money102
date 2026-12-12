@@ -545,3 +545,18 @@
 .v2 .v2-side .v2-nav.is-active::after { content: none !important; display: none !important; }
 .v2 .v2-side .v2-nav.is-active span:not(.v2-nav-text) { background: transparent !important; color: #0f6b6b !important; padding: 0 !important; border-radius: 0 !important; }
 .v2 .v2-side .v2-nav span:not(.v2-nav-text) { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
+
+/* Preview modal and per-row preview control */
+.v2-eye { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: #8a94a3; cursor: pointer; justify-self: end; }
+.v2-eye:hover, .v2-eye:focus-visible { color: #0f6b6b; background: #eaf5f4; outline: none; }
+.v2-row { grid-template-columns: minmax(0,1fr) 80px 90px 120px 28px; }
+.v2-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; }
+.v2-modal-scrim { position: absolute; inset: 0; background: rgb(22 32 44 / 0.45); }
+.v2-modal-card { position: relative; width: min(1040px, 100%); height: min(86vh, 900px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; overflow: hidden; }
+.v2-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #eceef2; }
+.v2-modal-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v2-modal-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.v2-modal-body { flex: 1; min-height: 0; overflow: auto; padding: 18px; background: #fafbfc; }
+.pv-message { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 16px; text-align: center; color: #5b6675; }
+.pv-message strong { color: #16202c; font-weight: 600; }
+.pv-doc { max-width: 760px; margin: 0 auto; padding: 32px; background: #fff; border: 1px solid #eceef2; border-radius: 12px; line-height: 1.7; }

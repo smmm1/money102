@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { useDocuments } from "./hooks/useDocuments";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
-import { Icon, kindIconName, type IconName } from "./icons";
+import { Icon, kindIconName } from "./icons";
+import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
@@ -26,6 +27,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [notice, setNotice] = useState<string | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const previewApi = useMemo(() => ({ openContentBlob: docs.openContentBlob, openContentStream: docs.openContentStream }), [docs.openContentBlob, docs.openContentStream]);
 
   const base = view === "trash" ? docs.trash : docs.active;
 
@@ -65,12 +68,19 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     }
   }
 
-  async function openDoc(doc: DocumentRecord) {
-    const blob = await docs.openContentBlob(doc.id);
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank", "noopener");
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  function openDoc(doc: DocumentRecord) {
+    setPreviewId(doc.id);
   }
+
+  async function downloadDoc(doc: DocumentRecord) {
+    try {
+      downloadBlob(await docs.openContentBlob(doc.id), doc.name);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "ดาวน์โหลดไม่สำเร็จ");
+    }
+  }
+
+  const previewDoc = previewId ? docs.active.find((d) => d.id === previewId) ?? null : null;
 
   async function onPick(files: FileList | null) {
     if (!files) return;
@@ -164,18 +174,19 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : mode === "list" ? (
           <div className="v2-list">
             {list.map((d) => (
-              <button key={d.id} className={d.id === selectedId ? "v2-row is-selected" : "v2-row"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
+              <button key={d.id} className={d.id === selectedId ? "v2-row is-selected" : "v2-row"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
+                {view !== "trash" && canPreview(d.name) && <span role="button" tabIndex={0} className="v2-eye" aria-label={"ดูตัวอย่าง " + d.name} title="ดูตัวอย่าง" onClick={(e) => { e.stopPropagation(); openDoc(d); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); openDoc(d); } }}><Icon name="eye" size={15} /></span>}
               </button>
             ))}
           </div>
         ) : (
           <div className="v2-grid">
             {list.map((d) => (
-              <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
+              <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><KindIcon kind={d.kind} /></span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -202,7 +213,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               </div>
             ) : (
               <div className="v2-actions">
-                <button className="v2-btn v2-primary" onClick={() => void openDoc(selected)}>เปิดดู</button>
+                <button className="v2-btn v2-primary" onClick={() => openDoc(selected)} disabled={!canPreview(selected.name)}><Icon name="eye" size={15} />ดูตัวอย่าง</button>
+                <button className="v2-btn" onClick={() => void downloadDoc(selected)}><Icon name="download" size={15} />ดาวน์โหลด</button>
                 <button className="v2-btn" onClick={() => void act(selected.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว", () => docs.setPinned(selected.id, !selected.pinned))}>{selected.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>
                 <button className="v2-btn" onClick={() => void rename(selected)}>เปลี่ยนชื่อ</button>
                 <label className="v2-btn v2-select-wrap">ย้ายโฟลเดอร์
@@ -219,6 +231,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <p className="v2-muted">เลือกไฟล์เพื่อดูรายละเอียด</p>
         )}
       </aside>
+      {previewDoc && (
+        <div className="v2-modal" role="dialog" aria-modal="true" aria-label={"ตัวอย่าง " + previewDoc.name} onKeyDown={(e) => { if (e.key === "Escape") setPreviewId(null); }}>
+          <div className="v2-modal-scrim" onClick={() => setPreviewId(null)} />
+          <section className="v2-modal-card">
+            <header className="v2-modal-head">
+              <div className="v2-modal-title"><strong>{previewDoc.name}</strong><span className="v2-muted">{formatDocumentSize(previewDoc.size)}</span></div>
+              <div className="v2-actions">
+                <button className="v2-btn" onClick={() => void downloadDoc(previewDoc)}><Icon name="download" size={15} />ดาวน์โหลด</button>
+                <button className="v2-btn" onClick={() => setPreviewId(null)} aria-label="ปิด"><Icon name="close" size={15} />ปิด</button>
+              </div>
+            </header>
+            <div className="v2-modal-body">
+              <PreviewPane key={previewDoc.id} doc={previewDoc} api={previewApi} />
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
