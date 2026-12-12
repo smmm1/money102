@@ -109,6 +109,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <button className={view === "recent" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("recent")}><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เพิ่มล่าสุด</span></button>
           <button className={view === "starred" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("starred")}><Icon name="pin" size={16} className="v2-navico" /><span className="v2-nav-text">ปักหมุด</span> <span>{count((d) => d.pinned)}</span></button>
           <button className={view === "trash" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("trash")}><Icon name="trash" size={16} className="v2-navico" /><span className="v2-nav-text">ถังขยะ</span> <span>{docs.trash.length}</span></button>
+                  <a className="v2-nav" href="/assistant"><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ผู้ช่วย AI</span></a>
+          <a className="v2-nav" href="/intelligence"><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เครื่องมือคลัง</span></a>
         </nav>
         <div className="v2-nav-group">
           <div className="v2-label">ประเภท</div>
