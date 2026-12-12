@@ -3234,13 +3234,6 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 .v2-storage { border: 0; padding: 0 12px; }
 .v2-side-foot { padding-top: 16px; }
 
-/* Sidebar active state: text and icon only, no bars or fills */
-.v2 .v2-side .v2-nav.is-active,
-.v2 .v2-side .v2-nav.is-active:hover { background: transparent !important; color: #0f6b6b !important; box-shadow: none !important; }
-.v2 .v2-side .v2-nav.is-active::before,
-.v2 .v2-side .v2-nav.is-active::after { content: none !important; display: none !important; }
-.v2 .v2-side .v2-nav.is-active span:not(.v2-nav-text) { background: transparent !important; color: #0f6b6b !important; padding: 0 !important; border-radius: 0 !important; }
-.v2 .v2-side .v2-nav span:not(.v2-nav-text) { background: transparent !important; padding: 0 !important; border-radius: 0 !important; }
 
 /* Preview modal and per-row preview control */
 .v2-eye { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: #8a94a3; cursor: pointer; justify-self: end; }
@@ -3577,27 +3570,6 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 .ai2-field input, .ai2-field select { min-width: 0; }
 .ai2-search { flex: 2 1 280px; }
 
-/* ===== Sidebar: compact, neutral active state (final) ===== */
-.v2 .v2-side { width: 232px; padding: 20px 12px 16px; gap: 20px; background: #fff; }
-.v2 .v2-brand { padding: 0 10px 6px; font-size: 15px; }
-.v2 .v2-nav-group { gap: 1px; }
-.v2 .v2-nav {
-  min-height: 34px; padding: 6px 10px; gap: 8px; font-size: 13.5px;
-  color: #3c4757; background: transparent !important; box-shadow: none !important;
-  border-radius: 8px; border: 0; transition: background-color .12s ease;
-}
-.v2 .v2-nav:hover, .v2 .v2-nav:active { background: #f1f2f5 !important; color: #16202c; }
-.v2 .v2-nav:focus, .v2 .v2-nav:focus-visible { background: transparent !important; outline: none; }
-.v2 .v2-nav:focus-visible { box-shadow: inset 0 0 0 2px #c7ccd4 !important; }
-.v2 .v2-nav.is-active, .v2 .v2-nav.is-active:hover, .v2 .v2-nav.is-active:focus {
-  background: transparent !important; color: #16202c !important; font-weight: 650;
-}
-.v2 .v2-nav.is-active::before, .v2 .v2-nav.is-active::after { content: none !important; display: none !important; }
-.v2 .v2-nav .v2-navico { color: #8a94a3; }
-.v2 .v2-nav.is-active .v2-navico { color: #16202c; }
-.v2 .v2-nav span:not(.v2-nav-text) { background: transparent !important; color: #8a94a3 !important; padding: 0 !important; font-size: 12px; font-weight: 500; min-width: 0; }
-.v2 .v2-nav.is-active span:not(.v2-nav-text) { color: #5b6675 !important; }
-.v2 .v2-nav-text { font-size: 13.5px; }
 
 /* ===== Intelligence page: same chrome as the assistant page ===== */
 .ai2-intel { display: grid; gap: 18px; }
@@ -4008,3 +3980,34 @@ button svg, a svg, [role="button"] svg { transition: transform 160ms ease; }
 }
 .admin-console .bm-progress span,
 .admin-console .bm-track span { background:var(--accent); }
+
+/* ===== Sidebar: one system (final). Plain list, muted counts, neutral active state ===== */
+.v2 .v2-side { width: 240px; flex: 0 0 240px; display: flex; flex-direction: column; gap: 18px; padding: 18px 12px 14px; background: #fff; border-right: 1px solid #eceef2; overflow-y: auto; }
+.v2 .v2-side .v2-brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 8px; font-size: 15px; font-weight: 650; color: #16202c; letter-spacing: -.2px; }
+.v2 .v2-side .v2-mark { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: #16202c; color: #fff; font-size: 13px; font-weight: 700; }
+.v2 .v2-side .v2-sec { display: flex; flex-direction: column; gap: 1px; }
+.v2 .v2-side .v2-label { padding: 0 10px 6px; font-size: 11px; font-weight: 600; color: #8a94a3; }
+.v2 .v2-side .v2-nav { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: #3c4757; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; box-shadow: none; transition: background-color .15s ease, color .15s ease; }
+.v2 .v2-side .v2-nav:hover { background: #f1f2f5; color: #16202c; }
+.v2 .v2-side .v2-nav:focus { outline: none; }
+.v2 .v2-side .v2-nav:focus-visible { box-shadow: inset 0 0 0 2px #c7ccd4; }
+.v2 .v2-side .v2-nav.is-active { background: #eef0f4; color: #16202c; font-weight: 600; }
+.v2 .v2-side .v2-nav.is-active:hover { background: #e7eaf0; }
+.v2 .v2-side .v2-nav::before, .v2 .v2-side .v2-nav::after { content: none; display: none; }
+.v2 .v2-side .v2-navico { width: 16px; height: 16px; flex: 0 0 16px; color: #8a94a3; }
+.v2 .v2-side .v2-nav.is-active .v2-navico { color: #16202c; }
+.v2 .v2-side .v2-nav-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; padding: 0; border-radius: 0; min-width: 0; font-size: 13.5px; color: inherit; }
+.v2 .v2-side .v2-count { font-style: normal; font-size: 12px; color: #8a94a3; font-variant-numeric: tabular-nums; }
+.v2 .v2-side .v2-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; margin: 0 4px; }
+.v2 .v2-side .v2-storage { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px; border-radius: 10px; background: #f7f8fa; font-size: 12px; }
+.v2 .v2-side .v2-side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #eceef2; display: flex; flex-direction: column; gap: 2px; }
+.v2 .v2-side .v2-account { padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: #5b6675; font-size: 12px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.v2 .v2-side .v2-account:hover { background: #f1f2f5; }
+@media (max-width: 900px) {
+  .v2 .v2-side { width: auto; flex: 0 0 auto; flex-direction: row; align-items: center; gap: 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #eceef2; padding: 10px 12px; }
+  .v2 .v2-side .v2-brand { padding: 0 6px; white-space: nowrap; }
+  .v2 .v2-side .v2-sec { flex-direction: row; flex-wrap: nowrap; gap: 2px; }
+  .v2 .v2-side .v2-label, .v2 .v2-side .v2-storage, .v2 .v2-side .v2-count, .v2 .v2-side .v2-muted { display: none; }
+  .v2 .v2-side .v2-nav { width: auto; white-space: nowrap; }
+  .v2 .v2-side .v2-side-foot { margin-top: 0; padding: 0; border-top: 0; flex-direction: row; }
+}
