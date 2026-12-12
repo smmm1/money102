@@ -28,18 +28,22 @@ self.onmessage = async (event: MessageEvent<IncomingMessage>) => {
     if (!workbook) throw new Error("สมุดงาน Excel ยังโหลดไม่เสร็จ");
     const worksheet = workbook.worksheets[message.sheetIndex];
     if (!worksheet) throw new Error("ไม่พบแผ่นงานที่เลือก");
+    const widths = Array.from({ length: worksheet.columnCount }, (_, columnIndex) => {
+      const width = worksheet.getColumn(columnIndex + 1).width;
+      // Excel width is in character units; roughly 7px per unit plus padding.
+      return Math.min(420, Math.max(48, Math.round((width ?? 8.43) * 7 + 5)));
+    });
     const rows = Array.from(
       { length: Math.max(0, message.endRow - message.startRow + 1) },
       (_, index) => {
         const number = message.startRow + index;
         const row = worksheet.findRow(number);
-        const cells = Array.from({ length: worksheet.columnCount }, (_, columnIndex) =>
-          formatCell(row?.getCell(columnIndex + 1)),
-        );
-        return { number, cells };
+        const cells = mergedRowCells(row, worksheet.columnCount);
+        const height = row?.height ? Math.round(row.height * 1.33) : undefined;
+        return height ? { number, cells, h: height } : { number, cells };
       },
     );
-    self.postMessage({ type: "rows", requestId: message.requestId, rows });
+    self.postMessage({ type: "rows", requestId: message.requestId, rows, widths });
   } catch (cause) {
     const error = cause instanceof Error ? cause.message : "อ่านไฟล์ Excel ไม่สำเร็จ";
     self.postMessage({ type: "error", requestId: "requestId" in message ? message.requestId : undefined, error });
@@ -66,4 +70,100 @@ function formatCell(cell: { value: unknown; text: string } | undefined): string 
   if (typeof record.hyperlink === "string") return record.hyperlink;
   if (typeof record.error === "string") return record.error;
   try { return JSON.stringify(value); } catch { return ""; }
+}
+
+export type CellView = {
+  t: string;
+  b?: 1;
+  i?: 1;
+  u?: 1;
+  c?: string;
+  bg?: string;
+  h?: "left" | "center" | "right";
+  w?: 1;
+  fs?: number;
+  bd?: 1;
+  span?: number;
+  skip?: 1;
+};
+
+// Office default theme colours, indexed the way Excel stores theme references.
+const THEME_COLORS = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"];
+
+function argbToHex(argb: string): string | undefined {
+  if (argb.length < 6) return undefined;
+  if (argb.length === 8 && argb.slice(0, 2) === "00") return undefined;
+  return "#" + argb.slice(-6).toUpperCase();
+}
+
+function applyTint(hex: string, tint: number): string {
+  if (!tint) return hex;
+  const channels = [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+  const adjusted = channels.map((value) =>
+    Math.round(tint > 0 ? value + (255 - value) * tint : value * (1 + tint)),
+  );
+  return "#" + adjusted.map((value) => Math.min(255, Math.max(0, value)).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function colorOf(color: unknown): string | undefined {
+  if (!color || typeof color !== "object") return undefined;
+  const c = color as { argb?: unknown; theme?: unknown; tint?: unknown };
+  if (typeof c.argb === "string") return argbToHex(c.argb);
+  if (typeof c.theme === "number" && THEME_COLORS[c.theme]) {
+    return applyTint(THEME_COLORS[c.theme], typeof c.tint === "number" ? c.tint : 0);
+  }
+  return undefined;
+}
+
+function cellView(cell: unknown): CellView {
+  const source = cell as { value?: unknown; text?: string; style?: Record<string, unknown> } | undefined;
+  const t = formatCell(source as { value: unknown; text: string } | undefined);
+  const style = source?.style ?? {};
+  const font = (style.font ?? {}) as { bold?: boolean; italic?: boolean; underline?: unknown; color?: unknown; size?: number };
+  const fill = style.fill as { type?: string; pattern?: string; fgColor?: unknown } | undefined;
+  const alignment = (style.alignment ?? {}) as { horizontal?: string; wrapText?: boolean };
+  const border = style.border as Record<string, { style?: string } | undefined> | undefined;
+  const view: CellView = { t };
+  if (font.bold) view.b = 1;
+  if (font.italic) view.i = 1;
+  if (font.underline) view.u = 1;
+  const color = colorOf(font.color);
+  if (color) view.c = color;
+  if (fill?.type === "pattern" && fill.pattern === "solid") {
+    const bg = colorOf(fill.fgColor);
+    if (bg) view.bg = bg;
+  }
+  if (alignment.horizontal === "left" || alignment.horizontal === "center" || alignment.horizontal === "right") {
+    view.h = alignment.horizontal;
+  }
+  if (alignment.wrapText) view.w = 1;
+  if (typeof font.size === "number") view.fs = font.size;
+  if (border && Object.values(border).some((side) => side?.style)) view.bd = 1;
+  return view;
+}
+
+// Merged ranges: the top-left cell spans its columns; covered cells are skipped.
+function mergedRowCells(row: { getCell: (column: number) => unknown } | undefined, columnCount: number): CellView[] {
+  const views: CellView[] = [];
+  for (let column = 1; column <= columnCount; column++) {
+    const cell = row?.getCell(column) as
+      | { isMerged?: boolean; master?: { address?: string }; address?: string; value?: unknown; text?: string; style?: Record<string, unknown> }
+      | undefined;
+    if (cell?.isMerged && cell.master && cell.master.address !== cell.address) {
+      views.push({ t: "", skip: 1 });
+      continue;
+    }
+    const view = cellView(cell);
+    if (cell?.isMerged && cell.master?.address === cell.address) {
+      let span = 1;
+      while (column + span <= columnCount) {
+        const next = row?.getCell(column + span) as { isMerged?: boolean; master?: { address?: string } } | undefined;
+        if (!next?.isMerged || next.master?.address !== cell.address) break;
+        span++;
+      }
+      if (span > 1) view.span = span;
+    }
+    views.push(view);
+  }
+  return views;
 }
