@@ -514,3 +514,26 @@
 .login-error { padding: 10px 12px; border-radius: 10px; background: #fdeceb; color: #b42318; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 .login-link { align-self: flex-start; border: 0; background: none; color: #b42318; text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
 .login-note { color: #8a94a3; font-size: 12px; text-align: center; }
+
+/* Sidebar: plain text labels, no pill badges, larger rail */
+.v2 { grid-template-columns: 252px minmax(0,1fr) 300px; }
+.v2-side { padding: 28px 16px 22px; gap: 30px; }
+.v2-brand { font-size: 17px; padding-bottom: 8px; }
+.v2-brand::before { width: 30px; height: 30px; font-size: 15px; }
+.v2-label { font-size: 12px; padding-bottom: 10px; }
+.v2-nav { min-height: 42px; padding: 8px 12px; font-size: 14.5px; gap: 10px; }
+.v2-nav span:not(.v2-nav-text) {
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #8a94a3;
+  font-size: 13px;
+  font-weight: 400;
+}
+.v2-nav.is-active span:not(.v2-nav-text) { background: none; color: #0f6b6b; }
+.v2-nav .v2-nav-text { font-size: 14.5px; }
+.v2-nav-group { gap: 2px; }
+.v2-navico { width: 18px; height: 18px; }
+.v2-storage { border: 0; padding: 0 12px; }
+.v2-side-foot { padding-top: 16px; }
