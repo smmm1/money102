@@ -480,67 +480,105 @@ export default function ArchiveIntelligence() {
         )}
 
         {tab === "รับไฟล์" && (
-          <section className="archive-share-page-v2">
-            <div className="archive-section-heading-v2">
-              <div><span className="archive-tool-kicker-v2">INBOUND SHARING</span><h2>รับไฟล์จากภายนอก</h2><p>สร้างลิงก์ให้บุคคลภายนอกส่งไฟล์เข้าคลัง โดยไม่ต้องสมัครบัญชี</p></div>
-              <span className="archive-section-mark-v2"><ArchiveIcon name="inbox" size={20} /></span>
+          <section className="sh-page">
+            <div className="sh-head">
+              <div>
+                <h2>รับไฟล์จากภายนอก</h2>
+                <p>สร้างลิงก์ให้คนนอกส่งไฟล์เข้าคลังได้โดยไม่ต้องมีบัญชี ผู้ส่งเห็นเฉพาะหน้าส่งไฟล์</p>
+              </div>
+              <div className="sh-stat">
+                <span>คำขอที่เปิดรับอยู่</span>
+                <strong><AnimatedCount value={activeRequestCount} /></strong>
+                <small>จากทั้งหมด {uploadRequests.length.toLocaleString("th-TH")} รายการ · สูงสุด 20 MB ต่อไฟล์</small>
+              </div>
             </div>
 
-            <div className="archive-share-overview-v2">
-              <article className="archive-share-overview-main-v2"><span className="archive-share-overview-icon-v2"><ArchiveIcon name="inbox" size={20} /></span><div><strong>รับไฟล์เข้าคลังอย่างเป็นระเบียบ</strong><p>กำหนดปลายทางและวันหมดอายุได้ ผู้ส่งจะเห็นเฉพาะหน้าส่งไฟล์ ไม่สามารถเปิดดูเอกสารอื่นในคลัง</p></div></article>
-              <article className="archive-share-limit-v2"><span>ขนาดไฟล์สูงสุด</span><strong>20 <small>MB</small></strong><p>ต่อไฟล์ · ใช้ได้โดยไม่ต้องมีบัญชี</p></article>
-            </div>
-
-            <div className="archive-share-workspace-v2">
-              <article className="archive-share-create-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">NEW REQUEST</span><h3>สร้างลิงก์รับไฟล์</h3><p>ตั้งชื่อและกำหนดปลายทางสำหรับไฟล์ที่ผู้ส่งจะอัปโหลด</p></div><span className="archive-create-mark-v2"><ArchiveIcon name="plus" size={20} /></span></div>
-                <div className="archive-share-form-v2">
-                  <label>ชื่อคำขอ <span>จำเป็น</span><input value={requestTitle} onChange={e => setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น เอกสารประกอบการสมัคร" /></label>
-                  <label>คำอธิบายสำหรับผู้ส่ง <small>ไม่บังคับ</small><textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} maxLength={500} rows={3} placeholder="แจ้งรายละเอียดหรือเอกสารที่ต้องการให้ส่ง" /></label>
-                  <div className="archive-share-form-row-v2">
-                    <label>บันทึกไฟล์ไว้ที่<select value={requestFolder} onChange={e => setRequestFolder(e.target.value)}><option value="">คลังหลัก</option>{folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>
-                    <label>ลิงก์หมดอายุ<select value={requestExpiry} onChange={e => setRequestExpiry(e.target.value)}><option value="1">1 ชั่วโมง</option><option value="24">24 ชั่วโมง</option><option value="72">3 วัน</option><option value="168">7 วัน</option><option value="720">30 วัน</option></select></label>
+            <div className="sh-grid">
+              <div className="sh-card">
+                <h3>สร้างลิงก์รับไฟล์</h3>
+                <div className="sh-form">
+                  <label className="sh-field">
+                    <span>ชื่อคำขอ <em>จำเป็น</em></span>
+                    <input value={requestTitle} onChange={e => setRequestTitle(e.target.value)} maxLength={100} placeholder="เช่น เอกสารประกอบการสมัคร" />
+                  </label>
+                  <label className="sh-field">
+                    <span>คำอธิบายสำหรับผู้ส่ง <em>ไม่บังคับ</em></span>
+                    <textarea value={requestDescription} onChange={e => setRequestDescription(e.target.value)} maxLength={500} rows={3} placeholder="แจ้งรายละเอียดหรือเอกสารที่ต้องการ" />
+                  </label>
+                  <div className="sh-row">
+                    <label className="sh-field">
+                      <span>บันทึกไว้ที่</span>
+                      <select value={requestFolder} onChange={e => setRequestFolder(e.target.value)}>
+                        <option value="">คลังหลัก</option>
+                        {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="sh-field">
+                      <span>หมดอายุ</span>
+                      <select value={requestExpiry} onChange={e => setRequestExpiry(e.target.value)}>
+                        <option value="1">1 ชั่วโมง</option>
+                        <option value="24">24 ชั่วโมง</option>
+                        <option value="72">3 วัน</option>
+                        <option value="168">7 วัน</option>
+                        <option value="720">30 วัน</option>
+                      </select>
+                    </label>
                   </div>
                 </div>
-                <div className="archive-share-create-footer-v2"><span>ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span><button className="papra-button papra-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : <><ArchiveIcon name="plus" size={15} /> สร้างลิงก์รับไฟล์</>}</button></div>
+                <div className="sh-foot">
+                  <span className="sh-muted">ผู้ส่งอัปโหลดได้สูงสุด 20 MB ต่อไฟล์</span>
+                  <button className="sh-primary" type="button" onClick={() => void createUploadRequest()} disabled={busy || !requestTitle.trim()}>{busy ? "กำลังสร้าง…" : "สร้างลิงก์"}</button>
+                </div>
                 {createdUploadRequest && (
-                  <div className="archive-share-created-v2" role="status">
-                    <div className="archive-share-created-heading-v2"><span><ArchiveIcon name="check" size={16} /></span><div><strong>สร้างลิงก์สำเร็จ</strong><small>ลิงก์หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</small></div></div>
-                    <div className="archive-share-copy-v2"><input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} /><button type="button" onClick={() => void copyCreatedLink()}>{copied ? <>คัดลอกแล้ว <ArchiveIcon name="check" size={14} /></> : "คัดลอกลิงก์"}</button></div>
+                  <div className="sh-created" role="status">
+                    <strong>สร้างลิงก์สำเร็จ</strong>
+                    <span className="sh-muted">หมดอายุ {dateTimeLabel(createdUploadRequest.expiresAt)}</span>
+                    <div className="sh-copy">
+                      <input readOnly value={createdUploadRequest.url} aria-label="ลิงก์รับไฟล์ที่สร้างแล้ว" onFocus={e => e.currentTarget.select()} />
+                      <button type="button" className="sh-btn" onClick={() => void copyCreatedLink()}>{copied ? "คัดลอกแล้ว" : "คัดลอก"}</button>
+                    </div>
                   </div>
                 )}
-              </article>
+              </div>
 
-              <article className="archive-share-list-card-v2">
-                <div className="archive-card-title-v2"><div><span className="archive-tool-kicker-v2">YOUR LINKS</span><h3>ลิงก์รับไฟล์ของคุณ</h3><p>จัดการลิงก์ที่สร้างไว้และตรวจสอบไฟล์ที่ได้รับ</p></div><span className="archive-share-total-v2">{uploadRequests.length.toLocaleString("th-TH")}</span></div>
-                <div className="archive-share-summary-v2"><span><i className="is-open" />เปิดรับอยู่ <strong>{activeRequestCount}</strong></span><span><i className="is-total" />ทั้งหมด <strong>{uploadRequests.length}</strong></span></div>
+              <div className="sh-card">
+                <div className="sh-list-head">
+                  <h3>ลิงก์รับไฟล์ของคุณ</h3>
+                  <span className="sh-muted">เปิดรับอยู่ {activeRequestCount} · ทั้งหมด {uploadRequests.length}</span>
+                </div>
                 {!loaded ? (
-                  <div className="archive-share-empty-v2"><span><ArchiveIcon name="inbox" size={20} /></span><strong>{error ? "โหลดรายการลิงก์ไม่สำเร็จ" : "กำลังโหลดรายการลิงก์…"}</strong><p>{error ? "ลองกดรีเฟรชข้อมูลอีกครั้ง" : "กำลังตรวจสอบลิงก์รับไฟล์ของคุณ"}</p></div>
+                  <p className="sh-muted">{error ? "โหลดรายการลิงก์ไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดรายการลิงก์…"}</p>
                 ) : uploadRequests.length ? (
-                  <div className="archive-share-list-v2">
+                  <ul className="sh-list">
                     {uploadRequests.map(item => {
                       const expired = new Date(item.expires_at).getTime() <= Date.now();
                       const closed = !!item.closed_at;
-                      const status = closed ? "closed" : expired ? "expired" : "open";
+                      const badge = closed ? "closed" : expired ? "expired" : "open";
                       return (
-                        <article className="archive-share-item-v2" key={item.id}>
-                          <div className="archive-share-item-top-v2"><span className="archive-share-item-icon-v2"><ArchiveIcon name="inbox" size={16} /></span><span className={"archive-share-status-v2 is-" + status}>{closed ? "ปิดรับแล้ว" : expired ? "หมดอายุ" : "เปิดรับอยู่"}</span></div>
-                          <strong className="archive-share-item-title-v2" title={item.title}>{item.title}</strong>
-                          <p className="archive-share-item-description-v2">{item.description || "ไม่มีคำอธิบายเพิ่มเติม"}</p>
-                          <div className="archive-share-item-meta-v2"><span>โฟลเดอร์ <b>{item.folder_id ? (folders.find(f => f.id === item.folder_id)?.name || "โฟลเดอร์ที่เลือก") : "คลังหลัก"}</b></span><span>รับแล้ว <b>{item.upload_count} ไฟล์</b></span><span>หมดอายุ <b>{dateTimeLabel(item.expires_at)}</b></span></div>
-                          <div className="archive-link-actions-v3">
-                            {!expired && <button className={"archive-share-toggle-v2 " + (closed ? "is-reopen" : "")} type="button" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับไฟล์อีกครั้ง" : "ปิดรับไฟล์"}</button>}
-                            <button className="archive-share-toggle-v2 is-reopen" type="button" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุ " + requestExpiry + " ชม. และเปิดรับ" : "ขยายเวลา " + requestExpiry + " ชม."}</button>
-                            <button className="archive-share-toggle-v2 is-danger" type="button" onClick={() => void deleteUploadRequest(item)} disabled={busy}>ลบลิงก์ถาวร</button>
+                        <li className="sh-item" key={item.id}>
+                          <div className="sh-item-top">
+                            <strong title={item.title}>{item.title}</strong>
+                            <span className={"sh-badge is-" + badge}>{closed ? "ปิดรับแล้ว" : expired ? "หมดอายุ" : "เปิดรับอยู่"}</span>
                           </div>
-                        </article>
+                          <p className="sh-muted">{item.description || "ไม่มีคำอธิบายเพิ่มเติม"}</p>
+                          <div className="sh-meta">
+                            <span>โฟลเดอร์ {item.folder_id ? (folders.find(f => f.id === item.folder_id)?.name || "โฟลเดอร์ที่เลือก") : "คลังหลัก"}</span>
+                            <span>รับแล้ว {item.upload_count} ไฟล์</span>
+                            <span>หมดอายุ {dateTimeLabel(item.expires_at)}</span>
+                          </div>
+                          <div className="sh-actions">
+                            {!expired && <button type="button" className="sh-btn" onClick={() => void changeUploadRequest(item.id, closed ? "reopen" : "close")} disabled={busy}>{closed ? "เปิดรับอีกครั้ง" : "ปิดรับไฟล์"}</button>}
+                            <button type="button" className="sh-btn" onClick={() => void extendUploadRequest(item.id)} disabled={busy}>{expired ? "ต่ออายุและเปิดรับ" : "ขยายเวลา " + requestExpiry + " ชม."}</button>
+                            <button type="button" className="sh-btn is-danger" onClick={() => void deleteUploadRequest(item)} disabled={busy}>ลบถาวร</button>
+                          </div>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 ) : (
-                  <div className="archive-share-empty-v2"><span><ArchiveIcon name="inbox" size={20} /></span><strong>ยังไม่มีลิงก์รับไฟล์</strong><p>สร้างลิงก์แรกของคุณจากแบบฟอร์มด้านซ้าย เมื่อมีคนส่งไฟล์เข้ามา จำนวนไฟล์จะอัปเดตที่นี่</p><button type="button" onClick={() => document.querySelector<HTMLInputElement>(".archive-share-form-v2 input")?.focus()}>เริ่มสร้างลิงก์ <span>→</span></button></div>
+                  <p className="sh-muted">ยังไม่มีลิงก์รับไฟล์ สร้างลิงก์แรกจากแบบฟอร์มด้านซ้าย</p>
                 )}
-              </article>
+              </div>
             </div>
           </section>
         )}

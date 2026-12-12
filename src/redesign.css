@@ -1066,3 +1066,4 @@
   .ai2-intel .sh-card { padding: 16px; }
   .ai2-intel .sh-copy { flex-wrap: wrap; }
 }
+.ai2-intel .sh-field > span em { font-style: normal; font-weight: 500; color: #8a94a3; margin-left: 4px; }
