@@ -1,20 +1,15 @@
 import { useMemo, useRef, useState } from "react";
 import { useDocuments } from "./hooks/useDocuments";
 import { formatDocumentSize, type DocumentRecord } from "./lib/document-api";
+import { Icon, kindIconName, type IconName } from "./icons";
+
+const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
 type View = "all" | "recent" | "starred" | "trash" | "folder";
 type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
 
 const KIND_LABEL: Record<Kind, string> = { PDF: "PDF", Excel: "ตาราง", Word: "เอกสาร", รูปภาพ: "รูปภาพ", อื่นๆ: "อื่นๆ" };
 const KINDS: Kind[] = ["PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"];
-
-function KindIcon({ kind }: { kind: string }) {
-  const common = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-  if (kind === "PDF" || kind === "Word") return <svg {...common}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>;
-  if (kind === "Excel") return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></svg>;
-  if (kind === "รูปภาพ") return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-8 8" /></svg>;
-  return <svg {...common}><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /></svg>;
-}
 
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
@@ -100,10 +95,10 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <aside className="v2-side" aria-label="เมนู">
         <div className="v2-brand">Backupmilky</div>
         <nav className="v2-nav-group">
-          <button className={view === "all" && !kind ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all")}>ไฟล์ทั้งหมด <span>{docs.active.length}</span></button>
-          <button className={view === "recent" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("recent")}>เพิ่มล่าสุด</button>
-          <button className={view === "starred" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("starred")}>ปักหมุด <span>{count((d) => d.pinned)}</span></button>
-          <button className={view === "trash" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("trash")}>ถังขยะ <span>{docs.trash.length}</span></button>
+          <button className={view === "all" && !kind ? "v2-nav is-active" : "v2-nav"} onClick={() => go("all")}><Icon name="all" size={16} className="v2-navico" /><span className="v2-nav-text">ไฟล์ทั้งหมด</span> <span>{docs.active.length}</span></button>
+          <button className={view === "recent" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("recent")}><Icon name="recent" size={16} className="v2-navico" /><span className="v2-nav-text">เพิ่มล่าสุด</span></button>
+          <button className={view === "starred" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("starred")}><Icon name="pin" size={16} className="v2-navico" /><span className="v2-nav-text">ปักหมุด</span> <span>{count((d) => d.pinned)}</span></button>
+          <button className={view === "trash" ? "v2-nav is-active" : "v2-nav"} onClick={() => go("trash")}><Icon name="trash" size={16} className="v2-navico" /><span className="v2-nav-text">ถังขยะ</span> <span>{docs.trash.length}</span></button>
         </nav>
         <div className="v2-nav-group">
           <div className="v2-label">ประเภท</div>
@@ -118,7 +113,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           {docs.folders.length === 0 && <div className="v2-muted v2-pad">ยังไม่มีโฟลเดอร์</div>}
           {docs.folders.map((f) => (
             <button key={f.id} className={view === "folder" && folderId === f.id ? "v2-nav is-active" : "v2-nav"} onClick={() => go("folder", { folder: f.id })}>
-              {f.name} <span>{f.fileCount}</span>
+              <Icon name="folder" size={16} className="v2-navico" /><span className="v2-nav-text">{f.name}</span> <span>{f.fileCount}</span>
             </button>
           ))}
         </div>
@@ -129,13 +124,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         </div>
         <div className="v2-side-foot">
           <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
-          {accountOpen && <button className="v2-nav" onClick={onLogout}>ออกจากระบบ</button>}
+          {accountOpen && <button className="v2-nav" onClick={onLogout}><Icon name="logout" size={16} className="v2-navico" /><span className="v2-nav-text">ออกจากระบบ</span></button>}
         </div>
       </aside>
 
       <main className="v2-main">
         <header className="v2-top">
-          <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น">×</button>}</div>
+          <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
             <option value="new">ล่าสุดก่อน</option>
             <option value="name">ชื่อ A–Z</option>
@@ -145,7 +140,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>รายการ</button>
             <button type="button" aria-pressed={mode === "grid"} onClick={() => setMode("grid")}>การ์ด</button>
           </div>
-          <button className="v2-btn v2-primary" onClick={() => fileInput.current?.click()} disabled={docs.busy}>อัปโหลด</button>
+          <button className="v2-btn v2-primary" onClick={() => fileInput.current?.click()} disabled={docs.busy}><Icon name="upload" size={15} />อัปโหลด</button>
           <input ref={fileInput} type="file" multiple hidden onChange={(e) => void onPick(e.target.files)} />
         </header>
 
@@ -181,7 +176,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-grid">
             {list.map((d) => (
               <button key={d.id} className={d.id === selectedId ? "v2-card is-selected" : "v2-card"} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && void openDoc(d)}>
-                <span className={"v2-thumb k-" + d.kind}><KindIcon kind={d.kind} /><small>{KIND_LABEL[d.kind as Kind] ?? d.kind}</small></span>
+                <span className={"v2-thumb k-" + d.kind}><KindIcon kind={d.kind} /></span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
               </button>
