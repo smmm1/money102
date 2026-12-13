@@ -14,19 +14,22 @@ const PDF_EXT = /\.pdf$/i;
 const SHEET_EXT = /\.(xlsx|xlsm)$/i;
 const DOCX_EXT = /\.docx$/i;
 const ODS_EXT = /\.ods$/i;
+const XLS_EXT = /\.xls$/i;
+const XLS_MAX_BYTES = 10 * 1024 * 1024;
 const PPTX_EXT = /\.pptx$/i;
 
 export function isImageDoc(name: string, mimeType?: string | null) {
   return (mimeType || "").startsWith("image/") || IMAGE_EXT.test(name);
 }
 
-type ThumbKind = "image" | "pdf" | "text" | "sheet" | "docx" | "ods" | "pptx" | "none";
+type ThumbKind = "image" | "pdf" | "text" | "sheet" | "docx" | "ods" | "xls" | "pptx" | "none";
 
 function thumbKind(name: string, mimeType?: string | null): ThumbKind {
   if (isImageDoc(name, mimeType)) return "image";
   if (SHEET_EXT.test(name)) return "sheet";
   if (DOCX_EXT.test(name)) return "docx";
   if (ODS_EXT.test(name)) return "ods";
+  if (XLS_EXT.test(name)) return "xls";
   if (PPTX_EXT.test(name)) return "pptx";
   if ((mimeType || "") === "application/pdf" || PDF_EXT.test(name)) return "pdf";
   if ((mimeType || "").startsWith("text/") || TEXT_EXT.test(name)) return "text";
@@ -91,6 +94,15 @@ export default function CardThumb({ name, mimeType, kind, load }: Props) {
             }
           }
           if (alive) setCells(rows);
+        } else if (mode === "xls") {
+          if (blob.size > XLS_MAX_BYTES) return;
+          const XLSX = await import("@e965/xlsx");
+          // sheetRows caps how much of the legacy binary is parsed for a thumbnail
+          const wb = XLSX.read(await blob.arrayBuffer(), { type: "array", sheetRows: 6, cellFormula: false, cellHTML: false, cellStyles: false });
+          const first = wb.SheetNames[0];
+          const grid = first ? XLSX.utils.sheet_to_json<string[]>(wb.Sheets[first], { header: 1, blankrows: false, defval: "", raw: false }) : [];
+          const rows = grid.slice(0, 6).map((r) => r.slice(0, 5).map((v) => String(v).slice(0, 24)));
+          if (alive) setCells(rows);
         } else if (mode === "pptx") {
           const zip = await JSZip.loadAsync(await blob.arrayBuffer());
           const xml = await zip.file("ppt/slides/slide1.xml")?.async("string");
@@ -131,7 +143,7 @@ export default function CardThumb({ name, mimeType, kind, load }: Props) {
   if (mode === "pdf" && url) return <img src={url} alt="" loading="lazy" className="v2-thumb-img v2-thumb-doc" />;
   if (mode === "text" && snippet) return <span className="v2-thumb-text" aria-hidden="true">{snippet}</span>;
   if ((mode === "docx" || mode === "pptx") && snippet) return <span className="v2-thumb-text" aria-hidden="true">{snippet}</span>;
-  if ((mode === "sheet" || mode === "ods") && cells && cells.length) return (
+  if ((mode === "sheet" || mode === "ods" || mode === "xls") && cells && cells.length) return (
     <table className="v2-thumb-sheet" aria-hidden="true"><tbody>{cells.map((row, r) => <tr key={r}>{row.map((v, c) => <td key={c}>{v}</td>)}</tr>)}</tbody></table>
   );
   return <Icon name={kindIconName(kind)} size={14} />;

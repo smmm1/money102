@@ -19,6 +19,7 @@
     "test:b2-live": "node --test tests/b2-live-integration.test.mjs"
   },
   "dependencies": {
+    "@e965/xlsx": "^0.20.3",
     "@formkit/auto-animate": "^0.11.0",
     "@keeratita/heic-converter": "0.6.3",
     "@number-flow/react": "^0.6.2",
