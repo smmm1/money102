@@ -4852,3 +4852,9 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Disabled AI search reads as inactive, not as a dim filled block */
 .v2 .ai2-primary:disabled { background: #fff; border: 1px solid #cfd5dd; color: #8a94a3; opacity: 1; }
+
+/* Readable small text in admin tables and the mobile bulk bar */
+.v2 .ob-admin table, .ob-admin table { font-size: 14px; }
+.ob-admin .ob-subline, .ob-fold-sub { font-size: 13px; }
+.v2 .v2-bulk { font-size: 14px; }
+.v2 .v2-bulk button { font-size: 14px; padding: 8px 12px; }

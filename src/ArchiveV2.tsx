@@ -301,7 +301,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <dt>แก้ไขล่าสุด</dt><dd>{dateLabel(d.updatedAt)}</dd>
             <dt>ปักหมุด</dt><dd>{d.pinned ? "ใช่" : "ไม่"}</dd>
             {d.purgeAt && <><dt>ลบถาวรภายใน</dt><dd>{dateLabel(d.purgeAt)}</dd></>}
-            <dt>Checksum</dt><dd className="v2-details-hash">{d.sha256 || "—"}</dd>
+            <dt>รหัสตรวจสอบ</dt><dd className="v2-details-hash">{d.sha256 || "—"}</dd>
           </dl>
           <div className="v2-dialog-actions">
             <button type="button" className="v2-btn" onClick={() => setDetailDoc(null)}>ปิด</button>
@@ -764,7 +764,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                   </div>
                   <div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div>
                   <section className="v2-stor-sec">
-                    <h3>Backblaze B2</h3>
+                    <h3>ที่เก็บไฟล์</h3>
                     <dl>
                       <div><dt>พื้นที่ที่ใช้</dt><dd>{formatDocumentSize(u.usedBytes)}</dd></div>
                       <div><dt>เวอร์ชันของไฟล์</dt><dd>{u.fileVersions.toLocaleString("th-TH")}</dd></div>
@@ -772,7 +772,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     </dl>
                   </section>
                   <section className="v2-stor-sec">
-                    <h3>Cloudflare D1 · ทะเบียนไฟล์</h3>
+                    <h3>ทะเบียนไฟล์</h3>
                     <dl>
                       <div><dt>ไฟล์ที่ใช้งาน</dt><dd>{docs.active.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(sum(docs.active))}</dd></div>
                       <div><dt>ในถังขยะ</dt><dd>{docs.trash.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(sum(docs.trash))}</dd></div>
