@@ -4549,7 +4549,7 @@ button.v2-storage:hover { background: #f4f5f7; }
   .v2 { grid-template-columns: minmax(0, 1fr); }
   .v2 .v2-side { display: none; }
   .v2-main { padding: 16px 14px 92px; }
-  .v2-tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e2e5ea; }
+  .v2-tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e2e5ea; }
   .v2-tabbar button { min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 0; border-radius: 8px; background: none; color: #5b6675; font: inherit; font-size: 11px; }
   .v2-tabbar button.is-active { color: #16202c; font-weight: 600; background: #f4f5f7; }
   .ai2-wrap, .ai2-wrap.ai2-intel, .ai2-wrap.ai2-assistant { padding: 16px 14px 96px; }
