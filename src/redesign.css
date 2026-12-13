@@ -4849,3 +4849,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-share-old summary { cursor: pointer; font-size: 13px; color: var(--ui-muted); padding: 6px 0; }
 .v2 .v2-share-old summary:hover { color: var(--ui-ink); }
 .v2 .v2-share-old .v2-share-item { opacity: .8; }
+
+/* Disabled AI search reads as inactive, not as a dim filled block */
+.v2 .ai2-primary:disabled { background: #fff; border: 1px solid #cfd5dd; color: #8a94a3; opacity: 1; }

@@ -15,6 +15,7 @@ function FadeValue({ value }: { value: string }) {
   return <span key={value} className="v2-fade-val">{value}</span>;
 }
 import { useSlideIndicator } from "./hooks/useSlideIndicator";
+const GESTURE_HINT = "คลิกขวาหรือแตะค้างเพื่อดูเมนู · กด Ctrl ค้างแล้วคลิกเพื่อเลือกหลายไฟล์";
 const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
 const RouteInventory = lazy(() => import("./RouteInventory"));
 
@@ -246,7 +247,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       {marked.length > 1 && marked.includes(ctxMenu.doc.id) ? (
         <>
           <div className="v2-ctx-name">เลือก {marked.length} ไฟล์</div>
-          <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkDownload(ids); }}>ดาวน์โหลดทั้งหมด</button>
+          <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkDownload(ids); }}>ดาวน์โหลดทีละไฟล์</button>
           <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkRun("ปักหมุดแล้ว", ids, (id) => docs.setPinned(id, true)); }}>ปักหมุดทั้งหมด</button>
           {view !== "trash" && <button type="button" role="menuitem" className="is-danger" onClick={() => { const ids = marked; setCtxMenu(null); void trashIds(ids); }}>ลบทั้งหมด</button>}
           <button type="button" role="menuitem" onClick={() => { setCtxMenu(null); setMarked([]); }}>ยกเลิกการเลือก</button>
@@ -725,7 +726,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               </nav>
             )}
             <h1>{heading}</h1>
-            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : `${list.length} รายการ`}</p>
+            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : view === "all" && !kind ? "" : `${list.length} รายการ`}</p>
           </div>
         </div>
 
@@ -814,7 +815,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : mode === "list" ? (
           <div className="v2-list" onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -826,7 +827,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : (
           <div className="v2-grid" onPointerMove={(e) => { tiltCard(e); pressMove(e); }} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
