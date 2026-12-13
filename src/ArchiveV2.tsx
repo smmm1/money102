@@ -8,6 +8,8 @@ import { Icon, kindIconName, type IconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 import CardThumb from "./CardThumb";
 import BrandMark from "./BrandMark";
+const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
+const RouteInventory = lazy(() => import("./RouteInventory"));
 
 type ToolId = "assistant" | "download" | "extract" | "compare" | "map" | "activity" | "inbound" | "share";
 const TOOL_TABS: { id: ToolId; label: string; group: "assistant" | "intelligence" }[] = [
@@ -25,6 +27,7 @@ const INTEL_ID: Record<string, ToolId> = { "กิจกรรม": "activity", 
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
+type StorageTab = "overview" | "admin" | "routes";
 type View = "all" | "recent" | "starred" | "trash" | "folder" | "folders" | "storage" | "assistant" | "intelligence";
 const FOLDER_COLORS = ["#0f6b6b", "#2f6fb0", "#7a5bb5", "#c2662d", "#b5485b", "#5b6675"];
 type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
@@ -37,7 +40,9 @@ const dateLabel = (iso: string) =>
 
 export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase: string; token: string; email: string; onLogout: () => void }) {
   const docs = useDocuments(apiBase, token);
-  const [view, setView] = useState<View>("all");
+  const openBackoffice = typeof window !== "undefined" && (window.location.pathname.replace(/\/+$/, "") === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice");
+  const [view, setView] = useState<View>(openBackoffice ? "storage" : "all");
+  const [storageTab, setStorageTab] = useState<StorageTab>(openBackoffice ? "admin" : "overview");
   const [toolTab, setToolTab] = useState<ToolId>("assistant");
   const toolGroup = TOOL_TABS.find((t) => t.id === toolTab)?.group;
   const activeTool: ToolId = view === "assistant"
@@ -214,7 +219,6 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <div className="v2-muted">{docs.storageUsage ? formatDocumentSize(docs.storageUsage.usedBytes) + " จาก " + formatDocumentSize(docs.storageUsage.freeLimitBytes) : docs.storageError ?? "กำลังโหลด…"}</div>
       </button>
       <div className="v2-side-foot">
-        <a className="v2-nav v2-backoffice-link" href="/backoffice"><span className="v2-nav-text">ระบบหลังบ้าน</span></a>
         <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
         {accountOpen && navBtn(false, onLogout, "logout", "ออกจากระบบ")}
       </div>
@@ -289,7 +293,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         {view === "storage" ? (
           <div className="v2-storage-page">
-            {docs.storageUsage ? (() => {
+            <nav className="v2-toolrow" role="tablist" aria-label="เลือกมุมมองพื้นที่">
+              <button type="button" role="tab" aria-selected={storageTab === "overview"} className={storageTab === "overview" ? "is-active" : ""} onClick={() => setStorageTab("overview")}>ภาพรวม</button>
+              <button type="button" role="tab" aria-selected={storageTab === "admin"} className={storageTab === "admin" ? "is-active" : ""} onClick={() => setStorageTab("admin")}>ระบบหลังบ้าน</button>
+              <button type="button" role="tab" aria-selected={storageTab === "routes"} className={storageTab === "routes" ? "is-active" : ""} onClick={() => setStorageTab("routes")}>ทะเบียนลิงก์</button>
+            </nav>
+            {storageTab === "admin" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><BackofficeStorage /></Suspense>
+            : storageTab === "routes" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><RouteInventory /></Suspense>
+            : docs.storageUsage ? (() => {
               const u = docs.storageUsage;
               const sum = (xs: DocumentRecord[]) => xs.reduce((n, d) => n + d.size, 0);
               return (

@@ -943,7 +943,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .admin-console-nav button.is-active{border-color:var(--line);background:var(--hover)}
 .route-inventory{display:grid;gap:16px;color:var(--ink)}
 .route-inventory-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-.route-inventory-kicker{font-size:10px;letter-spacing:1.2px;font-weight:750;color:#39835c}
+.route-inventory-kicker{font-size:11px;letter-spacing:1.2px;font-weight:750;color:#5b6675}
 .route-inventory-hero h2{margin:5px 0;font-size:25px;letter-spacing:-.6px}.route-inventory-hero p{margin:0;color:var(--mute);font-size:12px}
 .route-inventory-counts{display:flex;align-items:baseline;gap:7px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .route-inventory-counts strong{font-size:21px;font-variant-numeric:tabular-nums}.route-inventory-counts span{font-size:10px;color:var(--mute)}.route-inventory-counts i{width:1px;height:22px;margin:0 7px;background:var(--line)}
