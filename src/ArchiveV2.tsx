@@ -176,6 +176,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <>
           <button type="button" role="menuitem" disabled={!canPreview(ctxMenu.doc.name)} onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); openDoc(d); }}>เปิด</button>
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void downloadDoc(d); }}>ดาวน์โหลด</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); rename(d); }}>เปลี่ยนชื่อ</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void act(d.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว", () => docs.setPinned(d.id, !d.pinned)); }}>{ctxMenu.doc.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>
           <button type="button" role="menuitem" aria-expanded={ctxMenu.moving} onClick={() => setCtxMenu({ ...ctxMenu, moving: !ctxMenu.moving })}>ย้ายไปโฟลเดอร์</button>
           {ctxMenu.moving && (
             <div className="v2-ctx-sub" role="group" aria-label="เลือกโฟลเดอร์">
@@ -282,11 +284,41 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     await act("ลบโฟลเดอร์แล้ว", () => docs.deleteFolder(f.id));
   }
 
-  async function rename(doc: DocumentRecord) {
-    const name = window.prompt("ชื่อไฟล์ใหม่", doc.name);
-    if (!name?.trim() || name.trim() === doc.name) return;
-    await act("เปลี่ยนชื่อแล้ว", () => docs.rename(doc.id, name.trim()));
+  // Rename opens a dialog. The dialog closes only after the server has saved the new name,
+  // and the list then shows the name the server returned.
+  const [renameTarget, setRenameTarget] = useState<{ doc: DocumentRecord; value: string; error: string | null; busy: boolean } | null>(null);
+  function rename(doc: DocumentRecord) {
+    setRenameTarget({ doc, value: doc.name, error: null, busy: false });
   }
+  async function saveRename() {
+    if (!renameTarget) return;
+    const name = renameTarget.value.trim();
+    if (!name) { setRenameTarget({ ...renameTarget, error: "กรุณาใส่ชื่อไฟล์" }); return; }
+    if (name === renameTarget.doc.name) { setRenameTarget(null); return; }
+    setRenameTarget({ ...renameTarget, busy: true, error: null });
+    try {
+      await docs.rename(renameTarget.doc.id, name);
+      setRenameTarget(null);
+      setNotice("เปลี่ยนชื่อแล้ว");
+    } catch (cause) {
+      setRenameTarget((cur) => cur && { ...cur, busy: false, error: cause instanceof Error ? cause.message : "เปลี่ยนชื่อไม่สำเร็จ" });
+    }
+  }
+  const renameEl = renameTarget && (
+    <div className="v2-dialog-backdrop" onClick={() => !renameTarget.busy && setRenameTarget(null)}>
+      <form className="v2-dialog" role="dialog" aria-modal="true" aria-label="เปลี่ยนชื่อไฟล์" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void saveRename(); }}>
+        <h2>เปลี่ยนชื่อไฟล์</h2>
+        <label className="v2-field"><span>ชื่อใหม่</span>
+          <input autoFocus value={renameTarget.value} onChange={(e) => setRenameTarget({ ...renameTarget, value: e.target.value, error: null })} disabled={renameTarget.busy} />
+        </label>
+        {renameTarget.error && <div className="v2-alert" role="alert">{renameTarget.error}</div>}
+        <div className="v2-dialog-actions">
+          <button type="button" className="v2-btn" onClick={() => setRenameTarget(null)} disabled={renameTarget.busy}>ยกเลิก</button>
+          <button type="submit" className="v2-btn v2-primary" disabled={renameTarget.busy || !renameTarget.value.trim()}>{renameTarget.busy ? "กำลังบันทึก…" : "บันทึก"}</button>
+        </div>
+      </form>
+    </div>
+  );
 
   const navBtn = (active: boolean, onClick: () => void, icon: IconName | null, label: string, count?: number | null, dot?: string, drop?: string | null) => (
     <button
@@ -376,6 +408,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <main className="v2-main">
         {fileMenuEl}
         {detailEl}
+        {renameEl}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
@@ -484,7 +517,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-list" onContextMenu={onContextMenuFiles}>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
-                <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
+                <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
@@ -497,7 +530,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
-                <span className="v2-name">{d.name}</span>
+                <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
               </button>
             ))}

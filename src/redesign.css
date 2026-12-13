@@ -4774,3 +4774,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-details-list dt { color: #5b6675; }
 .v2 .v2-details-list dd { margin: 0; color: #16202c; overflow-wrap: anywhere; }
 .v2 .v2-details-hash { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+
+/* Pinned marker: a visible pin icon beside the name in list rows and cards */
+.v2 .v2-pin-mark { display: inline-flex; align-items: center; margin-right: 5px; color: #0f6b6b; vertical-align: -2px; }
