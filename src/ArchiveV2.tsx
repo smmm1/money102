@@ -71,6 +71,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
+  const [sortReverse, setSortReverse] = useState(false);
   const [mode, setMode] = useState<"list" | "grid">("grid");
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropKey, setDropKey] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const setNotice = (text: string | null, undo?: () => void) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text, undo }] : []);
   useEffect(() => {
     if (notices.length === 0) return;
-    const timer = window.setTimeout(() => setNotices((cur) => cur.slice(1)), 4200);
+    const timer = window.setTimeout(() => setNotices((cur) => cur.slice(1)), 6000);
     return () => window.clearTimeout(timer);
   }, [notices]);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -105,8 +106,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name, "th"));
     else if (sort === "size") items = [...items].sort((a, b) => b.size - a.size);
     else items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (sortReverse && view !== "recent") items = [...items].reverse();
     return items;
-  }, [base, view, folderId, kind, query, sort]);
+  }, [base, view, folderId, kind, query, sort, sortReverse]);
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   useEffect(() => {
@@ -748,6 +750,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <option value="name">ชื่อ A–Z</option>
             <option value="size">ขนาด</option>
           </select>
+          <button type="button" className="v2-sort-dir" aria-pressed={sortReverse} aria-label="สลับลำดับการเรียง" title={sortReverse ? "สลับกลับเป็นลำดับเดิม" : "สลับลำดับการเรียง"} onClick={() => setSortReverse((v) => !v)}>{sortReverse ? "↑" : "↓"}</button>
           <div className="v2-seg" role="group" aria-label="รูปแบบการแสดงผล">
             <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>รายการ</button>
             <button type="button" aria-pressed={mode === "grid"} onClick={() => setMode("grid")}>การ์ด</button>
@@ -858,7 +861,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
           </div>
         ) : mode === "list" ? (
-          <div className="v2-list" onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
+          <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
@@ -870,7 +873,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             ))}
           </div>
         ) : (
-          <div className="v2-grid" onPointerMove={(e) => { tiltCard(e); pressMove(e); }} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
+          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onPointerMove={(e) => { tiltCard(e); pressMove(e); }} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
