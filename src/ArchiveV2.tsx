@@ -98,6 +98,28 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   }, [base, view, folderId, kind, query, sort]);
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable]")) return;
+      if (previewId || renameTarget || detailDoc || shareDlg || folderDialog || ctxMenu) return;
+      if (e.key === "Escape") { setMarked([]); return; }
+      const targets = marked.length > 0 ? marked : selected ? [selected.id] : [];
+      if (targets.length === 0) return;
+      if (e.key === "Delete" && view !== "trash") {
+        e.preventDefault();
+        if (window.confirm(targets.length > 1 ? `ย้าย ${targets.length} ไฟล์ไปถังขยะ?` : "ย้ายไฟล์นี้ไปถังขยะ?")) void bulkRun("ย้ายไปถังขยะแล้ว", targets, (id) => docs.moveToTrash(id));
+      } else if (e.key === "F2" && selected && marked.length <= 1) {
+        e.preventDefault();
+        rename(selected);
+      } else if (e.key === "Enter" && selected && marked.length <= 1 && view !== "trash" && canPreview(selected.name)) {
+        e.preventDefault();
+        openDoc(selected);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const count = (fn: (d: DocumentRecord) => boolean) => docs.active.filter(fn).length;
   const heading = view === "storage" ? "พื้นที่จัดเก็บ" : view === "folders" ? "โฟลเดอร์" : view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
 
@@ -130,6 +152,33 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     }
   }
 
+  // Multi-select: Ctrl/⌘-click toggles, Shift-click selects a range, plain click selects one.
+  const [marked, setMarked] = useState<string[]>([]);
+  const anchorId = useRef<string | null>(null);
+  const suppressClick = useRef(false);
+  function pickDoc(e: React.MouseEvent, id: string) {
+    if (suppressClick.current) { suppressClick.current = false; return; }
+    if (e.metaKey || e.ctrlKey) {
+      setMarked((cur) => {
+        if (cur.includes(id)) return cur.filter((x) => x !== id);
+        // the file already selected by a plain click joins the group on the first Ctrl-click
+        const base = cur.length === 0 && selectedId && selectedId !== id ? [selectedId] : cur;
+        return [...base, id];
+      });
+      anchorId.current = id;
+      return;
+    }
+    if (e.shiftKey && anchorId.current) {
+      const ids = list.map((d) => d.id);
+      const a = ids.indexOf(anchorId.current);
+      const b = ids.indexOf(id);
+      if (a >= 0 && b >= 0) { setMarked(ids.slice(Math.min(a, b), Math.max(a, b) + 1)); return; }
+    }
+    setMarked([]);
+    anchorId.current = id;
+    setSelectedId(id);
+  }
+
   function openDoc(doc: DocumentRecord) {
     setPreviewId(doc.id);
   }
@@ -153,19 +202,57 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     };
   }, [ctxMenu]);
 
+  function openMenuFor(docId: string, clientX: number, clientY: number) {
+    const doc = base.find((d) => d.id === docId);
+    if (!doc) return;
+    if (!marked.includes(docId)) setMarked([]);
+    const x = Math.min(clientX, window.innerWidth - 220);
+    const y = Math.min(clientY, window.innerHeight - 320);
+    setCtxMenu({ doc, x, y, moving: false });
+  }
   function onContextMenuFiles(e: React.MouseEvent<HTMLElement>) {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-doc-id]");
     if (!el) return;
-    const doc = base.find((d) => d.id === el.dataset.docId);
-    if (!doc) return;
     e.preventDefault();
-    const x = Math.min(e.clientX, window.innerWidth - 220);
-    const y = Math.min(e.clientY, window.innerHeight - 280);
-    setCtxMenu({ doc, x, y, moving: false });
+    openMenuFor(el.dataset.docId!, e.clientX, e.clientY);
+  }
+
+  // Touch: holding a file for about half a second opens the same menu.
+  const pressTimer = useRef<number | null>(null);
+  const pressStartAt = useRef<{ x: number; y: number } | null>(null);
+  function pressStart(e: ReactPointerEvent<HTMLElement>) {
+    if (e.pointerType !== "touch") return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-doc-id]");
+    if (!el) return;
+    const docId = el.dataset.docId!;
+    pressStartAt.current = { x: e.clientX, y: e.clientY };
+    pressTimer.current = window.setTimeout(() => {
+      suppressClick.current = true;
+      pressTimer.current = null;
+      openMenuFor(docId, e.clientX, e.clientY);
+    }, 500);
+  }
+  function pressMove(e: ReactPointerEvent<HTMLElement>) {
+    const start = pressStartAt.current;
+    if (start && Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) > 10) pressEnd();
+  }
+  function pressEnd() {
+    if (pressTimer.current) { window.clearTimeout(pressTimer.current); pressTimer.current = null; }
+    pressStartAt.current = null;
   }
 
   const fileMenuEl = ctxMenu && (
     <div className="v2-ctx" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+      {marked.length > 1 && marked.includes(ctxMenu.doc.id) ? (
+        <>
+          <div className="v2-ctx-name">เลือก {marked.length} ไฟล์</div>
+          <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkDownload(ids); }}>ดาวน์โหลดทั้งหมด</button>
+          <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkRun("ปักหมุดแล้ว", ids, (id) => docs.setPinned(id, true)); }}>ปักหมุดทั้งหมด</button>
+          {view !== "trash" && <button type="button" role="menuitem" className="is-danger" onClick={() => { const ids = marked; setCtxMenu(null); if (window.confirm(`ย้าย ${ids.length} ไฟล์ไปถังขยะ?`)) void bulkRun("ย้ายไปถังขยะแล้ว", ids, (id) => docs.moveToTrash(id)); }}>ลบทั้งหมด</button>}
+          <button type="button" role="menuitem" onClick={() => { setCtxMenu(null); setMarked([]); }}>ยกเลิกการเลือก</button>
+        </>
+      ) : (
+      <>
       <div className="v2-ctx-name" title={ctxMenu.doc.name}>{ctxMenu.doc.name}</div>
       {view === "trash" ? (
         <>
@@ -176,6 +263,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <>
           <button type="button" role="menuitem" disabled={!canPreview(ctxMenu.doc.name)} onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); openDoc(d); }}>เปิด</button>
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void downloadDoc(d); }}>ดาวน์โหลด</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); rename(d); }}>เปลี่ยนชื่อ</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void act(d.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว", () => docs.setPinned(d.id, !d.pinned)); }}>{ctxMenu.doc.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setShareDlg({ doc: d, hours: 24, allowDownload: true, password: "", busy: false, error: null, url: null, copied: false, existing: null }); void loadExistingShares(d.id); }}>แชร์ไฟล์</button>
           <button type="button" role="menuitem" aria-expanded={ctxMenu.moving} onClick={() => setCtxMenu({ ...ctxMenu, moving: !ctxMenu.moving })}>ย้ายไปโฟลเดอร์</button>
           {ctxMenu.moving && (
             <div className="v2-ctx-sub" role="group" aria-label="เลือกโฟลเดอร์">
@@ -188,6 +278,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         </>
       )}
       <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setDetailDoc(d); }}>รายละเอียด</button>
+      </>
+      )}
     </div>
   );
 
@@ -216,6 +308,139 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       </div>
     );
   })();
+
+  async function bulkRun(label: string, ids: string[], fn: (id: string) => Promise<unknown>) {
+    let done = 0;
+    for (const id of ids) {
+      try { await fn(id); done++; } catch { /* keep going; the count shows what failed */ }
+    }
+    setMarked([]);
+    setNotice(`${label} ${done} จาก ${ids.length} ไฟล์`);
+  }
+  async function bulkDownload(ids: string[]) {
+    await bulkRun("ดาวน์โหลดแล้ว", ids, async (id) => {
+      const d = docs.active.find((x) => x.id === id);
+      if (!d) throw new Error("ไม่พบไฟล์");
+      downloadBlob(await docs.openContentBlob(id), d.name);
+    });
+  }
+
+  // Share: create a link through the same endpoint the sharing tool uses.
+  type ShareItem = { id: string; document_id: string; expires_at: string; allow_download: number; revoked_at: string | null; access_count: number; share_url: string | null; password_protected: number };
+  const [shareDlg, setShareDlg] = useState<{ doc: DocumentRecord; hours: number; allowDownload: boolean; password: string; busy: boolean; error: string | null; url: string | null; copied: boolean; existing: ShareItem[] | null } | null>(null);
+  async function shareApi(path: string, init?: { method?: string; body?: string }) {
+    const response = await fetch(apiBase + path, { method: init?.method ?? "GET", body: init?.body, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, cache: "no-store" });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "ทำรายการไม่สำเร็จ");
+    return payload;
+  }
+  // Loads the links that already exist for this file so they can be managed in the same dialog.
+  async function loadExistingShares(docId: string) {
+    try {
+      const payload = await shareApi("/api/archive/shares");
+      const list = ((payload.shares ?? []) as ShareItem[]).filter((x) => x.document_id === docId);
+      setShareDlg((cur) => cur && cur.doc.id === docId ? { ...cur, existing: list } : cur);
+    } catch (cause) {
+      setShareDlg((cur) => cur && cur.doc.id === docId ? { ...cur, error: cause instanceof Error ? cause.message : "โหลดลิงก์แชร์ไม่สำเร็จ" } : cur);
+    }
+  }
+  async function manageShare(item: ShareItem, action: "toggle" | "delete") {
+    if (!shareDlg) return;
+    if (action === "delete" && !window.confirm("ลบลิงก์นี้อย่างถาวร? ผู้ที่มีลิงก์เดิมจะเปิดไม่ได้อีก")) return;
+    setShareDlg({ ...shareDlg, busy: true, error: null });
+    try {
+      if (action === "toggle") await shareApi(`/api/archive/shares/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ active: Boolean(item.revoked_at) }) });
+      else await shareApi(`/api/archive/shares/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      setShareDlg((cur) => cur && { ...cur, busy: false });
+      await loadExistingShares(shareDlg.doc.id);
+    } catch (cause) {
+      setShareDlg((cur) => cur && { ...cur, busy: false, error: cause instanceof Error ? cause.message : "ทำรายการไม่สำเร็จ" });
+    }
+  }
+  const shareStatus = (item: ShareItem) => item.revoked_at ? "ปิดอยู่" : new Date(item.expires_at).getTime() < Date.now() ? "หมดอายุ" : "ใช้งาน";
+  async function createShareLink() {
+    if (!shareDlg) return;
+    if (shareDlg.password && shareDlg.password.length < 8) { setShareDlg({ ...shareDlg, error: "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }); return; }
+    setShareDlg({ ...shareDlg, busy: true, error: null });
+    try {
+      const response = await fetch(apiBase + "/api/archive/shares", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: shareDlg.doc.id, expiresInHours: shareDlg.hours, password: shareDlg.password, allowDownload: shareDlg.allowDownload }),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.share?.url) throw new Error(payload.error || "สร้างลิงก์แชร์ไม่สำเร็จ");
+      setShareDlg((cur) => cur && { ...cur, busy: false, url: payload.share.url, password: "" });
+      void loadExistingShares(shareDlg.doc.id);
+    } catch (cause) {
+      setShareDlg((cur) => cur && { ...cur, busy: false, error: cause instanceof Error ? cause.message : "สร้างลิงก์แชร์ไม่สำเร็จ" });
+    }
+  }
+  async function copyShareUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareDlg((cur) => cur && { ...cur, copied: true });
+    } catch {
+      setShareDlg((cur) => cur && { ...cur, error: "คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกลิงก์ด้วยตนเอง" });
+    }
+  }
+  const shareEl = shareDlg && (
+    <div className="v2-dialog-backdrop" onClick={() => !shareDlg.busy && setShareDlg(null)}>
+      <form className="v2-dialog v2-share" role="dialog" aria-modal="true" aria-label="แชร์ไฟล์" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (shareDlg.url) void copyShareUrl(shareDlg.url); else void createShareLink(); }}>
+        <h2>แชร์ {shareDlg.doc.name}</h2>
+        {shareDlg.existing && shareDlg.existing.length > 0 && (
+          <div className="v2-share-list" aria-label="ลิงก์ที่มีอยู่แล้ว">
+            <span className="v2-share-head">ลิงก์ที่มีอยู่ ({shareDlg.existing.length})</span>
+            {shareDlg.existing.map((item) => (
+              <div key={item.id} className="v2-share-item">
+                <div className="v2-share-meta">
+                  <strong>{shareStatus(item)}</strong>
+                  <span>หมดอายุ {dateLabel(item.expires_at)} · เปิดดู {item.access_count.toLocaleString("th-TH")} ครั้ง{item.password_protected ? " · มีรหัสผ่าน" : ""}</span>
+                </div>
+                <div className="v2-share-actions">
+                  {item.share_url && !item.revoked_at && <button type="button" className="v2-link" onClick={() => void navigator.clipboard.writeText(item.share_url!).catch(() => undefined)}>คัดลอก</button>}
+                  <button type="button" className="v2-link" disabled={shareDlg.busy} onClick={() => void manageShare(item, "toggle")}>{item.revoked_at ? "เปิดใช้งานอีกครั้ง" : "ปิดลิงก์"}</button>
+                  <button type="button" className="v2-link v2-danger-text" disabled={shareDlg.busy} onClick={() => void manageShare(item, "delete")}>ลบ</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {!shareDlg.url ? (
+          <>
+            <span className="v2-share-head">สร้างลิงก์ใหม่</span>
+            <label className="v2-field"><span>หมดอายุใน</span>
+              <select value={shareDlg.hours} onChange={(e) => setShareDlg({ ...shareDlg, hours: Number(e.target.value) })} disabled={shareDlg.busy}>
+                <option value={1}>1 ชั่วโมง</option>
+                <option value={24}>1 วัน</option>
+                <option value={168}>7 วัน</option>
+                <option value={720}>30 วัน</option>
+              </select>
+            </label>
+            <label className="v2-check-row"><input type="checkbox" checked={shareDlg.allowDownload} onChange={(e) => setShareDlg({ ...shareDlg, allowDownload: e.target.checked })} disabled={shareDlg.busy} /><span>อนุญาตให้ดาวน์โหลด</span></label>
+            <label className="v2-field"><span>รหัสผ่าน (ไม่บังคับ อย่างน้อย 8 ตัวอักษร)</span>
+              <input type="password" autoComplete="new-password" value={shareDlg.password} onChange={(e) => setShareDlg({ ...shareDlg, password: e.target.value, error: null })} disabled={shareDlg.busy} />
+            </label>
+            {shareDlg.error && <div className="v2-alert" role="alert">{shareDlg.error}</div>}
+            <div className="v2-dialog-actions">
+              <button type="button" className="v2-btn" onClick={() => setShareDlg(null)} disabled={shareDlg.busy}>ยกเลิก</button>
+              <button type="submit" className="v2-btn v2-primary" disabled={shareDlg.busy}>{shareDlg.busy ? "กำลังสร้าง…" : "สร้างลิงก์"}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="v2-share-url"><input readOnly value={shareDlg.url} onFocus={(e) => e.currentTarget.select()} aria-label="ลิงก์แชร์" /></div>
+            {shareDlg.error && <div className="v2-alert" role="alert">{shareDlg.error}</div>}
+            <div className="v2-dialog-actions">
+              <button type="button" className="v2-btn" onClick={() => setShareDlg(null)}>ปิด</button>
+              <button type="submit" className="v2-btn v2-primary">{shareDlg.copied ? "คัดลอกแล้ว" : "คัดลอกลิงก์"}</button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>
+  );
 
   async function downloadDoc(doc: DocumentRecord) {
     try {
@@ -282,11 +507,41 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     await act("ลบโฟลเดอร์แล้ว", () => docs.deleteFolder(f.id));
   }
 
-  async function rename(doc: DocumentRecord) {
-    const name = window.prompt("ชื่อไฟล์ใหม่", doc.name);
-    if (!name?.trim() || name.trim() === doc.name) return;
-    await act("เปลี่ยนชื่อแล้ว", () => docs.rename(doc.id, name.trim()));
+  // Rename opens a dialog. The dialog closes only after the server has saved the new name,
+  // and the list then shows the name the server returned.
+  const [renameTarget, setRenameTarget] = useState<{ doc: DocumentRecord; value: string; error: string | null; busy: boolean } | null>(null);
+  function rename(doc: DocumentRecord) {
+    setRenameTarget({ doc, value: doc.name, error: null, busy: false });
   }
+  async function saveRename() {
+    if (!renameTarget) return;
+    const name = renameTarget.value.trim();
+    if (!name) { setRenameTarget({ ...renameTarget, error: "กรุณาใส่ชื่อไฟล์" }); return; }
+    if (name === renameTarget.doc.name) { setRenameTarget(null); return; }
+    setRenameTarget({ ...renameTarget, busy: true, error: null });
+    try {
+      await docs.rename(renameTarget.doc.id, name);
+      setRenameTarget(null);
+      setNotice("เปลี่ยนชื่อแล้ว");
+    } catch (cause) {
+      setRenameTarget((cur) => cur && { ...cur, busy: false, error: cause instanceof Error ? cause.message : "เปลี่ยนชื่อไม่สำเร็จ" });
+    }
+  }
+  const renameEl = renameTarget && (
+    <div className="v2-dialog-backdrop" onClick={() => !renameTarget.busy && setRenameTarget(null)}>
+      <form className="v2-dialog" role="dialog" aria-modal="true" aria-label="เปลี่ยนชื่อไฟล์" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void saveRename(); }}>
+        <h2>เปลี่ยนชื่อไฟล์</h2>
+        <label className="v2-field"><span>ชื่อใหม่</span>
+          <input autoFocus value={renameTarget.value} onChange={(e) => setRenameTarget({ ...renameTarget, value: e.target.value, error: null })} disabled={renameTarget.busy} />
+        </label>
+        {renameTarget.error && <div className="v2-alert" role="alert">{renameTarget.error}</div>}
+        <div className="v2-dialog-actions">
+          <button type="button" className="v2-btn" onClick={() => setRenameTarget(null)} disabled={renameTarget.busy}>ยกเลิก</button>
+          <button type="submit" className="v2-btn v2-primary" disabled={renameTarget.busy || !renameTarget.value.trim()}>{renameTarget.busy ? "กำลังบันทึก…" : "บันทึก"}</button>
+        </div>
+      </form>
+    </div>
+  );
 
   const navBtn = (active: boolean, onClick: () => void, icon: IconName | null, label: string, count?: number | null, dot?: string, drop?: string | null) => (
     <button
@@ -376,6 +631,24 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <main className="v2-main">
         {fileMenuEl}
         {detailEl}
+        {renameEl}
+        {shareEl}
+        {marked.length > 0 && (
+          <div className="v2-bulk" role="toolbar" aria-label="ทำกับไฟล์ที่เลือก">
+            <strong>เลือก {marked.length} ไฟล์</strong>
+            <button type="button" className="v2-btn" onClick={() => void bulkDownload(marked)}>ดาวน์โหลด</button>
+            <button type="button" className="v2-btn" onClick={() => void bulkRun("ปักหมุดแล้ว", marked, (id) => docs.setPinned(id, true))}>ปักหมุด</button>
+            <label className="v2-btn v2-select-wrap">ย้ายไปโฟลเดอร์
+              <select value="" onChange={(e) => { const v = e.target.value; const ids = marked; if (v) void bulkRun("ย้ายไฟล์แล้ว", ids, (id) => docs.moveToFolder(id, v === "__root" ? null : v)); }}>
+                <option value="" disabled>เลือกโฟลเดอร์</option>
+                <option value="__root">ไฟล์ทั้งหมด</option>
+                {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+            {view !== "trash" && <button type="button" className="v2-btn v2-danger" onClick={() => { const ids = marked; if (window.confirm(`ย้าย ${ids.length} ไฟล์ไปถังขยะ?`)) void bulkRun("ย้ายไปถังขยะแล้ว", ids, (id) => docs.moveToTrash(id)); }}>ลบ</button>}
+            <button type="button" className="v2-btn" onClick={() => setMarked([])}>ยกเลิก</button>
+          </div>
+        )}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
@@ -481,10 +754,10 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
           </div>
         ) : mode === "list" ? (
-          <div className="v2-list" onContextMenu={onContextMenuFiles}>
+          <div className="v2-list" onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
-                <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
+              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+                <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
@@ -493,11 +766,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             ))}
           </div>
         ) : (
-          <div className="v2-grid" onPointerMove={tiltCard} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles}>
+          <div className="v2-grid" onPointerMove={(e) => { tiltCard(e); pressMove(e); }} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
-                <span className="v2-name">{d.name}</span>
+                <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
               </button>
             ))}
