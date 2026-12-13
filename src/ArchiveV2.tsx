@@ -74,6 +74,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
   const [sortReverse, setSortReverse] = useState(false);
+  const [ageFilter, setAgeFilter] = useState<"all" | "7" | "30" | "365">("all");
   const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
     try { return window.localStorage.getItem("backupmilky.sideCollapsed") === "1"; } catch { return false; }
   });
@@ -114,13 +115,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       if (q && !d.name.toLowerCase().includes(q)) return false;
       return true;
     });
+    if (ageFilter !== "all") { const since = Date.now() - Number(ageFilter) * 86400000; items = items.filter((d) => new Date(d.updatedAt).getTime() >= since); }
     if (view === "recent") items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 30);
     if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name, "th"));
     else if (sort === "size") items = [...items].sort((a, b) => b.size - a.size);
     else items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     if (sortReverse && view !== "recent") items = [...items].reverse();
     return items;
-  }, [base, view, folderId, kind, query, sort, sortReverse]);
+  }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter]);
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   useEffect(() => {
@@ -784,6 +786,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         )}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
+          <select className="v2-select" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as "all" | "7" | "30" | "365")} aria-label="แก้ไขภายใน">
+            <option value="all">ทุกช่วงเวลา</option>
+            <option value="7">7 วันล่าสุด</option>
+            <option value="30">30 วันล่าสุด</option>
+            <option value="365">1 ปีล่าสุด</option>
+          </select>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
             <option value="new">ล่าสุดก่อน</option>
             <option value="name">ชื่อ A–Z</option>
