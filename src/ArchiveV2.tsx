@@ -52,7 +52,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
-  const [mode, setMode] = useState<"list" | "grid">("list");
+  const [mode, setMode] = useState<"list" | "grid">("grid");
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
@@ -272,7 +272,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <button type="button" aria-pressed={mode === "list"} onClick={() => setMode("list")}>รายการ</button>
             <button type="button" aria-pressed={mode === "grid"} onClick={() => setMode("grid")}>การ์ด</button>
           </div>
-          <button className="v2-btn v2-primary" onClick={() => fileInput.current?.click()} disabled={docs.busy}><Icon name="upload" size={15} />อัปโหลด</button>
+          <button className="v2-btn v2-upload" onClick={() => fileInput.current?.click()} disabled={docs.busy}><Icon name="upload" size={15} />อัปโหลด</button>
           <input ref={fileInput} type="file" multiple hidden onChange={(e) => void onPick(e.target.files)} />
         </header>
 
