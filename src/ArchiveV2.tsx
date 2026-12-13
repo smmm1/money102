@@ -41,6 +41,17 @@ const TOOL_TABS: { id: ToolId; label: string; group: "assistant" | "intelligence
   { id: "inbound", label: "รับไฟล์", group: "intelligence" },
   { id: "share", label: "แชร์ไฟล์", group: "intelligence" },
 ];
+// One plain sentence per tool, written from what each tool's page actually shows.
+const TOOL_DESC: Record<ToolId, string> = {
+  assistant: "ถามคำถามแล้วระบบจะหาตำแหน่งในไฟล์ที่เกี่ยวข้องให้",
+  download: "เลือกหลายไฟล์แล้วโหลดรวมเป็น ZIP เดียว",
+  extract: "ดึงชื่อบริษัท เลขที่เอกสาร วันที่ ยอด และภาษีออกจากเอกสาร",
+  compare: "เทียบไฟล์สองไฟล์ว่าข้อความเพิ่ม ลบ หรือเปลี่ยนตรงไหน",
+  map: "ดูความสัมพันธ์ระหว่างเอกสาร เช่น ใบเสนอราคาไปใบแจ้งหนี้",
+  activity: "ดูประวัติเหตุการณ์และแนวโน้มการใช้งาน",
+  inbound: "สร้างลิงก์ให้คนอื่นอัปโหลดไฟล์เข้ามา",
+  share: "จัดการลิงก์แชร์ไฟล์ทั้งหมด",
+};
 const INTEL_LABEL: Record<string, "กิจกรรม" | "รับไฟล์" | "แชร์ไฟล์"> = { activity: "กิจกรรม", inbound: "รับไฟล์", share: "แชร์ไฟล์" };
 const INTEL_ID: Record<string, ToolId> = { "กิจกรรม": "activity", "รับไฟล์": "inbound", "แชร์ไฟล์": "share" };
 
@@ -725,6 +736,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             ))}
             {toolSlide.box && <span className="v2-slide-ind" aria-hidden="true" style={{ transform: `translateX(${toolSlide.box.left}px)`, width: toolSlide.box.width }} />}
           </nav>
+          <p className="v2-tool-desc">{TOOL_DESC[activeTool]}</p>
           <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}>
             {view === "assistant" ? <ArchiveAI tab={activeTool as "assistant" | "download" | "extract" | "compare" | "map"} onTab={(t) => setToolTab(t)} /> : <ArchiveIntelligence tab={INTEL_LABEL[activeTool]} onTab={(t) => setToolTab(INTEL_ID[t])} />}
           </Suspense>

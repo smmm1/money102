@@ -4934,3 +4934,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Design tokens: one neutral ramp and one accent across the whole site */
 :root { --ui-ink:#16202c; --ui-muted:#5b6675; --ui-line:#e2e5ea; --ui-surface:#f4f5f7; --ui-accent:#0f6b6b; --ui-accent-soft:#dcefee; --ui-danger:#b42318; }
+
+/* Tools: one plain sentence under the tab bar says what the selected tool does */
+.v2 .v2-tool-desc { margin: -4px 0 16px; font-size: 13px; color: var(--ui-muted); }
