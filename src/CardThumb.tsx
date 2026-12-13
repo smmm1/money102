@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import JSZip from "jszip";
 import { Icon, kindIconName } from "./icons";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -12,17 +13,21 @@ const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|log|xml|ya?ml)$/i;
 const PDF_EXT = /\.pdf$/i;
 const SHEET_EXT = /\.(xlsx|xlsm)$/i;
 const DOCX_EXT = /\.docx$/i;
+const ODS_EXT = /\.ods$/i;
+const PPTX_EXT = /\.pptx$/i;
 
 export function isImageDoc(name: string, mimeType?: string | null) {
   return (mimeType || "").startsWith("image/") || IMAGE_EXT.test(name);
 }
 
-type ThumbKind = "image" | "pdf" | "text" | "sheet" | "docx" | "none";
+type ThumbKind = "image" | "pdf" | "text" | "sheet" | "docx" | "ods" | "pptx" | "none";
 
 function thumbKind(name: string, mimeType?: string | null): ThumbKind {
   if (isImageDoc(name, mimeType)) return "image";
   if (SHEET_EXT.test(name)) return "sheet";
   if (DOCX_EXT.test(name)) return "docx";
+  if (ODS_EXT.test(name)) return "ods";
+  if (PPTX_EXT.test(name)) return "pptx";
   if ((mimeType || "") === "application/pdf" || PDF_EXT.test(name)) return "pdf";
   if ((mimeType || "").startsWith("text/") || TEXT_EXT.test(name)) return "text";
   return "none";
@@ -72,6 +77,29 @@ export default function CardThumb({ name, mimeType, kind, load }: Props) {
             });
           }
           if (alive) setCells(rows);
+        } else if (mode === "ods") {
+          const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+          const xml = await zip.file("content.xml")?.async("string");
+          const rows: string[][] = [];
+          if (xml) {
+            const doc = new DOMParser().parseFromString(xml, "application/xml");
+            const firstTable = doc.getElementsByTagName("table:table")[0];
+            const trs = firstTable ? Array.from(firstTable.getElementsByTagName("table:table-row")).slice(0, 6) : [];
+            for (const tr of trs) {
+              const tds = Array.from(tr.children).filter((el) => el.tagName === "table:table-cell" || el.tagName === "table:covered-table-cell").slice(0, 5);
+              rows.push(tds.map((td) => (td.textContent ?? "").slice(0, 24)));
+            }
+          }
+          if (alive) setCells(rows);
+        } else if (mode === "pptx") {
+          const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+          const xml = await zip.file("ppt/slides/slide1.xml")?.async("string");
+          let text = "";
+          if (xml) {
+            const doc = new DOMParser().parseFromString(xml, "application/xml");
+            text = Array.from(doc.getElementsByTagName("a:t")).map((t) => t.textContent ?? "").join(" ");
+          }
+          if (alive) setSnippet(text.replace(/\s+/g, " ").trim().slice(0, 220));
         } else if (mode === "pdf") {
           pdfTask = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
           const pdf = await pdfTask.promise;
@@ -102,8 +130,8 @@ export default function CardThumb({ name, mimeType, kind, load }: Props) {
   if (mode === "image" && url) return <img src={url} alt="" loading="lazy" className="v2-thumb-img" />;
   if (mode === "pdf" && url) return <img src={url} alt="" loading="lazy" className="v2-thumb-img v2-thumb-doc" />;
   if (mode === "text" && snippet) return <span className="v2-thumb-text" aria-hidden="true">{snippet}</span>;
-  if (mode === "docx" && snippet) return <span className="v2-thumb-text" aria-hidden="true">{snippet}</span>;
-  if (mode === "sheet" && cells && cells.length) return (
+  if ((mode === "docx" || mode === "pptx") && snippet) return <span className="v2-thumb-text" aria-hidden="true">{snippet}</span>;
+  if ((mode === "sheet" || mode === "ods") && cells && cells.length) return (
     <table className="v2-thumb-sheet" aria-hidden="true"><tbody>{cells.map((row, r) => <tr key={r}>{row.map((v, c) => <td key={c}>{v}</td>)}</tr>)}</tbody></table>
   );
   return <Icon name={kindIconName(kind)} size={14} />;
