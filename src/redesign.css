@@ -4885,3 +4885,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 /* Batch 2: trash purge note, first-run steps */
 .v2 .v2-purge-note { margin: 0 0 10px; font-size: 13px; color: #b42318; }
 .v2 .v2-steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--ui-muted); display: grid; gap: 4px; text-align: left; }
+
+/* Batch 3: readable sidebar counts, date on each card */
+.v2 .v2-side .v2-count { font-size: 13px; }
