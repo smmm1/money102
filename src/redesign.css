@@ -4959,3 +4959,10 @@ a.v2-backoffice-link:hover { color: #16202c; }
   .v2.is-storage { grid-template-columns: 252px minmax(0,1fr); }
   .v2.is-storage > .v2-detail { display: none; }
 }
+
+/* Back-office fold tools: let the search and filters use the full row width on phones instead of sitting indented */
+@media (max-width: 760px) {
+  .ob-fold-tools { justify-content: stretch; }
+  .ob-fold-tools .ob-toolbar { width: 100%; }
+  .ob-fold-tools .ob-search { width: 100%; box-sizing: border-box; }
+}
