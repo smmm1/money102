@@ -4858,3 +4858,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .ob-admin .ob-subline, .ob-fold-sub { font-size: 13px; }
 .v2 .v2-bulk { font-size: 14px; }
 .v2 .v2-bulk button { font-size: 14px; padding: 8px 12px; }
+
+/* Empty admin panels: one quiet line, not a bordered box */
+.ob-empty { padding: 10px 0; font-size: 14px; color: #5b6675; background: none; border: 0; }
