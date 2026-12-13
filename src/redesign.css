@@ -4624,3 +4624,11 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2-tool .ai2-kpis { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; }
 .v2-tool .ai2-kpis .ai2-kpi { flex-direction: row; }
 .v2-tool .ai2-panel-head > .ai2-kpi { flex-wrap: wrap; }
+
+/* Status figures: stronger selectors so the older intel-panel card styles no longer apply inside the tools page */
+.v2-tool .ai2-wrap.ai2-intel .ai2-kpi { min-width: 0; display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.v2-tool .ai2-wrap.ai2-intel .ai2-kpi strong { font-size: 15px; font-weight: 600; color: #16202c; }
+.v2-tool .ai2-wrap.ai2-intel .ai2-kpi span,
+.v2-tool .ai2-wrap.ai2-intel .ai2-kpi small { font-size: 12.5px; color: #5b6675; }
+.v2-tool .ai2-wrap.ai2-intel .ai2-kpi em { display: none; }
+.v2-tool .ai2-wrap.ai2-intel .ai2-kpis { display: flex; flex-wrap: wrap; gap: 6px 20px; }
