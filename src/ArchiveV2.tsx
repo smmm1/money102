@@ -798,6 +798,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <button type="button" className="v2-btn" onClick={() => setMarked([])}>ยกเลิก</button>
           </div>
         )}
+        {view !== "storage" && (
+        <>
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
           <details className="v2-filters">
@@ -835,6 +837,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <strong>{docs.busy ? "กำลังอัปโหลด…" : "ลากไฟล์มาวางหรือกดเพื่อเลือก"}</strong>
           <span>{view === "folder" ? "ไฟล์ใหม่จะเข้าโฟลเดอร์นี้" : "ไฟล์ใหม่จะอยู่ในไฟล์ทั้งหมด"}</span>
         </button>
+        </>
+        )}
 
         <div className="v2-head">
           <div>
