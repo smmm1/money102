@@ -361,6 +361,10 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </div>
         ) : list.length === 0 && !docs.loading ? (
           <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span></div>
+        ) : docs.loading && list.length === 0 ? (
+          <div className={mode === "grid" ? "v2-grid v2-skel" : "v2-list v2-skel"} aria-busy="true" aria-label="กำลังโหลดไฟล์">
+            {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
+          </div>
         ) : mode === "list" ? (
           <div className="v2-list">
             {list.map((d) => (
@@ -369,7 +373,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
-                {view !== "trash" && canPreview(d.name) && <span role="button" tabIndex={0} className="v2-eye" aria-label={"ดูตัวอย่าง " + d.name} title="ดูตัวอย่าง" onClick={(e) => { e.stopPropagation(); openDoc(d); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); openDoc(d); } }}><Icon name="eye" size={15} /></span>}
+                {view !== "trash" && canPreview(d.name) && <span role="button" tabIndex={0} className="v2-eye" data-tip="ดูตัวอย่าง" aria-label={"ดูตัวอย่าง " + d.name} title="ดูตัวอย่าง" onClick={(e) => { e.stopPropagation(); openDoc(d); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); openDoc(d); } }}><Icon name="eye" size={15} /></span>}
               </button>
             ))}
           </div>
