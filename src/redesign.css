@@ -4799,3 +4799,19 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-share-meta strong { color: #16202c; font-size: 13px; }
 .v2 .v2-share-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .v2 .v2-dialog .v2-btn.v2-primary { color: #fff; background: #16202c; border-color: #16202c; }
+
+/* ---- UX pass: detail panel sits beside the list on desktop; upload strip is slim ---- */
+@media (min-width: 761px) {
+  .v2:not(.is-tool) { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+  .v2:not(.is-tool) > .v2-detail { position: sticky; top: 0; height: 100vh; overflow-y: auto; border-left: 1px solid #e2e5ea; }
+}
+.v2 .v2-drop { flex-direction: row; align-items: center; gap: 10px; padding: 10px 16px; margin-bottom: 16px; }
+.v2 .v2-drop strong { font-size: 13px; }
+.v2 .v2-drop span { font-size: 12px; }
+.v2 .v2-drop span::before { content: "·"; margin-right: 10px; color: #b8c0cb; }
+.v2 .v2-btn.v2-primary { color: #fff; }
+@media (max-width: 760px) {
+  /* On phones the long-press / right-click menu covers the actions, so the stacked panel is hidden */
+  .v2 .v2-detail { display: none; }
+  .v2 .v2-drop span { display: none; }
+}
