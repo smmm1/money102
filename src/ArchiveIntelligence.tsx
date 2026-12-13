@@ -409,7 +409,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
           <section className="ai2-panel">
             <div className="ai2-panel-head">
               <div>
-                <h2>กิจกรรม</h2>
+                
               </div>
               <div className="ai2-kpi">
                 <span>กิจกรรมวันนี้</span>
@@ -494,7 +494,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
           <section className="ai2-panel">
             <div className="ai2-panel-head">
               <div>
-                <h2>รับไฟล์จากภายนอก</h2>
+                
               </div>
               <div className="ai2-kpi">
                 <span>คำขอที่เปิดรับอยู่</span>
@@ -597,7 +597,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
           <section className="ai2-panel">
             <div className="ai2-panel-head">
               <div>
-                <h2>แชร์ไฟล์</h2>
+                
               </div>
               <div className="ai2-kpi">
                 <span>ลิงก์ที่เปิดใช้งาน</span>
