@@ -4978,7 +4978,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Back-office tables on phones: keep the file name and type, hide the size, status and date columns so the table fits without sideways scrolling */
 @media (max-width: 760px) {
-  .ob-admin .ob-table-wrap table { width: 100%; min-width: 0; table-layout: fixed; }
+  .ob-admin .ob-table-wrap table { width: 100%; min-width: 0; }
   .ob-table-wrap th:nth-child(n+3), .ob-table-wrap td:nth-child(n+3) { display: none; }
   .ob-table-wrap td:first-child, .ob-table-wrap th:first-child { width: 100%; max-width: 0; overflow-wrap: anywhere; }
 }
