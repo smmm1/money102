@@ -4832,3 +4832,29 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .ob-fold-sub { font-size: 12px; color: #5b6675; }
 .ob-fold-body { padding: 0 16px 16px; display: grid; gap: 10px; }
 .ob-fold-tools { display: flex; justify-content: flex-end; }
+
+/* Undo in toast + folder breadcrumb */
+.v2 .v2-toast-stack .v2-toast { display: flex; align-items: center; gap: 8px; padding: 0; background: #fff; }
+.v2 .v2-toast-text { flex: 1; min-width: 0; padding: 10px 12px; background: none; border: 0; font: inherit; font-size: 13px; color: var(--ui-ink); text-align: left; cursor: pointer; }
+.v2 .v2-toast-undo { margin-right: 8px; padding: 4px 10px; border: 1px solid #cfe6e3; border-radius: 6px; background: #dcefee; color: #0f6b6b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.v2 .v2-toast-undo:hover { background: #cfe6e3; }
+.v2 .v2-toast-undo:focus-visible, .v2 .v2-toast-text:focus-visible, .v2 .v2-crumbs button:focus-visible { outline: 2px solid #0f6b6b; outline-offset: 2px; }
+.v2 .v2-crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); margin-bottom: 4px; }
+.v2 .v2-crumbs button { padding: 0; border: 0; background: none; font: inherit; color: var(--ui-muted); cursor: pointer; }
+.v2 .v2-crumbs button:hover { color: var(--ui-ink); text-decoration: underline; }
+.v2 .v2-crumbs [aria-current="page"] { color: var(--ui-ink); font-weight: 600; }
+
+/* Upload result, expired share links folded away */
+.v2 .v2-share-old { margin-top: 6px; }
+.v2 .v2-share-old summary { cursor: pointer; font-size: 13px; color: var(--ui-muted); padding: 6px 0; }
+.v2 .v2-share-old summary:hover { color: var(--ui-ink); }
+.v2 .v2-share-old .v2-share-item { opacity: .8; }
+
+/* Disabled AI search reads as inactive, not as a dim filled block */
+.v2 .ai2-primary:disabled { background: #fff; border: 1px solid #cfd5dd; color: #8a94a3; opacity: 1; }
+
+/* Readable small text in admin tables and the mobile bulk bar */
+.v2 .ob-admin table, .ob-admin table { font-size: 14px; }
+.ob-admin .ob-subline, .ob-fold-sub { font-size: 13px; }
+.v2 .v2-bulk { font-size: 14px; }
+.v2 .v2-bulk button { font-size: 14px; padding: 8px 12px; }

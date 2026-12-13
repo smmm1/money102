@@ -15,6 +15,7 @@ function FadeValue({ value }: { value: string }) {
   return <span key={value} className="v2-fade-val">{value}</span>;
 }
 import { useSlideIndicator } from "./hooks/useSlideIndicator";
+const GESTURE_HINT = "คลิกขวาหรือแตะค้างเพื่อดูเมนู · กด Ctrl ค้างแล้วคลิกเพื่อเลือกหลายไฟล์";
 const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
 const RouteInventory = lazy(() => import("./RouteInventory"));
 
@@ -66,9 +67,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notices, setNotices] = useState<{ id: number; text: string }[]>([]);
+  const [notices, setNotices] = useState<{ id: number; text: string; undo?: () => void }[]>([]);
   const notifyId = useRef(0);
-  const setNotice = (text: string | null) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text }] : []);
+  const setNotice = (text: string | null, undo?: () => void) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text, undo }] : []);
   useEffect(() => {
     if (notices.length === 0) return;
     const timer = window.setTimeout(() => setNotices((cur) => cur.slice(1)), 4200);
@@ -108,7 +109,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       if (targets.length === 0) return;
       if (e.key === "Delete" && view !== "trash") {
         e.preventDefault();
-        if (window.confirm(targets.length > 1 ? `ย้าย ${targets.length} ไฟล์ไปถังขยะ?` : "ย้ายไฟล์นี้ไปถังขยะ?")) void bulkRun("ย้ายไปถังขยะแล้ว", targets, (id) => docs.moveToTrash(id));
+        void trashIds(targets);
       } else if (e.key === "F2" && selected && marked.length <= 1) {
         e.preventDefault();
         rename(selected);
@@ -246,9 +247,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       {marked.length > 1 && marked.includes(ctxMenu.doc.id) ? (
         <>
           <div className="v2-ctx-name">เลือก {marked.length} ไฟล์</div>
-          <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkDownload(ids); }}>ดาวน์โหลดทั้งหมด</button>
+          <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkDownload(ids); }}>ดาวน์โหลดทีละไฟล์</button>
           <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkRun("ปักหมุดแล้ว", ids, (id) => docs.setPinned(id, true)); }}>ปักหมุดทั้งหมด</button>
-          {view !== "trash" && <button type="button" role="menuitem" className="is-danger" onClick={() => { const ids = marked; setCtxMenu(null); if (window.confirm(`ย้าย ${ids.length} ไฟล์ไปถังขยะ?`)) void bulkRun("ย้ายไปถังขยะแล้ว", ids, (id) => docs.moveToTrash(id)); }}>ลบทั้งหมด</button>}
+          {view !== "trash" && <button type="button" role="menuitem" className="is-danger" onClick={() => { const ids = marked; setCtxMenu(null); void trashIds(ids); }}>ลบทั้งหมด</button>}
           <button type="button" role="menuitem" onClick={() => { setCtxMenu(null); setMarked([]); }}>ยกเลิกการเลือก</button>
         </>
       ) : (
@@ -274,7 +275,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               ))}
             </div>
           )}
-          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); if (window.confirm("ย้ายไฟล์นี้ไปถังขยะ?")) void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(d.id)); }}>ลบ</button>
+          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void trashIds([d.id]); }}>ลบ</button>
         </>
       )}
       <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setDetailDoc(d); }}>รายละเอียด</button>
@@ -299,7 +300,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <dt>สร้างเมื่อ</dt><dd>{dateLabel(d.createdAt)}</dd>
             <dt>แก้ไขล่าสุด</dt><dd>{dateLabel(d.updatedAt)}</dd>
             <dt>ปักหมุด</dt><dd>{d.pinned ? "ใช่" : "ไม่"}</dd>
-            <dt>Checksum</dt><dd className="v2-details-hash">{d.sha256 || "—"}</dd>
+            {d.purgeAt && <><dt>ลบถาวรภายใน</dt><dd>{dateLabel(d.purgeAt)}</dd></>}
+            <dt>รหัสตรวจสอบ</dt><dd className="v2-details-hash">{d.sha256 || "—"}</dd>
           </dl>
           <div className="v2-dialog-actions">
             <button type="button" className="v2-btn" onClick={() => setDetailDoc(null)}>ปิด</button>
@@ -316,6 +318,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     }
     setMarked([]);
     setNotice(`${label} ${done} จาก ${ids.length} ไฟล์`);
+  }
+
+  // Move files to trash and offer a one-click undo in the toast.
+  async function trashIds(ids: string[]) {
+    const moved: string[] = [];
+    for (const id of ids) {
+      try { await docs.moveToTrash(id); moved.push(id); } catch { /* count shows what failed */ }
+    }
+    setMarked([]);
+    if (moved.length === 0) { setNotice("ย้ายไปถังขยะไม่สำเร็จ"); return; }
+    const text = ids.length > 1 ? `ย้ายไปถังขยะแล้ว ${moved.length} จาก ${ids.length} ไฟล์` : "ย้ายไปถังขยะแล้ว";
+    setNotice(text, () => {
+      void (async () => {
+        for (const id of moved) { try { await docs.restore(id); } catch { /* keep going */ } }
+        setNotice("กู้คืนแล้ว");
+      })();
+    });
   }
   async function bulkDownload(ids: string[]) {
     await bulkRun("ดาวน์โหลดแล้ว", ids, async (id) => {
@@ -391,8 +410,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <h2>แชร์ {shareDlg.doc.name}</h2>
         {shareDlg.existing && shareDlg.existing.length > 0 && (
           <div className="v2-share-list" aria-label="ลิงก์ที่มีอยู่แล้ว">
-            <span className="v2-share-head">ลิงก์ที่มีอยู่ ({shareDlg.existing.length})</span>
-            {shareDlg.existing.map((item) => (
+            <span className="v2-share-head">ลิงก์ที่ใช้งานอยู่ ({shareDlg.existing.filter((i) => shareStatus(i) === "ใช้งาน").length})</span>
+            {shareDlg.existing.filter((i) => shareStatus(i) === "ใช้งาน").map((item) => (
               <div key={item.id} className="v2-share-item">
                 <div className="v2-share-meta">
                   <strong>{shareStatus(item)}</strong>
@@ -405,6 +424,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 </div>
               </div>
             ))}
+            {shareDlg.existing.some((i) => shareStatus(i) !== "ใช้งาน") && (
+              <details className="v2-share-old">
+                <summary>ลิงก์ที่ปิดหรือหมดอายุแล้ว ({shareDlg.existing.filter((i) => shareStatus(i) !== "ใช้งาน").length})</summary>
+                {shareDlg.existing.filter((i) => shareStatus(i) !== "ใช้งาน").map((item) => (
+                  <div key={item.id} className="v2-share-item">
+                    <div className="v2-share-meta">
+                      <strong>{shareStatus(item)}</strong>
+                      <span>หมดอายุ {dateLabel(item.expires_at)} · เปิดดู {item.access_count.toLocaleString("th-TH")} ครั้ง</span>
+                    </div>
+                    <div className="v2-share-actions">
+                      <button type="button" className="v2-link" disabled={shareDlg.busy} onClick={() => void manageShare(item, "toggle")}>{item.revoked_at ? "เปิดใช้งานอีกครั้ง" : "ปิดลิงก์"}</button>
+                      <button type="button" className="v2-link v2-danger-text" disabled={shareDlg.busy} onClick={() => void manageShare(item, "delete")}>ลบ</button>
+                    </div>
+                  </div>
+                ))}
+              </details>
+            )}
           </div>
         )}
         {!shareDlg.url ? (
@@ -455,7 +491,18 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   async function onPick(files: FileList | null) {
     if (!files) return;
     const target = view === "folder" ? folderId : null;
-    for (const file of Array.from(files)) await act("อัปโหลดแล้ว " + file.name, () => docs.upload(file, undefined, undefined, target));
+    let ok = 0;
+    const failed: string[] = [];
+    for (const file of Array.from(files)) {
+      try {
+        await docs.upload(file, undefined, undefined, target);
+        ok++;
+      } catch (cause) {
+        failed.push(`${file.name}: ${cause instanceof Error ? cause.message : "ไม่สำเร็จ"}`);
+      }
+    }
+    if (failed.length === 0) setNotice(`อัปโหลดแล้ว ${ok} ไฟล์`);
+    else setNotice(`สำเร็จ ${ok} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์ (${failed[0]}${failed.length > 1 ? ` และอีก ${failed.length - 1} ไฟล์` : ""})`);
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -645,7 +692,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </label>
-            {view !== "trash" && <button type="button" className="v2-btn v2-danger" onClick={() => { const ids = marked; if (window.confirm(`ย้าย ${ids.length} ไฟล์ไปถังขยะ?`)) void bulkRun("ย้ายไปถังขยะแล้ว", ids, (id) => docs.moveToTrash(id)); }}>ลบ</button>}
+            {view !== "trash" && <button type="button" className="v2-btn v2-danger" onClick={() => void trashIds(marked)}>ลบ</button>}
             <button type="button" className="v2-btn" onClick={() => setMarked([])}>ยกเลิก</button>
           </div>
         )}
@@ -671,14 +718,26 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         <div className="v2-head">
           <div>
+            {view === "folder" && (
+              <nav className="v2-crumbs" aria-label="ตำแหน่งปัจจุบัน">
+                <button type="button" onClick={() => go("all")}>ไฟล์ทั้งหมด</button>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{heading}</span>
+              </nav>
+            )}
             <h1>{heading}</h1>
-            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : `${list.length} รายการ`}</p>
+            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : view === "all" && !kind ? "" : `${list.length} รายการ`}</p>
           </div>
         </div>
 
         {notices.length > 0 && (
           <div className="v2-toast-stack" role="status" aria-live="polite">
-            {notices.map((n) => <button type="button" key={n.id} className="v2-notice v2-toast" onClick={() => setNotices((cur) => cur.filter((x) => x.id !== n.id))}>{n.text}</button>)}
+            {notices.map((n) => (
+              <div key={n.id} className="v2-notice v2-toast">
+                <button type="button" className="v2-toast-text" onClick={() => setNotices((cur) => cur.filter((x) => x.id !== n.id))}>{n.text}</button>
+                {n.undo && <button type="button" className="v2-toast-undo" onClick={() => { n.undo?.(); setNotices((cur) => cur.filter((x) => x.id !== n.id)); }}>เลิกทำ</button>}
+              </div>
+            ))}
           </div>
         )}
         {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
@@ -705,7 +764,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                   </div>
                   <div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div>
                   <section className="v2-stor-sec">
-                    <h3>Backblaze B2</h3>
+                    <h3>ที่เก็บไฟล์</h3>
                     <dl>
                       <div><dt>พื้นที่ที่ใช้</dt><dd>{formatDocumentSize(u.usedBytes)}</dd></div>
                       <div><dt>เวอร์ชันของไฟล์</dt><dd>{u.fileVersions.toLocaleString("th-TH")}</dd></div>
@@ -713,7 +772,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     </dl>
                   </section>
                   <section className="v2-stor-sec">
-                    <h3>Cloudflare D1 · ทะเบียนไฟล์</h3>
+                    <h3>ทะเบียนไฟล์</h3>
                     <dl>
                       <div><dt>ไฟล์ที่ใช้งาน</dt><dd>{docs.active.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(sum(docs.active))}</dd></div>
                       <div><dt>ในถังขยะ</dt><dd>{docs.trash.length.toLocaleString("th-TH")} ไฟล์ · {formatDocumentSize(sum(docs.trash))}</dd></div>
@@ -756,7 +815,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : mode === "list" ? (
           <div className="v2-list" onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -768,7 +827,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : (
           <div className="v2-grid" onPointerMove={(e) => { tiltCard(e); pressMove(e); }} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -805,7 +864,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
                 </label>
-                <button className="v2-btn v2-danger" onClick={() => { if (window.confirm("ย้ายไฟล์นี้ไปถังขยะ?")) void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(selected.id)); }}>ย้ายไปถังขยะ</button>
+                <button className="v2-btn v2-danger" onClick={() => void trashIds([selected.id])}>ย้ายไปถังขยะ</button>
               </div>
             )}
           </>
