@@ -391,7 +391,6 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
     <div className="ai2-wrap ai2-intel" data-theme={darkMode ? "dark" : "light"}>
       <header className="ai2-top">
         <div className="ai2-actions">
-          <button className="ai2-btn" type="button" onClick={() => void refresh().catch(e => setError(e instanceof Error ? e.message : "รีเฟรชข้อมูลไม่สำเร็จ"))} disabled={refreshing || busy}>{refreshing ? "กำลังอัปเดต…" : "รีเฟรช"}</button>
         </div>
       </header>
 

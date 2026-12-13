@@ -300,7 +300,6 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
         </div>
         <div className="ai2-actions">
           <span className="ai2-kpi-inline">{docs.length.toLocaleString("th-TH")} ไฟล์</span>
-          <button type="button" className="ai2-btn" onClick={()=>void refresh()} disabled={busy||indexBusy}>รีเฟรช</button>
         </div>
       </header>
 
