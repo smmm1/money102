@@ -4,7 +4,6 @@ import { Icon as ArchiveIcon } from "./icons";
 import * as pdfjs from "pdfjs-dist";
 import ExcelPreview from "./ExcelPreview";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { useBackupmilkyTheme } from "./lib/useBackupmilkyTheme";
 import { buildZip } from "./lib/zip-store";
 import { formatDocumentSize } from "./lib/document-api";
 
@@ -71,7 +70,6 @@ export type AiToolTab = "assistant" | "extract" | "compare" | "map" | "download"
 
 export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolTab; onTab?: (tab: AiToolTab) => void } = {}) {
   const base = getApiBaseUrl();
-  const { darkMode, cycleTheme, themeLabel } = useBackupmilkyTheme();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [docs, setDocs] = useState<Doc[]>([]);
   const [indexedIds, setIndexedIds] = useState<string[]>([]);
@@ -296,7 +294,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
     }
   };
   const body = (
-    <div className="ai2-wrap ai2-intel ai2-assistant" data-theme={darkMode ? "dark" : "light"}>
+    <div className="ai2-wrap ai2-intel ai2-assistant" data-theme="light">
       <header className="ai2-top">
         <div className="ai2-title">
           <a className="ai2-back" href="/" aria-label="กลับคลังเอกสาร"><ArchiveIcon name="arrow-left" size={15} /> คลังเอกสาร</a>
@@ -304,7 +302,6 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
         <div className="ai2-actions">
           <span className="ai2-kpi-inline">{docs.length.toLocaleString("th-TH")} ไฟล์</span>
           <button type="button" className="ai2-btn" onClick={()=>void refresh()} disabled={busy||indexBusy}>รีเฟรช</button>
-          <button type="button" className="ai2-btn ai2-icon" onClick={cycleTheme} aria-label={"ธีม: "+themeLabel} title={"ธีม: "+themeLabel}>{darkMode ? "☀" : "☾"}</button>
         </div>
       </header>
 
@@ -421,7 +418,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
     </div>
   );
 
-  return <div className="ai2-page" data-theme={darkMode ? "dark" : "light"}>
+  return <div className="ai2-page" data-theme="light">
     {body}
     {preview && <div role="dialog" aria-modal="true" className="ai2-modal-backdrop" onClick={closePreview}>
       <div className="ai2-modal" onClick={e=>e.stopPropagation()}>

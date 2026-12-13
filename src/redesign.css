@@ -4605,3 +4605,9 @@ button.v2-storage:hover { background: #f4f5f7; }
 .v2-toolrow button:hover { color: #16202c; }
 .v2-toolrow button.is-active { color: #16202c; font-weight: 600; border-bottom-color: #16202c; }
 .v2-toolsep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: #e2e5ea; }
+
+/* ===== Tools: refresh sits in the top-right corner as a small control; the content starts higher ===== */
+.v2-tool .ai2-wrap { position: relative; padding-top: 14px; }
+.v2-tool .ai2-top { position: absolute; top: 14px; right: 28px; margin: 0; padding: 0; z-index: 2; }
+.v2-tool .ai2-top .ai2-btn { min-height: 30px; padding: 0 10px; font-size: 12px; }
+@media (max-width: 760px) { .v2-tool .ai2-top { right: 10px; top: 10px; } }
