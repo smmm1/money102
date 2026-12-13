@@ -4947,3 +4947,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Tools page: align the caption and content with the tab bar's left edge */
 .v2-tool .ai2-wrap.ai2-intel { padding-left: 0; }
+
+/* Activity page: space the peak figure from its label */
+.ai2-wrap.ai2-intel .ai2-peak { display: flex; align-items: baseline; gap: 6px; }
