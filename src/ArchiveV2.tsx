@@ -214,6 +214,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <div className="v2-muted">{docs.storageUsage ? formatDocumentSize(docs.storageUsage.usedBytes) + " จาก " + formatDocumentSize(docs.storageUsage.freeLimitBytes) : docs.storageError ?? "กำลังโหลด…"}</div>
       </button>
       <div className="v2-side-foot">
+        <a className="v2-nav v2-backoffice-link" href="/backoffice"><span className="v2-nav-text">ระบบหลังบ้าน</span></a>
         <button className="v2-account" onClick={() => setAccountOpen((o) => !o)}>{email}</button>
         {accountOpen && navBtn(false, onLogout, "logout", "ออกจากระบบ")}
       </div>
