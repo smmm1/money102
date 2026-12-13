@@ -1011,7 +1011,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 <div className="pvx-title">
                   <strong title={previewDoc.name}>{previewDoc.name}</strong>
                   <span>
-                    {KIND_LABEL[previewDoc.kind as Kind] ?? previewDoc.kind} · {formatDocumentSize(previewDoc.size)}
+                    {KIND_LABEL[previewDoc.kind as Kind] ?? previewDoc.kind} · {formatDocumentSize(previewDoc.size)} · {previewDoc.folderId ? docs.folders.find((f) => f.id === previewDoc.folderId)?.name ?? "โฟลเดอร์" : "ไฟล์ทั้งหมด"} · แก้ไข {dateLabel(previewDoc.updatedAt)}
                     {idx >= 0 ? " · " + (idx + 1) + " / " + list.length : ""}
                   </span>
                 </div>
