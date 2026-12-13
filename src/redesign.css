@@ -4739,3 +4739,18 @@ a.v2-backoffice-link:hover { color: #16202c; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .v2 .v2-grid > .v2-card { transform-style: preserve-3d; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; will-change: transform; }
 }
+
+/* ===== Mobile only (<=760px): compact list rows, two-column tiles, full-screen viewer. Desktop is untouched. ===== */
+@media (max-width: 760px) {
+  .v2-main { min-width: 0; overflow-x: hidden; }
+  .v2-head { flex-wrap: wrap; gap: 10px; }
+  .v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .v2-card { padding: 10px; gap: 6px; }
+  .v2-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; min-height: 52px; }
+  .v2-row > :nth-child(n+3) { display: none; }
+  .v2-folders { grid-template-columns: minmax(0, 1fr); }
+  .pvx-head { gap: 6px; padding: 0 8px; }
+  .pvx-title span { display: none; }
+  .pvx-title strong { font-size: 14px; }
+  .pvz-bar { flex-wrap: wrap; }
+}
