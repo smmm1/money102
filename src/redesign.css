@@ -4888,3 +4888,18 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Batch 3: readable sidebar counts, date on each card */
 .v2 .v2-side .v2-count { font-size: 13px; }
+
+/* Batch 4: collapsible sidebar (icons only) */
+.v2 .v2-brand { display: flex; align-items: center; gap: 8px; }
+.v2 .v2-brand-text { flex: 1; min-width: 0; }
+.v2 .v2-side-toggle { width: 28px; height: 28px; border: 1px solid #e2e5ea; border-radius: 8px; background: #fff; color: var(--ui-muted); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.v2 .v2-side-toggle:hover { background: #f1f2f5; color: var(--ui-ink); }
+.v2 .v2-side-toggle:focus-visible { outline: 2px solid #0f6b6b; outline-offset: 2px; }
+.v2 .v2-side.is-collapsed { width: 64px; flex-basis: 64px; align-items: stretch; }
+.v2 .v2-side.is-collapsed .v2-brand-text, .v2 .v2-side.is-collapsed .v2-label, .v2 .v2-side.is-collapsed .v2-nav-text, .v2 .v2-side.is-collapsed .v2-count, .v2 .v2-side.is-collapsed .v2-storage, .v2 .v2-side.is-collapsed .v2-muted { display: none; }
+.v2 .v2-side.is-collapsed .v2-brand { justify-content: center; }
+.v2 .v2-side.is-collapsed .v2-side-toggle { width: 100%; }
+.v2 .v2-side.is-collapsed .v2-nav { justify-content: center; }
+.v2 .v2-side.is-collapsed .v2-nav:hover { padding-inline: 0; }
+.v2 .v2-side.is-collapsed .v2-side-foot { display: none; }
+@media (max-width: 760px) { .v2 .v2-side-toggle { display: none; } .v2 .v2-side.is-collapsed { width: auto; flex-basis: auto; } .v2 .v2-brand-text { display: inline; } }

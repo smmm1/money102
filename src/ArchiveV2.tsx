@@ -72,6 +72,16 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
   const [sortReverse, setSortReverse] = useState(false);
+  const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
+    try { return window.localStorage.getItem("backupmilky.sideCollapsed") === "1"; } catch { return false; }
+  });
+  function toggleSide() {
+    setSideCollapsed((v) => {
+      const next = !v;
+      try { window.localStorage.setItem("backupmilky.sideCollapsed", next ? "1" : "0"); } catch { /* storage may be blocked */ }
+      return next;
+    });
+  }
   const [mode, setMode] = useState<"list" | "grid">("grid");
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropKey, setDropKey] = useState<string | null>(null);
@@ -624,8 +634,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     </button>
   );
   const sideEl = (
-    <aside className="v2-side" aria-label="เมนู">
-      <div className="v2-brand"><BrandMark className="v2-mark" />Backupmilky</div>
+    <aside className={"v2-side" + (sideCollapsed ? " is-collapsed" : "")} aria-label="เมนู">
+      <div className="v2-brand"><BrandMark className="v2-mark" /><span className="v2-brand-text">Backupmilky</span><button type="button" className="v2-side-toggle" onClick={toggleSide} aria-expanded={!sideCollapsed} aria-label={sideCollapsed ? "ขยายเมนู" : "ย่อเมนู"} title={sideCollapsed ? "ขยายเมนู" : "ย่อเมนู"}>{sideCollapsed ? "›" : "‹"}</button></div>
       <nav className="v2-sec" aria-label="คลังไฟล์">
         <div className="v2-label">คลังไฟล์</div>
         {navBtn(view === "all" && !kind, () => go("all"), "all", "ไฟล์ทั้งหมด", docs.active.length, undefined, null)}
