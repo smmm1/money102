@@ -672,7 +672,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <div className="v2-head">
           <div>
             <h1>{heading}</h1>
-            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : `${list.length} รายการ`}</p>
+            <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : `${list.length} รายการ`}</p>
           </div>
         </div>
 
@@ -748,7 +748,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             )}
           </div>
         ) : list.length === 0 && !docs.loading ? (
-          <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span></div>
+          <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : query ? "ลองใช้คำอื่น หรือล้างการค้นหา" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span>{view !== "trash" && !query && <button type="button" className="v2-btn v2-upload" onClick={() => fileInput.current?.click()} disabled={docs.busy}><Icon name="upload" size={15} />อัปโหลดไฟล์แรก</button>}{query && <button type="button" className="v2-link" onClick={() => setQuery("")}>ล้างการค้นหา</button>}</div>
         ) : docs.loading && list.length === 0 ? (
           <div className={mode === "grid" ? "v2-grid v2-skel" : "v2-list v2-skel"} aria-busy="true" aria-label="กำลังโหลดไฟล์">
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}

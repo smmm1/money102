@@ -4815,3 +4815,20 @@ a.v2-backoffice-link:hover { color: #16202c; }
   .v2 .v2-detail { display: none; }
   .v2 .v2-drop span { display: none; }
 }
+/* ---- UX pass 2: legible labels, result count, admin folds ---- */
+.v2 .v2-muted, .v2 .v2-label, .v2 .v2-toolrow button { color: #4f5a68; }
+.v2 .v2-toolrow button:hover, .v2 .v2-toolrow button.is-active { color: #16202c; }
+.v2 .v2-empty { display: grid; justify-items: center; gap: 8px; padding: 36px 16px; text-align: center; }
+.v2 .v2-empty strong { font-size: 15px; font-weight: 600; color: #16202c; }
+.v2 .v2-empty span { color: #5b6675; font-size: 13px; }
+.v2 .v2-empty .v2-btn { margin-top: 6px; }
+
+.ob-fold { border: 1px solid #e2e5ea; border-radius: 12px; background: #fff; }
+.ob-fold > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; cursor: pointer; list-style: none; }
+.ob-fold > summary::-webkit-details-marker { display: none; }
+.ob-fold > summary::after { content: "▸"; margin-left: 8px; color: #5b6675; transition: transform .18s ease; }
+.ob-fold[open] > summary::after { transform: rotate(90deg); }
+.ob-fold-title { font-size: 14px; font-weight: 650; color: #16202c; }
+.ob-fold-sub { font-size: 12px; color: #5b6675; }
+.ob-fold-body { padding: 0 16px 16px; display: grid; gap: 10px; }
+.ob-fold-tools { display: flex; justify-content: flex-end; }
