@@ -816,7 +816,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         <button className="v2-drop" onClick={() => fileInput.current?.click()} disabled={docs.busy}>
           <strong>{docs.busy ? "กำลังอัปโหลด…" : "ลากไฟล์มาวางหรือกดเพื่อเลือก"}</strong>
-          <span>PDF, Excel, Word และรูปภาพ · {view === "folder" ? "จะเข้าโฟลเดอร์นี้" : "ไฟล์ใหม่จะอยู่ในไฟล์ทั้งหมด ย้ายเข้าโฟลเดอร์ได้ทีหลัง"}</span>
+          <span>{view === "folder" ? "ไฟล์ใหม่จะเข้าโฟลเดอร์นี้" : "ไฟล์ใหม่จะอยู่ในไฟล์ทั้งหมด"}</span>
         </button>
 
         <div className="v2-head">
@@ -930,7 +930,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             ))}
           </div>
         ) : (
-          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onPointerMove={(e) => { tiltCard(e); pressMove(e); }} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
+          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onPointerMove={(e) => pressMove(e)} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
