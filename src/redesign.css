@@ -4966,3 +4966,12 @@ a.v2-backoffice-link:hover { color: #16202c; }
   .ob-fold-tools .ob-toolbar { width: 100%; }
   .ob-fold-tools .ob-search { width: 100%; box-sizing: border-box; }
 }
+
+/* Back-office tables on phones: give the file-name column the room and keep the type column narrow */
+@media (max-width: 760px) {
+  .ob-table-wrap table { table-layout: auto; width: 100%; }
+  .ob-table-wrap td:first-child, .ob-table-wrap th:first-child { width: 100%; }
+  .ob-table-wrap td:last-child, .ob-table-wrap th:last-child { width: 1%; white-space: nowrap; padding-left: 8px; }
+  .ob-table-wrap td:not(:first-child), .ob-table-wrap th:not(:first-child) { white-space: nowrap; }
+  .ob-table-wrap { overflow-x: auto; }
+}
