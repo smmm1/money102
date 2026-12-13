@@ -855,7 +855,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             )}
           </div>
         ) : list.length === 0 && !docs.loading ? (
-          <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : query ? "ลองใช้คำอื่น หรือล้างการค้นหา" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span>{view !== "trash" && !query && <button type="button" className="v2-btn v2-upload" onClick={() => fileInput.current?.click()} disabled={docs.busy}><Icon name="upload" size={15} />อัปโหลดไฟล์แรก</button>}{query && <button type="button" className="v2-link" onClick={() => setQuery("")}>ล้างการค้นหา</button>}</div>
+          <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : query ? "ลองใช้คำอื่น หรือล้างการค้นหา" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span>{view === "all" && !query && !kind && <ol className="v2-steps"><li>กดอัปโหลดหรือลากไฟล์มาวางด้านบน</li><li>คลิกขวาไฟล์เพื่อเปิด ดาวน์โหลด แชร์ หรือย้ายโฟลเดอร์</li><li>ไฟล์ที่ลบจะอยู่ในถังขยะก่อน กู้คืนได้ทันที</li></ol>}{view !== "trash" && !query && <button type="button" className="v2-btn v2-upload" onClick={() => fileInput.current?.click()} disabled={docs.busy}><Icon name="upload" size={15} />อัปโหลดไฟล์แรก</button>}{query && <button type="button" className="v2-link" onClick={() => setQuery("")}>ล้างการค้นหา</button>}</div>
         ) : docs.loading && list.length === 0 ? (
           <div className={mode === "grid" ? "v2-grid v2-skel" : "v2-list v2-skel"} aria-busy="true" aria-label="กำลังโหลดไฟล์">
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
@@ -896,10 +896,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               <dt>แก้ไขล่าสุด</dt><dd>{dateLabel(selected.updatedAt)}</dd>
             </dl>
             {view === "trash" ? (
+              <>
+              {selected.purgeAt && <p className="v2-purge-note">จะถูกลบถาวรภายใน {dateLabel(selected.purgeAt)}</p>}
               <div className="v2-actions">
                 <button className="v2-btn v2-primary" onClick={() => void act("กู้คืนแล้ว", () => docs.restore(selected.id))}>กู้คืน</button>
                 <button className="v2-btn v2-danger" onClick={() => { if (window.confirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(selected.id)); }}>ลบถาวร</button>
               </div>
+              </>
             ) : (
               <div className="v2-actions">
                 <button className="v2-btn v2-primary" onClick={() => openDoc(selected)} disabled={!canPreview(selected.name)}><Icon name="eye" size={15} />ดูตัวอย่าง</button>

@@ -4881,3 +4881,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-sort-dir:hover { background: #f1f2f5; }
 .v2 .v2-sort-dir[aria-pressed="true"] { background: #dcefee; border-color: #cfe6e3; color: #0f6b6b; }
 .v2 .v2-sort-dir:focus-visible { outline: 2px solid #0f6b6b; outline-offset: 2px; }
+
+/* Batch 2: trash purge note, first-run steps */
+.v2 .v2-purge-note { margin: 0 0 10px; font-size: 13px; color: #b42318; }
+.v2 .v2-steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--ui-muted); display: grid; gap: 4px; text-align: left; }
