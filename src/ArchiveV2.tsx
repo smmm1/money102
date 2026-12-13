@@ -919,6 +919,17 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
+                {view !== "trash" && (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="v2-card-menu"
+                    aria-label={"เมนูของ " + d.name}
+                    title="เมนู"
+                    onClick={(e) => { e.stopPropagation(); e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); openMenuFor(d.id, r.right, r.bottom); }}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openMenuFor(d.id, r.right, r.bottom); } }}
+                  >⋯</span>
+                )}
               </button>
             ))}
           </div>

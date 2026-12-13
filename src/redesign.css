@@ -4908,3 +4908,11 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-nav.is-empty:not(.is-active) { opacity: .55; }
 .v2 .v2-pin-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%; background: #dcefee; color: #0f6b6b; }
 .v2 .v2-empty-trash { margin-top: 8px; }
+
+/* Batch 6: visible per-card menu; teal reserved for the selected state and the primary action */
+.v2 .v2-card { position: relative; }
+.v2 .v2-card-menu { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: #fff; border: 1px solid #e2e5ea; color: var(--ui-muted); font-size: 16px; line-height: 1; opacity: 0; transition: opacity .15s ease; cursor: pointer; }
+.v2 .v2-card:hover .v2-card-menu, .v2 .v2-card:focus-within .v2-card-menu, .v2 .v2-card.is-selected .v2-card-menu, .v2 .v2-card-menu:focus-visible { opacity: 1; }
+.v2 .v2-card-menu:hover { background: #f1f2f5; color: var(--ui-ink); }
+@media (hover: none) { .v2 .v2-card-menu { opacity: 1; } }
+.v2 .v2-pin-mark { background: #eef1f5; color: #5b6675; }
