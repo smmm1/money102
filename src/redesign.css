@@ -4953,3 +4953,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Tools page: hide the top bar when it has no actions, so tab content starts right under the tab row */
 .v2-tool .ai2-wrap.ai2-intel .ai2-top:not(:has(.ai2-actions > *)) { display: none; }
+
+/* Storage and back-office view: no file is selected there, so drop the detail rail and give the content the full width */
+.v2.is-storage { grid-template-columns: 252px minmax(0,1fr); }
+.v2.is-storage > .v2-detail { display: none; }

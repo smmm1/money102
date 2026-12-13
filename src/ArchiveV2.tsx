@@ -746,7 +746,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     );
   }
   return (
-    <div className="v2">
+    <div className={"v2" + (view === "storage" ? " is-storage" : "")}>
       {sideEl}
 
       <main className="v2-main">
