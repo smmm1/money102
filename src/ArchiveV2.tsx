@@ -134,6 +134,89 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     setPreviewId(doc.id);
   }
 
+  // Right-click menu and details dialog for a file.
+  const [ctxMenu, setCtxMenu] = useState<{ doc: DocumentRecord; x: number; y: number; moving: boolean } | null>(null);
+  const [detailDoc, setDetailDoc] = useState<DocumentRecord | null>(null);
+  useEffect(() => {
+    if (!ctxMenu) return;
+    const close = () => setCtxMenu(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [ctxMenu]);
+
+  function onContextMenuFiles(e: React.MouseEvent<HTMLElement>) {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-doc-id]");
+    if (!el) return;
+    const doc = base.find((d) => d.id === el.dataset.docId);
+    if (!doc) return;
+    e.preventDefault();
+    const x = Math.min(e.clientX, window.innerWidth - 220);
+    const y = Math.min(e.clientY, window.innerHeight - 280);
+    setCtxMenu({ doc, x, y, moving: false });
+  }
+
+  const fileMenuEl = ctxMenu && (
+    <div className="v2-ctx" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
+      <div className="v2-ctx-name" title={ctxMenu.doc.name}>{ctxMenu.doc.name}</div>
+      {view === "trash" ? (
+        <>
+          <button type="button" role="menuitem" onClick={() => { setCtxMenu(null); void act("กู้คืนแล้ว", () => docs.restore(ctxMenu.doc.id)); }}>กู้คืน</button>
+          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); if (window.confirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(d.id)); }}>ลบถาวร</button>
+        </>
+      ) : (
+        <>
+          <button type="button" role="menuitem" disabled={!canPreview(ctxMenu.doc.name)} onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); openDoc(d); }}>เปิด</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void downloadDoc(d); }}>ดาวน์โหลด</button>
+          <button type="button" role="menuitem" aria-expanded={ctxMenu.moving} onClick={() => setCtxMenu({ ...ctxMenu, moving: !ctxMenu.moving })}>ย้ายไปโฟลเดอร์</button>
+          {ctxMenu.moving && (
+            <div className="v2-ctx-sub" role="group" aria-label="เลือกโฟลเดอร์">
+              {[{ id: null as string | null, name: "ไฟล์ทั้งหมด" }, ...docs.folders.map((f) => ({ id: f.id as string | null, name: f.name }))].map((f) => (
+                <button type="button" role="menuitem" key={f.id ?? "root"} className={ctxMenu.doc.folderId === f.id ? "is-current" : ""} onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void act("ย้ายไฟล์แล้ว", () => docs.moveToFolder(d.id, f.id)); }}>{f.name}</button>
+              ))}
+            </div>
+          )}
+          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); if (window.confirm("ย้ายไฟล์นี้ไปถังขยะ?")) void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(d.id)); }}>ลบ</button>
+        </>
+      )}
+      <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setDetailDoc(d); }}>รายละเอียด</button>
+    </div>
+  );
+
+  const detailEl = detailDoc && (() => {
+    const d = docs.active.find((x) => x.id === detailDoc.id) ?? docs.trash.find((x) => x.id === detailDoc.id) ?? detailDoc;
+    const folder = d.folderId ? docs.folders.find((f) => f.id === d.folderId)?.name ?? "โฟลเดอร์" : "ไฟล์ทั้งหมด";
+    return (
+      <div className="v2-dialog-backdrop" onClick={() => setDetailDoc(null)}>
+        <div className="v2-dialog v2-details" role="dialog" aria-modal="true" aria-label={"รายละเอียด " + d.name} onClick={(e) => e.stopPropagation()}>
+          <div className={"v2-preview k-" + d.kind}><KindIcon kind={d.kind} /><small>{KIND_LABEL[d.kind as Kind] ?? d.kind}</small></div>
+          <h2 className="v2-details-name">{d.name}</h2>
+          <dl className="v2-details-list">
+            <dt>ประเภท</dt><dd>{KIND_LABEL[d.kind as Kind] ?? d.kind}</dd>
+            <dt>ขนาด</dt><dd>{formatDocumentSize(d.size)}</dd>
+            <dt>โฟลเดอร์</dt><dd>{folder}</dd>
+            <dt>ชนิดไฟล์</dt><dd>{d.mimeType || "—"}</dd>
+            <dt>สร้างเมื่อ</dt><dd>{dateLabel(d.createdAt)}</dd>
+            <dt>แก้ไขล่าสุด</dt><dd>{dateLabel(d.updatedAt)}</dd>
+            <dt>ปักหมุด</dt><dd>{d.pinned ? "ใช่" : "ไม่"}</dd>
+            <dt>Checksum</dt><dd className="v2-details-hash">{d.sha256 || "—"}</dd>
+          </dl>
+          <div className="v2-dialog-actions">
+            <button type="button" className="v2-btn" onClick={() => setDetailDoc(null)}>ปิด</button>
+          </div>
+        </div>
+      </div>
+    );
+  })();
+
   async function downloadDoc(doc: DocumentRecord) {
     try {
       downloadBlob(await docs.openContentBlob(doc.id), doc.name);
@@ -291,6 +374,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       {sideEl}
 
       <main className="v2-main">
+        {fileMenuEl}
+        {detailEl}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
@@ -396,9 +481,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
           </div>
         ) : mode === "list" ? (
-          <div className="v2-list">
+          <div className="v2-list" onContextMenu={onContextMenuFiles}>
             {list.map((d) => (
-              <button key={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name">{d.pinned ? "● " : ""}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -408,9 +493,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             ))}
           </div>
         ) : (
-          <div className="v2-grid" onPointerMove={tiltCard} onPointerLeave={untiltCard}>
+          <div className="v2-grid" onPointerMove={tiltCard} onPointerLeave={untiltCard} onContextMenu={onContextMenuFiles}>
             {list.map((d) => (
-              <button key={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name">{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
