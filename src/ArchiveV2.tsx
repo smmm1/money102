@@ -15,6 +15,8 @@ function FadeValue({ value }: { value: string }) {
   return <span key={value} className="v2-fade-val">{value}</span>;
 }
 import { useSlideIndicator } from "./hooks/useSlideIndicator";
+import { buildZip } from "./lib/zip-store";
+const ZIP_MAX_BYTES = 500 * 1024 * 1024;
 // Rough kind for a file picked from disk, used only for the review list before upload.
 function guessKind(name: string): string {
   const ext = (name.split(".").pop() || "").toLowerCase();
@@ -358,12 +360,39 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       })();
     });
   }
+  // One file downloads as-is; several files download together as one ZIP.
   async function bulkDownload(ids: string[]) {
-    await bulkRun("ดาวน์โหลดแล้ว", ids, async (id) => {
-      const d = docs.active.find((x) => x.id === id);
-      if (!d) throw new Error("ไม่พบไฟล์");
-      downloadBlob(await docs.openContentBlob(id), d.name);
-    });
+    const picked = ids.map((id) => docs.active.find((x) => x.id === id)).filter((d): d is DocumentRecord => Boolean(d));
+    if (picked.length === 0) return;
+    if (picked.length === 1) {
+      try { downloadBlob(await docs.openContentBlob(picked[0].id), picked[0].name); setNotice("ดาวน์โหลดแล้ว"); }
+      catch (cause) { setNotice(cause instanceof Error ? cause.message : "ดาวน์โหลดไม่สำเร็จ"); }
+      return;
+    }
+    const total = picked.reduce((sum, d) => sum + d.size, 0);
+    if (total > ZIP_MAX_BYTES) { setNotice("รวมกันเกิน 500 MB ให้ดาวน์โหลดทีละไฟล์แทน"); return; }
+    setNotice(`กำลังรวม ${picked.length} ไฟล์เป็น ZIP…`);
+    try {
+      const used = new Set<string>();
+      const entries: { name: string; data: Uint8Array }[] = [];
+      for (const d of picked) {
+        let name = d.name;
+        for (let n = 2; used.has(name); n++) name = d.name.replace(/(\.[^.]+)?$/, ` (${n})$1`);
+        used.add(name);
+        entries.push({ name, data: new Uint8Array(await (await docs.openContentBlob(d.id)).arrayBuffer()) });
+      }
+      downloadBlob(buildZip(entries), `ไฟล์ที่เลือก ${picked.length} รายการ.zip`);
+      setNotice(`ดาวน์โหลดแล้ว ${picked.length} ไฟล์ใน ZIP`);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "รวมไฟล์ไม่สำเร็จ");
+    }
+  }
+
+  async function emptyTrash() {
+    const ids = docs.trash.map((d) => d.id);
+    let done = 0;
+    for (const id of ids) { try { await docs.deletePermanently(id); done++; } catch { /* keep going */ } }
+    setNotice(`ล้างถังขยะแล้ว ${done} จาก ${ids.length} ไฟล์`);
   }
 
   // Share: create a link through the same endpoint the sharing tool uses.
@@ -621,7 +650,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   const navBtn = (active: boolean, onClick: () => void, icon: IconName | null, label: string, count?: number | null, dot?: string, drop?: string | null) => (
     <button
-      className={"v2-nav" + (active ? " is-active" : "") + (drop !== undefined && dropKey === (drop ?? "root") ? " is-drop" : "")}
+      className={"v2-nav" + (active ? " is-active" : "") + (count === 0 ? " is-empty" : "") + (drop !== undefined && dropKey === (drop ?? "root") ? " is-drop" : "")}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       onDragOver={drop !== undefined ? dragOver(drop ?? "root") : undefined}
@@ -785,6 +814,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             )}
             <h1>{heading}</h1>
             <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : view === "all" && !kind ? "" : `${list.length} รายการ`}</p>
+            {view === "trash" && docs.trash.length > 0 && <button type="button" className="v2-btn v2-danger v2-empty-trash" onClick={() => { if (window.confirm(`ลบถาวร ${docs.trash.length} ไฟล์ในถังขยะ? ไม่สามารถกู้คืนได้`)) void emptyTrash(); }}>ล้างถังขยะ</button>}
           </div>
         </div>
 
@@ -874,7 +904,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
-                <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
+                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
@@ -887,7 +917,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
-                <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
+                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
               </button>
             ))}

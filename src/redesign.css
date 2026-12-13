@@ -4903,3 +4903,8 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-side.is-collapsed .v2-nav:hover { padding-inline: 0; }
 .v2 .v2-side.is-collapsed .v2-side-foot { display: none; }
 @media (max-width: 760px) { .v2 .v2-side-toggle { display: none; } .v2 .v2-side.is-collapsed { width: auto; flex-basis: auto; } .v2 .v2-brand-text { display: inline; } }
+
+/* Batch 5: quieter empty categories, bigger pin, empty-trash button spacing */
+.v2 .v2-nav.is-empty:not(.is-active) { opacity: .55; }
+.v2 .v2-pin-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 4px; border-radius: 50%; background: #dcefee; color: #0f6b6b; }
+.v2 .v2-empty-trash { margin-top: 8px; }
