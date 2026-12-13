@@ -395,11 +395,6 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
         </div>
       </header>
 
-      <nav className="ai2-tabs" role="tablist" aria-label="เมนูเครื่องมือคลัง">
-        {tabs.map(item => (
-          <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={"ai2-tab" + (tab === item.id ? " is-active" : "")} onClick={() => setTab(item.id)}>{item.title}</button>
-        ))}
-      </nav>
 
       <section className="ai2-body">
         <div className="ai2-main">
