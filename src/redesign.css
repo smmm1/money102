@@ -4777,3 +4777,15 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Pinned marker: a visible pin icon beside the name in list rows and cards */
 .v2 .v2-pin-mark { display: inline-flex; align-items: center; margin-right: 5px; color: #0f6b6b; vertical-align: -2px; }
+
+/* ---- Multi-select, bulk bar, share dialog ---- */
+.v2 .v2-row.is-marked, .v2 .v2-card.is-marked { box-shadow: inset 0 0 0 2px #0f6b6b; background: #f0f8f7; }
+.v2 .v2-bulk { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 55; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; max-width: calc(100vw - 32px); border: 1px solid #e2e5ea; border-radius: 14px; background: #fff; box-shadow: 0 10px 28px rgb(22 32 44 / 0.16); animation: v2-rise .2s ease both; }
+.v2 .v2-bulk strong { font-size: 13px; margin-right: 4px; color: #16202c; }
+@media (max-width: 760px) { .v2 .v2-bulk { bottom: 76px; } }
+.v2 .v2-check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #16202c; }
+.v2 .v2-share-url input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #d6dbe2; border-radius: 10px; font: inherit; font-size: 13px; color: #16202c; background: #fafbfc; }
+
+/* Toasts: desktop bottom-right so they stop covering the toolbar; mobile stays at top */
+.v2 .v2-toast-stack { top: auto; bottom: 16px; right: 16px; }
+@media (max-width: 760px) { .v2 .v2-toast-stack { top: 10px; bottom: auto; right: 10px; left: 10px; } }
