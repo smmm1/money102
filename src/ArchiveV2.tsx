@@ -75,6 +75,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
   const [sortReverse, setSortReverse] = useState(false);
   const [ageFilter, setAgeFilter] = useState<"all" | "7" | "30" | "365">("all");
+  const [sizeFilter, setSizeFilter] = useState<"all" | "small" | "medium" | "large">("all");
   const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
     try { return window.localStorage.getItem("backupmilky.sideCollapsed") === "1"; } catch { return false; }
   });
@@ -115,6 +116,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       if (q && !d.name.toLowerCase().includes(q)) return false;
       return true;
     });
+    if (sizeFilter !== "all") { const MB = 1024 * 1024; items = items.filter((d) => sizeFilter === "small" ? d.size < MB : sizeFilter === "medium" ? d.size >= MB && d.size < 10 * MB : d.size >= 10 * MB); }
     if (ageFilter !== "all") { const since = Date.now() - Number(ageFilter) * 86400000; items = items.filter((d) => new Date(d.updatedAt).getTime() >= since); }
     if (view === "recent") items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 30);
     if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name, "th"));
@@ -122,7 +124,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     else items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     if (sortReverse && view !== "recent") items = [...items].reverse();
     return items;
-  }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter]);
+  }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter, sizeFilter]);
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   useEffect(() => {
@@ -774,7 +776,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <button type="button" className="v2-btn" onClick={() => void bulkDownload(marked)}>ดาวน์โหลด</button>
             <button type="button" className="v2-btn" onClick={() => void bulkRun("ปักหมุดแล้ว", marked, (id) => docs.setPinned(id, true))}>ปักหมุด</button>
             <label className="v2-btn v2-select-wrap">ย้ายไปโฟลเดอร์
-              <select value="" onChange={(e) => { const v = e.target.value; const ids = marked; if (v) void bulkRun("ย้ายไฟล์แล้ว", ids, (id) => docs.moveToFolder(id, v === "__root" ? null : v)); }}>
+              <select value="" onChange={(e) => { const v = e.target.value; const ids = marked; const label = v === "__root" ? "ไฟล์ทั้งหมด" : docs.folders.find((f) => f.id === v)?.name ?? "โฟลเดอร์"; if (v && window.confirm(`ย้าย ${ids.length} ไฟล์ไปที่ ${label}?`)) void bulkRun("ย้ายไฟล์แล้ว", ids, (id) => docs.moveToFolder(id, v === "__root" ? null : v)); }}>
                 <option value="" disabled>เลือกโฟลเดอร์</option>
                 <option value="__root">ไฟล์ทั้งหมด</option>
                 {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -786,6 +788,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         )}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
+          <select className="v2-select" value={sizeFilter} onChange={(e) => setSizeFilter(e.target.value as "all" | "small" | "medium" | "large")} aria-label="ขนาดไฟล์">
+            <option value="all">ทุกขนาด</option>
+            <option value="small">น้อยกว่า 1 MB</option>
+            <option value="medium">1–10 MB</option>
+            <option value="large">มากกว่า 10 MB</option>
+          </select>
           <select className="v2-select" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as "all" | "7" | "30" | "365")} aria-label="แก้ไขภายใน">
             <option value="all">ทุกช่วงเวลา</option>
             <option value="7">7 วันล่าสุด</option>
@@ -808,7 +816,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         <button className="v2-drop" onClick={() => fileInput.current?.click()} disabled={docs.busy}>
           <strong>{docs.busy ? "กำลังอัปโหลด…" : "ลากไฟล์มาวางหรือกดเพื่อเลือก"}</strong>
-          <span>PDF, Excel, Word และรูปภาพ</span>
+          <span>PDF, Excel, Word และรูปภาพ · {view === "folder" ? "จะเข้าโฟลเดอร์นี้" : "ไฟล์ใหม่จะอยู่ในไฟล์ทั้งหมด ย้ายเข้าโฟลเดอร์ได้ทีหลัง"}</span>
         </button>
 
         <div className="v2-head">
@@ -1023,6 +1031,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                   <button className="pvx-icon" onClick={() => step(1)} disabled={idx < 0 || idx >= list.length - 1} aria-label="ไฟล์ถัดไป">
                     <Icon name="chevron-right" size={16} />
                   </button>
+                  <button className="pvx-btn" onClick={() => { const d = previewDoc; setShareDlg({ doc: d, hours: 24, allowDownload: true, password: "", busy: false, error: null, url: null, copied: false, existing: null }); void loadExistingShares(d.id); }}>แชร์</button>
                   <button className="pvx-btn" onClick={() => void downloadDoc(previewDoc)}>
                     <Icon name="download" size={15} />ดาวน์โหลด
                   </button>
