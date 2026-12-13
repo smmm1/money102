@@ -887,7 +887,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     <div className="v2-stat"><span>เหลือ</span><strong><FadeValue value={formatDocumentSize(u.freeRemainingBytes)} /></strong></div>
                     <div className="v2-stat"><span>เพดานอ้างอิง</span><strong><FadeValue value={formatDocumentSize(u.freeLimitBytes)} /></strong></div>
                   </div>
-                  <div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div>
+                  <div className="v2-meter-row"><div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div><span className="v2-meter-label">ใช้ {u.freeUsagePercent.toLocaleString("th-TH", { maximumFractionDigits: 1 })}% ของเพดานอ้างอิง</span></div>
                   <section className="v2-stor-sec">
                     <h3>ที่เก็บไฟล์</h3>
                     <dl>

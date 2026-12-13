@@ -4937,3 +4937,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Tools: one plain sentence under the tab bar says what the selected tool does */
 .v2 .v2-tool-desc { margin: -4px 0 16px; font-size: 13px; color: var(--ui-muted); }
+
+/* Storage meter gets a plain caption so the bar never reads as a stray line */
+.v2 .v2-meter-row { display: grid; gap: 6px; margin: 4px 0 14px; }
+.v2 .v2-meter-label { font-size: 13px; color: var(--ui-muted); }
