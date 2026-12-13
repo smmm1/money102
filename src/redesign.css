@@ -4560,3 +4560,48 @@ button.v2-storage:hover { background: #f4f5f7; }
 
 /* Admin tables scroll sideways on small screens instead of breaking the page */
 .bm-admin table, .adm table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* ===== Tools: AI assistant and tools library share one page with one title row and one switch ===== */
+.v2-tool-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.v2-tool-bar h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.3px; color: #16202c; }
+.v2-seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid #e2e5ea; border-radius: 10px; background: #fff; }
+.v2-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: #5b6675; font: inherit; font-size: 13px; }
+.v2-seg button.is-active { background: #16202c; color: #fff; font-weight: 600; }
+.v2-tool .ai2-title { display: none; }
+.v2-tool .ai2-top { justify-content: flex-end; }
+
+/* ===== Tools page: compact and quiet. Less copy, tighter cards, underline tabs, nothing wasted. ===== */
+.v2-tool .ai2-wrap, .v2-tool .ai2-stack, .v2-tool .ai2-intel .ai2-body { gap: 12px; }
+.v2-tool .ai2-panel-head p,
+.v2-tool .ai2-card > h2 + p,
+.v2-tool .ai2-card > h3 + p { display: none; }
+.v2-tool .ai2-panel, .v2-tool .ai2-card { padding: 14px; gap: 10px; border-radius: 12px; }
+.v2-tool .ai2-panel-head { margin: 0 0 4px; gap: 12px; }
+.v2-tool .ai2-panel-head h2, .v2-tool .ai2-card h2, .v2-tool .ai2-card h3, .v2-tool .ai2-list-head h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.v2-tool .ai2-kpi { padding: 0; border: 0; background: none; }
+.v2-tool .ai2-kpi strong { font-size: 18px; }
+.v2-tool .ai2-kpis { gap: 8px; }
+.v2-tool .ai2-tabs { width: 100%; padding: 0; gap: 4px; border: 0; border-bottom: 1px solid #e2e5ea; border-radius: 0; background: none; overflow-x: auto; }
+.v2-tool .ai2-tab { padding: 8px 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: #5b6675; font-size: 13px; white-space: nowrap; }
+.v2-tool .ai2-tab.is-active { color: #16202c; font-weight: 600; border-bottom-color: #16202c; }
+.v2-tool .ai2-list { gap: 0; }
+.v2-tool .ai2-item { padding: 8px 0; border-bottom: 1px solid #eef0f3; }
+.v2-tool .ai2-item:last-child { border-bottom: 0; }
+.v2-tool .ai2-form { gap: 8px; }
+.v2-tool .ai2-field span { font-size: 12px; }
+.v2-tool .ai2-muted { font-size: 12.5px; }
+.v2-tool .ai2-foot { padding-top: 6px; }
+@media (max-width: 760px) {
+  .v2-tool .ai2-wrap { padding: 12px 10px 90px; }
+  .v2-tool .ai2-split, .v2-tool .ai2-split-aside { grid-template-columns: minmax(0,1fr); }
+  .v2-tool-bar h1 { font-size: 18px; }
+}
+
+/* ===== Tools: one row for all eight tools; the old inner tab rows are hidden ===== */
+.v2-tool .ai2-tabs { display: none; }
+.v2-toolrow { display: flex; align-items: center; gap: 4px; overflow-x: auto; border-bottom: 1px solid #e2e5ea; margin: 0 0 16px; scrollbar-width: none; }
+.v2-toolrow::-webkit-scrollbar { display: none; }
+.v2-toolrow button { flex: none; min-height: 38px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: #5b6675; font: inherit; font-size: 13px; white-space: nowrap; }
+.v2-toolrow button:hover { color: #16202c; }
+.v2-toolrow button.is-active { color: #16202c; font-weight: 600; border-bottom-color: #16202c; }
+.v2-toolsep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: #e2e5ea; }

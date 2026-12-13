@@ -67,13 +67,17 @@ async function extractBrowserText(file: Blob, name: string): Promise<string> {
   throw new Error("ยังไม่รองรับการจัดทำดัชนีไฟล์ ." + ext + " (รูปภาพจะให้ AI อ่านจากต้นฉบับโดยตรง)");
 }
 
-export default function ArchiveAI() {
+export type AiToolTab = "assistant" | "extract" | "compare" | "map" | "download";
+
+export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolTab; onTab?: (tab: AiToolTab) => void } = {}) {
   const base = getApiBaseUrl();
   const { darkMode, cycleTheme, themeLabel } = useBackupmilkyTheme();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [docs, setDocs] = useState<Doc[]>([]);
   const [indexedIds, setIndexedIds] = useState<string[]>([]);
-  const [tab, setTab] = useState<"assistant" | "extract" | "compare" | "map" | "download">("assistant");
+  const [localTab, setLocalTab] = useState<AiToolTab>("assistant");
+  const tab = controlledTab ?? localTab;
+  const setTab = (next: AiToolTab) => { setLocalTab(next); onTab?.(next); };
   const [dlSelected, setDlSelected] = useState<string[]>([]);
   const [dlBusy, setDlBusy] = useState(false);
   const [dlProgress, setDlProgress] = useState("");
