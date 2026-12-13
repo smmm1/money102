@@ -220,7 +220,6 @@ export default function BackofficeStorage() {
       <div className="ob-hero-actions">
         <span className={"ob-status " + (systemIssue ? "warn" : "")}><i className="ob-dot" />{loading ? "กำลังตรวจสอบระบบ" : systemIssue ? "มีบางบริการต้องตรวจสอบ" : "เชื่อมต่อข้อมูลแล้ว"}</span>
         <span className="ob-updated">อัปเดต {date(overview?.measuredAt)}</span>
-        <button className="ob-button" onClick={() => void loadAll(true)} disabled={loading || refreshing}>{refreshing ? "กำลังอัปเดต…" : <><ArchiveIcon name="refresh" size={15} /> รีเฟรช</>}</button>
       </div>
     </header>
 

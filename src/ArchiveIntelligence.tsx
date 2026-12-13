@@ -436,7 +436,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
               </div>
 
               {!loaded ? (
-                <p className="ai2-muted">{error ? "โหลดกิจกรรมไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดกิจกรรม…"}</p>
+                <p className="ai2-muted">{error ? "โหลดกิจกรรมไม่สำเร็จ ลองโหลดใหม่อีกครั้ง" : "กำลังโหลดกิจกรรม…"}</p>
               ) : filteredActivityGroups.length ? (
                 <div className="act-groups">
                   {filteredActivityGroups.map(([day, items]) => (
@@ -551,7 +551,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
                   <span className="ai2-muted">เปิดรับอยู่ {activeRequestCount} · ทั้งหมด {uploadRequests.length}</span>
                 </div>
                 {!loaded ? (
-                  <p className="ai2-muted">{error ? "โหลดรายการลิงก์ไม่สำเร็จ ลองกดรีเฟรชอีกครั้ง" : "กำลังโหลดรายการลิงก์…"}</p>
+                  <p className="ai2-muted">{error ? "โหลดรายการลิงก์ไม่สำเร็จ ลองโหลดใหม่อีกครั้ง" : "กำลังโหลดรายการลิงก์…"}</p>
                 ) : uploadRequests.length ? (
                   <ul className="ai2-list">
                     {uploadRequests.map(item => {
