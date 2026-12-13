@@ -316,7 +316,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
 
       {tab==="download" && <section className="ai2-stack">
         <div className="ai2-card">
-          <h2>ดาวน์โหลดไฟล์</h2>
+          
           <p className="ai2-muted">เลือกไฟล์ที่ต้องการ แล้วโหลดรวมเป็นไฟล์ ZIP เดียว (แสดงสูงสุด 500 ไฟล์ล่าสุด)</p>
           <div className="ai2-row">
             <button type="button" className="ai2-btn" onClick={()=>setDlSelected(docs.map(d=>d.id))} disabled={dlBusy||!docs.length}>เลือกทั้งหมด</button>
@@ -340,7 +340,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
 
       {tab==="assistant" && <section className="ai2-stack">
         <div className="ai2-card">
-          <h2>ถามอะไรก็ได้เกี่ยวกับเอกสาร</h2>
+          
           <p className="ai2-muted">ระบบจะอ่านไฟล์ให้อัตโนมัติเมื่อค้นครั้งแรก แล้วพาไปยังตำแหน่งที่พบ</p>
           <form className="ai2-form" onSubmit={e=>{e.preventDefault();void ask();}}>
             <textarea value={query} onChange={e=>setQuery(e.target.value)} rows={3} placeholder="เช่น หาบริษัท ABC ที่มียอด 125,000 บาท" />
@@ -367,7 +367,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
 
       {tab==="extract" && <section className="ai2-stack">
         <div className="ai2-card">
-          <h2>สกัดข้อมูลสำคัญ</h2>
+          
           <p className="ai2-muted">ดึงชื่อบริษัท เลขที่เอกสาร วันที่ ยอดก่อนภาษี ภาษี และยอดรวม พร้อมข้อความอ้างอิง</p>
           <div className="ai2-row">{selectDoc(selectedExtract,setSelectedExtract,"เลือกเอกสาร")}<button className="ai2-primary" disabled={busy||!selectedExtract} onClick={()=>void extract()}>{busy?"กำลังสกัด…":"สกัดข้อมูล"}</button></div>
         </div>
@@ -377,7 +377,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
 
       {tab==="compare" && <section className="ai2-stack">
         <div className="ai2-card">
-          <h2>เปรียบเทียบเอกสาร 2 ฉบับ</h2>
+          
           <p className="ai2-muted">ระบบจะหาข้อความที่เพิ่ม ลบ และเปลี่ยนแปลง</p>
           <div className="ai2-grid2">{selectDoc(compareA,setCompareA,"เอกสารฉบับ A")}{selectDoc(compareB,setCompareB,"เอกสารฉบับ B")}</div>
           <div className="ai2-row"><button className="ai2-primary" disabled={busy||!compareA||!compareB||compareA===compareB} onClick={()=>void compare()}>{busy?"กำลังเปรียบเทียบ…":"เปรียบเทียบ"}</button></div>
@@ -401,7 +401,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
 
       {tab==="map" && <section className="ai2-stack">
         <div className="ai2-card">
-          <h2>เชื่อมโยงเอกสาร</h2>
+          
           <p className="ai2-muted">เช่น ใบเสนอราคา → ใบแจ้งหนี้ → ใบเสร็จ โดยไม่ย้ายหรือรวมไฟล์ต้นฉบับ</p>
           <div className="ai2-grid2">{selectDoc(sourceId,setSourceId,"เอกสารต้นทาง")}{selectDoc(targetId,setTargetId,"เอกสารปลายทาง")}</div>
           <div className="ai2-grid2">
