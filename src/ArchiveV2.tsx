@@ -178,8 +178,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       </nav>
       <nav className="v2-sec" aria-label="เครื่องมือ">
         <div className="v2-label">เครื่องมือ</div>
-        {navBtn(view === "assistant", () => go("assistant"), "sparkles", "ผู้ช่วย AI")}
-        {navBtn(view === "intelligence", () => go("intelligence"), "tools", "เครื่องมือคลัง")}
+        {navBtn(view === "assistant" || view === "intelligence", () => go("assistant"), "tools", "เครื่องมือ")}
       </nav>
       <div className="v2-sec">
         <div className="v2-label">ประเภท</div>
@@ -206,8 +205,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <button type="button" className={view === "all" && !kind ? "is-active" : ""} aria-current={view === "all" && !kind ? "page" : undefined} onClick={() => go("all")}><Icon name="all" size={18} /><span>ไฟล์</span></button>
       <button type="button" className={view === "recent" ? "is-active" : ""} aria-current={view === "recent" ? "page" : undefined} onClick={() => go("recent")}><Icon name="recent" size={18} /><span>ล่าสุด</span></button>
       <button type="button" className={view === "folders" || view === "folder" ? "is-active" : ""} aria-current={view === "folders" || view === "folder" ? "page" : undefined} onClick={() => go("folders")}><Icon name="folder" size={18} /><span>โฟลเดอร์</span></button>
-      <button type="button" className={view === "assistant" ? "is-active" : ""} aria-current={view === "assistant" ? "page" : undefined} onClick={() => go("assistant")}><Icon name="sparkles" size={18} /><span>ผู้ช่วย</span></button>
-      <button type="button" className={view === "intelligence" ? "is-active" : ""} aria-current={view === "intelligence" ? "page" : undefined} onClick={() => go("intelligence")}><Icon name="tools" size={18} /><span>เครื่องมือ</span></button>
+      <button type="button" className={view === "assistant" || view === "intelligence" ? "is-active" : ""} aria-current={view === "assistant" || view === "intelligence" ? "page" : undefined} onClick={() => go("assistant")}><Icon name="tools" size={18} /><span>เครื่องมือ</span></button>
     </nav>
   );
   if (view === "assistant" || view === "intelligence") {
@@ -215,10 +213,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <div className="v2 is-tool">
         {sideEl}
         <main className="v2-main v2-tool">
-          <header className="v2-tool-head">
-            <span className="v2-tool-kicker">เครื่องมือคลัง</span>
-            <h1>{view === "assistant" ? "ผู้ช่วย AI" : "คลังเครื่องมือ"}</h1>
-            <p>{view === "assistant" ? "ถาม สกัด เปรียบเทียบ และเชื่อมโยงเอกสารจากคลัง" : "ติดตามกิจกรรม รับไฟล์ และควบคุมลิงก์แชร์ทั้งหมดในที่เดียว"}</p>
+          <header className="v2-tool-head v2-tool-bar">
+            <h1>เครื่องมือ</h1>
+            <div className="v2-seg" role="tablist" aria-label="เลือกเครื่องมือ">
+              <button type="button" role="tab" aria-selected={view === "assistant"} className={view === "assistant" ? "is-active" : ""} onClick={() => go("assistant")}>ผู้ช่วย AI</button>
+              <button type="button" role="tab" aria-selected={view === "intelligence"} className={view === "intelligence" ? "is-active" : ""} onClick={() => go("intelligence")}>เครื่องมือคลัง</button>
+            </div>
           </header>
           <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}>
             {view === "assistant" ? <ArchiveAI /> : <ArchiveIntelligence />}
