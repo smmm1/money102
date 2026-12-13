@@ -15,7 +15,16 @@ function FadeValue({ value }: { value: string }) {
   return <span key={value} className="v2-fade-val">{value}</span>;
 }
 import { useSlideIndicator } from "./hooks/useSlideIndicator";
-const GESTURE_HINT = "คลิกขวาหรือแตะค้างเพื่อดูเมนู · กด Ctrl ค้างแล้วคลิกเพื่อเลือกหลายไฟล์";
+// Rough kind for a file picked from disk, used only for the review list before upload.
+function guessKind(name: string): string {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  if (ext === "pdf") return "PDF";
+  if (["xls", "xlsx", "xlsm", "ods", "csv", "tsv"].includes(ext)) return "Excel";
+  if (["doc", "docx", "odt", "rtf", "txt", "md"].includes(ext)) return "Word";
+  if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg"].includes(ext)) return "รูปภาพ";
+  return "อื่นๆ";
+}
+const GESTURE_HINT ="คลิกขวาหรือแตะค้างเพื่อดูเมนู · กด Ctrl ค้างแล้วคลิกเพื่อเลือกหลายไฟล์";
 const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
 const RouteInventory = lazy(() => import("./RouteInventory"));
 
@@ -67,6 +76,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [uploadReview, setUploadReview] = useState<{ files: File[]; target: string | null } | null>(null);
   const [notices, setNotices] = useState<{ id: number; text: string; undo?: () => void }[]>([]);
   const notifyId = useRef(0);
   const setNotice = (text: string | null, undo?: () => void) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text, undo }] : []);
@@ -488,12 +498,20 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   const previewDoc = previewId ? docs.active.find((d) => d.id === previewId) ?? null : null;
 
-  async function onPick(files: FileList | null) {
-    if (!files) return;
-    const target = view === "folder" ? folderId : null;
+  // Picking files opens a review dialog with previews; nothing uploads until the user confirms.
+  function onPick(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setUploadReview({ files: Array.from(files), target: view === "folder" ? folderId : null });
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  async function confirmUpload() {
+    if (!uploadReview) return;
+    const { files, target } = uploadReview;
+    setUploadReview(null);
     let ok = 0;
     const failed: string[] = [];
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       try {
         await docs.upload(file, undefined, undefined, target);
         ok++;
@@ -503,7 +521,6 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     }
     if (failed.length === 0) setNotice(`อัปโหลดแล้ว ${ok} ไฟล์`);
     else setNotice(`สำเร็จ ${ok} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์ (${failed[0]}${failed.length > 1 ? ` และอีก ${failed.length - 1} ไฟล์` : ""})`);
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   // Drag and drop: any file row or card can be dropped on a folder (or on "ไฟล์ทั้งหมด" to unfile it).
@@ -680,6 +697,34 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         {detailEl}
         {renameEl}
         {shareEl}
+        {uploadReview && (() => {
+          const total = uploadReview.files.reduce((sum, f) => sum + f.size, 0);
+          const destination = uploadReview.target ? docs.folders.find((f) => f.id === uploadReview.target)?.name ?? "โฟลเดอร์" : "ไฟล์ทั้งหมด";
+          return (
+            <div className="v2-dialog-backdrop" onClick={() => setUploadReview(null)}>
+              <div className="v2-dialog v2-upload-review" role="dialog" aria-modal="true" aria-label="ตรวจไฟล์ก่อนอัปโหลด" onClick={(e) => e.stopPropagation()}>
+                <h2>อัปโหลด {uploadReview.files.length} ไฟล์</h2>
+                <p className="v2-upload-meta">ไปที่ {destination} · รวม {formatDocumentSize(total)}</p>
+                <ul className="v2-upload-list">
+                  {uploadReview.files.map((file, i) => (
+                    <li key={file.name + i} className="v2-upload-item">
+                      <div className="v2-upload-thumb"><CardThumb name={file.name} mimeType={file.type} kind={guessKind(file.name)} load={() => Promise.resolve(file)} /></div>
+                      <div className="v2-upload-info">
+                        <strong title={file.name}>{file.name}</strong>
+                        <span>{formatDocumentSize(file.size)} · {guessKind(file.name)}</span>
+                      </div>
+                      <button type="button" className="v2-link" onClick={() => setUploadReview((cur) => cur && { ...cur, files: cur.files.filter((_, j) => j !== i) })}>เอาออก</button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="v2-dialog-actions">
+                  <button type="button" className="v2-btn" onClick={() => setUploadReview(null)}>ยกเลิก</button>
+                  <button type="button" className="v2-btn v2-primary" disabled={uploadReview.files.length === 0} onClick={() => void confirmUpload()}>อัปโหลด {uploadReview.files.length} ไฟล์</button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
         {marked.length > 0 && (
           <div className="v2-bulk" role="toolbar" aria-label="ทำกับไฟล์ที่เลือก">
             <strong>เลือก {marked.length} ไฟล์</strong>
