@@ -4950,3 +4950,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Activity page: space the peak figure from its label */
 .ai2-wrap.ai2-intel .ai2-peak { display: flex; align-items: baseline; gap: 6px; }
+
+/* Tools page: hide the top bar when it has no actions, so tab content starts right under the tab row */
+.v2-tool .ai2-wrap.ai2-intel .ai2-top:not(:has(.ai2-actions > *)) { display: none; }
