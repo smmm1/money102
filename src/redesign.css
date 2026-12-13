@@ -4611,9 +4611,9 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* ===== Tools: refresh sits in the top-right corner as a small control; the content starts higher ===== */
 .v2-tool .ai2-wrap { position: relative; padding-top: 14px; }
-.v2-tool .ai2-top { position: absolute; top: 14px; right: 28px; margin: 0; padding: 0; z-index: 2; }
+.v2-tool .ai2-top { position: static; width: 100%; margin: 0 0 10px; padding: 0; }
 .v2-tool .ai2-top .ai2-btn { min-height: 30px; padding: 0 10px; font-size: 12px; }
-@media (max-width: 760px) { .v2-tool .ai2-top { right: 10px; top: 10px; } }
+
 
 /* ===== Tools: status figures become one quiet text line instead of large cards ===== */
 .v2-tool .ai2-panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
