@@ -4923,3 +4923,11 @@ a.v2-backoffice-link:hover { color: #16202c; }
 @media (max-width: 760px) { .v2 .v2-list-head { display: none; } }
 .v2 .v2-list-head { grid-template-columns: minmax(0,1fr) 80px 90px 120px 28px; }
 .v2 .v2-row .v2-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
+
+/* Toolbar: size and age filters live in one "ตัวกรอง" disclosure so the bar stays on one line */
+.v2 .v2-filters { position: relative; }
+.v2 .v2-filters > summary { list-style: none; height: 34px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid #e2e5ea; border-radius: 8px; background: #fff; color: var(--ui-ink); font: inherit; font-size: 13px; cursor: pointer; }
+.v2 .v2-filters > summary::-webkit-details-marker { display: none; }
+.v2 .v2-filters > summary:hover { background: #f1f2f5; }
+.v2 .v2-filters[open] > summary { background: #f1f2f5; }
+.v2 .v2-filters-body { position: absolute; top: 40px; left: 0; z-index: 20; display: grid; gap: 8px; min-width: 200px; padding: 10px; border: 1px solid #e2e5ea; border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgb(22 32 44 / 0.10); }

@@ -788,18 +788,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         )}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
-          <select className="v2-select" value={sizeFilter} onChange={(e) => setSizeFilter(e.target.value as "all" | "small" | "medium" | "large")} aria-label="ขนาดไฟล์">
-            <option value="all">ทุกขนาด</option>
-            <option value="small">น้อยกว่า 1 MB</option>
-            <option value="medium">1–10 MB</option>
-            <option value="large">มากกว่า 10 MB</option>
-          </select>
-          <select className="v2-select" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as "all" | "7" | "30" | "365")} aria-label="แก้ไขภายใน">
-            <option value="all">ทุกช่วงเวลา</option>
-            <option value="7">7 วันล่าสุด</option>
-            <option value="30">30 วันล่าสุด</option>
-            <option value="365">1 ปีล่าสุด</option>
-          </select>
+          <details className="v2-filters">
+            <summary>ตัวกรอง{(sizeFilter !== "all" || ageFilter !== "all") ? " · ใช้อยู่" : ""}</summary>
+            <div className="v2-filters-body">
+              <select className="v2-select" value={sizeFilter} onChange={(e) => setSizeFilter(e.target.value as "all" | "small" | "medium" | "large")} aria-label="ขนาดไฟล์">
+                <option value="all">ทุกขนาด</option>
+                <option value="small">น้อยกว่า 1 MB</option>
+                <option value="medium">1–10 MB</option>
+                <option value="large">มากกว่า 10 MB</option>
+              </select>
+              <select className="v2-select" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as "all" | "7" | "30" | "365")} aria-label="แก้ไขภายใน">
+                <option value="all">ทุกช่วงเวลา</option>
+                <option value="7">7 วันล่าสุด</option>
+                <option value="30">30 วันล่าสุด</option>
+                <option value="365">1 ปีล่าสุด</option>
+              </select>
+            </div>
+          </details>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
             <option value="new">ล่าสุดก่อน</option>
             <option value="name">ชื่อ A–Z</option>
