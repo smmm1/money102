@@ -4982,3 +4982,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
   .ob-table-wrap th:nth-child(n+3):not(:nth-child(4)), .ob-table-wrap td:nth-child(n+3):not(:nth-child(4)) { display: none; }
   .ob-table-wrap td:first-child, .ob-table-wrap th:first-child { width: 100%; max-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Tools page: tighten the top bar that holds the file count, so it sits closer to the tool description */
+.v2-tool .ai2-wrap.ai2-intel .ai2-top { padding: 0 0 4px; margin: 0; }
