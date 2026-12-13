@@ -66,9 +66,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notices, setNotices] = useState<{ id: number; text: string }[]>([]);
+  const [notices, setNotices] = useState<{ id: number; text: string; undo?: () => void }[]>([]);
   const notifyId = useRef(0);
-  const setNotice = (text: string | null) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text }] : []);
+  const setNotice = (text: string | null, undo?: () => void) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text, undo }] : []);
   useEffect(() => {
     if (notices.length === 0) return;
     const timer = window.setTimeout(() => setNotices((cur) => cur.slice(1)), 4200);
@@ -108,7 +108,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       if (targets.length === 0) return;
       if (e.key === "Delete" && view !== "trash") {
         e.preventDefault();
-        if (window.confirm(targets.length > 1 ? `ย้าย ${targets.length} ไฟล์ไปถังขยะ?` : "ย้ายไฟล์นี้ไปถังขยะ?")) void bulkRun("ย้ายไปถังขยะแล้ว", targets, (id) => docs.moveToTrash(id));
+        void trashIds(targets);
       } else if (e.key === "F2" && selected && marked.length <= 1) {
         e.preventDefault();
         rename(selected);
@@ -248,7 +248,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-ctx-name">เลือก {marked.length} ไฟล์</div>
           <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkDownload(ids); }}>ดาวน์โหลดทั้งหมด</button>
           <button type="button" role="menuitem" onClick={() => { const ids = marked; setCtxMenu(null); void bulkRun("ปักหมุดแล้ว", ids, (id) => docs.setPinned(id, true)); }}>ปักหมุดทั้งหมด</button>
-          {view !== "trash" && <button type="button" role="menuitem" className="is-danger" onClick={() => { const ids = marked; setCtxMenu(null); if (window.confirm(`ย้าย ${ids.length} ไฟล์ไปถังขยะ?`)) void bulkRun("ย้ายไปถังขยะแล้ว", ids, (id) => docs.moveToTrash(id)); }}>ลบทั้งหมด</button>}
+          {view !== "trash" && <button type="button" role="menuitem" className="is-danger" onClick={() => { const ids = marked; setCtxMenu(null); void trashIds(ids); }}>ลบทั้งหมด</button>}
           <button type="button" role="menuitem" onClick={() => { setCtxMenu(null); setMarked([]); }}>ยกเลิกการเลือก</button>
         </>
       ) : (
@@ -274,7 +274,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               ))}
             </div>
           )}
-          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); if (window.confirm("ย้ายไฟล์นี้ไปถังขยะ?")) void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(d.id)); }}>ลบ</button>
+          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void trashIds([d.id]); }}>ลบ</button>
         </>
       )}
       <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setDetailDoc(d); }}>รายละเอียด</button>
@@ -316,6 +316,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     }
     setMarked([]);
     setNotice(`${label} ${done} จาก ${ids.length} ไฟล์`);
+  }
+
+  // Move files to trash and offer a one-click undo in the toast.
+  async function trashIds(ids: string[]) {
+    const moved: string[] = [];
+    for (const id of ids) {
+      try { await docs.moveToTrash(id); moved.push(id); } catch { /* count shows what failed */ }
+    }
+    setMarked([]);
+    if (moved.length === 0) { setNotice("ย้ายไปถังขยะไม่สำเร็จ"); return; }
+    const text = ids.length > 1 ? `ย้ายไปถังขยะแล้ว ${moved.length} จาก ${ids.length} ไฟล์` : "ย้ายไปถังขยะแล้ว";
+    setNotice(text, () => {
+      void (async () => {
+        for (const id of moved) { try { await docs.restore(id); } catch { /* keep going */ } }
+        setNotice("กู้คืนแล้ว");
+      })();
+    });
   }
   async function bulkDownload(ids: string[]) {
     await bulkRun("ดาวน์โหลดแล้ว", ids, async (id) => {
@@ -645,7 +662,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </label>
-            {view !== "trash" && <button type="button" className="v2-btn v2-danger" onClick={() => { const ids = marked; if (window.confirm(`ย้าย ${ids.length} ไฟล์ไปถังขยะ?`)) void bulkRun("ย้ายไปถังขยะแล้ว", ids, (id) => docs.moveToTrash(id)); }}>ลบ</button>}
+            {view !== "trash" && <button type="button" className="v2-btn v2-danger" onClick={() => void trashIds(marked)}>ลบ</button>}
             <button type="button" className="v2-btn" onClick={() => setMarked([])}>ยกเลิก</button>
           </div>
         )}
@@ -671,6 +688,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         <div className="v2-head">
           <div>
+            {view === "folder" && (
+              <nav className="v2-crumbs" aria-label="ตำแหน่งปัจจุบัน">
+                <button type="button" onClick={() => go("all")}>ไฟล์ทั้งหมด</button>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{heading}</span>
+              </nav>
+            )}
             <h1>{heading}</h1>
             <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : `${list.length} รายการ`}</p>
           </div>
@@ -678,7 +702,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         {notices.length > 0 && (
           <div className="v2-toast-stack" role="status" aria-live="polite">
-            {notices.map((n) => <button type="button" key={n.id} className="v2-notice v2-toast" onClick={() => setNotices((cur) => cur.filter((x) => x.id !== n.id))}>{n.text}</button>)}
+            {notices.map((n) => (
+              <div key={n.id} className="v2-notice v2-toast">
+                <button type="button" className="v2-toast-text" onClick={() => setNotices((cur) => cur.filter((x) => x.id !== n.id))}>{n.text}</button>
+                {n.undo && <button type="button" className="v2-toast-undo" onClick={() => { n.undo?.(); setNotices((cur) => cur.filter((x) => x.id !== n.id)); }}>เลิกทำ</button>}
+              </div>
+            ))}
           </div>
         )}
         {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
@@ -805,7 +834,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
                 </label>
-                <button className="v2-btn v2-danger" onClick={() => { if (window.confirm("ย้ายไฟล์นี้ไปถังขยะ?")) void act("ย้ายไปถังขยะแล้ว", () => docs.moveToTrash(selected.id)); }}>ย้ายไปถังขยะ</button>
+                <button className="v2-btn v2-danger" onClick={() => void trashIds([selected.id])}>ย้ายไปถังขยะ</button>
               </div>
             )}
           </>
