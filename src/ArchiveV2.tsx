@@ -878,7 +878,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name">{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
-                <span className="v2-muted">{formatDocumentSize(d.size)}</span>
+                <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
               </button>
             ))}
           </div>
