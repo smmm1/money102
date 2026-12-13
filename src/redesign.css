@@ -4687,3 +4687,55 @@ a.v2-backoffice-link:hover { color: #16202c; }
 /* Error state: short horizontal shake */
 @keyframes v2-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
 .v2 .v2-alert { animation: v2-shake .36s cubic-bezier(.36,.07,.19,.97) both; }
+
+/* ---- Component motion pass 2 ---- */
+
+/* Skeleton loader: pulse while loading, then the real list fades in */
+@keyframes v2-skel-pulse { from { opacity: .45; } to { opacity: .95; } }
+.v2 .v2-skel i { display: block; border-radius: 6px; background: #eceef2; animation: v2-skel-pulse 1.1s ease-in-out infinite alternate; }
+.v2 .v2-skel-card { display: grid; gap: 10px; padding: 14px; border: 1px solid #e2e5ea; border-radius: 14px; background: #fff; }
+.v2 .v2-skel-card i:first-child { height: 96px; }
+.v2 .v2-skel-card i:last-child { height: 12px; width: 60%; }
+.v2 .v2-skel-row { display: grid; grid-template-columns: 1fr 80px; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eef0f3; }
+.v2 .v2-skel-row i:first-child { height: 14px; width: 55%; }
+.v2 .v2-skel-row i:last-child { height: 14px; width: 70px; justify-self: end; }
+.v2 .v2-grid:not(.v2-skel), .v2 .v2-list:not(.v2-skel) { animation: v2-fade .25s ease both; }
+
+/* Tooltip: short delay on enter, instant hide on leave */
+@media (hover: hover) {
+  .v2 [data-tip] { position: relative; }
+  .v2 [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translate(-50%, 4px); padding: 4px 8px; border-radius: 6px; background: #16202c; color: #fff; font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0s linear, transform 0s; z-index: 5; }
+  .v2 [data-tip]:hover::after, .v2 [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition: opacity .16s ease .4s, transform .16s ease .4s; }
+}
+
+/* Checkbox: the tick draws on from left to right when checked */
+.v2 .ai2-check { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid #c4cbd4; border-radius: 4px; background: #fff; display: inline-grid; place-content: center; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.v2 .ai2-check:checked { background: #16202c; border-color: #16202c; }
+.v2 .ai2-check::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); clip-path: inset(0 100% 0 0); transition: clip-path .22s ease; }
+.v2 .ai2-check:checked::after { clip-path: inset(0 0 0 0); }
+
+/* Account menu opens from its trigger corner */
+@keyframes v2-origin-in { from { opacity: 0; transform: scale(.96) translateY(4px); } to { opacity: 1; transform: none; } }
+.v2 .v2-side-foot .v2-nav { transform-origin: bottom left; animation: v2-origin-in .18s cubic-bezier(.2,.7,.2,1) both; }
+
+/* Stat numbers fade in when the storage page opens */
+.v2 .v2-stat strong { animation: v2-fade .3s ease both; }
+
+/* ---- Component motion pass 3 ---- */
+
+/* Toast stack: notices stack at the top-right and fan out when hovered */
+.v2 .v2-toast-stack { position: fixed; top: 16px; right: 16px; z-index: 60; display: grid; gap: 6px; width: min(340px, calc(100vw - 32px)); }
+.v2 .v2-toast-stack:hover { gap: 10px; }
+.v2 .v2-toast-stack .v2-toast { margin: 0; border: 1px solid #cfe6e3; box-shadow: 0 6px 18px rgb(22 32 44 / 0.10); font: inherit; font-size: 13px; text-align: left; transition: gap .2s ease; }
+.v2 .v2-toast-stack .v2-toast:nth-child(n+2):not(:hover) { transform: translateY(-4px) scale(.98); opacity: .9; }
+.v2 .v2-toast-stack .v2-toast:nth-child(n+2) { transform-origin: top center; }
+@media (max-width: 760px) { .v2 .v2-toast-stack { top: 10px; right: 10px; left: 10px; width: auto; } }
+
+/* Number cross-fade: a changed value fades in over the old one */
+@keyframes v2-val-in { from { opacity: 0; transform: translateY(3px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+.v2 .v2-fade-val { display: inline-block; animation: v2-val-in .3s ease both; }
+
+/* File cards: keep the 3D tilt transition smooth */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v2 .v2-grid > .v2-card { transform-style: preserve-3d; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; will-change: transform; }
+}

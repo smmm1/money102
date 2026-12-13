@@ -1,4 +1,5 @@
-import { Fragment, Suspense, lazy, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
 const ArchiveAI = lazy(() => import("./ArchiveAI"));
 const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
@@ -8,6 +9,11 @@ import { Icon, kindIconName, type IconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 import CardThumb from "./CardThumb";
 import BrandMark from "./BrandMark";
+
+// Cross-fades a value when it changes: the key remounts the span and replays the fade.
+function FadeValue({ value }: { value: string }) {
+  return <span key={value} className="v2-fade-val">{value}</span>;
+}
 import { useSlideIndicator } from "./hooks/useSlideIndicator";
 const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
 const RouteInventory = lazy(() => import("./RouteInventory"));
@@ -60,7 +66,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notices, setNotices] = useState<{ id: number; text: string }[]>([]);
+  const notifyId = useRef(0);
+  const setNotice = (text: string | null) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text }] : []);
+  useEffect(() => {
+    if (notices.length === 0) return;
+    const timer = window.setTimeout(() => setNotices((cur) => cur.slice(1)), 4200);
+    return () => window.clearTimeout(timer);
+  }, [notices]);
   const [accountOpen, setAccountOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -87,6 +100,19 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   const count = (fn: (d: DocumentRecord) => boolean) => docs.active.filter(fn).length;
   const heading = view === "storage" ? "พื้นที่จัดเก็บ" : view === "folders" ? "โฟลเดอร์" : view === "trash" ? "ถังขยะ" : view === "recent" ? "เพิ่มล่าสุด" : view === "starred" ? "ปักหมุด" : view === "folder" ? (docs.folders.find((f) => f.id === folderId)?.name ?? "โฟลเดอร์") : kind ? KIND_LABEL[kind] : "ไฟล์ทั้งหมด";
+
+  function tiltCard(e: ReactPointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const card = (e.target as HTMLElement).closest<HTMLElement>(".v2-card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(800px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg) translateY(-2px)`;
+  }
+  function untiltCard(e: ReactPointerEvent<HTMLDivElement>) {
+    e.currentTarget.querySelectorAll<HTMLElement>(".v2-card").forEach((el) => { el.style.transform = ""; });
+  }
 
   function go(next: View, extra?: { folder?: string | null; kind?: Kind | null }) {
     setView(next);
@@ -292,7 +318,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </div>
         </div>
 
-        {notice && <div className="v2-notice" role="status" onClick={() => setNotice(null)}>{notice}</div>}
+        {notices.length > 0 && (
+          <div className="v2-toast-stack" role="status" aria-live="polite">
+            {notices.map((n) => <button type="button" key={n.id} className="v2-notice v2-toast" onClick={() => setNotices((cur) => cur.filter((x) => x.id !== n.id))}>{n.text}</button>)}
+          </div>
+        )}
         {docs.error && <div className="v2-alert" role="alert">{docs.error}</div>}
 
         {view === "storage" ? (
@@ -311,9 +341,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               return (
                 <>
                   <div className="v2-stat-grid">
-                    <div className="v2-stat"><span>ใช้ไปแล้ว</span><strong>{formatDocumentSize(u.usedBytes)}</strong></div>
-                    <div className="v2-stat"><span>เหลือ</span><strong>{formatDocumentSize(u.freeRemainingBytes)}</strong></div>
-                    <div className="v2-stat"><span>เพดานอ้างอิง</span><strong>{formatDocumentSize(u.freeLimitBytes)}</strong></div>
+                    <div className="v2-stat"><span>ใช้ไปแล้ว</span><strong><FadeValue value={formatDocumentSize(u.usedBytes)} /></strong></div>
+                    <div className="v2-stat"><span>เหลือ</span><strong><FadeValue value={formatDocumentSize(u.freeRemainingBytes)} /></strong></div>
+                    <div className="v2-stat"><span>เพดานอ้างอิง</span><strong><FadeValue value={formatDocumentSize(u.freeLimitBytes)} /></strong></div>
                   </div>
                   <div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div>
                   <section className="v2-stor-sec">
@@ -361,6 +391,10 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </div>
         ) : list.length === 0 && !docs.loading ? (
           <div className="v2-empty"><strong>{view === "trash" ? "ถังขยะว่างอยู่" : query ? "ไม่พบไฟล์ที่ตรงกับคำค้น" : "ยังไม่มีไฟล์ในมุมมองนี้"}</strong><span>{view === "trash" ? "ไฟล์ที่ย้ายไปถังขยะจะแสดงที่นี่" : "ลากไฟล์มาวาง หรือกดอัปโหลดเพื่อเริ่มต้น"}</span></div>
+        ) : docs.loading && list.length === 0 ? (
+          <div className={mode === "grid" ? "v2-grid v2-skel" : "v2-list v2-skel"} aria-busy="true" aria-label="กำลังโหลดไฟล์">
+            {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
+          </div>
         ) : mode === "list" ? (
           <div className="v2-list">
             {list.map((d) => (
@@ -369,12 +403,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
-                {view !== "trash" && canPreview(d.name) && <span role="button" tabIndex={0} className="v2-eye" aria-label={"ดูตัวอย่าง " + d.name} title="ดูตัวอย่าง" onClick={(e) => { e.stopPropagation(); openDoc(d); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); openDoc(d); } }}><Icon name="eye" size={15} /></span>}
+                {view !== "trash" && canPreview(d.name) && <span role="button" tabIndex={0} className="v2-eye" data-tip="ดูตัวอย่าง" aria-label={"ดูตัวอย่าง " + d.name} title="ดูตัวอย่าง" onClick={(e) => { e.stopPropagation(); openDoc(d); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); openDoc(d); } }}><Icon name="eye" size={15} /></span>}
               </button>
             ))}
           </div>
         ) : (
-          <div className="v2-grid">
+          <div className="v2-grid" onPointerMove={tiltCard} onPointerLeave={untiltCard}>
             {list.map((d) => (
               <button key={d.id} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={() => setSelectedId(d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
