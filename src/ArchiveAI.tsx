@@ -251,7 +251,6 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
 
   const selectDoc = (value:string, onChange:(v:string)=>void, placeholder:string) => <select value={value} onChange={e=>onChange(e.target.value)}><option value="">{placeholder}</option>{activeDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select>;
 
-  const tabs: Array<[typeof tab, string]> = [["assistant","ถามเอกสาร"],["download","ดาวน์โหลด"],["extract","สกัดข้อมูล"],["compare","เปรียบเทียบ"],["map","เชื่อมโยง"]];
   const pickedName = (id: string) => docs.find(d => d.id === id)?.name || "";
   const selectedDocs = docs.filter(d => dlSelected.includes(d.id));
   const selectedBytes = selectedDocs.reduce((sum, d) => sum + (d.size_bytes || 0), 0);
@@ -305,9 +304,6 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
         </div>
       </header>
 
-      <div className="ai2-tabs" role="tablist">
-        {tabs.map(([id,label]) => <button key={id} type="button" role="tab" aria-selected={tab===id} className={"ai2-tab"+(tab===id?" is-active":"")} onClick={()=>setTab(id)}>{label}</button>)}
-      </div>
 
       {error && <div role="alert" className="ai2-alert">{error}</div>}
 
