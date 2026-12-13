@@ -8,6 +8,7 @@ import { Icon, kindIconName, type IconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 import CardThumb from "./CardThumb";
 import BrandMark from "./BrandMark";
+import { useSlideIndicator } from "./hooks/useSlideIndicator";
 const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
 const RouteInventory = lazy(() => import("./RouteInventory"));
 
@@ -43,11 +44,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const openBackoffice = typeof window !== "undefined" && (window.location.pathname.replace(/\/+$/, "") === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice");
   const [view, setView] = useState<View>(openBackoffice ? "storage" : "all");
   const [storageTab, setStorageTab] = useState<StorageTab>(openBackoffice ? "admin" : "overview");
+  const storageSlide = useSlideIndicator(storageTab);
   const [toolTab, setToolTab] = useState<ToolId>("assistant");
   const toolGroup = TOOL_TABS.find((t) => t.id === toolTab)?.group;
   const activeTool: ToolId = view === "assistant"
     ? (toolGroup === "assistant" ? toolTab : "assistant")
     : (toolGroup === "intelligence" ? toolTab : "activity");
+  const toolSlide = useSlideIndicator(activeTool);
   const [folderId, setFolderId] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
@@ -240,13 +243,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <header className="v2-tool-head v2-tool-bar">
             <h1>เครื่องมือ</h1>
           </header>
-          <nav className="v2-toolrow" role="tablist" aria-label="เลือกเครื่องมือ">
+          <nav className="v2-toolrow v2-slide" role="tablist" aria-label="เลือกเครื่องมือ" ref={toolSlide.navRef}>
             {TOOL_TABS.map((t, i) => (
               <Fragment key={t.id}>
                 {i === 5 && <span className="v2-toolsep" aria-hidden="true" />}
                 <button type="button" role="tab" aria-selected={activeTool === t.id} className={activeTool === t.id ? "is-active" : ""} onClick={() => { setToolTab(t.id); if (view !== t.group) setView(t.group); }}>{t.label}</button>
               </Fragment>
             ))}
+            {toolSlide.box && <span className="v2-slide-ind" aria-hidden="true" style={{ transform: `translateX(${toolSlide.box.left}px)`, width: toolSlide.box.width }} />}
           </nav>
           <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}>
             {view === "assistant" ? <ArchiveAI tab={activeTool as "assistant" | "download" | "extract" | "compare" | "map"} onTab={(t) => setToolTab(t)} /> : <ArchiveIntelligence tab={INTEL_LABEL[activeTool]} onTab={(t) => setToolTab(INTEL_ID[t])} />}
@@ -293,10 +297,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
         {view === "storage" ? (
           <div className="v2-storage-page">
-            <nav className="v2-toolrow" role="tablist" aria-label="เลือกมุมมองพื้นที่">
+            <nav className="v2-toolrow v2-slide" role="tablist" aria-label="เลือกมุมมองพื้นที่" ref={storageSlide.navRef}>
               <button type="button" role="tab" aria-selected={storageTab === "overview"} className={storageTab === "overview" ? "is-active" : ""} onClick={() => setStorageTab("overview")}>ภาพรวม</button>
               <button type="button" role="tab" aria-selected={storageTab === "admin"} className={storageTab === "admin" ? "is-active" : ""} onClick={() => setStorageTab("admin")}>ระบบหลังบ้าน</button>
               <button type="button" role="tab" aria-selected={storageTab === "routes"} className={storageTab === "routes" ? "is-active" : ""} onClick={() => setStorageTab("routes")}>ทะเบียนลิงก์</button>
+              {storageSlide.box && <span className="v2-slide-ind" aria-hidden="true" style={{ transform: `translateX(${storageSlide.box.left}px)`, width: storageSlide.box.width }} />}
             </nav>
             {storageTab === "admin" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><BackofficeStorage /></Suspense>
             : storageTab === "routes" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><RouteInventory /></Suspense>

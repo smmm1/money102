@@ -4674,3 +4674,16 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-nav { transition: background-color .15s ease, color .15s ease; }
 .v2 .v2-toolrow button { transition: color .15s ease, border-color .15s ease; }
 .v2 .v2-btn { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+
+/* Sliding tab indicator (one pill that glides to the selected tab) */
+.v2 .v2-toolrow.v2-slide { position: relative; }
+.v2 .v2-toolrow.v2-slide button.is-active { border-bottom-color: transparent; }
+.v2 .v2-slide-ind { position: absolute; left: 0; bottom: -1px; height: 2px; background: #16202c; border-radius: 2px; pointer-events: none; transition: transform .32s cubic-bezier(.2,.7,.2,1), width .32s cubic-bezier(.2,.7,.2,1); }
+
+/* Toast-style notice: fade, slight blur and scale in */
+@keyframes v2-toast-in { from { opacity: 0; transform: translateY(-4px) scale(.97); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.v2 .v2-notice { animation: v2-toast-in .28s cubic-bezier(.2,.7,.2,1) both; }
+
+/* Error state: short horizontal shake */
+@keyframes v2-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.v2 .v2-alert { animation: v2-shake .36s cubic-bezier(.36,.07,.19,.97) both; }
