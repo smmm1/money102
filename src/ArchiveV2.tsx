@@ -74,6 +74,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size">("new");
   const [sortReverse, setSortReverse] = useState(false);
+  const [ageFilter, setAgeFilter] = useState<"all" | "7" | "30" | "365">("all");
   const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
     try { return window.localStorage.getItem("backupmilky.sideCollapsed") === "1"; } catch { return false; }
   });
@@ -114,13 +115,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       if (q && !d.name.toLowerCase().includes(q)) return false;
       return true;
     });
+    if (ageFilter !== "all") { const since = Date.now() - Number(ageFilter) * 86400000; items = items.filter((d) => new Date(d.updatedAt).getTime() >= since); }
     if (view === "recent") items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 30);
     if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name, "th"));
     else if (sort === "size") items = [...items].sort((a, b) => b.size - a.size);
     else items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     if (sortReverse && view !== "recent") items = [...items].reverse();
     return items;
-  }, [base, view, folderId, kind, query, sort, sortReverse]);
+  }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter]);
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   useEffect(() => {
@@ -784,6 +786,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         )}
         <header className="v2-top">
           <div className="v2-search-wrap"><input className="v2-search" type="search" placeholder="ค้นหาชื่อไฟล์" aria-label="ค้นหาไฟล์" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="v2-clear" onClick={() => setQuery("")} aria-label="ล้างคำค้น"><Icon name="close" size={14} /></button>}</div>
+          <select className="v2-select" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as "all" | "7" | "30" | "365")} aria-label="แก้ไขภายใน">
+            <option value="all">ทุกช่วงเวลา</option>
+            <option value="7">7 วันล่าสุด</option>
+            <option value="30">30 วันล่าสุด</option>
+            <option value="365">1 ปีล่าสุด</option>
+          </select>
           <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
             <option value="new">ล่าสุดก่อน</option>
             <option value="name">ชื่อ A–Z</option>
@@ -902,6 +910,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </div>
         ) : mode === "list" ? (
           <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
+            <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
@@ -1003,7 +1012,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 <div className="pvx-title">
                   <strong title={previewDoc.name}>{previewDoc.name}</strong>
                   <span>
-                    {KIND_LABEL[previewDoc.kind as Kind] ?? previewDoc.kind} · {formatDocumentSize(previewDoc.size)}
+                    {KIND_LABEL[previewDoc.kind as Kind] ?? previewDoc.kind} · {formatDocumentSize(previewDoc.size)} · {previewDoc.folderId ? docs.folders.find((f) => f.id === previewDoc.folderId)?.name ?? "โฟลเดอร์" : "ไฟล์ทั้งหมด"} · แก้ไข {dateLabel(previewDoc.updatedAt)}
                     {idx >= 0 ? " · " + (idx + 1) + " / " + list.length : ""}
                   </span>
                 </div>
