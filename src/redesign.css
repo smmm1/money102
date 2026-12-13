@@ -4720,3 +4720,22 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Stat numbers fade in when the storage page opens */
 .v2 .v2-stat strong { animation: v2-fade .3s ease both; }
+
+/* ---- Component motion pass 3 ---- */
+
+/* Toast stack: notices stack at the top-right and fan out when hovered */
+.v2 .v2-toast-stack { position: fixed; top: 16px; right: 16px; z-index: 60; display: grid; gap: 6px; width: min(340px, calc(100vw - 32px)); }
+.v2 .v2-toast-stack:hover { gap: 10px; }
+.v2 .v2-toast-stack .v2-toast { margin: 0; border: 1px solid #cfe6e3; box-shadow: 0 6px 18px rgb(22 32 44 / 0.10); font: inherit; font-size: 13px; text-align: left; transition: gap .2s ease; }
+.v2 .v2-toast-stack .v2-toast:nth-child(n+2):not(:hover) { transform: translateY(-4px) scale(.98); opacity: .9; }
+.v2 .v2-toast-stack .v2-toast:nth-child(n+2) { transform-origin: top center; }
+@media (max-width: 760px) { .v2 .v2-toast-stack { top: 10px; right: 10px; left: 10px; width: auto; } }
+
+/* Number cross-fade: a changed value fades in over the old one */
+@keyframes v2-val-in { from { opacity: 0; transform: translateY(3px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+.v2 .v2-fade-val { display: inline-block; animation: v2-val-in .3s ease both; }
+
+/* File cards: keep the 3D tilt transition smooth */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v2 .v2-grid > .v2-card { transform-style: preserve-3d; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; will-change: transform; }
+}
