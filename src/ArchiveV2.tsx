@@ -299,6 +299,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <dt>สร้างเมื่อ</dt><dd>{dateLabel(d.createdAt)}</dd>
             <dt>แก้ไขล่าสุด</dt><dd>{dateLabel(d.updatedAt)}</dd>
             <dt>ปักหมุด</dt><dd>{d.pinned ? "ใช่" : "ไม่"}</dd>
+            {d.purgeAt && <><dt>ลบถาวรภายใน</dt><dd>{dateLabel(d.purgeAt)}</dd></>}
             <dt>Checksum</dt><dd className="v2-details-hash">{d.sha256 || "—"}</dd>
           </dl>
           <div className="v2-dialog-actions">
@@ -408,8 +409,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <h2>แชร์ {shareDlg.doc.name}</h2>
         {shareDlg.existing && shareDlg.existing.length > 0 && (
           <div className="v2-share-list" aria-label="ลิงก์ที่มีอยู่แล้ว">
-            <span className="v2-share-head">ลิงก์ที่มีอยู่ ({shareDlg.existing.length})</span>
-            {shareDlg.existing.map((item) => (
+            <span className="v2-share-head">ลิงก์ที่ใช้งานอยู่ ({shareDlg.existing.filter((i) => shareStatus(i) === "ใช้งาน").length})</span>
+            {shareDlg.existing.filter((i) => shareStatus(i) === "ใช้งาน").map((item) => (
               <div key={item.id} className="v2-share-item">
                 <div className="v2-share-meta">
                   <strong>{shareStatus(item)}</strong>
@@ -422,6 +423,23 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 </div>
               </div>
             ))}
+            {shareDlg.existing.some((i) => shareStatus(i) !== "ใช้งาน") && (
+              <details className="v2-share-old">
+                <summary>ลิงก์ที่ปิดหรือหมดอายุแล้ว ({shareDlg.existing.filter((i) => shareStatus(i) !== "ใช้งาน").length})</summary>
+                {shareDlg.existing.filter((i) => shareStatus(i) !== "ใช้งาน").map((item) => (
+                  <div key={item.id} className="v2-share-item">
+                    <div className="v2-share-meta">
+                      <strong>{shareStatus(item)}</strong>
+                      <span>หมดอายุ {dateLabel(item.expires_at)} · เปิดดู {item.access_count.toLocaleString("th-TH")} ครั้ง</span>
+                    </div>
+                    <div className="v2-share-actions">
+                      <button type="button" className="v2-link" disabled={shareDlg.busy} onClick={() => void manageShare(item, "toggle")}>{item.revoked_at ? "เปิดใช้งานอีกครั้ง" : "ปิดลิงก์"}</button>
+                      <button type="button" className="v2-link v2-danger-text" disabled={shareDlg.busy} onClick={() => void manageShare(item, "delete")}>ลบ</button>
+                    </div>
+                  </div>
+                ))}
+              </details>
+            )}
           </div>
         )}
         {!shareDlg.url ? (
@@ -472,7 +490,18 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   async function onPick(files: FileList | null) {
     if (!files) return;
     const target = view === "folder" ? folderId : null;
-    for (const file of Array.from(files)) await act("อัปโหลดแล้ว " + file.name, () => docs.upload(file, undefined, undefined, target));
+    let ok = 0;
+    const failed: string[] = [];
+    for (const file of Array.from(files)) {
+      try {
+        await docs.upload(file, undefined, undefined, target);
+        ok++;
+      } catch (cause) {
+        failed.push(`${file.name}: ${cause instanceof Error ? cause.message : "ไม่สำเร็จ"}`);
+      }
+    }
+    if (failed.length === 0) setNotice(`อัปโหลดแล้ว ${ok} ไฟล์`);
+    else setNotice(`สำเร็จ ${ok} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์ (${failed[0]}${failed.length > 1 ? ` และอีก ${failed.length - 1} ไฟล์` : ""})`);
     if (fileInput.current) fileInput.current.value = "";
   }
 

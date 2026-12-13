@@ -4843,3 +4843,9 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-crumbs button { padding: 0; border: 0; background: none; font: inherit; color: var(--ui-muted); cursor: pointer; }
 .v2 .v2-crumbs button:hover { color: var(--ui-ink); text-decoration: underline; }
 .v2 .v2-crumbs [aria-current="page"] { color: var(--ui-ink); font-weight: 600; }
+
+/* Upload result, expired share links folded away */
+.v2 .v2-share-old { margin-top: 6px; }
+.v2 .v2-share-old summary { cursor: pointer; font-size: 13px; color: var(--ui-muted); padding: 6px 0; }
+.v2 .v2-share-old summary:hover { color: var(--ui-ink); }
+.v2 .v2-share-old .v2-share-item { opacity: .8; }
