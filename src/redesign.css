@@ -4941,3 +4941,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 /* Storage meter gets a plain caption so the bar never reads as a stray line */
 .v2 .v2-meter-row { display: grid; gap: 6px; margin: 4px 0 14px; }
 .v2 .v2-meter-label { font-size: 13px; color: var(--ui-muted); }
+
+/* Phone: the drag-and-drop strip does nothing on touch, so the upload button alone is enough */
+@media (max-width: 760px) { .v2 .v2-drop { display: none; } }
