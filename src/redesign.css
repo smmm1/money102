@@ -4789,3 +4789,13 @@ a.v2-backoffice-link:hover { color: #16202c; }
 /* Toasts: desktop bottom-right so they stop covering the toolbar; mobile stays at top */
 .v2 .v2-toast-stack { top: auto; bottom: 16px; right: 16px; }
 @media (max-width: 760px) { .v2 .v2-toast-stack { top: 10px; bottom: auto; right: 10px; left: 10px; } }
+
+/* Share dialog: existing links list */
+.v2 .v2-share-head { display: block; font-size: 12.5px; font-weight: 600; color: #5b6675; margin-bottom: 6px; }
+.v2 .v2-share-list { display: grid; gap: 6px; padding: 10px; border: 1px solid #e2e5ea; border-radius: 12px; background: #fafbfc; }
+.v2 .v2-share-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid #eef0f3; }
+.v2 .v2-share-item:last-child { border-bottom: 0; }
+.v2 .v2-share-meta { display: grid; gap: 2px; font-size: 12.5px; color: #5b6675; min-width: 0; }
+.v2 .v2-share-meta strong { color: #16202c; font-size: 13px; }
+.v2 .v2-share-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.v2 .v2-dialog .v2-btn.v2-primary { color: #fff; background: #16202c; border-color: #16202c; }

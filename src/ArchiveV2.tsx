@@ -265,7 +265,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void downloadDoc(d); }}>ดาวน์โหลด</button>
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); rename(d); }}>เปลี่ยนชื่อ</button>
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void act(d.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว", () => docs.setPinned(d.id, !d.pinned)); }}>{ctxMenu.doc.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>
-          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setShareDlg({ doc: d, hours: 24, allowDownload: true, password: "", busy: false, error: null, url: null, copied: false }); }}>แชร์ไฟล์</button>
+          <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setShareDlg({ doc: d, hours: 24, allowDownload: true, password: "", busy: false, error: null, url: null, copied: false, existing: null }); void loadExistingShares(d.id); }}>แชร์ไฟล์</button>
           <button type="button" role="menuitem" aria-expanded={ctxMenu.moving} onClick={() => setCtxMenu({ ...ctxMenu, moving: !ctxMenu.moving })}>ย้ายไปโฟลเดอร์</button>
           {ctxMenu.moving && (
             <div className="v2-ctx-sub" role="group" aria-label="เลือกโฟลเดอร์">
@@ -326,7 +326,38 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   }
 
   // Share: create a link through the same endpoint the sharing tool uses.
-  const [shareDlg, setShareDlg] = useState<{ doc: DocumentRecord; hours: number; allowDownload: boolean; password: string; busy: boolean; error: string | null; url: string | null; copied: boolean } | null>(null);
+  type ShareItem = { id: string; document_id: string; expires_at: string; allow_download: number; revoked_at: string | null; access_count: number; share_url: string | null; password_protected: number };
+  const [shareDlg, setShareDlg] = useState<{ doc: DocumentRecord; hours: number; allowDownload: boolean; password: string; busy: boolean; error: string | null; url: string | null; copied: boolean; existing: ShareItem[] | null } | null>(null);
+  async function shareApi(path: string, init?: { method?: string; body?: string }) {
+    const response = await fetch(apiBase + path, { method: init?.method ?? "GET", body: init?.body, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, cache: "no-store" });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "ทำรายการไม่สำเร็จ");
+    return payload;
+  }
+  // Loads the links that already exist for this file so they can be managed in the same dialog.
+  async function loadExistingShares(docId: string) {
+    try {
+      const payload = await shareApi("/api/archive/shares");
+      const list = ((payload.shares ?? []) as ShareItem[]).filter((x) => x.document_id === docId);
+      setShareDlg((cur) => cur && cur.doc.id === docId ? { ...cur, existing: list } : cur);
+    } catch (cause) {
+      setShareDlg((cur) => cur && cur.doc.id === docId ? { ...cur, error: cause instanceof Error ? cause.message : "โหลดลิงก์แชร์ไม่สำเร็จ" } : cur);
+    }
+  }
+  async function manageShare(item: ShareItem, action: "toggle" | "delete") {
+    if (!shareDlg) return;
+    if (action === "delete" && !window.confirm("ลบลิงก์นี้อย่างถาวร? ผู้ที่มีลิงก์เดิมจะเปิดไม่ได้อีก")) return;
+    setShareDlg({ ...shareDlg, busy: true, error: null });
+    try {
+      if (action === "toggle") await shareApi(`/api/archive/shares/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ active: Boolean(item.revoked_at) }) });
+      else await shareApi(`/api/archive/shares/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      setShareDlg((cur) => cur && { ...cur, busy: false });
+      await loadExistingShares(shareDlg.doc.id);
+    } catch (cause) {
+      setShareDlg((cur) => cur && { ...cur, busy: false, error: cause instanceof Error ? cause.message : "ทำรายการไม่สำเร็จ" });
+    }
+  }
+  const shareStatus = (item: ShareItem) => item.revoked_at ? "ปิดอยู่" : new Date(item.expires_at).getTime() < Date.now() ? "หมดอายุ" : "ใช้งาน";
   async function createShareLink() {
     if (!shareDlg) return;
     if (shareDlg.password && shareDlg.password.length < 8) { setShareDlg({ ...shareDlg, error: "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร" }); return; }
@@ -341,6 +372,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.share?.url) throw new Error(payload.error || "สร้างลิงก์แชร์ไม่สำเร็จ");
       setShareDlg((cur) => cur && { ...cur, busy: false, url: payload.share.url, password: "" });
+      void loadExistingShares(shareDlg.doc.id);
     } catch (cause) {
       setShareDlg((cur) => cur && { ...cur, busy: false, error: cause instanceof Error ? cause.message : "สร้างลิงก์แชร์ไม่สำเร็จ" });
     }
@@ -357,8 +389,27 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     <div className="v2-dialog-backdrop" onClick={() => !shareDlg.busy && setShareDlg(null)}>
       <form className="v2-dialog v2-share" role="dialog" aria-modal="true" aria-label="แชร์ไฟล์" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (shareDlg.url) void copyShareUrl(shareDlg.url); else void createShareLink(); }}>
         <h2>แชร์ {shareDlg.doc.name}</h2>
+        {shareDlg.existing && shareDlg.existing.length > 0 && (
+          <div className="v2-share-list" aria-label="ลิงก์ที่มีอยู่แล้ว">
+            <span className="v2-share-head">ลิงก์ที่มีอยู่ ({shareDlg.existing.length})</span>
+            {shareDlg.existing.map((item) => (
+              <div key={item.id} className="v2-share-item">
+                <div className="v2-share-meta">
+                  <strong>{shareStatus(item)}</strong>
+                  <span>หมดอายุ {dateLabel(item.expires_at)} · เปิดดู {item.access_count.toLocaleString("th-TH")} ครั้ง{item.password_protected ? " · มีรหัสผ่าน" : ""}</span>
+                </div>
+                <div className="v2-share-actions">
+                  {item.share_url && !item.revoked_at && <button type="button" className="v2-link" onClick={() => void navigator.clipboard.writeText(item.share_url!).catch(() => undefined)}>คัดลอก</button>}
+                  <button type="button" className="v2-link" disabled={shareDlg.busy} onClick={() => void manageShare(item, "toggle")}>{item.revoked_at ? "เปิดใช้งานอีกครั้ง" : "ปิดลิงก์"}</button>
+                  <button type="button" className="v2-link v2-danger-text" disabled={shareDlg.busy} onClick={() => void manageShare(item, "delete")}>ลบ</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         {!shareDlg.url ? (
           <>
+            <span className="v2-share-head">สร้างลิงก์ใหม่</span>
             <label className="v2-field"><span>หมดอายุใน</span>
               <select value={shareDlg.hours} onChange={(e) => setShareDlg({ ...shareDlg, hours: Number(e.target.value) })} disabled={shareDlg.busy}>
                 <option value={1}>1 ชั่วโมง</option>
