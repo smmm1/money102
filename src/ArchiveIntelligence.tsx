@@ -142,7 +142,7 @@ const dateTimeLabel = (value: string) => {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("th-TH", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 };
 
-export default function ArchiveIntelligence() {
+export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab?: Tab; onTab?: (tab: Tab) => void } = {}) {
   const base = getApiBaseUrl();
   const token = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
   const [themeMode, setThemeMode] = useState<"light" | "dark" | "system">(() => {
@@ -159,7 +159,9 @@ export default function ArchiveIntelligence() {
     return () => media.removeEventListener?.("change", update);
   }, []);
   const darkMode = themeMode === "dark" || (themeMode === "system" && systemDark);
-  const [tab, setTab] = useState<Tab>("กิจกรรม");
+  const [localTab, setLocalTab] = useState<Tab>("กิจกรรม");
+  const tab = controlledTab ?? localTab;
+  const setTab = (next: Tab) => { setLocalTab(next); onTab?.(next); };
   const [activity, setActivity] = useState<Activity[]>([]);
   const [activityTimeline, setActivityTimeline] = useState<ActivityTimelinePoint[]>([]);
   const [activityCategory, setActivityCategory] = useState<ActivityCategory>("all");

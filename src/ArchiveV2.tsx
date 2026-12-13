@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useMemo, useRef, useState } from "react";
 
 const ArchiveAI = lazy(() => import("./ArchiveAI"));
 const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
@@ -8,6 +8,20 @@ import { Icon, kindIconName, type IconName } from "./icons";
 import PreviewPane, { canPreview, downloadBlob } from "./PreviewPane";
 import CardThumb from "./CardThumb";
 import BrandMark from "./BrandMark";
+
+type ToolId = "assistant" | "download" | "extract" | "compare" | "map" | "activity" | "inbound" | "share";
+const TOOL_TABS: { id: ToolId; label: string; group: "assistant" | "intelligence" }[] = [
+  { id: "assistant", label: "ถามเอกสาร", group: "assistant" },
+  { id: "download", label: "ดาวน์โหลด", group: "assistant" },
+  { id: "extract", label: "สกัดข้อมูล", group: "assistant" },
+  { id: "compare", label: "เปรียบเทียบ", group: "assistant" },
+  { id: "map", label: "เชื่อมโยง", group: "assistant" },
+  { id: "activity", label: "กิจกรรม", group: "intelligence" },
+  { id: "inbound", label: "รับไฟล์", group: "intelligence" },
+  { id: "share", label: "แชร์ไฟล์", group: "intelligence" },
+];
+const INTEL_LABEL: Record<string, "กิจกรรม" | "รับไฟล์" | "แชร์ไฟล์"> = { activity: "กิจกรรม", inbound: "รับไฟล์", share: "แชร์ไฟล์" };
+const INTEL_ID: Record<string, ToolId> = { "กิจกรรม": "activity", "รับไฟล์": "inbound", "แชร์ไฟล์": "share" };
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
@@ -24,6 +38,11 @@ const dateLabel = (iso: string) =>
 export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase: string; token: string; email: string; onLogout: () => void }) {
   const docs = useDocuments(apiBase, token);
   const [view, setView] = useState<View>("all");
+  const [toolTab, setToolTab] = useState<ToolId>("assistant");
+  const toolGroup = TOOL_TABS.find((t) => t.id === toolTab)?.group;
+  const activeTool: ToolId = view === "assistant"
+    ? (toolGroup === "assistant" ? toolTab : "assistant")
+    : (toolGroup === "intelligence" ? toolTab : "activity");
   const [folderId, setFolderId] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
@@ -215,13 +234,17 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         <main className="v2-main v2-tool">
           <header className="v2-tool-head v2-tool-bar">
             <h1>เครื่องมือ</h1>
-            <div className="v2-seg" role="tablist" aria-label="เลือกเครื่องมือ">
-              <button type="button" role="tab" aria-selected={view === "assistant"} className={view === "assistant" ? "is-active" : ""} onClick={() => go("assistant")}>ผู้ช่วย AI</button>
-              <button type="button" role="tab" aria-selected={view === "intelligence"} className={view === "intelligence" ? "is-active" : ""} onClick={() => go("intelligence")}>เครื่องมือคลัง</button>
-            </div>
           </header>
+          <nav className="v2-toolrow" role="tablist" aria-label="เลือกเครื่องมือ">
+            {TOOL_TABS.map((t, i) => (
+              <Fragment key={t.id}>
+                {i === 5 && <span className="v2-toolsep" aria-hidden="true" />}
+                <button type="button" role="tab" aria-selected={activeTool === t.id} className={activeTool === t.id ? "is-active" : ""} onClick={() => { setToolTab(t.id); if (view !== t.group) setView(t.group); }}>{t.label}</button>
+              </Fragment>
+            ))}
+          </nav>
           <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}>
-            {view === "assistant" ? <ArchiveAI /> : <ArchiveIntelligence />}
+            {view === "assistant" ? <ArchiveAI tab={activeTool as "assistant" | "download" | "extract" | "compare" | "map"} onTab={(t) => setToolTab(t)} /> : <ArchiveIntelligence tab={INTEL_LABEL[activeTool]} onTab={(t) => setToolTab(INTEL_ID[t])} />}
           </Suspense>
         </main>
         {tabBar}
