@@ -108,7 +108,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         const local = (() => { try { const raw = JSON.parse(localStorage.getItem("backupmilky.order") || "[]"); return Array.isArray(raw) ? raw : []; } catch { return []; } })();
         if (!alive) return;
         if (server.length) {
+          // The account has a saved order: show it on every device, not only where it was made.
           setManualOrder(server);
+          setSort("manual");
           localStorage.setItem("backupmilky.order", JSON.stringify(server));
         } else if (local.length) {
           // First sync from this device: push the existing local order up to the account.
