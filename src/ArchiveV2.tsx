@@ -190,24 +190,30 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   }, [list, dragId, previewOver, view]);
 
   // Motion: after each render, glide every card from where it was to where it is now.
+  // Positions are read without any glide offset, so a card that is mid-glide is not mistaken for moved.
+  const glideTimers = useRef(new WeakMap<HTMLElement, number>());
   useLayoutEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const next = new Map<string, DOMRect>();
     document.querySelectorAll<HTMLElement>("[data-doc-id]").forEach((n) => {
       const id = n.dataset.docId ?? "";
       const r = n.getBoundingClientRect();
-      next.set(id, r);
+      const m = new DOMMatrixReadOnly(getComputedStyle(n).transform === "none" ? undefined : getComputedStyle(n).transform);
+      const rest = new DOMRect(r.left - m.e, r.top - m.f, r.width, r.height);
+      next.set(id, rest);
       const prev = rectsRef.current.get(id);
       if (!prev || reduce) return;
-      const dx = prev.left - r.left;
-      const dy = prev.top - r.top;
+      const dx = prev.left - rest.left;
+      const dy = prev.top - rest.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      const old = glideTimers.current.get(n);
+      if (old) window.clearTimeout(old);
       n.style.transition = "none";
       n.style.transform = "translate(" + dx + "px, " + dy + "px)";
       void n.offsetWidth;
       n.style.transition = "transform 280ms cubic-bezier(.2,.7,.2,1)";
       n.style.transform = "";
-      window.setTimeout(() => { n.style.transition = ""; }, 320);
+      glideTimers.current.set(n, window.setTimeout(() => { n.style.transition = ""; glideTimers.current.delete(n); }, 320));
     });
     rectsRef.current = next;
   });
@@ -418,6 +424,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     const s0 = bandStart.current;
     if (!s0) return;
     setBand({ x0: s0.x, y0: s0.y, x1: e.clientX, y1: e.clientY });
+    // Near the top or bottom edge, scroll the list so a selection can reach files that are out of view.
+    const sc = scrollParentOf(host) ?? document.scrollingElement as HTMLElement | null;
+    if (sc) {
+      const edge = sc === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : sc.getBoundingClientRect();
+      if (e.clientY > edge.bottom - 40) sc.scrollTop += 14;
+      else if (e.clientY < edge.top + 40) sc.scrollTop -= 14;
+    }
     const l = Math.min(s0.x, e.clientX), r = Math.max(s0.x, e.clientX);
     const t = Math.min(s0.y, e.clientY), b = Math.max(s0.y, e.clientY);
     if (r - l < 4 && b - t < 4) return;
@@ -1277,4 +1290,15 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       {tabBar}
     </div>
   );
+}
+
+// Nearest ancestor that scrolls vertically (used for edge auto-scroll while selecting).
+function scrollParentOf(el: HTMLElement | null): HTMLElement | null {
+  let p = el?.parentElement ?? null;
+  while (p) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+    p = p.parentElement;
+  }
+  return null;
 }
