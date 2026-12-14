@@ -112,6 +112,16 @@ export class DocumentApi {
   }
 
 
+  async getOrder(): Promise<string[]> {
+    const result = await this.request<{ order: string[] }>("/api/documents/order");
+    return result.order;
+  }
+
+  async saveOrder(order: string[]): Promise<string[]> {
+    const result = await this.request<{ order: string[] }>("/api/documents/order", { method: "PUT", body: JSON.stringify({ order }) });
+    return result.order;
+  }
+
   async listFolders(): Promise<FolderRecord[]> {
     const result = await this.request<FolderListResponse>("/api/folders");
     return result.folders;

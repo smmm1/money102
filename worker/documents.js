@@ -425,6 +425,7 @@ async function ensureFolderSchema(db) {
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folders_owner ON document_folders(owner_id, created_at)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_folder_items (document_id TEXT PRIMARY KEY, folder_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_folder_items_folder ON document_folder_items(owner_id, folder_id)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS document_order (owner_id TEXT NOT NULL, document_id TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(owner_id, document_id))").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_upload_limits (owner_id TEXT NOT NULL, window_started_at INTEGER NOT NULL, attempts INTEGER NOT NULL CHECK(attempts > 0), PRIMARY KEY(owner_id, window_started_at))").run();
     })();
     folderSchemaReady.set(db, ready);
@@ -953,6 +954,20 @@ async function handleDocumentRequest(request, env, user) {
     }
   }
 
+  if (path === "/api/documents/order" && request.method === "GET") {
+    const rows = await db.prepare("SELECT document_id FROM document_order WHERE owner_id=? ORDER BY position").bind(user.id).all();
+    return responseJson(request, env, { order: (rows.results || []).map((r) => r.document_id) });
+  }
+  if (path === "/api/documents/order" && request.method === "PUT") {
+    const body = await request.json().catch(() => null);
+    if (!Array.isArray(body?.order)) return responseJson(request, env, { error: "รูปแบบลำดับไม่ถูกต้อง" }, 400);
+    const ids = [...new Set(body.order.filter((x) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 5000);
+    await db.prepare("DELETE FROM document_order WHERE owner_id=?").bind(user.id).run();
+    for (let start = 0; start < ids.length; start += 90) {
+      await db.batch(ids.slice(start, start + 90).map((id, i) => db.prepare("INSERT INTO document_order (owner_id, document_id, position) VALUES (?,?,?)").bind(user.id, id, start + i)));
+    }
+    return responseJson(request, env, { order: ids });
+  }
   if (path === "/api/folders" && request.method === "GET") {
     const rows = await db.prepare("SELECT f.*,(SELECT COUNT(*) FROM document_folder_items i JOIN documents d ON d.id=i.document_id WHERE i.folder_id=f.id AND i.owner_id=f.owner_id AND d.deleted_at IS NULL) AS file_count FROM document_folders f WHERE f.owner_id=? ORDER BY f.name COLLATE NOCASE").bind(user.id).all();
     return responseJson(request, env, { folders: (rows.results || []).map(folderDto) });

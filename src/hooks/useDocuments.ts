@@ -25,6 +25,8 @@ export type DocumentState = {
   updateFolder: (id: string, input: { name?: string; color?: string; icon?: string }) => Promise<void>;
   deleteFolder: (id: string) => Promise<void>;
   moveToFolder: (id: string, folderId: string | null) => Promise<void>;
+  getOrder: () => Promise<string[]>;
+  saveOrder: (order: string[]) => Promise<string[]>;
   moveToTrash: (id: string) => Promise<void>;
   restore: (id: string) => Promise<void>;
   deletePermanently: (id: string) => Promise<void>;
@@ -247,9 +249,21 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     }
   }, [api]);
 
+  const getOrder = useCallback(async () => {
+    if (!api) return [];
+    return api.getOrder();
+  }, [api]);
+
+  const saveOrder = useCallback(async (order: string[]) => {
+    if (!api) throw new Error("ยังไม่ได้เชื่อมต่อ Document API");
+    return api.saveOrder(order);
+  }, [api]);
+
   return {
     active,
     folders,
+    getOrder,
+    saveOrder,
     stats,
     storageUsage,
     storageError,

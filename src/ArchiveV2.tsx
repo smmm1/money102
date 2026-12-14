@@ -84,10 +84,29 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size" | "manual">("new");
-  // Manual order is kept on this device only (localStorage), so it does not sync to other devices.
+  // Manual order: cached on this device for instant display, and synced to the account on the server.
   const [manualOrder, setManualOrder] = useState<string[]>(() => {
     try { const raw = JSON.parse(localStorage.getItem("backupmilky.order") || "[]"); return Array.isArray(raw) ? raw.filter((x) => typeof x === "string") : []; } catch { return []; }
   });
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const server = await docs.getOrder();
+        const local = (() => { try { const raw = JSON.parse(localStorage.getItem("backupmilky.order") || "[]"); return Array.isArray(raw) ? raw : []; } catch { return []; } })();
+        if (!alive) return;
+        if (server.length) {
+          setManualOrder(server);
+          localStorage.setItem("backupmilky.order", JSON.stringify(server));
+        } else if (local.length) {
+          // First sync from this device: push the existing local order up to the account.
+          await docs.saveOrder(local);
+        }
+      } catch { /* offline or signed out: keep the local cache */ }
+    })();
+    return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [sortReverse, setSortReverse] = useState(false);
   const [ageFilter, setAgeFilter] = useState<"all" | "7" | "30" | "365">("all");
   const [sizeFilter, setSizeFilter] = useState<"all" | "small" | "medium" | "large">("all");
@@ -308,6 +327,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       const next = [...visible, ...rest];
       setManualOrder(next);
       try { localStorage.setItem("backupmilky.order", JSON.stringify(next)); } catch { /* storage full or blocked: order stays for this session */ }
+      void docs.saveOrder(next).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
     };
   }
   function reorderOver(e: React.DragEvent) {
