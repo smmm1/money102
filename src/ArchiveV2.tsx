@@ -83,7 +83,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [folderId, setFolderId] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"new" | "name" | "size">("new");
+  const [sort, setSort] = useState<"new" | "name" | "size" | "manual">("new");
+  // Manual order is kept on this device only (localStorage), so it does not sync to other devices.
+  const [manualOrder, setManualOrder] = useState<string[]>(() => {
+    try { const raw = JSON.parse(localStorage.getItem("backupmilky.order") || "[]"); return Array.isArray(raw) ? raw.filter((x) => typeof x === "string") : []; } catch { return []; }
+  });
   const [sortReverse, setSortReverse] = useState(false);
   const [ageFilter, setAgeFilter] = useState<"all" | "7" | "30" | "365">("all");
   const [sizeFilter, setSizeFilter] = useState<"all" | "small" | "medium" | "large">("all");
@@ -132,10 +136,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     if (view === "recent") items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 30);
     if (sort === "name") items = [...items].sort((a, b) => a.name.localeCompare(b.name, "th"));
     else if (sort === "size") items = [...items].sort((a, b) => b.size - a.size);
+    else if (sort === "manual") {
+      const pos = new Map(manualOrder.map((id, i) => [id, i] as const));
+      items = [...items].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9) || b.updatedAt.localeCompare(a.updatedAt));
+    }
     else items = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    if (sortReverse && view !== "recent") items = [...items].reverse();
+    if (sortReverse && view !== "recent" && sort !== "manual") items = [...items].reverse();
     return items;
-  }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter, sizeFilter]);
+  }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter, sizeFilter, manualOrder]);
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   useEffect(() => {
@@ -281,6 +289,31 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   function pressEnd() {
     if (pressTimer.current) { window.clearTimeout(pressTimer.current); pressTimer.current = null; }
     pressStartAt.current = null;
+  }
+
+  // Manual order: drop a file onto another file to place it just before that file.
+  function reorderDrop(targetId: string) {
+    return (e: React.DragEvent) => {
+      if (sort !== "manual") return;
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text/plain") || dragId;
+      setDropKey(null);
+      setDragId(null);
+      if (!id || id === targetId) return;
+      const visible = list.map((d) => d.id).filter((i) => i !== id);
+      const at = visible.indexOf(targetId);
+      if (at < 0) return;
+      visible.splice(at, 0, id);
+      const rest = manualOrder.filter((i) => !visible.includes(i));
+      const next = [...visible, ...rest];
+      setManualOrder(next);
+      try { localStorage.setItem("backupmilky.order", JSON.stringify(next)); } catch { /* storage full or blocked: order stays for this session */ }
+    };
+  }
+  function reorderOver(e: React.DragEvent) {
+    if (sort !== "manual" || !dragId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
   }
 
   // Mouse rubber-band selection: drag across empty space in the file area to mark every file the box touches. Shift, Ctrl or Cmd adds to the current selection.
@@ -854,10 +887,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               </select>
             </div>
           </details>
-          <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size")} aria-label="เรียงตาม">
+          <select className="v2-select" value={sort} onChange={(e) => setSort(e.target.value as "new" | "name" | "size" | "manual")} aria-label="เรียงตาม">
             <option value="new">ล่าสุดก่อน</option>
             <option value="name">ชื่อ A–Z</option>
             <option value="size">ขนาด</option>
+            <option value="manual">ลำดับเอง (ลากวาง)</option>
           </select>
           <button type="button" className="v2-sort-dir" aria-pressed={sortReverse} aria-label="สลับลำดับการเรียง" title={sortReverse ? "สลับกลับเป็นลำดับเดิม" : "สลับลำดับการเรียง"} onClick={() => setSortReverse((v) => !v)}>{sortReverse ? "↑" : "↓"}</button>
           <div className="v2-seg" role="group" aria-label="รูปแบบการแสดงผล">
@@ -995,7 +1029,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => { pressMove(e); bandMove(e); }} onPointerUp={() => { pressEnd(); bandUp(); }} onPointerCancel={() => { pressEnd(); bandUp(); }}>
             <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -1008,7 +1042,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : (
           <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => { pressMove(e); bandMove(e); }} onPointerUp={() => { pressEnd(); bandUp(); }} onPointerCancel={() => { pressEnd(); bandUp(); }}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
