@@ -325,8 +325,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   // Manual order: drop a file onto another file to place it just before that file.
   function reorderDrop(targetId: string) {
     return (e: React.DragEvent) => {
-      if (sort !== "manual") return;
       e.preventDefault();
+      if (view === "trash") return;
       const id = e.dataTransfer.getData("text/plain") || dragId;
       setDropKey(null);
       setDragId(null);
@@ -338,12 +338,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       const rest = manualOrder.filter((i) => !visible.includes(i));
       const next = [...visible, ...rest];
       setManualOrder(next);
+      setSort("manual");
       try { localStorage.setItem("backupmilky.order", JSON.stringify(next)); } catch { /* storage full or blocked: order stays for this session */ }
       void docs.saveOrder(next).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
     };
   }
   function reorderOver(e: React.DragEvent) {
-    if (sort !== "manual" || !dragId) return;
+    if (!dragId || view === "trash") return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
   }
@@ -353,18 +354,29 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     if (e.pointerType !== "mouse" || e.button !== 0) return;
     if ((e.target as HTMLElement).closest("[data-doc-id], button, input, select, a, label")) return;
     const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+    const host = e.currentTarget;
     bandStart.current = { x: e.clientX, y: e.clientY, additive };
     setBand({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY });
     if (!additive) setMarked([]);
+    const move = (ev: PointerEvent) => bandTrack(host, ev);
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      bandUp();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
-  function bandMove(e: ReactPointerEvent<HTMLElement>) {
+  function bandTrack(host: HTMLElement, e: PointerEvent) {
     const s0 = bandStart.current;
     if (!s0) return;
     setBand({ x0: s0.x, y0: s0.y, x1: e.clientX, y1: e.clientY });
     const l = Math.min(s0.x, e.clientX), r = Math.max(s0.x, e.clientX);
     const t = Math.min(s0.y, e.clientY), b = Math.max(s0.y, e.clientY);
     if (r - l < 4 && b - t < 4) return;
-    const hit = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-doc-id]"))
+    const hit = Array.from(host.querySelectorAll<HTMLElement>("[data-doc-id]"))
       .filter((el) => { const q = el.getBoundingClientRect(); return q.left < r && q.right > l && q.top < b && q.bottom > t; })
       .map((el) => el.dataset.docId!);
     setMarked((prev) => (s0.additive ? Array.from(new Set([...prev, ...hit])) : hit));
@@ -1059,7 +1071,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
           </div>
         ) : mode === "list" ? (
-          <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => { pressMove(e); bandMove(e); }} onPointerUp={() => { pressEnd(); bandUp(); }} onPointerCancel={() => { pressEnd(); bandUp(); }}>
+          <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
@@ -1073,11 +1085,11 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {bandEl}
           </div>
         ) : (
-          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => { pressMove(e); bandMove(e); }} onPointerUp={() => { pressEnd(); bandUp(); }} onPointerCancel={() => { pressEnd(); bandUp(); }}>
+          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {list.map((d) => (
               <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
-                <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
-                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
+                <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} />{d.pinned && <span className="v2-pin-ribbon" aria-label="ปักหมุดไว้"><Icon name="pin" size={11} />ปักหมุด</span>}</span>
+                <span className="v2-name" title={d.name}>{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
                 {view !== "trash" && (
                   <span
