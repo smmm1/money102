@@ -4956,7 +4956,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Storage and back-office view: no file is selected there, so drop the detail rail and give the content the full width */
 @media (min-width: 761px) {
-  .v2.is-storage { grid-template-columns: 252px minmax(0,1fr); }
+  .v2.is-storage { grid-template-columns: 240px minmax(0,1fr); }
   .v2.is-storage > .v2-detail { display: none; }
 }
 
