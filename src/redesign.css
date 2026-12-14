@@ -5010,3 +5010,12 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2-legend { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; vertical-align: middle; }
 .v2-legend.is-active { background: #0f6b6b; }
 .v2-legend.is-trash { background: #c4cbd4; }
+
+/* Mouse rubber-band selection box */
+.v2-band { position: fixed; pointer-events: none; z-index: 40; border: 1px solid #0f6b6b; background: rgba(15, 107, 107, .08); border-radius: 4px; }
+
+/* Pinned files: a coloured edge, plus a visible "ปักหมุด" label, so pinned items stand out */
+.v2-row.is-pinned { box-shadow: inset 3px 0 0 #0f6b6b; }
+.v2-card.is-pinned { box-shadow: inset 0 0 0 1.5px #0f6b6b; }
+.v2-pin-mark { display: inline-flex; align-items: center; gap: 4px; color: #0f6b6b; }
+.v2-pin-mark em { font-style: normal; font-size: 11px; font-weight: 600; background: #dcefee; color: #0f6b6b; padding: 1px 6px; border-radius: 999px; line-height: 1.5; }

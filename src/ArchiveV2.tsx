@@ -194,6 +194,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   // Multi-select: Ctrl/⌘-click toggles, Shift-click selects a range, plain click selects one.
   const [marked, setMarked] = useState<string[]>([]);
+  const [band, setBand] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const bandStart = useRef<{ x: number; y: number; additive: boolean } | null>(null);
   const anchorId = useRef<string | null>(null);
   const suppressClick = useRef(false);
   function pickDoc(e: React.MouseEvent, id: string) {
@@ -280,6 +282,35 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     if (pressTimer.current) { window.clearTimeout(pressTimer.current); pressTimer.current = null; }
     pressStartAt.current = null;
   }
+
+  // Mouse rubber-band selection: drag across empty space in the file area to mark every file the box touches. Shift, Ctrl or Cmd adds to the current selection.
+  function bandDown(e: ReactPointerEvent<HTMLElement>) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("[data-doc-id], button, input, select, a, label")) return;
+    const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+    bandStart.current = { x: e.clientX, y: e.clientY, additive };
+    setBand({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY });
+    if (!additive) setMarked([]);
+  }
+  function bandMove(e: ReactPointerEvent<HTMLElement>) {
+    const s0 = bandStart.current;
+    if (!s0) return;
+    setBand({ x0: s0.x, y0: s0.y, x1: e.clientX, y1: e.clientY });
+    const l = Math.min(s0.x, e.clientX), r = Math.max(s0.x, e.clientX);
+    const t = Math.min(s0.y, e.clientY), b = Math.max(s0.y, e.clientY);
+    if (r - l < 4 && b - t < 4) return;
+    const hit = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-doc-id]"))
+      .filter((el) => { const q = el.getBoundingClientRect(); return q.left < r && q.right > l && q.top < b && q.bottom > t; })
+      .map((el) => el.dataset.docId!);
+    setMarked((prev) => (s0.additive ? Array.from(new Set([...prev, ...hit])) : hit));
+  }
+  function bandUp() {
+    bandStart.current = null;
+    setBand(null);
+  }
+  const bandEl = band && (
+    <div className="v2-band" aria-hidden="true" style={{ left: Math.min(band.x0, band.x1), top: Math.min(band.y0, band.y1), width: Math.abs(band.x1 - band.x0), height: Math.abs(band.y1 - band.y0) }} />
+  );
 
   const fileMenuEl = ctxMenu && (
     <div className="v2-ctx" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
@@ -602,9 +633,13 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       setDropKey(null);
       setDragId(null);
       if (!id) return;
-      const doc = docs.active.find((d) => d.id === id);
-      if (!doc || (doc.folderId ?? null) === target) return;
-      void act("ย้ายไฟล์แล้ว", () => docs.moveToFolder(id, target));
+      const ids = marked.includes(id) && marked.length > 1 ? marked : [id];
+      const movable = ids.filter((i) => {
+        const doc = docs.active.find((d) => d.id === i);
+        return doc && (doc.folderId ?? null) !== target;
+      });
+      if (!movable.length) return;
+      void bulkRun("ย้ายไฟล์แล้ว", movable, (i) => docs.moveToFolder(i, target));
     };
   }
   function newFolder() {
@@ -957,24 +992,25 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             {Array.from({ length: 6 }).map((_, i) => mode === "grid" ? <div key={i} className="v2-skel-card"><i /><i /></div> : <div key={i} className="v2-skel-row"><i /><i /></div>)}
           </div>
         ) : mode === "list" ? (
-          <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerMove={pressMove} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
+          <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => { pressMove(e); bandMove(e); }} onPointerUp={() => { pressEnd(); bandUp(); }} onPointerCancel={() => { pressEnd(); bandUp(); }}>
             <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
-                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
                 <span className="v2-muted">{dateLabel(d.updatedAt)}</span>
                 {view !== "trash" && canPreview(d.name) && <span role="button" tabIndex={0} className="v2-eye" data-tip="ดูตัวอย่าง" aria-label={"ดูตัวอย่าง " + d.name} title="ดูตัวอย่าง" onClick={(e) => { e.stopPropagation(); openDoc(d); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); openDoc(d); } }}><Icon name="eye" size={15} /></span>}
               </button>
             ))}
+            {bandEl}
           </div>
         ) : (
-          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onPointerMove={(e) => pressMove(e)} onContextMenu={onContextMenuFiles} onPointerDown={pressStart} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
+          <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => { pressMove(e); bandMove(e); }} onPointerUp={() => { pressEnd(); bandUp(); }} onPointerCancel={() => { pressEnd(); bandUp(); }}>
             {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} /></span>
-                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /></span>}{d.name}</span>
+                <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
                 {view !== "trash" && (
                   <span
@@ -989,6 +1025,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                 )}
               </button>
             ))}
+            {bandEl}
           </div>
         )}
       </main>
