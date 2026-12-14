@@ -888,6 +888,25 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
                     <div className="v2-stat"><span>เพดานอ้างอิง</span><strong><FadeValue value={formatDocumentSize(u.freeLimitBytes)} /></strong></div>
                   </div>
                   <div className="v2-meter-row"><div className="v2-meter v2-meter-lg"><span style={{ width: Math.min(100, u.freeUsagePercent) + "%" }} /></div><span className="v2-meter-label">ใช้ {u.freeUsagePercent.toLocaleString("th-TH", { maximumFractionDigits: 1 })}% ของเพดานอ้างอิง</span></div>
+                  {(() => {
+                    const activeBytes = sum(docs.active);
+                    const trashBytes = sum(docs.trash);
+                    const total = activeBytes + trashBytes;
+                    const activePct = total > 0 ? (activeBytes / total) * 100 : 0;
+                    return (
+                      <section className="v2-stor-sec v2-breakdown">
+                        <h3>สัดส่วนไฟล์ในคลัง</h3>
+                        <div className="v2-breakdown-bar" role="img" aria-label={"ใช้งาน " + activePct.toFixed(0) + "% ถังขยะ " + (100 - activePct).toFixed(0) + "%"}>
+                          <span className="is-active" style={{ width: activePct + "%" }} />
+                          <span className="is-trash" style={{ width: (100 - activePct) + "%" }} />
+                        </div>
+                        <dl>
+                          <div><dt><i className="v2-legend is-active" /> ใช้งาน</dt><dd>{formatDocumentSize(activeBytes)}</dd></div>
+                          <div><dt><i className="v2-legend is-trash" /> ถังขยะ</dt><dd>{formatDocumentSize(trashBytes)}</dd></div>
+                        </dl>
+                      </section>
+                    );
+                  })()}
                   <section className="v2-stor-sec">
                     <h3>ที่เก็บไฟล์</h3>
                     <dl>
