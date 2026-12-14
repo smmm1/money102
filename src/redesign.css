@@ -4985,3 +4985,9 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Tools page: tighten the top bar that holds the file count, so it sits closer to the tool description */
 .v2-tool .ai2-wrap.ai2-intel .ai2-top { padding: 0 0 4px; margin: 0; }
+
+/* Intelligence pages on phones: let grid items shrink below their content width so wide charts scroll inside their own box instead of pushing the card past the screen edge */
+@media (max-width: 760px) {
+  .ai2-wrap.ai2-intel section, .ai2-wrap.ai2-intel .ai2-card, .ai2-wrap.ai2-intel .ai2-trend, .ai2-wrap.ai2-intel .ai2-panel, .ai2-wrap.ai2-intel .ai2-stack > * { min-width: 0; max-width: 100%; }
+  .ai2-wrap.ai2-intel .ai2-trend-scroll { max-width: 100%; overflow-x: auto; }
+}
