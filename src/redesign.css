@@ -5048,3 +5048,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 }
 .v2-sort-reset { height: 32px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: 8px; background: #fff; color: var(--ui-accent); font: inherit; font-size: 13px; cursor: pointer; }
 .v2-sort-reset:hover { background: var(--ui-accent-soft); }
+
+/* ---- Card view: stronger colour frame per file kind ---- */
+.v2 .v2-grid .v2-card[data-kind] { border: 2px solid var(--kc); }
+.v2 .v2-grid .v2-card[data-kind="อื่นๆ"] { border-color: #7b8594; }

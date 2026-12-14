@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import ImagePreview from "./ImagePreview";
+import { displayableImage } from "./lib/heic";
 import MediaPreview from "./MediaPreview";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
 import type { DocumentRecord } from "./lib/document-api";
@@ -75,7 +76,9 @@ function PreviewBody({ doc, api, pdfZoom = 1 }: { doc: DocumentRecord; api: Api;
         const data = await api.openContentBlob(doc.id);
         if (cancelled) return;
         setBlob(data);
-        objectUrl = URL.createObjectURL(data);
+        const shown = await displayableImage(data, doc.name, doc.mimeType).catch(() => data);
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(shown);
         setUrl(objectUrl);
         if (ext === "docx") {
           const { default: mammoth } = await import("mammoth");
