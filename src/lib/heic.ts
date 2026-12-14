@@ -7,6 +7,6 @@ export function isHeicDoc(name: string, mimeType?: string | null): boolean {
 export async function displayableImage(blob: Blob, name: string, mimeType?: string | null): Promise<Blob> {
   if (!isHeicDoc(name, mimeType)) return blob;
   const { default: heic2any } = await import("heic2any");
-  const out = await heic2any({ blob, toType: "image/jpeg", quality: 0.9 });
+  const out = await heic2any({ blob, toType: "image/png" });
   return Array.isArray(out) ? out[0] : out;
 }
