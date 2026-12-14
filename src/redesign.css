@@ -5046,10 +5046,9 @@ a.v2-backoffice-link:hover { color: #16202c; }
 @media (prefers-reduced-motion: reduce) {
   .v2 .v2-card, .v2 .v2-card.is-dragging { transition: none; transform: none; }
 }
-
-/* ---- Kind legend and sort reset ---- */
-.v2-kind-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 8px 12px 12px; font-size: 12px; color: var(--ui-muted); }
-.v2-kind-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.v2-kind-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--kt, #7b8594); display: inline-block; }
 .v2-sort-reset { height: 32px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: 8px; background: #fff; color: var(--ui-accent); font: inherit; font-size: 13px; cursor: pointer; }
 .v2-sort-reset:hover { background: var(--ui-accent-soft); }
+
+/* ---- Card view: stronger colour frame per file kind ---- */
+.v2 .v2-grid .v2-card[data-kind] { border: 2px solid var(--kc); }
+.v2 .v2-grid .v2-card[data-kind="อื่นๆ"] { border-color: #7b8594; }

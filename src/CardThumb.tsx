@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { displayableImage } from "./lib/heic";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import JSZip from "jszip";
@@ -8,7 +9,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Props = { name: string; mimeType?: string | null; kind: string; load: () => Promise<Blob> };
 
-const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i;
 const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|log|xml|ya?ml)$/i;
 const PDF_EXT = /\.pdf$/i;
 const SHEET_EXT = /\.(xlsx|xlsm)$/i;
@@ -52,7 +53,9 @@ export default function CardThumb({ name, mimeType, kind, load }: Props) {
       .then(async (blob) => {
         if (!alive) return;
         if (mode === "image") {
-          objectUrl = URL.createObjectURL(blob);
+          const shown = await displayableImage(blob, name, mimeType).catch(() => blob);
+          if (!alive) return;
+          objectUrl = URL.createObjectURL(shown);
           setUrl(objectUrl);
         } else if (mode === "text") {
           const text = (await blob.slice(0, 2048).text()).replace(/\s+/g, " ").trim();

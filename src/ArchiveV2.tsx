@@ -853,7 +853,6 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       <div className="v2-sec">
         <div className="v2-label">ประเภท</div>
         {KINDS.map((k) => navBtn(view === "all" && kind === k, () => go("all", { kind: k }), null, KIND_LABEL[k], count((d) => d.kind === k), "k-" + k))}
-        <p className="v2-kind-legend" aria-label="สีกรอบของแต่ละประเภทไฟล์"><span className="k-Word"><i />เอกสาร</span><span className="k-Excel"><i />ตาราง</span><span className="k-PDF"><i />PDF</span><span className="k-รูปภาพ"><i />รูปภาพ</span><span className="k-อื่นๆ"><i />อื่นๆ</span></p>
       </div>
       <div className="v2-sec">
         <div className="v2-label v2-row-between"><button className="v2-link" onClick={() => go("folders")}>โฟลเดอร์</button><button className="v2-link" onClick={() => newFolder()}>+ เพิ่ม</button></div>

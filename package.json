@@ -29,6 +29,7 @@
     "@uppy/xhr-upload": "6.0.1",
     "dompurify": "^3.2.4",
     "exceljs-hardened": "5.1.1",
+    "heic2any": "^0.0.4",
     "jszip": "^3.10.2",
     "mammoth": "^1.9.0",
     "motion": "^15.0.1",
