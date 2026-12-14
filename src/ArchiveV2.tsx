@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 const ArchiveAI = lazy(() => import("./ArchiveAI"));
@@ -134,6 +134,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   }
   const [mode, setMode] = useState<"list" | "grid">("grid");
   const [dragId, setDragId] = useState<string | null>(null);
+  const [previewOver, setPreviewOver] = useState<string | null>(null);
+  const rectsRef = useRef<Map<string, DOMRect>>(new Map());
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -175,6 +177,40 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     if (sortReverse && view !== "recent" && sort !== "manual") items = [...items].reverse();
     return items;
   }, [base, view, folderId, kind, query, sort, sortReverse, ageFilter, sizeFilter, manualOrder]);
+
+  // Live preview: while dragging over a file, show the dragged file sitting in front of it.
+  const shown = useMemo(() => {
+    if (!dragId || !previewOver || previewOver === dragId || view === "trash") return list;
+    const ids = list.map((d) => d.id).filter((i) => i !== dragId);
+    const at = ids.indexOf(previewOver);
+    if (at < 0) return list;
+    ids.splice(at, 0, dragId);
+    const byId = new Map(list.map((d) => [d.id, d] as const));
+    return ids.map((i) => byId.get(i)!).filter(Boolean);
+  }, [list, dragId, previewOver, view]);
+
+  // Motion: after each render, glide every card from where it was to where it is now.
+  useLayoutEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const next = new Map<string, DOMRect>();
+    document.querySelectorAll<HTMLElement>("[data-doc-id]").forEach((n) => {
+      const id = n.dataset.docId ?? "";
+      const r = n.getBoundingClientRect();
+      next.set(id, r);
+      const prev = rectsRef.current.get(id);
+      if (!prev || reduce) return;
+      const dx = prev.left - r.left;
+      const dy = prev.top - r.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      n.style.transition = "none";
+      n.style.transform = "translate(" + dx + "px, " + dy + "px)";
+      void n.offsetWidth;
+      n.style.transition = "transform 280ms cubic-bezier(.2,.7,.2,1)";
+      n.style.transform = "";
+      window.setTimeout(() => { n.style.transition = ""; }, 320);
+    });
+    rectsRef.current = next;
+  });
 
   const selected = (view === "trash" ? docs.trash : docs.active).find((d) => d.id === selectedId) ?? null;
   useEffect(() => {
@@ -330,6 +366,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       const id = e.dataTransfer.getData("text/plain") || dragId;
       setDropKey(null);
       setDragId(null);
+      setPreviewOver(null);
       if (!id || id === targetId) return;
       const visible = list.map((d) => d.id).filter((i) => i !== id);
       const at = visible.indexOf(targetId);
@@ -342,6 +379,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       try { localStorage.setItem("backupmilky.order", JSON.stringify(next)); } catch { /* storage full or blocked: order stays for this session */ }
       void docs.saveOrder(next).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
     };
+  }
+  function enterPreview(id: string) {
+    return () => { if (dragId && id !== dragId) setPreviewOver(id); };
+  }
+  function endPreview() {
+    setPreviewOver(null);
+    setDragId(null);
+    setDropKey(null);
   }
   function reorderOver(e: React.DragEvent) {
     if (!dragId || view === "trash") return;
@@ -710,6 +755,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       const id = e.dataTransfer.getData("text/plain") || dragId;
       setDropKey(null);
       setDragId(null);
+      setPreviewOver(null);
       if (!id) return;
       const ids = marked.includes(id) && marked.length > 1 ? marked : [id];
       const movable = ids.filter((i) => {
@@ -1073,8 +1119,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : mode === "list" ? (
           <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
-            {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+            {shown.map((d) => (
+              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -1086,8 +1132,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           </div>
         ) : (
           <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
-            {list.map((d) => (
-              <button key={d.id} data-doc-id={d.id} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={() => { setDragId(null); setDropKey(null); }} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+            {shown.map((d) => (
+              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} />{d.pinned && <span className="v2-pin-ribbon" aria-label="ปักหมุดไว้"><Icon name="pin" size={11} />ปักหมุด</span>}</span>
                 <span className="v2-name" title={d.name}>{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>

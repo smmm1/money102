@@ -5026,3 +5026,23 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2 .v2-pin-mark { display: inline-flex; align-items: center; gap: 4px; width: auto; height: auto; margin-right: 6px; padding: 0; border-radius: 0; background: none; color: #0f6b6b; vertical-align: middle; }
 .v2 .v2-pin-mark em { font-style: normal; font-size: 11px; font-weight: 600; background: #dcefee; color: #0f6b6b; padding: 1px 6px; border-radius: 999px; line-height: 1.5; }
 .v2-card.is-pinned { box-shadow: inset 0 0 0 2px #0f6b6b; }
+
+/* ---- Kind colour frames, drag lift, live preview ---- */
+.v2 [data-kind="PDF"] { --kc: #c2362b; }
+.v2 [data-kind="Excel"] { --kc: #1f8a4c; }
+.v2 [data-kind="Word"] { --kc: #2f6fb0; }
+.v2 [data-kind="รูปภาพ"] { --kc: #7a5bb5; }
+.v2 [data-kind="อื่นๆ"] { --kc: #7b8594; }
+.v2 .v2-card[data-kind] { border-color: var(--kc); transition: transform 180ms ease, box-shadow 180ms ease; }
+.v2 .v2-row[data-kind] { box-shadow: inset 4px 0 0 var(--kc); }
+.v2 .v2-card.is-dragging {
+  transform: scale(1.03) rotate(-1.2deg);
+  box-shadow: 0 14px 30px rgba(22, 32, 44, 0.18);
+  opacity: 0.94;
+  z-index: 2;
+  position: relative;
+}
+.v2 .v2-row.is-dragging { opacity: 0.94; box-shadow: inset 4px 0 0 var(--kc), 0 8px 20px rgba(22, 32, 44, 0.14); }
+@media (prefers-reduced-motion: reduce) {
+  .v2 .v2-card, .v2 .v2-card.is-dragging { transition: none; transform: none; }
+}
