@@ -17,6 +17,7 @@ export type DocumentState = {
   loading: boolean;
   busy: boolean;
   error: string | null;
+  clearError: () => void;
   refresh: () => Promise<void>;
   upload: (file: File, name?: string, onProgress?: (percent: number) => void, folderId?: string | null) => Promise<DocumentRecord>;
   rename: (id: string, name: string) => Promise<void>;
@@ -259,9 +260,12 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     return api.saveOrder(order);
   }, [api]);
 
+  const clearError = useCallback(() => setError(null), []);
+
   return {
     active,
     folders,
+    clearError,
     getOrder,
     saveOrder,
     stats,

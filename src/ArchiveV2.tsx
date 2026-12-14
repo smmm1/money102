@@ -71,7 +71,12 @@ const dateLabel = (iso: string) =>
 export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase: string; token: string; email: string; onLogout: () => void }) {
   const docs = useDocuments(apiBase, token);
   const openBackoffice = typeof window !== "undefined" && (window.location.pathname.replace(/\/+$/, "") === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice");
-  const [view, setView] = useState<View>(openBackoffice ? "storage" : "all");
+  // Remember the last place the user was, so a refresh returns them to the same view (the back-office link still opens its page).
+  const VIEWS: View[] = ["all", "recent", "starred", "trash", "folder", "folders", "storage", "assistant", "intelligence"];
+  const savedPlace = (() => {
+    try { const raw = JSON.parse(localStorage.getItem("backupmilky.place") || "null"); return raw && VIEWS.includes(raw.view) ? raw : null; } catch { return null; }
+  })();
+  const [view, setView] = useState<View>(openBackoffice ? "storage" : (savedPlace?.view ?? "all"));
   const [storageTab, setStorageTab] = useState<StorageTab>(openBackoffice ? "admin" : "overview");
   const storageSlide = useSlideIndicator(storageTab);
   const [toolTab, setToolTab] = useState<ToolId>("assistant");
@@ -80,7 +85,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     ? (toolGroup === "assistant" ? toolTab : "assistant")
     : (toolGroup === "intelligence" ? toolTab : "activity");
   const toolSlide = useSlideIndicator(activeTool);
-  const [folderId, setFolderId] = useState<string | null>(null);
+  const [folderId, setFolderId] = useState<string | null>(openBackoffice ? null : (savedPlace?.folderId ?? null));
+  useEffect(() => {
+    if (openBackoffice) return;
+    try { localStorage.setItem("backupmilky.place", JSON.stringify({ view, folderId })); } catch { /* storage blocked: nothing to remember */ }
+  }, [view, folderId]);
+  // A stale error from an earlier action should not follow the user to another view.
+  const placeMounted = useRef(false);
+  useEffect(() => { if (!placeMounted.current) { placeMounted.current = true; return; } docs.clearError(); }, [view, folderId]);
   const [kind, setKind] = useState<Kind | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"new" | "name" | "size" | "manual">("new");
@@ -445,6 +457,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
 
   // Move files to trash and offer a one-click undo in the toast.
   async function trashIds(ids: string[]) {
+    if (selectedId && ids.includes(selectedId)) setSelectedId(null);
     const moved: string[] = [];
     for (const id of ids) {
       try { await docs.moveToTrash(id); moved.push(id); } catch { /* count shows what failed */ }
