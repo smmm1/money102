@@ -4991,3 +4991,10 @@ a.v2-backoffice-link:hover { color: #16202c; }
   .ai2-wrap.ai2-intel section, .ai2-wrap.ai2-intel .ai2-card, .ai2-wrap.ai2-intel .ai2-trend, .ai2-wrap.ai2-intel .ai2-panel, .ai2-wrap.ai2-intel .ai2-stack > * { min-width: 0; max-width: 100%; }
   .ai2-wrap.ai2-intel .ai2-trend-scroll { max-width: 100%; overflow-x: auto; }
 }
+
+/* Share dialog: the checkbox style was applied to the wrapping label as well, which made the label text spill out of the form. Style the label as a flex row and keep the box on the input itself. */
+.v2 label.ai2-check { width: auto; height: auto; border: 0; border-radius: 0; background: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.v2 label.ai2-check > input { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1.4px solid #c4cbd4; border-radius: 6px; background: #fff; display: inline-grid; place-content: center; cursor: pointer; }
+.v2 label.ai2-check > input:checked { background: #16202c; border-color: #16202c; }
+.v2 label.ai2-check > input::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); clip-path: inset(0 100% 0 0); }
+.v2 label.ai2-check > input:checked::after { clip-path: inset(0 0 0 0); }
