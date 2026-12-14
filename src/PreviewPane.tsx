@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import ImagePreview from "./ImagePreview";
-import { displayableImage } from "./lib/heic";
+import { displayableImage, isHeicDoc } from "./lib/heic";
 import MediaPreview from "./MediaPreview";
 import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
 import type { DocumentRecord } from "./lib/document-api";
@@ -123,7 +123,9 @@ function PreviewBody({ doc, api, pdfZoom = 1 }: { doc: DocumentRecord; api: Api;
     return <Suspense fallback={<div className="pv-message">กำลังโหลด PDF…</div>}><PdfPreview src={url} headers={pdfHeaders} zoom={pdfZoom} /></Suspense>;
   }
   if (IMAGE.includes(ext) && blob && url) {
-    return <ImagePreview src={url} blob={blob} name={doc.name} cacheKey={`${doc.id}:${doc.updatedAt}:${doc.sha256}`} />;
+    // HEIC is already converted to PNG above (for display only); the original file stays untouched for download.
+    const displayName = isHeicDoc(doc.name, doc.mimeType) ? doc.name.replace(/\.(heic|heif)$/i, ".png") : doc.name;
+    return <ImagePreview src={url} blob={blob} name={displayName} cacheKey={`${doc.id}:${doc.updatedAt}:${doc.sha256}`} />;
   }
   if (SHEET.includes(ext) && blob && url) {
     return <Suspense fallback={<div className="pv-message">กำลังโหลดตาราง…</div>}><ExcelPreview src={url} file={blob} /></Suspense>;
