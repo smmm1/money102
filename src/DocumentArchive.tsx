@@ -1,13 +1,9 @@
-import { Icon } from "./icons";
 import ArchiveV2 from "./ArchiveV2";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import BrandedLoading from "./BrandedLoading";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { toast, Toaster } from "sonner";
 import { useDocuments } from "./hooks/useDocuments";
 import {
   getApiBaseUrl,
-  getAuthApiBaseUrl,
   SESSION_STORAGE_KEY,
   isExpiredSessionError,
   signIn,
@@ -15,79 +11,17 @@ import {
   validateSession,
   type SessionUser,
 } from "./lib/auth-api";
-import { formatDocumentSize, type DocumentRecord, type FolderRecord } from "./lib/document-api";
+import { type DocumentRecord, type FolderRecord } from "./lib/document-api";
 import { Icon as ArchiveIcon, type IconName as ArchiveIconName } from "./icons";
-import ArchiveAssistantPopup from "./ArchiveAssistantPopup";
-const PdfPreview = lazy(() => import("./PdfPreview"));
-const ExcelPreview = lazy(() => import("./ExcelPreview"));
-import AccountPanel from "./AccountPanel";
-import UploadDashboard from "./UploadDashboard";
-import ImagePreview from "./ImagePreview";
-import MediaPreview from "./MediaPreview";
 import DOMPurify from "dompurify";
-import { fileExtension, parseCsvRows, readTextBlob, TextPreview } from "./TextPreview";
-import { convertDocument, getExportOptions, printDocumentAsPdf } from "./lib/file-converter";
+import { fileExtension, parseCsvRows, readTextBlob } from "./TextPreview";
+import { toast } from "sonner";
+import { convertDocument, printDocumentAsPdf } from "./lib/file-converter";
 import BrandMark from "./BrandMark";
 
 const filters = ["ทั้งหมด", "PDF", "Excel", "Word", "รูปภาพ", "อื่นๆ"] as const;
-const folderIconOptions = [
-  { value: "folder", label: "โฟลเดอร์" },
-  { value: "briefcase", label: "งาน" },
-  { value: "image", label: "รูปภาพ" },
-  { value: "file-text", label: "เอกสาร" },
-  { value: "star", label: "รายการโปรด" },
-] as const;
-
-const folderGlyphNames: readonly string[] = ["folder", "briefcase", "image", "file-text", "star"];
-
-function FolderGlyph({ name = "folder", className = "", size = 22 }: { name?: string; className?: string; size?: number }) {
-  const safeName: ArchiveIconName = folderGlyphNames.includes(name) ? name as ArchiveIconName : "folder";
-  return <ArchiveIcon name={safeName} className={className} size={size} />;
-}
 type Section = "ภาพรวม" | "ทั้งหมด" | "เอกสาร" | "ปักหมุด" | "ล่าสุด" | "ถังขยะ" | "โฟลเดอร์";
 type Kind = (typeof filters)[number];
-
-function dateLabel(value: string): string {
-  return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(new Date(value));
-}
-
-function kindColor(kind: DocumentRecord["kind"]): string {
-  return ({ PDF: "red", Excel: "green", Word: "blue", รูปภาพ: "amber", อื่นๆ: "gray" })[kind];
-}
-
-function isXlsxFile(name: string): boolean {
-  return /\.xlsx$/i.test(name);
-}
-
-function GalleryThumbnail({ doc, active, enabled, load, onClick }: { doc: DocumentRecord; active: boolean; enabled: boolean; load: () => Promise<Blob>; onClick: () => void }) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const [src, setSrc] = useState("");
-  const [blob, setBlob] = useState<Blob | null>(null);
-  const [failed, setFailed] = useState(false);
-  const isImage = doc.kind === "รูปภาพ" || /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tif?f)$/i.test(doc.name);
-  useEffect(() => {
-    if (active) buttonRef.current?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [active]);
-  useEffect(() => {
-    let cancelled = false;
-    let objectUrl = "";
-    setSrc("");
-    setBlob(null);
-    setFailed(false);
-    if (!enabled || !isImage) return;
-    void load().then((nextBlob) => {
-      if (cancelled) return;
-      objectUrl = URL.createObjectURL(nextBlob);
-      setBlob(nextBlob);
-      setSrc(objectUrl);
-    }).catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [doc.id, enabled]);
-  return <button ref={buttonRef} type="button" className={"papra-gallery-thumb " + (active ? "is-active" : "")} onClick={onClick} aria-current={active ? "true" : undefined} title={doc.name}>
-    <span className="papra-gallery-thumb-preview">{src && isImage ? <ImagePreview src={src} blob={blob} name={doc.name} cacheKey={doc.id + ":" + doc.updatedAt} /> : <span className="papra-gallery-thumb-extension">{failed ? "!" : (fileExtension(doc.name).toUpperCase() || "FILE")}</span>}</span>
-    <span className="papra-gallery-thumb-name">{doc.name}</span>
-  </button>;
-}
 
 function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (email: string, password: string) => Promise<void>; sessionError?: string; onRetrySession?: () => void }) {
   const [email, setEmail] = useState("");
@@ -733,64 +667,5 @@ export default function DocumentArchive() {
 
   if (!user) return <LoginScreen onLogin={login} sessionError={sessionCheckError} onRetrySession={retrySessionValidation} />;
 
-  const navItems: { label: Section; title: string; icon: ArchiveIconName; count?: number }[] = [
-    { label: "ภาพรวม", title: "ภาพรวม", icon: "overview", count: libraryTotal },
-    { label: "ทั้งหมด", title: "ไฟล์", icon: "files", count: libraryTotal },
-    { label: "ปักหมุด", title: "ปักหมุด", icon: "star", count: documents.stats.pinned },
-    { label: "ล่าสุด", title: "ล่าสุด", icon: "clock", count: recentTotal },
-    { label: "ถังขยะ", title: "ถังขยะ", icon: "trash", count: documents.stats.trash },
-  ];
-  const typeCounts = Object.fromEntries(filters.map((item) => [item, item === "ทั้งหมด" ? libraryItems.length : libraryItems.filter((file) => file.kind === item).length])) as Record<Kind, number>;
-  const folderCount = (folderId: string) => documents.folders.find((folder) => folder.id === folderId)?.fileCount || 0;
-
-  // Breadcrumb actions deliberately update the existing workspace state; no URL
-  // changes or full-page reloads are needed for these in-app destinations.
-  const goToArchiveOverview = () => {
-    setSection("ภาพรวม");
-    setActiveFolderId(null);
-    setKind("ทั้งหมด");
-    setQuery("");
-    setFolderFilter("");
-    setMobileMenu(false);
-  };
-  const goToFolderManagement = () => {
-    setSection("เอกสาร");
-    setActiveFolderId(null);
-    setKind("ทั้งหมด");
-    setFolderFilter("");
-    setMobileMenu(false);
-  };
-  const breadcrumbItems: { label: string; onClick?: () => void }[] =
-    section === "ภาพรวม"
-      ? [{ label: "คลังเอกสาร" }]
-      : section === "โฟลเดอร์" && activeFolder
-        ? [
-            { label: "คลังเอกสาร", onClick: goToArchiveOverview },
-            { label: "โฟลเดอร์", onClick: goToFolderManagement },
-            { label: activeFolder.name },
-          ]
-        : section === "เอกสาร"
-          ? [
-              { label: "คลังเอกสาร", onClick: goToArchiveOverview },
-              { label: "โฟลเดอร์" },
-            ]
-          : section === "ทั้งหมด" && kind !== "ทั้งหมด"
-            ? [
-                { label: "คลังเอกสาร", onClick: goToArchiveOverview },
-                { label: "ทั้งหมด", onClick: () => setKind("ทั้งหมด") },
-                { label: kind },
-              ]
-            : [
-                { label: "คลังเอกสาร", onClick: goToArchiveOverview },
-                { label: section },
-              ];
-
-  const dashboardRecentFiles = [...libraryItems]
-    .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || "") - Date.parse(a.updatedAt || a.createdAt || ""))
-    .slice(0, 5);
-  const dashboardKindCounts = filters.filter((item) => item !== "ทั้งหมด").map((item) => ({
-    kind: item,
-    count: libraryItems.filter((file) => file.kind === item).length,
-  }));
   return <ArchiveV2 apiBase={apiBase} token={token} email={user.email} onLogout={() => void logout()} />;
 }
