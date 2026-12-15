@@ -439,11 +439,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     void docs.saveOrder(manualOrder).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
   }
   // Keyboard: hold Alt and press an arrow key to move the focused file one place.
-  function moveKey(e: React.KeyboardEvent, id: string) {
-    if (!e.altKey || view === "trash") return;
-    const delta = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
-    if (!delta) return;
-    e.preventDefault();
+  function moveBy(id: string, delta: number) {
+    if (view === "trash") return;
     const visible = list.map((d) => d.id);
     const from = visible.indexOf(id);
     const to = from + delta;
@@ -455,6 +452,14 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     try { localStorage.setItem("backupmilky.order", JSON.stringify(next)); } catch { /* storage blocked */ }
     void docs.saveOrder(next).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-doc-id="${id}"]`)?.focus());
+  }
+  // Keyboard: hold Alt and press an arrow key to move the focused file one place.
+  function moveKey(e: React.KeyboardEvent, id: string) {
+    if (!e.altKey) return;
+    const delta = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    moveBy(id, delta);
   }
   function enterPreview(id: string) {
     return () => { if (dragId && id !== dragId) setPreviewOver(id); };
@@ -542,6 +547,8 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); rename(d); }}>เปลี่ยนชื่อ</button>
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); void act(d.pinned ? "นำหมุดออกแล้ว" : "ปักหมุดแล้ว", () => docs.setPinned(d.id, !d.pinned)); }}>{ctxMenu.doc.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>
           <button type="button" role="menuitem" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); setShareDlg({ doc: d, hours: 24, allowDownload: true, password: "", busy: false, error: null, url: null, copied: false, existing: null }); void loadExistingShares(d.id); }}>แชร์ไฟล์</button>
+          {!ctxMenu.doc.deletedAt && <button type="button" role="menuitem" onClick={() => { const id = ctxMenu.doc.id; setCtxMenu(null); moveBy(id, -1); }}>เลื่อนขึ้น</button>}
+          {!ctxMenu.doc.deletedAt && <button type="button" role="menuitem" onClick={() => { const id = ctxMenu.doc.id; setCtxMenu(null); moveBy(id, 1); }}>เลื่อนลง</button>}
           <button type="button" role="menuitem" aria-expanded={ctxMenu.moving} onClick={() => setCtxMenu({ ...ctxMenu, moving: !ctxMenu.moving })}>ย้ายไปโฟลเดอร์</button>
           {ctxMenu.moving && (
             <div className="v2-ctx-sub" role="group" aria-label="เลือกโฟลเดอร์">
