@@ -772,6 +772,106 @@ async function purgeExpiredDocuments(env, batchSize = 100) {
   return { skipped: false, purged };
 }
 
+const LARGE_UPLOAD_MAX_BYTES = 500 * 1024 * 1024;
+const PRESIGN_EXPIRES_SECONDS = 900;
+
+// Signs a PUT URL that the browser can use to send the file straight to B2 (no bytes pass through the Worker).
+async function presignB2Put(env, key, expiresSeconds) {
+  if (!b2Ready(env)) throw new Error("Backblaze B2 storage is not configured");
+  const endpoint = new URL(env.B2_ENDPOINT.startsWith("http") ? env.B2_ENDPOINT : "https://" + env.B2_ENDPOINT);
+  const encodedKey = String(key).split("/").map(awsEncode).join("/");
+  const canonicalUri = "/" + awsEncode(env.B2_BUCKET_NAME) + "/" + encodedKey;
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = dateStamp + "/" + env.B2_REGION + "/s3/aws4_request";
+  const params = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", env.B2_KEY_ID + "/" + scope],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresSeconds)],
+    ["X-Amz-SignedHeaders", "host"],
+  ].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const query = params.map(([k, v]) => awsEncode(k) + "=" + awsEncode(v)).join("&");
+  const canonicalRequest = ["PUT", canonicalUri, query, "host:" + endpoint.host + "\n", "host", "UNSIGNED-PAYLOAD"].join("\n");
+  const stringToSign = "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" +
+    hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalRequest))));
+  const dateKey = await hmacSha256(new TextEncoder().encode("AWS4" + env.B2_APPLICATION_KEY), dateStamp);
+  const regionKey = await hmacSha256(dateKey, env.B2_REGION);
+  const serviceKey = await hmacSha256(regionKey, "s3");
+  const signingKey = await hmacSha256(serviceKey, "aws4_request");
+  const signature = hex(await hmacSha256(signingKey, stringToSign));
+  return endpoint.origin + canonicalUri + "?" + query + "&X-Amz-Signature=" + signature;
+}
+
+async function handleLargeUpload(request, env, db, user, path) {
+  if (request.method !== "POST") return null;
+  if (path !== "/api/documents/large/init" && path !== "/api/documents/large/complete") return null;
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 16_384) return responseJson(request, env, { error: "ข้อมูลมีขนาดใหญ่เกินไป" }, 413);
+  let body;
+  try { body = await request.json(); } catch { return responseJson(request, env, { error: "รูปแบบข้อมูลไม่ถูกต้อง" }, 400); }
+
+  if (path === "/api/documents/large/init") {
+    const size = Number(body?.size);
+    if (!Number.isSafeInteger(size) || size < 1) return responseJson(request, env, { error: "ขนาดไฟล์ไม่ถูกต้อง" }, 400);
+    if (size > LARGE_UPLOAD_MAX_BYTES) return responseJson(request, env, { error: "ไฟล์มีขนาดเกิน 500 MB" }, 413);
+    const name = safeName(typeof body?.name === "string" ? body.name : "");
+    if (!name) return responseJson(request, env, { error: "ชื่อไฟล์ไม่ถูกต้อง" }, 400);
+    const id = uuid();
+    const key = `private/${user.id}/${id}`;
+    const uploadUrl = await presignB2Put(env, key, PRESIGN_EXPIRES_SECONDS);
+    return responseJson(request, env, { id, uploadUrl, expiresIn: PRESIGN_EXPIRES_SECONDS }, 201);
+  }
+
+  // complete: the file is already in B2; check it, then record it.
+  const id = typeof body?.id === "string" ? body.id : "";
+  const digest = typeof body?.sha256 === "string" ? body.sha256.toLowerCase() : "";
+  const size = Number(body?.size);
+  const name = safeName(typeof body?.name === "string" ? body.name : "");
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[0-9a-f]{64}$/.test(digest) || !Number.isSafeInteger(size) || size < 1 || !name) {
+    return responseJson(request, env, { error: "ข้อมูลการอัปโหลดไม่ครบถ้วน" }, 400);
+  }
+  const key = `private/${user.id}/${id}`;
+  await verifyB2Credentials(env);
+  const head = await b2Request(env, "HEAD", key, null, null);
+  if (!head.ok) return responseJson(request, env, { error: "ไม่พบไฟล์ที่อัปโหลดในพื้นที่จัดเก็บ", code: "B2_OBJECT_MISSING" }, 404);
+  if (Number(head.headers.get("Content-Length")) !== size) return responseJson(request, env, { error: "ขนาดไฟล์ที่อัปโหลดไม่ตรงกับที่แจ้งไว้" }, 409);
+  const sample = await b2Request(env, "GET", key, null, null, "bytes=0-15");
+  if (!sample.ok) throw await b2ResponseError(sample, "read");
+  const bytes = new Uint8Array(await sample.arrayBuffer());
+  // Office files are zip archives whose contents must be inspected in full; keep those under the 25 MB path.
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    await deleteStoredObject(env, key).catch(() => {});
+    return responseJson(request, env, { error: "ไฟล์ Office ขนาดใหญ่กว่า 25 MB ยังไม่รองรับ" }, 415);
+  }
+  let detected;
+  try { detected = await classifyFile({ name, size, type: "" }, bytes); } catch (error) {
+    await deleteStoredObject(env, key).catch(() => {});
+    return responseJson(request, env, { error: error.message }, 415);
+  }
+  const duplicate = await db.prepare(
+    "SELECT id FROM documents WHERE owner_id = ? AND sha256 = ? AND deleted_at IS NULL LIMIT 1",
+  ).bind(user.id, digest).first();
+  if (duplicate) {
+    await deleteStoredObject(env, key).catch(() => {});
+    return responseJson(request, env, { error: "มีไฟล์เนื้อหาเดียวกันอยู่ในคลังแล้ว", duplicateId: duplicate.id }, 409);
+  }
+  const now = new Date().toISOString();
+  try {
+    await db.prepare(
+      `INSERT INTO documents
+       (id, owner_id, name, original_name, kind, mime_type, size_bytes, sha256, storage_key, pinned, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    ).bind(id, user.id, name, name, detected.kind, detected.mime, size, digest, key, now, now).run();
+  } catch (error) {
+    await deleteStoredObject(env, key).catch(() => {});
+    if (String(error).includes("UNIQUE")) return responseJson(request, env, { error: "มีไฟล์เนื้อหาเดียวกันอยู่ในคลังแล้ว" }, 409);
+    return responseJson(request, env, { error: "อัปโหลดไฟล์แล้ว แต่บันทึกข้อมูลเอกสารไม่สำเร็จ", code: "DOCUMENT_METADATA_FAILED" }, 503);
+  }
+  const row = await db.prepare("SELECT documents.*,NULL AS folder_id FROM documents WHERE id=? AND owner_id=?").bind(id, user.id).first();
+  return responseJson(request, env, { document: documentDto(row) }, 201);
+}
+
 async function readBoundedRequestBody(request, maxBytes) {
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array();
@@ -1124,6 +1224,9 @@ async function handleDocumentRequest(request, env, user) {
     console.log("document_upload_completed", { requestId, size: file.size, kind: detected.kind });
     return responseJson(request, env, { document: documentDto(row), requestId }, 201);
   }
+
+  const largeResponse = await handleLargeUpload(request, env, db, user, path);
+  if (largeResponse) return largeResponse;
 
   const match = path.match(/^\/api\/documents\/([0-9a-f-]{36})(?:\/(restore|permanent|content))?$/i);
   if (!match) return responseJson(request, env, { error: "ไม่พบเส้นทางนี้" }, 404);
