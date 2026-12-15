@@ -86,7 +86,7 @@ export function useDocuments(baseUrl: string, token: string): DocumentState {
     setLoading(true);
     setError(null);
     try {
-      const [nextActive, nextTrash, nextFolders, nextStats] = await Promise.all([api.list({ limit: 500 }), api.list({ trash: true, limit: 500 }), api.listFolders(), api.getStats()]);
+      const [nextActive, nextTrash, nextFolders, nextStats] = await Promise.all([api.listAll(), api.listAll({ trash: true }), api.listFolders(), api.getStats()]);
       setActive(nextActive);
       setTrash(nextTrash);
       setFolders(nextFolders);

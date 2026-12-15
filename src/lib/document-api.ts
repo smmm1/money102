@@ -112,6 +112,24 @@ export class DocumentApi {
   }
 
 
+  // Reads every page (newest first) instead of stopping at the first 500 files.
+  async listAll(options: { trash?: boolean } = {}): Promise<DocumentRecord[]> {
+    const pageSize = 500;
+    const maxFiles = 20000;
+    const all: DocumentRecord[] = [];
+    let cursor: string | null = null;
+    while (all.length < maxFiles) {
+      const params = new URLSearchParams({ limit: String(pageSize) });
+      if (options.trash) params.set("trash", "1");
+      if (cursor) params.set("before", cursor);
+      const result = await this.request<DocumentListResponse>(`/api/documents?${params.toString()}`);
+      all.push(...result.documents);
+      if (result.documents.length < pageSize) break;
+      cursor = result.documents[result.documents.length - 1].createdAt;
+    }
+    return all;
+  }
+
   async getOrder(): Promise<string[]> {
     const result = await this.request<{ order: string[] }>("/api/documents/order");
     return result.order;
