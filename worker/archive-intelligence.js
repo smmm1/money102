@@ -573,9 +573,10 @@ export async function handlePublicUploadRequest(request, env) {
     try{detected=await classifyFile(file,bytes);}catch(e){return json(request,env,{error:e instanceof Error?e.message:"ไม่อนุญาตไฟล์ชนิดนี้"},415);}
     const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(v=>v.toString(16).padStart(2,"0")).join("");
     const duplicate=await env.DB.prepare("SELECT id FROM documents WHERE owner_id=? AND sha256=? AND deleted_at IS NULL LIMIT 1").bind(row.owner_id,sha256).first();
-    if(duplicate) return json(request,env,{error:"ไฟล์นี้มีอยู่ในคลังแล้ว"},409);
+    // Same bytes already received: accept quietly so the uploader cannot learn what is already in the archive.
+    if(duplicate) return json(request,env,{ok:true,name,size:file.size,duplicate:true},200);
     const documentId=uuid(), storageKey="private/"+row.owner_id+"/"+documentId, createdAt=new Date().toISOString();
-    let stored=false;
+    let stored=false, inserted=false;
     try{
       await putStoredObject(env,storageKey,bytes,{contentType:detected.mime}); stored=true;
       const documentInsert=env.DB.prepare("INSERT INTO documents(id,owner_id,name,original_name,kind,mime_type,size_bytes,sha256,storage_key,pinned,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,0,?,?)").bind(documentId,row.owner_id,name,name,detected.kind,detected.mime,file.size,sha256,storageKey,createdAt,createdAt);
@@ -585,10 +586,13 @@ export async function handlePublicUploadRequest(request, env) {
       } else {
         await documentInsert.run();
       }
+      inserted=true;
       await env.DB.prepare("UPDATE archive_upload_requests SET upload_count=upload_count+1,last_uploaded_at=? WHERE id=? AND closed_at IS NULL AND expires_at>?").bind(createdAt,row.id,createdAt).run();
       await addActivity(env.DB,row.owner_id,documentId,name,"uploaded_via_request",{requestId:row.id,requestTitle:row.title,sizeBytes:file.size});
       return json(request,env,{ok:true,name,size:file.size},201);
     }catch(e){
+      // Undo both halves so no half-saved row is left behind: the database row first, then the stored file.
+      if(inserted) await env.DB.batch([env.DB.prepare("DELETE FROM document_folder_items WHERE document_id=?").bind(documentId),env.DB.prepare("DELETE FROM documents WHERE id=? AND owner_id=?").bind(documentId,row.owner_id)]).catch(()=>{});
       if(stored) await deleteStoredObject(env,storageKey).catch(()=>{});
       console.error("public_upload_request_failed",e instanceof Error?e.message:String(e));
       return json(request,env,{error:"รับไฟล์ไม่สำเร็จ กรุณาลองใหม่"},502);
