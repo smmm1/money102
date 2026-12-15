@@ -146,6 +146,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [mode, setMode] = useState<"list" | "grid">("grid");
   const [dragId, setDragId] = useState<string | null>(null);
   const [previewOver, setPreviewOver] = useState<string | null>(null);
+  const [fileDragging, setFileDragging] = useState(false);
   const rectsRef = useRef<Map<string, DOMRect>>(new Map());
   const [dropKey, setDropKey] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
@@ -799,6 +800,10 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const previewDoc = previewId ? docs.active.find((d) => d.id === previewId) ?? null : null;
 
   // Picking files opens a review dialog with previews; nothing uploads until the user confirms.
+  // True when the drag carries files from the computer (not an internal file move).
+  function isFileDrag(e: React.DragEvent) {
+    return !dragId && Array.from(e.dataTransfer?.types || []).includes("Files");
+  }
   function onPick(files: FileList | null) {
     if (!files || files.length === 0) return;
     setUploadReview({ files: Array.from(files), target: view === "folder" ? folderId : null });
@@ -995,7 +1000,19 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     );
   }
   return (
-    <div className={"v2" + (view === "storage" ? " is-storage" : "")}>
+    <div
+      className={"v2" + (view === "storage" ? " is-storage" : "") + (fileDragging ? " is-file-drop" : "")}
+      onDragEnter={(e) => { if (isFileDrag(e)) { e.preventDefault(); setFileDragging(true); } }}
+      onDragOver={(e) => { if (isFileDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
+      onDragLeave={(e) => { if (isFileDrag(e) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setFileDragging(false); }}
+      onDrop={(e) => { if (!isFileDrag(e)) return; e.preventDefault(); setFileDragging(false); if (view !== "storage") void onPick(e.dataTransfer.files); }}
+    >
+      {fileDragging && (
+        <div className="v2-file-drop-overlay" aria-hidden="true">
+          <strong>วางไฟล์ที่นี่เพื่ออัปโหลด</strong>
+          <span>ปล่อยเมาส์เพื่อเริ่มอัปโหลด</span>
+        </div>
+      )}
       {sideEl}
 
       <main className="v2-main">
