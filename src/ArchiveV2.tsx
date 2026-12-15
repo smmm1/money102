@@ -1,4 +1,5 @@
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { askConfirm } from "./ConfirmDialog";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 const ArchiveAI = lazy(() => import("./ArchiveAI"));
@@ -28,7 +29,6 @@ function guessKind(name: string): string {
 }
 const GESTURE_HINT ="คลิกขวาหรือแตะค้างเพื่อดูเมนู · กด Ctrl ค้างแล้วคลิกเพื่อเลือกหลายไฟล์";
 const BackofficeStorage = lazy(() => import("./BackofficeStorage"));
-const RouteInventory = lazy(() => import("./RouteInventory"));
 
 type ToolId = "assistant" | "download" | "extract" | "compare" | "map" | "activity" | "inbound" | "share";
 const TOOL_TABS: { id: ToolId; label: string; group: "assistant" | "intelligence" }[] = [
@@ -57,7 +57,7 @@ const INTEL_ID: Record<string, ToolId> = { "กิจกรรม": "activity", 
 
 const KindIcon = ({ kind }: { kind: string }) => <Icon name={kindIconName(kind)} size={14} />;
 
-type StorageTab = "overview" | "admin" | "routes";
+type StorageTab = "overview" | "admin";
 type View = "all" | "recent" | "starred" | "trash" | "folder" | "folders" | "storage" | "assistant" | "intelligence";
 const FOLDER_COLORS = ["#0f6b6b", "#2f6fb0", "#7a5bb5", "#c2662d", "#b5485b", "#5b6675"];
 type Kind = "PDF" | "Excel" | "Word" | "รูปภาพ" | "อื่นๆ";
@@ -465,7 +465,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       {view === "trash" ? (
         <>
           <button type="button" role="menuitem" onClick={() => { setCtxMenu(null); void act("กู้คืนแล้ว", () => docs.restore(ctxMenu.doc.id)); }}>กู้คืน</button>
-          <button type="button" role="menuitem" className="is-danger" onClick={() => { const d = ctxMenu.doc; setCtxMenu(null); if (window.confirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(d.id)); }}>ลบถาวร</button>
+          <button type="button" role="menuitem" className="is-danger" onClick={async () => { const d = ctxMenu.doc; setCtxMenu(null); if (await askConfirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(d.id)); }}>ลบถาวร</button>
         </>
       ) : (
         <>
@@ -600,7 +600,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   }
   async function manageShare(item: ShareItem, action: "toggle" | "delete") {
     if (!shareDlg) return;
-    if (action === "delete" && !window.confirm("ลบลิงก์นี้อย่างถาวร? ผู้ที่มีลิงก์เดิมจะเปิดไม่ได้อีก")) return;
+    if (action === "delete" && !await askConfirm("ลบลิงก์นี้อย่างถาวร? ผู้ที่มีลิงก์เดิมจะเปิดไม่ได้อีก")) return;
     setShareDlg({ ...shareDlg, busy: true, error: null });
     try {
       if (action === "toggle") await shareApi(`/api/archive/shares/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ active: Boolean(item.revoked_at) }) });
@@ -797,7 +797,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     else await act("สร้างโฟลเดอร์แล้ว", () => docs.createFolder({ name, color: dialog.color, icon: "folder" }));
   }
   async function removeFolder(f: { id: string; name: string }) {
-    if (!window.confirm(`ลบโฟลเดอร์ "${f.name}"? ไฟล์ข้างในจะไม่ถูกลบ แต่จะกลับไปอยู่ในไฟล์ทั้งหมด`)) return;
+    if (!await askConfirm(`ลบโฟลเดอร์ "${f.name}"? ไฟล์ข้างในจะไม่ถูกลบ แต่จะกลับไปอยู่ในไฟล์ทั้งหมด`)) return;
     await act("ลบโฟลเดอร์แล้ว", () => docs.deleteFolder(f.id));
   }
 
@@ -962,7 +962,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <button type="button" className="v2-btn" onClick={() => void bulkDownload(marked)}>ดาวน์โหลด</button>
             <button type="button" className="v2-btn" onClick={() => void bulkRun("ปักหมุดแล้ว", marked, (id) => docs.setPinned(id, true))}>ปักหมุด</button>
             <label className="v2-btn v2-select-wrap">ย้ายไปโฟลเดอร์
-              <select value="" onChange={(e) => { const v = e.target.value; const ids = marked; const label = v === "__root" ? "ไฟล์ทั้งหมด" : docs.folders.find((f) => f.id === v)?.name ?? "โฟลเดอร์"; if (v && window.confirm(`ย้าย ${ids.length} ไฟล์ไปที่ ${label}?`)) void bulkRun("ย้ายไฟล์แล้ว", ids, (id) => docs.moveToFolder(id, v === "__root" ? null : v)); }}>
+              <select value="" onChange={async (e) => { const v = e.target.value; const ids = marked; const label = v === "__root" ? "ไฟล์ทั้งหมด" : docs.folders.find((f) => f.id === v)?.name ?? "โฟลเดอร์"; if (v && await askConfirm(`ย้าย ${ids.length} ไฟล์ไปที่ ${label}?`)) void bulkRun("ย้ายไฟล์แล้ว", ids, (id) => docs.moveToFolder(id, v === "__root" ? null : v)); }}>
                 <option value="" disabled>เลือกโฟลเดอร์</option>
                 <option value="__root">ไฟล์ทั้งหมด</option>
                 {docs.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -1027,7 +1027,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             )}
             <h1>{heading}</h1>
             <p>{view === "storage" ? "สรุปการใช้พื้นที่ของคุณ" : docs.loading ? "กำลังโหลด…" : view === "folders" ? `${docs.folders.length} โฟลเดอร์` : (query || kind) ? `พบ ${list.length.toLocaleString("th-TH")} จาก ${base.length.toLocaleString("th-TH")} รายการ` : view === "all" && !kind ? "" : `${list.length} รายการ`}</p>
-            {view === "trash" && docs.trash.length > 0 && <button type="button" className="v2-btn v2-danger v2-empty-trash" onClick={() => { if (window.confirm(`ลบถาวร ${docs.trash.length} ไฟล์ในถังขยะ? ไม่สามารถกู้คืนได้`)) void emptyTrash(); }}>ล้างถังขยะ</button>}
+            {view === "trash" && docs.trash.length > 0 && <button type="button" className="v2-btn v2-danger v2-empty-trash" onClick={async () => { if (await askConfirm(`ลบถาวร ${docs.trash.length} ไฟล์ในถังขยะ? ไม่สามารถกู้คืนได้`)) void emptyTrash(); }}>ล้างถังขยะ</button>}
           </div>
         </div>
 
@@ -1048,11 +1048,9 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
             <nav className="v2-toolrow v2-slide" role="tablist" aria-label="เลือกมุมมองพื้นที่" ref={storageSlide.navRef}>
               <button type="button" role="tab" aria-selected={storageTab === "overview"} className={storageTab === "overview" ? "is-active" : ""} onClick={() => setStorageTab("overview")}>ภาพรวม</button>
               <button type="button" role="tab" aria-selected={storageTab === "admin"} className={storageTab === "admin" ? "is-active" : ""} onClick={() => setStorageTab("admin")}>ระบบหลังบ้าน</button>
-              <button type="button" role="tab" aria-selected={storageTab === "routes"} className={storageTab === "routes" ? "is-active" : ""} onClick={() => setStorageTab("routes")}>ทะเบียนลิงก์</button>
               {storageSlide.box && <span className="v2-slide-ind" aria-hidden="true" style={{ transform: `translateX(${storageSlide.box.left}px)`, width: storageSlide.box.width }} />}
             </nav>
             {storageTab === "admin" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><BackofficeStorage /></Suspense>
-            : storageTab === "routes" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><RouteInventory /></Suspense>
             : docs.storageUsage ? (() => {
               const u = docs.storageUsage;
               const sum = (xs: DocumentRecord[]) => xs.reduce((n, d) => n + d.size, 0);
@@ -1186,7 +1184,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
               {selected.purgeAt && <p className="v2-purge-note">จะถูกลบถาวรภายใน {dateLabel(selected.purgeAt)}</p>}
               <div className="v2-actions">
                 <button className="v2-btn v2-primary" onClick={() => void act("กู้คืนแล้ว", () => docs.restore(selected.id))}>กู้คืน</button>
-                <button className="v2-btn v2-danger" onClick={() => { if (window.confirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(selected.id)); }}>ลบถาวร</button>
+                <button className="v2-btn v2-danger" onClick={async () => { if (await askConfirm("ลบถาวร? ไม่สามารถกู้คืนได้")) void act("ลบถาวรแล้ว", () => docs.deletePermanently(selected.id)); }}>ลบถาวร</button>
               </div>
               </>
             ) : (

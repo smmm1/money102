@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { askConfirm } from "./ConfirmDialog";
 import { Icon as ArchiveIcon, type IconName as ArchiveIconName } from "./icons";
 
 function AnimatedCount({ value }: { value: number }) {
@@ -349,7 +350,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
   };
 
   const deleteUploadRequest = async (item: UploadRequest) => {
-    if (!window.confirm(`ลบลิงก์รับไฟล์ “${item.title}” อย่างถาวรหรือไม่? URL เดิมจะใช้ไม่ได้ทันที แต่ไฟล์ที่ผู้ส่งอัปโหลดเข้าคลังแล้วจะไม่ถูกลบ`)) return;
+    if (!await askConfirm(`ลบลิงก์รับไฟล์ “${item.title}” อย่างถาวรหรือไม่? URL เดิมจะใช้ไม่ได้ทันที แต่ไฟล์ที่ผู้ส่งอัปโหลดเข้าคลังแล้วจะไม่ถูกลบ`)) return;
     setBusy(true); setError("");
     try {
       await request("/api/archive/upload-requests/" + encodeURIComponent(item.id), { method: "DELETE" });
@@ -362,7 +363,7 @@ export default function ArchiveIntelligence({ tab: controlledTab, onTab }: { tab
   };
 
   const deleteShare = async (item: SharedLink) => {
-    if (!window.confirm(`ลบลิงก์แชร์ “${item.document_name}” อย่างถาวรหรือไม่? ผู้ที่มี URL เดิมจะเปิดไม่ได้อีก และไม่สามารถกู้คืนลิงก์นี้ได้`)) return;
+    if (!await askConfirm(`ลบลิงก์แชร์ “${item.document_name}” อย่างถาวรหรือไม่? ผู้ที่มี URL เดิมจะเปิดไม่ได้อีก และไม่สามารถกู้คืนลิงก์นี้ได้`)) return;
     setBusy(true); setError("");
     try {
       await request("/api/archive/shares/" + encodeURIComponent(item.id), { method: "DELETE" });
