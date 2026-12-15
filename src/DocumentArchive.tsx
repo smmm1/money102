@@ -214,7 +214,8 @@ export default function DocumentArchive() {
 
   const apiBase = getApiBaseUrl();
   const token = typeof window === "undefined" ? "" : sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
-  const documents = useDocuments(apiBase, user ? token : "");
+  // The archive view loads its own data; this gate must not load the list a second time.
+  const documents = useDocuments(apiBase, "");
   const csvPreviewRows = useMemo(
     () => previewText !== null && ["csv", "tsv"].includes(fileExtension(selected?.name || "")) ? parseCsvRows(previewText) : [],
     [previewText, selected?.name],

@@ -4926,3 +4926,6 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .confirm-dialog { max-width: 440px; }
 .confirm-message { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ui-muted); }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+/* ---- Touch drag: stop the page from scrolling while a file is held ---- */
+.v2 .v2-card.is-dragging, .v2 .v2-row.is-dragging { touch-action: none; }
