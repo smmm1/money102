@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { askConfirm } from "./ConfirmDialog";
 import { getApiBaseUrl, SESSION_STORAGE_KEY, validateSession } from "./lib/auth-api";
 import { Icon as ArchiveIcon } from "./icons";
 import * as pdfjs from "pdfjs-dist";
@@ -242,7 +243,7 @@ export default function ArchiveAI({ tab: controlledTab, onTab }: { tab?: AiToolT
   };
 
   const removeRelationship = async (id:string) => {
-    if (!window.confirm("ลบเส้นความสัมพันธ์นี้หรือไม่?")) return;
+    if (!await askConfirm("ลบเส้นความสัมพันธ์นี้หรือไม่?")) return;
     setBusy(true);
     try { await request("/api/archive/ai/relationships/" + encodeURIComponent(id), {method:"DELETE"}); await refresh(); }
     catch(e) { setError(e instanceof Error ? e.message : "ลบความสัมพันธ์ไม่สำเร็จ"); }

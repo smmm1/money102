@@ -1,4 +1,5 @@
 import ArchiveV2 from "./ArchiveV2";
+import { askConfirm } from "./ConfirmDialog";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import BrandedLoading from "./BrandedLoading";
 import { useDocuments } from "./hooks/useDocuments";
@@ -457,7 +458,7 @@ export default function DocumentArchive() {
       return;
     }
     if (action === "trash") {
-      if (!window.confirm(`ย้าย "${doc.name}" ไปถังขยะหรือไม่?`)) return;
+      if (!await askConfirm(`ย้าย "${doc.name}" ไปถังขยะหรือไม่?`)) return;
       await doAction(() => documents.moveToTrash(doc.id), "ย้ายไปถังขยะแล้ว");
       return;
     }
@@ -466,7 +467,7 @@ export default function DocumentArchive() {
       return;
     }
     if (action === "permanent") {
-      if (!window.confirm(`ลบ "${doc.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
+      if (!await askConfirm(`ลบ "${doc.name}" ออกจาก Backblaze B2 อย่างถาวรหรือไม่? การลบนี้กู้คืนไม่ได้`)) return;
       await doAction(() => documents.deletePermanently(doc.id), "ลบไฟล์ออกจาก B2 ถาวรแล้ว");
     }
   };
@@ -500,8 +501,8 @@ export default function DocumentArchive() {
   const runBulkAction = async (action: "pin" | "trash" | "restore" | "permanent") => {
     const targets = selectedVisible;
     if (!targets.length) return;
-    if (action === "trash" && !window.confirm(`ย้าย ${targets.length} ไฟล์ไปถังขยะใช่หรือไม่?`)) return;
-    if (action === "permanent" && !window.confirm(`ลบ ${targets.length} ไฟล์ออกจาก Backblaze B2 อย่างถาวร? การลบนี้กู้คืนไม่ได้`)) return;
+    if (action === "trash" && !await askConfirm(`ย้าย ${targets.length} ไฟล์ไปถังขยะใช่หรือไม่?`)) return;
+    if (action === "permanent" && !await askConfirm(`ลบ ${targets.length} ไฟล์ออกจาก Backblaze B2 อย่างถาวร? การลบนี้กู้คืนไม่ได้`)) return;
     const allPinned = targets.every((doc) => doc.pinned);
     try {
       for (const doc of targets) {
@@ -587,7 +588,7 @@ export default function DocumentArchive() {
 
   const deleteFolderFromDialog = async () => {
     if (!folderEditId || documents.busy) return;
-    if (!window.confirm("ลบโฟลเดอร์นี้? ไฟล์ภายในจะกลับไปอยู่ในเอกสารทั้งหมด")) return;
+    if (!await askConfirm("ลบโฟลเดอร์นี้? ไฟล์ภายในจะกลับไปอยู่ในเอกสารทั้งหมด")) return;
     const folderId = folderEditId;
     setFolderError("");
     try {

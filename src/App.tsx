@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import BrandedLoading from "./BrandedLoading";
+import { ConfirmHost } from "./ConfirmDialog";
 
 const DocumentArchive = lazy(() => import("./DocumentArchive"));
 const ArchiveIntelligence = lazy(() => import("./ArchiveIntelligence"));
@@ -17,6 +18,7 @@ export default function App() {
     <Suspense fallback={<BrandedLoading />}>
       {isAssistant ? <ArchiveAI /> : isIntelligence ? <ArchiveIntelligence /> : isShare ? <PublicShare /> : isUploadRequest ? <PublicUploadRequest /> : <DocumentArchive />}
 
+      <ConfirmHost />
     </Suspense>
   );
 }
