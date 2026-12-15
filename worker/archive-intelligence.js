@@ -88,6 +88,7 @@ async function ensureSchema(db) {
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_shares_expiry ON document_shares(expires_at) WHERE revoked_at IS NULL").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_access (token_hash TEXT PRIMARY KEY,share_id TEXT NOT NULL,expires_at TEXT NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_document_share_access_expiry ON document_share_access(expires_at)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS public_upload_limits (key_hash TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS document_share_unlock_limits (key_hash TEXT PRIMARY KEY,window_started_at INTEGER NOT NULL,attempts INTEGER NOT NULL)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS archive_upload_requests (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,folder_id TEXT,token_hash TEXT NOT NULL UNIQUE,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',expires_at TEXT NOT NULL,created_at TEXT NOT NULL,closed_at TEXT,upload_count INTEGER NOT NULL DEFAULT 0,last_uploaded_at TEXT)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_archive_upload_requests_owner ON archive_upload_requests(owner_id,created_at DESC)").run();
@@ -451,6 +452,7 @@ export async function cleanupExpiredArchiveShares(env) {
   await ensureSchema(env.DB);
   await env.DB.prepare("DELETE FROM document_share_access WHERE expires_at<=?").bind(now).run();
   await env.DB.prepare("DELETE FROM document_share_unlock_limits WHERE window_started_at<?").bind(Date.now()-86400000).run();
+  await env.DB.prepare("DELETE FROM public_upload_limits WHERE window_started_at<?").bind(Date.now()-86400000).run();
   await env.DB.prepare("DELETE FROM document_activity WHERE created_at<?").bind(new Date(Date.now()-365*86400000).toISOString()).run();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM document_tag_items WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=document_tag_items.document_id AND d.owner_id=document_tag_items.owner_id)"),
@@ -551,6 +553,14 @@ export async function handlePublicUploadRequest(request, env) {
   if(!row || row.closed_at || row.expires_at<=now) return json(request,env,{error:"ลิงก์รับไฟล์หมดอายุหรือปิดรับแล้ว"},404);
   if(!action && request.method==="GET") return json(request,env,{request:{title:row.title,description:row.description,folderName:row.folder_name,expiresAt:row.expires_at,maxFileBytes:20*1024*1024}});
   if(action==="upload" && request.method==="POST"){
+    const uploadWindow=Math.floor(Date.now()/900000)*900000;
+    const visitor=request.headers.get("CF-Connecting-IP")||"unknown";
+    const uploadKey=await digest("public-upload:"+row.id+":"+visitor);
+    const attempt=await env.DB.prepare("INSERT INTO public_upload_limits(key_hash,window_started_at,attempts) VALUES(?,?,1) ON CONFLICT(key_hash) DO UPDATE SET attempts=CASE WHEN window_started_at=? THEN attempts+1 ELSE 1 END, window_started_at=? RETURNING attempts").bind(uploadKey,uploadWindow,uploadWindow,uploadWindow).first();
+    if(Number(attempt?.attempts||0)>20){
+      const retryAfter=Math.max(1,Math.ceil((uploadWindow+900000-Date.now())/1000));
+      return new Response(JSON.stringify({error:"ส่งไฟล์ถี่เกินไป กรุณารอสักครู่แล้วลองใหม่"}),{status:429,headers:{"Content-Type":"application/json","Retry-After":String(retryAfter)}});
+    }
     const maxBytes=20*1024*1024, contentLength=Number(request.headers.get("Content-Length")||0);
     if(contentLength>maxBytes+128*1024) return json(request,env,{error:"ไฟล์มีขนาดเกิน 20 MB"},413);
     const ip=request.headers.get("CF-Connecting-IP")||"unknown";
