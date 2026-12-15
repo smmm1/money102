@@ -70,6 +70,15 @@ const dateLabel = (iso: string) =>
 
 export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase: string; token: string; email: string; onLogout: () => void }) {
   const docs = useDocuments(apiBase, token);
+  // Show the back-office tab only to accounts the server allows to use it.
+  const [canAdmin, setCanAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${apiBase}/api/admin/storage`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => { if (alive) setCanAdmin(res.ok); })
+      .catch(() => { if (alive) setCanAdmin(false); });
+    return () => { alive = false; };
+  }, [apiBase, token]);
   const openBackoffice = typeof window !== "undefined" && (window.location.pathname.replace(/\/+$/, "") === "/backoffice" || new URLSearchParams(window.location.search).get("view") === "backoffice");
   // Remember the last place the user was, so a refresh returns them to the same view (the back-office link still opens its page).
   const VIEWS: View[] = ["all", "recent", "starred", "trash", "folder", "folders", "storage", "assistant", "intelligence"];
@@ -387,6 +396,47 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
       try { localStorage.setItem("backupmilky.order", JSON.stringify(next)); } catch { /* storage full or blocked: order stays for this session */ }
       void docs.saveOrder(next).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
     };
+  }
+  // Touch: hold a file for a moment, then drag it over others to place it. Holding still longer opens its menu.
+  const touchDrag = useRef<{ id: string; timer: number | null; active: boolean; last: string | null } | null>(null);
+  function touchStart(e: ReactPointerEvent<HTMLElement>, id: string) {
+    if (e.pointerType !== "touch" || view === "trash") return;
+    const st = { id, timer: null as number | null, active: false, last: null as string | null };
+    st.timer = window.setTimeout(() => {
+      st.active = true;
+      pressEnd(); // the drag replaces the menu for this press
+      setDragId(id);
+      if (navigator.vibrate) navigator.vibrate(12);
+    }, 350);
+    touchDrag.current = st;
+  }
+  function touchMove(e: ReactPointerEvent<HTMLElement>) {
+    const st = touchDrag.current;
+    if (!st) return;
+    if (!st.active) return;
+    e.preventDefault();
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-doc-id]")?.dataset.docId;
+    if (!over || over === st.id || over === st.last) return;
+    st.last = over;
+    const visible = list.map((d) => d.id);
+    const from = visible.indexOf(st.id);
+    const to = visible.indexOf(over);
+    if (from < 0 || to < 0) return;
+    visible.splice(from, 1);
+    visible.splice(to, 0, st.id);
+    setManualOrder([...visible, ...manualOrder.filter((i) => !visible.includes(i))]);
+    setSort("manual");
+  }
+  function touchEnd() {
+    const st = touchDrag.current;
+    touchDrag.current = null;
+    if (!st) return;
+    if (st.timer) window.clearTimeout(st.timer);
+    if (!st.active) return;
+    setDragId(null);
+    setPreviewOver(null);
+    try { localStorage.setItem("backupmilky.order", JSON.stringify(manualOrder)); } catch { /* storage blocked */ }
+    void docs.saveOrder(manualOrder).catch(() => setNotice("บันทึกลำดับไปยังบัญชีไม่สำเร็จ ลำดับจะยังอยู่ในเครื่องนี้"));
   }
   // Keyboard: hold Alt and press an arrow key to move the focused file one place.
   function moveKey(e: React.KeyboardEvent, id: string) {
@@ -1065,7 +1115,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className="v2-storage-page">
             <nav className="v2-toolrow v2-slide" role="tablist" aria-label="เลือกมุมมองพื้นที่" ref={storageSlide.navRef}>
               <button type="button" role="tab" aria-selected={storageTab === "overview"} className={storageTab === "overview" ? "is-active" : ""} onClick={() => setStorageTab("overview")}>ภาพรวม</button>
-              <button type="button" role="tab" aria-selected={storageTab === "admin"} className={storageTab === "admin" ? "is-active" : ""} onClick={() => setStorageTab("admin")}>ระบบหลังบ้าน</button>
+{canAdmin &&               <button type="button" role="tab" aria-selected={storageTab === "admin"} className={storageTab === "admin" ? "is-active" : ""} onClick={() => setStorageTab("admin")}>ระบบหลังบ้าน</button>}
               {storageSlide.box && <span className="v2-slide-ind" aria-hidden="true" style={{ transform: `translateX(${storageSlide.box.left}px)`, width: storageSlide.box.width }} />}
             </nav>
             {storageTab === "admin" ? <Suspense fallback={<div className="v2-empty"><strong>กำลังเปิดหน้า…</strong></div>}><BackofficeStorage /></Suspense>
@@ -1152,7 +1202,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
             {shown.map((d) => (
-              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} onPointerDown={(e) => touchStart(e, d.id)} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={touchEnd} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -1165,7 +1215,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : (
           <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {shown.map((d) => (
-              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} onPointerDown={(e) => touchStart(e, d.id)} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={touchEnd} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} />{d.pinned && <span className="v2-pin-ribbon" aria-label="ปักหมุดไว้"><Icon name="pin" size={11} />ปักหมุด</span>}</span>
                 <span className="v2-name" title={d.name}>{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>
