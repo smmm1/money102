@@ -152,6 +152,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
   const [folderDialog, setFolderDialog] = useState<null | { id?: string; name: string; color: string }>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [uploadReview, setUploadReview] = useState<{ files: File[]; target: string | null } | null>(null);
+  const [arrivedIds, setArrivedIds] = useState<string[]>([]);
   const [notices, setNotices] = useState<{ id: number; text: string; undo?: () => void }[]>([]);
   const notifyId = useRef(0);
   const setNotice = (text: string | null, undo?: () => void) => setNotices((cur) => text ? [...cur.slice(-2), { id: ++notifyId.current, text, undo }] : []);
@@ -816,17 +817,36 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     setUploadReview(null);
     let ok = 0;
     const failed: string[] = [];
+    const arrived: string[] = [];
     for (const file of files) {
       try {
-        await docs.upload(file, undefined, undefined, target);
+        const created = await docs.upload(file, undefined, undefined, target);
+        arrived.push(created.id);
         ok++;
       } catch (cause) {
         failed.push(`${file.name}: ${cause instanceof Error ? cause.message : "ไม่สำเร็จ"}`);
       }
     }
-    if (failed.length === 0) setNotice(`อัปโหลดแล้ว ${ok} ไฟล์`);
+    if (arrived.length > 0) {
+      // Take the user to where the new files landed and highlight them.
+      if (!target) {
+        setView("all");
+        setFolderId(null);
+      }
+      setArrivedIds(arrived);
+    }
+    if (failed.length === 0) setNotice(`อัปโหลดแล้ว ${ok} ไฟล์ · ไปที่ไฟล์ใหม่แล้ว`);
     else setNotice(`สำเร็จ ${ok} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์ (${failed[0]}${failed.length > 1 ? ` และอีก ${failed.length - 1} ไฟล์` : ""})`);
   }
+
+  // After an upload, scroll the first new file into view; every new file glows for about 15 seconds.
+  useEffect(() => {
+    if (arrivedIds.length === 0) return;
+    const first = document.querySelector<HTMLElement>(`[data-doc-id="${CSS.escape(arrivedIds[0])}"]`);
+    first?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = window.setTimeout(() => setArrivedIds([]), 15000);
+    return () => window.clearTimeout(timer);
+  }, [arrivedIds]);
 
   // Drag and drop: any file row or card can be dropped on a folder (or on "ไฟล์ทั้งหมด" to unfile it).
   function dragStartDoc(id: string) {
@@ -1226,7 +1246,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
           <div className={"v2-list" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             <div className="v2-list-head" aria-hidden="true"><span>ชื่อไฟล์</span><span>ประเภท</span><span>ขนาด</span><span>แก้ไขล่าสุด</span></div>
             {shown.map((d) => (
-              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} onPointerDown={(e) => touchStart(e, d.id)} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={touchEnd} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} onPointerDown={(e) => touchStart(e, d.id)} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={touchEnd} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-row is-selected" : "v2-row") + (dragId === d.id ? " is-dragging" : "") + (arrivedIds.includes(d.id) ? " is-arrived" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className="v2-name" title={d.name}>{d.pinned && <span className="v2-pin-mark" title="ปักหมุดไว้" aria-label="ปักหมุดไว้"><Icon name="pin" size={12} /><em>ปักหมุด</em></span>}{d.name}</span>
                 <span className={"v2-badge k-" + d.kind}><KindIcon kind={d.kind} />{KIND_LABEL[d.kind as Kind] ?? d.kind}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)}</span>
@@ -1239,7 +1259,7 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
         ) : (
           <div className={"v2-grid" + (marked.length > 0 ? " has-bulk" : "")} onContextMenu={onContextMenuFiles} onPointerDown={(e) => { pressStart(e); bandDown(e); }} onPointerMove={(e) => pressMove(e)} onPointerUp={pressEnd} onPointerCancel={pressEnd}>
             {shown.map((d) => (
-              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} onPointerDown={(e) => touchStart(e, d.id)} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={touchEnd} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
+              <button key={d.id} data-doc-id={d.id} data-kind={d.kind} onKeyDown={(e) => moveKey(e, d.id)} onPointerDown={(e) => touchStart(e, d.id)} onPointerMove={touchMove} onPointerUp={touchEnd} onPointerCancel={touchEnd} title={GESTURE_HINT} className={(d.id === selectedId ? "v2-card is-selected" : "v2-card") + (dragId === d.id ? " is-dragging" : "") + (arrivedIds.includes(d.id) ? " is-arrived" : "") + (marked.includes(d.id) ? " is-marked" : "") + (d.pinned ? " is-pinned" : "")} draggable={view !== "trash"} onDragStart={dragStartDoc(d.id)} onDragEnter={enterPreview(d.id)} onDragOver={reorderOver} onDrop={reorderDrop(d.id)} onDragEnd={endPreview} onClick={(e) => pickDoc(e, d.id)} onDoubleClick={() => view !== "trash" && openDoc(d)}>
                 <span className={"v2-thumb k-" + d.kind}><CardThumb name={d.name} mimeType={d.mimeType} kind={d.kind} load={() => docs.openContentBlob(d.id)} />{d.pinned && <span className="v2-pin-ribbon" aria-label="ปักหมุดไว้"><Icon name="pin" size={11} />ปักหมุด</span>}</span>
                 <span className="v2-name" title={d.name}>{d.name}</span>
                 <span className="v2-muted">{formatDocumentSize(d.size)} · {dateLabel(d.updatedAt)}</span>

@@ -4935,3 +4935,25 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .v2-file-drop-overlay { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(244, 245, 247, 0.9); color: var(--ui-ink); pointer-events: none; }
 .v2-file-drop-overlay strong { font-size: 20px; }
 .v2-file-drop-overlay span { color: var(--ui-muted); font-size: 14px; }
+
+/* Upload arrival: every newly uploaded file glows together for about 15 seconds. */
+.v2 .v2-card.is-arrived,
+.v2 .v2-row.is-arrived {
+  animation: v2-arrived 15s ease-out 1 both;
+  position: relative;
+  z-index: 1;
+}
+@keyframes v2-arrived {
+  0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); transform: scale(1); }
+  4%   { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0.18); transform: scale(1.03); }
+  10%  { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35); transform: scale(1.01); }
+  30%  { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.14); transform: scale(1.01); }
+  50%  { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28); transform: scale(1); }
+  70%  { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.12); transform: scale(1); }
+  88%  { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18); transform: scale(1); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 .v2-card.is-arrived,
+  .v2 .v2-row.is-arrived { animation: none; outline: 3px solid rgba(37, 99, 235, 0.6); outline-offset: 2px; }
+}
