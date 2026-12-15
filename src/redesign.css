@@ -4930,17 +4930,21 @@ a.v2-backoffice-link:hover { color: #16202c; }
 /* ---- Touch drag: stop the page from scrolling while a file is held ---- */
 .v2 .v2-card.is-dragging, .v2 .v2-row.is-dragging { touch-action: none; }
 
-/* Upload arrival: the newly uploaded file glows once, then settles back. */
+/* Upload arrival: every newly uploaded file glows together for about 15 seconds. */
 .v2 .v2-card.is-arrived,
 .v2 .v2-row.is-arrived {
-  animation: v2-arrived 2.2s ease-out 1;
+  animation: v2-arrived 15s ease-out 1 both;
   position: relative;
   z-index: 1;
 }
 @keyframes v2-arrived {
   0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); transform: scale(1); }
-  18%  { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0.18); transform: scale(1.03); }
-  40%  { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35); transform: scale(1.01); }
+  4%   { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0.18); transform: scale(1.03); }
+  10%  { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.35); transform: scale(1.01); }
+  30%  { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.14); transform: scale(1.01); }
+  50%  { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28); transform: scale(1); }
+  70%  { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.12); transform: scale(1); }
+  88%  { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18); transform: scale(1); }
   100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {

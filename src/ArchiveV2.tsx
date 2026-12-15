@@ -834,12 +834,12 @@ export default function ArchiveV2({ apiBase, token, email, onLogout }: { apiBase
     else setNotice(`สำเร็จ ${ok} ไฟล์ · ไม่สำเร็จ ${failed.length} ไฟล์ (${failed[0]}${failed.length > 1 ? ` และอีก ${failed.length - 1} ไฟล์` : ""})`);
   }
 
-  // After an upload, scroll the first new file into view and let it glow briefly.
+  // After an upload, scroll the first new file into view; every new file glows for about 15 seconds.
   useEffect(() => {
     if (arrivedIds.length === 0) return;
     const first = document.querySelector<HTMLElement>(`[data-doc-id="${CSS.escape(arrivedIds[0])}"]`);
     first?.scrollIntoView({ behavior: "smooth", block: "center" });
-    const timer = window.setTimeout(() => setArrivedIds([]), 2400);
+    const timer = window.setTimeout(() => setArrivedIds([]), 15000);
     return () => window.clearTimeout(timer);
   }, [arrivedIds]);
 
