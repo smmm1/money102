@@ -34,6 +34,8 @@ type DocumentResponse = { document: DocumentRecord };
 type OkResponse = { ok: true };
 type ErrorResponse = { error?: string; duplicateId?: string; code?: string; requestId?: string };
 
+const SMALL_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
+
 export class DocumentApiError extends Error {
   status: number;
   duplicateId?: string;
@@ -164,7 +166,41 @@ export class DocumentApi {
     return result.document;
   }
 
+  // Large files (over 25 MB) go straight from the browser to B2 using a short-lived signed URL.
+  private async uploadLarge(file: File, name: string, onProgress?: (percent: number) => void): Promise<DocumentRecord> {
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const sha256 = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
+    const init = await this.request<{ id: string; uploadUrl: string }>("/api/documents/large/init", {
+      method: "POST",
+      body: JSON.stringify({ name, size: file.size, mimeType: file.type }),
+    });
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", init.uploadUrl);
+      xhr.timeout = 30 * 60_000;
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.(Math.min(98, Math.round((event.loaded / event.total) * 100)));
+      };
+      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new DocumentApiError(
+        `ส่งไฟล์ไปยังพื้นที่จัดเก็บไม่สำเร็จ (HTTP ${xhr.status})`, xhr.status, undefined, "B2_DIRECT_UPLOAD_FAILED",
+      )));
+      xhr.onerror = () => reject(new DocumentApiError(
+        "ส่งไฟล์ไปยังพื้นที่จัดเก็บไม่สำเร็จ ตรวจสอบการเชื่อมต่อหรือการตั้งค่า CORS ของ B2",
+        0, undefined, "B2_DIRECT_UPLOAD_NETWORK",
+      ));
+      xhr.ontimeout = () => reject(new DocumentApiError("การอัปโหลดใช้เวลานานเกินกำหนด", 0, undefined, "UPLOAD_TIMEOUT"));
+      xhr.send(file);
+    });
+    const done = await this.request<DocumentResponse>("/api/documents/large/complete", {
+      method: "POST",
+      body: JSON.stringify({ id: init.id, name, size: file.size, sha256 }),
+    });
+    onProgress?.(100);
+    return done.document;
+  }
+
   async upload(file: File, name = file.name, onProgress?: (percent: number) => void): Promise<DocumentRecord> {
+    if (file.size > SMALL_UPLOAD_MAX_BYTES) return this.uploadLarge(file, name, onProgress);
     const body = new FormData();
     body.set("file", file);
     body.set("name", name);
