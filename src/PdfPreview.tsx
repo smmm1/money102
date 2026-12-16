@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import * as pdfjs from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
@@ -15,6 +16,7 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
   const renderTasks = useRef(new Map<number, { cancel: () => void }>());
   const [status, setStatus] = useState("กำลังเตรียมตัวแสดง PDF…");
   const [pageCount, setPageCount] = useState(0);
+  const [jumpText, setJumpText] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -179,7 +181,19 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
   return (
     <div className="pdf-preview-shell">
       {status && <div className="pdf-preview-status" role="status">{status}</div>}
-      {pageCount > 0 && <div className="pdf-page-count">{pageCount.toLocaleString("th-TH")} หน้า · โหลดหน้าเมื่อเลื่อนถึง</div>}
+      {pageCount > 0 && <div className="pdf-page-count">
+        <form className="pdf-jump" onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          const target = Math.min(pageCount, Math.max(1, Math.floor(Number(jumpText)) || 1));
+          host.current?.querySelector<HTMLElement>(`[data-page="${target}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+          setJumpText("");
+        }}>
+          <label htmlFor="pdf-jump-input">ไปหน้า</label>
+          <input id="pdf-jump-input" type="number" min={1} max={pageCount} inputMode="numeric" value={jumpText} onChange={(event) => setJumpText(event.target.value)} placeholder="1" />
+          <span>/ {pageCount.toLocaleString("th-TH")} หน้า</span>
+        </form>
+        <span className="pdf-page-hint">โหลดหน้าเมื่อเลื่อนถึง</span>
+      </div>}
       <div className="pdf-pages" ref={host}>
         {Array.from({ length: pageCount }, (_, index) => (
           <div
