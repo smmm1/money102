@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
 
 type SheetData = {
   name: string;
@@ -26,33 +27,79 @@ type WorkerResponse =
   | { type: "loaded"; sheets: SheetData[] }
   | { type: "rows"; requestId: number; rows: SheetRow[]; widths: number[] }
   | { type: "error"; requestId?: number; error: string };
-const ROWS_PER_PAGE = 500;
 
-export default function ExcelPreview({ src, file, initialSheetName, initialRowNumber }: { src: string; file?: Blob; initialSheetName?: string; initialRowNumber?: number }) {
+// Base sizes at 100%. Everything is multiplied by the zoom level.
+const ROW_BASE = 22;
+const HEADER_BASE = 24;
+const GUTTER_BASE = 52;
+const DEFAULT_COLUMN_BASE = 88;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.2;
+const CHUNK_ROWS = 160;
+const OVERSCAN_ROWS = 30;
+const OVERSCAN_COLS = 4;
+
+const clampZoom = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
+
+type Props = { src: string; file?: Blob; initialSheetName?: string; initialRowNumber?: number };
+
+export default function ExcelPreview({ src, file, initialSheetName, initialRowNumber }: Props) {
   const workerRef = useRef<Worker | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const rowsCache = useRef(new Map<number, SheetRow>());
+  const pendingRequests = useRef(new Map<number, { sheet: number; epoch: number; start: number; end: number }>());
+  const pendingRanges = useRef(new Set<string>());
+  const epochRef = useRef(0);
   const requestIdRef = useRef(0);
+  const activeRef = useRef(0);
+  const zoomRef = useRef(1);
+  const zoomAnchorRef = useRef<number | null>(null);
+  const pendingScrollRow = useRef<number | null>(
+    initialRowNumber && Number.isFinite(initialRowNumber) && initialRowNumber > 0 ? initialRowNumber : null,
+  );
+
   const [sheets, setSheets] = useState<SheetData[]>([]);
   const [activeSheet, setActiveSheet] = useState(0);
-  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [colWidths, setColWidths] = useState<number[]>([]);
-  const [rowsLoading, setRowsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [rowsError, setRowsError] = useState("");
-  const [visibleRows, setVisibleRows] = useState<SheetRow[]>([]);
+  const [rowError, setRowError] = useState("");
+  const [widths, setWidths] = useState<number[]>([]);
+  const [cacheVersion, setCacheVersion] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
+  const [viewport, setViewport] = useState({ top: 0, left: 0, width: 0, height: 0 });
 
+  activeRef.current = activeSheet;
+  zoomRef.current = zoom;
+
+  const current = sheets[activeSheet];
+  const columnCount = current?.columnCount || 0;
+  const rowCount = current?.rowCount || 0;
+
+  // Cumulative column edges at 100%, so any column's position is a single lookup.
+  const prefix = useMemo(() => {
+    const edges = new Float64Array(columnCount + 1);
+    for (let i = 0; i < columnCount; i++) edges[i + 1] = edges[i] + (widths[i] ?? DEFAULT_COLUMN_BASE);
+    return edges;
+  }, [widths, columnCount]);
+
+  const rowH = ROW_BASE * zoom;
+  const headH = HEADER_BASE * zoom;
+  const gutW = GUTTER_BASE * zoom;
+  const totalW = gutW + (prefix[columnCount] || 0) * zoom;
+  const totalH = headH + rowCount * rowH;
+
+  // Load the workbook in a worker (same as before: parsing never blocks the page).
   useEffect(() => {
     let cancelled = false;
     const worker = new Worker(new URL("./excel-preview.worker.ts", import.meta.url), { type: "module" });
     workerRef.current = worker;
     setLoading(true);
-    setRowsLoading(false);
     setError("");
-    setRowsError("");
     setSheets([]);
-    setVisibleRows([]);
     setActiveSheet(0);
-    setPage(0);
 
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
       if (cancelled) return;
@@ -61,19 +108,23 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
         setSheets(message.sheets);
         setLoading(false);
       } else if (message.type === "rows") {
-        if (message.requestId !== requestIdRef.current) return;
-        setVisibleRows(message.rows);
-        setColWidths(message.widths);
-        setRowsLoading(false);
-        setRowsError("");
+        const meta = pendingRequests.current.get(message.requestId);
+        if (!meta) return;
+        pendingRequests.current.delete(message.requestId);
+        pendingRanges.current.delete(`${meta.epoch}:${meta.start}:${meta.end}`);
+        // Responses for a sheet the person has already left are dropped.
+        if (meta.epoch !== epochRef.current || meta.sheet !== activeRef.current) return;
+        for (const row of message.rows) rowsCache.current.set(row.number, row);
+        setWidths(message.widths);
+        setRowError("");
+        setCacheVersion((value) => value + 1);
       } else if (message.type === "error") {
-        if (message.requestId !== undefined && message.requestId !== requestIdRef.current) return;
         if (message.requestId === undefined) {
           setError(message.error);
           setLoading(false);
         } else {
-          setRowsError(message.error);
-          setRowsLoading(false);
+          pendingRequests.current.delete(message.requestId);
+          setRowError(message.error);
         }
       }
     };
@@ -81,7 +132,6 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       if (cancelled) return;
       setError(event.message || "ตัวอ่าน Excel ทำงานผิดพลาด");
       setLoading(false);
-      setRowsLoading(false);
     };
 
     void (async () => {
@@ -111,75 +161,279 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     };
   }, [src, file]);
 
+  // Pick the starting sheet once the workbook is known.
   useEffect(() => {
     if (!sheets.length) return;
     const index = initialSheetName
-      ? sheets.findIndex(sheet => sheet.name.toLocaleLowerCase() === initialSheetName.toLocaleLowerCase())
+      ? sheets.findIndex((sheet) => sheet.name.toLocaleLowerCase() === initialSheetName.toLocaleLowerCase())
       : 0;
-    const targetIndex = index >= 0 ? index : 0;
-    setActiveSheet(targetIndex);
-    if (initialRowNumber && Number.isFinite(initialRowNumber) && initialRowNumber > 0) {
-      const maxPage = Math.max(0, Math.ceil((sheets[targetIndex]?.rowCount || 0) / ROWS_PER_PAGE) - 1);
-      setPage(Math.min(Math.floor((initialRowNumber - 1) / ROWS_PER_PAGE), maxPage));
-    } else {
-      setPage(0);
+    setActiveSheet(index >= 0 ? index : 0);
+  }, [sheets, initialSheetName]);
+
+  // A new sheet starts with an empty cache, so rows from the old sheet can never show up.
+  useEffect(() => {
+    epochRef.current += 1;
+    rowsCache.current.clear();
+    pendingRequests.current.clear();
+    pendingRanges.current.clear();
+    setWidths([]);
+    setSelected(null);
+    setRowError("");
+    setCacheVersion((value) => value + 1);
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTop = 0;
+      el.scrollLeft = 0;
+      setViewport({ top: 0, left: 0, width: el.clientWidth, height: el.clientHeight });
     }
-  }, [sheets, initialSheetName, initialRowNumber]);
+  }, [activeSheet]);
 
-  const current = sheets[activeSheet];
-  const columnCount = current?.columnCount || 0;
-  const rowCount = current?.rowCount || 0;
-  const totalPages = Math.max(1, Math.ceil(rowCount / ROWS_PER_PAGE));
-  const firstRow = rowCount ? page * ROWS_PER_PAGE + 1 : 0;
-  const lastRow = Math.min((page + 1) * ROWS_PER_PAGE, rowCount);
+  // Keep the viewport state in step with the scroll box, including when the window resizes.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const sync = () => setViewport({ top: el.scrollTop, left: el.scrollLeft, width: el.clientWidth, height: el.clientHeight });
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading, error, sheets.length]);
 
+  // Visible row range (1-based, with a little overscan).
+  const rFirst = rowCount ? Math.max(1, Math.min(rowCount, Math.floor((viewport.top - headH) / rowH) + 1 - OVERSCAN_ROWS)) : 0;
+  const rLast = rowCount ? Math.max(1, Math.min(rowCount, Math.floor((viewport.top + viewport.height - headH) / rowH) + 1 + OVERSCAN_ROWS)) : 0;
+
+  // Visible column range, found by searching the column edges.
+  const columnAt = useCallback((baseX: number) => {
+    let low = 0;
+    let high = columnCount - 1;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (prefix[mid] <= baseX) low = mid;
+      else high = mid - 1;
+    }
+    return low;
+  }, [prefix, columnCount]);
+  const cFirst = columnCount ? Math.max(0, columnAt(Math.max(0, (viewport.left - gutW) / zoom)) - OVERSCAN_COLS) : 0;
+  const cLast = columnCount ? Math.min(columnCount - 1, columnAt(Math.max(0, (viewport.left + viewport.width - gutW) / zoom)) + OVERSCAN_COLS) : -1;
+
+  // Fetch any visible rows we do not have yet, in chunks.
   useEffect(() => {
     const worker = workerRef.current;
-    if (!worker || loading || !current) return;
-    const requestId = ++requestIdRef.current;
-    setRowsLoading(true);
-    setRowsError("");
-    setVisibleRows([]);
-    worker.postMessage({
-      type: "rows",
-      requestId,
-      sheetIndex: activeSheet,
-      startRow: firstRow,
-      endRow: lastRow,
-    });
-  }, [activeSheet, current, firstRow, lastRow, loading]);
+    if (loading || !worker || !rowCount || rLast < rFirst) return;
+    const requestRange = (start: number, end: number) => {
+      for (let s = start; s <= end; s += CHUNK_ROWS) {
+        const e = Math.min(end, s + CHUNK_ROWS - 1);
+        const key = `${epochRef.current}:${s}:${e}`;
+        if (pendingRanges.current.has(key)) continue;
+        const requestId = ++requestIdRef.current;
+        pendingRanges.current.add(key);
+        pendingRequests.current.set(requestId, { sheet: activeRef.current, epoch: epochRef.current, start: s, end: e });
+        worker.postMessage({ type: "rows", requestId, sheetIndex: activeRef.current, startRow: s, endRow: e });
+      }
+    };
+    let runStart: number | null = null;
+    for (let r = rFirst; r <= rLast + 1; r++) {
+      const missing = r <= rLast && !rowsCache.current.has(r);
+      if (missing && runStart === null) runStart = r;
+      if (!missing && runStart !== null) {
+        requestRange(runStart, r - 1);
+        runStart = null;
+      }
+    }
+  }, [rFirst, rLast, loading, rowCount, activeSheet, cacheVersion]);
 
-  if (loading) return <div className="preview-placeholder"><strong>กำลังอ่านสมุดงาน Excel…</strong><p>กำลังประมวลผลในพื้นหลัง เพื่อให้หน้าเว็บยังตอบสนองได้</p></div>;
-  if (error) return <div className="preview-placeholder"><strong>เปิดไฟล์ Excel ไม่สำเร็จ</strong><p>{error}</p><small>ไฟล์ต้นฉบับยังสามารถดาวน์โหลดได้</small></div>;
-  if (!sheets.length) return <div className="preview-placeholder"><strong>ไม่พบแผ่นงานในไฟล์นี้</strong><p>ไฟล์อาจไม่มีข้อมูลตาราง</p></div>;
+  // Open at the row from the search result, if one was given.
+  useEffect(() => {
+    const target = pendingScrollRow.current;
+    const el = scrollRef.current;
+    if (loading || !el || target === null || !rowCount) return;
+    pendingScrollRow.current = null;
+    const row = Math.min(rowCount, target);
+    el.scrollTop = Math.max(0, headH + (row - 1) * rowH - el.clientHeight / 3);
+    setSelected({ row, col: 0 });
+  }, [loading, rowCount, activeSheet, headH, rowH]);
 
-  return <section className="excel-preview">
-    <div className="excel-toolbar">
-      <div className="excel-sheet-tabs" role="tablist" aria-label="แผ่นงาน Excel">
-        {sheets.map((sheet, index) => <button key={sheet.name} type="button" role="tab" aria-selected={activeSheet === index} className={activeSheet === index ? "active" : ""} onClick={() => { setActiveSheet(index); setPage(0); }}>{sheet.name}{sheet.state !== "visible" ? " (ซ่อน)" : ""}</button>)}
+  // Keep the zoom centred where the person was looking.
+  useLayoutEffect(() => {
+    const ratio = zoomAnchorRef.current;
+    const el = scrollRef.current;
+    if (ratio === null || !el) return;
+    zoomAnchorRef.current = null;
+    el.scrollTop *= ratio;
+    el.scrollLeft *= ratio;
+    setViewport({ top: el.scrollTop, left: el.scrollLeft, width: el.clientWidth, height: el.clientHeight });
+  }, [zoom]);
+
+  const changeZoom = useCallback((next: number) => {
+    const clamped = clampZoom(next);
+    if (clamped === zoomRef.current) return;
+    zoomAnchorRef.current = clamped / zoomRef.current;
+    setZoom(clamped);
+  }, []);
+
+  // Ctrl/⌘ + wheel zooms the grid. Non-passive so the browser page zoom does not fire.
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      changeZoom(zoomRef.current * (event.deltaY < 0 ? 1.1 : 1 / 1.1));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [changeZoom, loading, sheets.length]);
+
+  const fitWidth = () => {
+    const el = scrollRef.current;
+    if (!el || !columnCount) return;
+    const available = el.clientWidth - 2;
+    changeZoom(available / (GUTTER_BASE + (prefix[columnCount] || 0)));
+  };
+
+  const scrollCellIntoView = (row: number, col: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const top = headH + (row - 1) * rowH;
+    const bottom = top + rowH;
+    if (top < el.scrollTop + headH) el.scrollTop = top - headH;
+    else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+    const left = gutW + (prefix[col] || 0) * zoom;
+    const right = gutW + (prefix[col + 1] || 0) * zoom;
+    if (left < el.scrollLeft + gutW) el.scrollLeft = left - gutW;
+    else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!selected || !rowCount) return;
+    const page = Math.max(1, Math.floor((viewport.height - headH) / rowH) - 1);
+    let { row, col } = selected;
+    switch (event.key) {
+      case "ArrowDown": row += 1; break;
+      case "ArrowUp": row -= 1; break;
+      case "ArrowRight": col += 1; break;
+      case "ArrowLeft": col -= 1; break;
+      case "PageDown": row += page; break;
+      case "PageUp": row -= page; break;
+      case "Home": col = 0; break;
+      case "End": col = Math.max(0, columnCount - 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    row = Math.min(rowCount, Math.max(1, row));
+    col = Math.min(Math.max(0, columnCount - 1), Math.max(0, col));
+    setSelected({ row, col });
+    scrollCellIntoView(row, col);
+  };
+
+  if (loading) return <div className="preview-placeholder"><strong>กำลังอ่านสมุดงาน Excel…</strong><p>กำลังประมวลผลในพื้นหลัง ไฟล์ใหญ่อาจใช้เวลาสักครู่</p></div>;
+  if (error) return <div className="preview-placeholder"><strong>เปิดไฟล์ Excel ไม่สำเร็จ</strong><p>{error}</p><small>ไฟล์ต้นฉบับยังปลอดภัยและดาวน์โหลดได้</small></div>;
+  if (!sheets.length) return <div className="preview-placeholder"><strong>ไม่พบแผ่นงานในไฟล์นี้</strong><p>ไฟล์อาจไม่มีข้อมูลให้แสดง</p></div>;
+
+  // Build the visible cells.
+  const visibleRows: ReactElement[] = [];
+  const visibleHeaders: ReactElement[] = [];
+  const visibleGutter: ReactElement[] = [];
+  for (let c = Math.max(0, cFirst); c <= cLast; c++) {
+    const left = gutW + (prefix[c] || 0) * zoom;
+    const width = (widths[c] ?? DEFAULT_COLUMN_BASE) * zoom;
+    visibleHeaders.push(
+      <div key={`h${c}`} className="xg-head-cell" style={{ left, top: viewport.top, width, height: headH, fontSize: 12 * zoom }}>
+        {columnLabel(c + 1)}
+      </div>,
+    );
+  }
+  for (let r = rFirst; r <= rLast; r++) {
+    const top = headH + (r - 1) * rowH;
+    visibleGutter.push(
+      <div key={`g${r}`} className={"xg-gutter-cell" + (selected?.row === r ? " is-active" : "")} style={{ left: viewport.left, top, width: gutW, height: rowH, fontSize: 11 * zoom }}>
+        {r.toLocaleString("th-TH")}
+      </div>,
+    );
+    const row = rowsCache.current.get(r);
+    const cells = row?.cells ?? [];
+    for (let c = Math.max(0, cFirst - 8); c <= cLast && c < columnCount; c++) {
+      const cell = cells[c];
+      if (cell?.skip) continue;
+      const span = Math.max(1, cell?.span ?? 1);
+      const rowSpan = Math.max(1, cell?.rowSpan ?? 1);
+      const left = gutW + (prefix[c] || 0) * zoom;
+      const width = ((prefix[Math.min(columnCount, c + span)] || 0) - (prefix[c] || 0)) * zoom;
+      const height = rowH * rowSpan;
+      const isSelected = selected?.row === r && selected?.col === c;
+      const text = cell?.t ?? "";
+      const numeric = /^[-+(]?[\d.,]+%?\)?$/.test(text.trim()) && text.trim() !== "";
+      const align = cell?.h ?? (numeric ? "right" : "left");
+      const style: CSSProperties = {
+        left,
+        top,
+        width,
+        height,
+        background: cell?.bg ?? "#fff",
+        color: cell?.c ?? "#16202c",
+        fontWeight: cell?.b ? 700 : 400,
+        fontStyle: cell?.i ? "italic" : "normal",
+        textDecoration: cell?.u ? "underline" : "none",
+        textAlign: align,
+        fontSize: (cell?.fs ?? 11) * 1.2 * zoom,
+        whiteSpace: cell?.w ? "normal" : "nowrap",
+      };
+      visibleRows.push(
+        <div
+          key={`${r}:${c}`}
+          className={"xg-cell" + (cell?.bd ? " has-border" : "") + (isSelected ? " is-selected" : "")}
+          style={style}
+          onPointerDown={() => {
+            setSelected({ row: r, col: c });
+            scrollRef.current?.focus({ preventScroll: true });
+          }}
+          title={text}
+        >
+          {text}
+        </div>,
+      );
+    }
+  }
+
+  const selectedText = selected ? rowsCache.current.get(selected.row)?.cells[selected.col]?.t ?? "" : "";
+  const selectedAddress = selected ? `${columnLabel(selected.col + 1)}${selected.row}` : "";
+  const shownFirst = rowCount ? rFirst : 0;
+  const shownLast = rowCount ? rLast : 0;
+
+  return <section className="xg-root" ref={rootRef}>
+    <div className="xg-toolbar">
+      <div className="xg-sheet-tabs" role="tablist" aria-label="แผ่นงาน Excel">
+        {sheets.map((sheet, index) => <button key={sheet.name} type="button" role="tab" aria-selected={activeSheet === index} className={activeSheet === index ? "active" : ""} onClick={() => setActiveSheet(index)}>{sheet.name}</button>)}
       </div>
-      <span>{rowCount.toLocaleString("th-TH")} แถว · {columnCount.toLocaleString("th-TH")} คอลัมน์</span>
-    </div>
-    <div className="excel-table-wrap" tabIndex={0} aria-label="ตารางตัวอย่าง Excel เลื่อนแนวนอนและแนวตั้งเพื่อดูข้อมูลทั้งหมด">
-      {rowsLoading && <div className="preview-placeholder" role="status">กำลังเตรียมแถวข้อมูล…</div>}
-      {rowsError && <div className="preview-placeholder" role="alert">{rowsError}</div>}
-      {!rowsLoading && !rowsError && <table className="excel-table">
-        <colgroup><col style={{ width: 56 }} />{Array.from({ length: columnCount }, (_, index) => <col key={index} style={colWidths[index] ? { width: colWidths[index] } : undefined} />)}</colgroup>
-        <thead><tr><th className="excel-row-number">แถว</th>{Array.from({ length: columnCount }, (_, index) => <th key={index}>{columnLabel(index + 1)}</th>)}</tr></thead>
-        <tbody>{visibleRows.map((row) => <tr key={row.number} style={{ ...(row.h ? { height: row.h } : {}), ...(initialRowNumber === row.number ? { background: "#eaf2e8", outline: "2px solid #6f946f", outlineOffset: "-2px" } : {}) }}><th className="excel-row-number">{row.number.toLocaleString("th-TH")}</th>{row.cells.map((cell, colIndex) => cell.skip ? null : <td key={colIndex} colSpan={cell.span} rowSpan={cell.rowSpan} className={cell.bd ? "xl-border" : undefined} style={{ background: cell.bg, color: cell.c, fontWeight: cell.b ? 700 : undefined, fontStyle: cell.i ? "italic" : undefined, textDecoration: cell.u ? "underline" : undefined, textAlign: cell.h, whiteSpace: cell.w ? "pre-wrap" : undefined, fontSize: cell.fs ? Math.round(cell.fs * 1.33) + "px" : undefined }}>{cell.t}</td>)}</tr>)}</tbody>
-      </table>}
-    </div>
-    <div className="excel-pagination">
-      <span>แสดงแถว {firstRow.toLocaleString("th-TH")}–{lastRow.toLocaleString("th-TH")} จาก {rowCount.toLocaleString("th-TH")} แถว</span>
-      <div>
-        <button type="button" disabled={page === 0 || rowsLoading} onClick={() => setPage(0)}>หน้าแรก</button>
-        <button type="button" disabled={page === 0 || rowsLoading} onClick={() => setPage((value) => Math.max(0, value - 1))}>ก่อนหน้า</button>
-        <strong>หน้า {(page + 1).toLocaleString("th-TH")} / {totalPages.toLocaleString("th-TH")}</strong>
-        <button type="button" disabled={page + 1 >= totalPages || rowsLoading} onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}>ถัดไป</button>
-        <button type="button" disabled={page + 1 >= totalPages || rowsLoading} onClick={() => setPage(totalPages - 1)}>หน้าสุดท้าย</button>
+      <div className="xg-zoom" role="toolbar" aria-label="ขนาดการแสดงผลตาราง">
+        <button type="button" onClick={() => changeZoom(zoom - ZOOM_STEP)} disabled={zoom <= ZOOM_MIN} aria-label="ซูมออก">−</button>
+        <button type="button" onClick={() => changeZoom(1)} aria-label="รีเซ็ตเป็น 100%">{Math.round(zoom * 100)}%</button>
+        <button type="button" onClick={() => changeZoom(zoom + ZOOM_STEP)} disabled={zoom >= ZOOM_MAX} aria-label="ซูมเข้า">+</button>
+        <button type="button" onClick={fitWidth}>พอดีความกว้าง</button>
       </div>
     </div>
-    <p className="excel-preview-note">โหมดดูตัวอย่าง · อ่านข้อมูลใน Web Worker · คงตำแหน่งแถวและคอลัมน์เดิม รวมแถวว่างที่คั่นกลาง · แสดงผลสูตรจากค่าที่บันทึกในไฟล์ · ไม่แก้ไขไฟล์ต้นฉบับ</p>
+    <div className="xg-formula">
+      <span className="xg-address">{selectedAddress || "—"}</span>
+      <span className="xg-formula-value">{selectedText}</span>
+    </div>
+    <div className="xg-scroll" ref={scrollRef} tabIndex={0} onScroll={(event) => {
+      const el = event.currentTarget;
+      setViewport({ top: el.scrollTop, left: el.scrollLeft, width: el.clientWidth, height: el.clientHeight });
+    }} onKeyDown={onKeyDown} aria-label="ตารางตัวอย่าง Excel เลื่อนได้อิสระทั้งแนวตั้งและแนวนอน">
+      <div className="xg-canvas" style={{ width: totalW, height: totalH }}>
+        {visibleRows}
+        {visibleGutter}
+        {visibleHeaders}
+        <div className="xg-corner" style={{ left: viewport.left, top: viewport.top, width: gutW, height: headH }} />
+      </div>
+      {rowError && <div className="xg-row-error" role="alert">{rowError}</div>}
+    </div>
+    <div className="xg-status">
+      <span>แถว {shownFirst.toLocaleString("th-TH")}–{shownLast.toLocaleString("th-TH")} จาก {rowCount.toLocaleString("th-TH")} · {columnCount.toLocaleString("th-TH")} คอลัมน์</span>
+      <span>ลูกกลิ้ง + Ctrl เพื่อซูม · ลูกศรเพื่อเลือกเซลล์</span>
+    </div>
   </section>;
 }
 
