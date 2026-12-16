@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
+import { flushSync } from "react-dom";
 
 type SheetData = {
   name: string;
@@ -632,7 +633,10 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     </div>
     <div className="xg-scroll" ref={scrollRef} tabIndex={0} onScroll={(event) => {
       const el = event.currentTarget;
-      setViewport({ top: el.scrollTop, left: el.scrollLeft, width: el.clientWidth, height: el.clientHeight });
+      // Commit synchronously: the pinned headers and row numbers are placed from this position,
+      // so a late update lets them drift behind the cells while scrolling.
+      const next = { top: el.scrollTop, left: el.scrollLeft, width: el.clientWidth, height: el.clientHeight };
+      flushSync(() => setViewport(next));
     }} onKeyDown={onKeyDown} aria-label="ตารางตัวอย่าง Excel เลื่อนได้อิสระทั้งแนวตั้งและแนวนอน">
       <div className="xg-canvas" style={{ width: totalW, height: totalH }}>
         {visibleRows}
