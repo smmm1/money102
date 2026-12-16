@@ -163,7 +163,8 @@ function PreviewBody({ doc, api, pdfZoom = 1 }: { doc: DocumentRecord; api: Api;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
 const ZOOM_STEP = 0.25;
-const ZOOMABLE_EXT = [...IMAGE, ...SHEET, ...TEXT, ...CSV, "pdf", "docx"];
+// Spreadsheets and CSV tables have their own zoom and scrolling inside the grid, so they are not zoomed here.
+const ZOOMABLE_EXT = [...IMAGE, ...TEXT, "pdf", "docx"];
 
 const clampZoom = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
 
@@ -204,21 +205,6 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
     });
   }, []);
 
-  // Sheets: fit to width once the sheet has rendered, unless the person has already changed the zoom.
-  useEffect(() => {
-    if (!SHEET.includes(ext)) return;
-    const stage = rootRef.current?.querySelector<HTMLElement>(".pvz-stage");
-    if (!stage || typeof ResizeObserver === "undefined") return;
-    let done = false;
-    const observer = new ResizeObserver(() => {
-      if (done || stage.scrollWidth === 0) return;
-      done = true;
-      fitWidth();
-    });
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [doc.id, ext, fitWidth]);
-
   // Images: drag to pan when zoomed in. The scrolling ancestor is the preview body.
   const startPan = (event: React.PointerEvent<HTMLDivElement>) => {
     const scroller = rootRef.current?.parentElement;
@@ -252,6 +238,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
       <div
         className={"pvz-stage" + (zoom !== 1 ? " is-zoomed" : "") + (isImage && zoom > 1 ? " can-pan" : "")}
         style={!isPdf && zoomable ? { zoom: String(zoom) } : undefined}
+        onDoubleClick={() => { if (zoomable) setZoom(1); }}
         onPointerDown={startPan}
         onPointerMove={movePan}
         onPointerUp={endPan}
