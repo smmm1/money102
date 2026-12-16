@@ -4986,3 +4986,16 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .xg-row-error { position: sticky; left: 8px; margin: 8px; padding: 6px 10px; border-radius: 6px; background: #fff4f2; color: #9a3412; font-size: 12px; width: max-content; }
 .xg-status { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 4px 8px; background: #f4f5f7; border-top: 1px solid #d5dae1; color: #5b6675; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .xg-scroll { scroll-behavior: auto; } }
+.xg-head-cell .xg-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 5; }
+.xg-head-cell .xg-resize:hover { background: rgba(15, 107, 107, 0.25); }
+.txt-view { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid #d5dae1; border-radius: 8px; overflow: hidden; }
+.txt-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: #f4f5f7; border-bottom: 1px solid #d5dae1; color: #5b6675; font-size: 12px; }
+.txt-toolbar button { height: 26px; padding: 0 10px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12px; cursor: pointer; }
+.txt-toolbar button[aria-pressed="true"] { background: #e4ecec; border-color: #0f6b6b; color: #0f4d4d; font-weight: 600; }
+.txt-body { max-height: min(78vh, 900px); overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; color: #16202c; }
+.txt-body:focus-visible { box-shadow: inset 0 0 0 2px #0f6b6b; }
+.txt-line { display: flex; min-width: max-content; }
+.txt-no { flex: 0 0 56px; padding: 0 10px 0 0; text-align: right; color: #8a94a3; background: #f7f8fa; border-right: 1px solid #e6e9ee; user-select: none; font-variant-numeric: tabular-nums; }
+.txt-code { padding: 0 10px; white-space: pre; }
+.txt-body.is-wrap .txt-line { min-width: 0; }
+.txt-body.is-wrap .txt-code { white-space: pre-wrap; word-break: break-word; min-width: 0; }

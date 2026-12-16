@@ -86,6 +86,7 @@ export type CellView = {
   span?: number;
   rowSpan?: number;
   skip?: 1;
+  f?: string;
 };
 
 // Office default theme colours, indexed the way Excel stores theme references.
@@ -125,6 +126,8 @@ function cellView(cell: unknown): CellView {
   const alignment = (style.alignment ?? {}) as { horizontal?: string; wrapText?: boolean };
   const border = style.border as Record<string, { style?: string } | undefined> | undefined;
   const view: CellView = { t };
+  const formula = (source as { formula?: unknown } | undefined)?.formula;
+  if (typeof formula === "string" && formula.length > 0) view.f = formula;
   if (font.bold) view.b = 1;
   if (font.italic) view.i = 1;
   if (font.underline) view.u = 1;

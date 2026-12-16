@@ -1,4 +1,6 @@
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import CsvGrid from "./CsvGrid";
 
 export function fileExtension(name: string): string {
   return name.trim().split(".").pop()?.toLowerCase() || "";
@@ -48,14 +50,28 @@ export async function readTextBlob(blob: Blob): Promise<string> {
   return new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
 }
 
+const MAX_TEXT_LINES = 20_000;
+
 export function TextPreview({ name, text, rows }: { name: string; text: string; rows: string[][] }): ReactNode {
   const extension = fileExtension(name);
-  if (extension === "csv" || extension === "tsv") return <div className="csv-preview">
-    <div className="csv-toolbar"><strong>ตารางข้อมูล</strong><span>{Math.max(0, rows.length - 1).toLocaleString("th-TH")} แถว · {rows[0]?.length || 0} คอลัมน์</span></div>
-    <div className="csv-table-wrap"><table className="csv-table"><thead><tr>{(rows[0] || []).map((cell, index) => <th key={index}>{cell || `คอลัมน์ ${index + 1}`}</th>)}</tr></thead>
-      <tbody>{rows.slice(1, 501).map((row, rowIndex) => <tr key={rowIndex}>{(rows[0] || []).map((_, colIndex) => <td key={colIndex}>{row[colIndex] || ""}</td>)}</tr>)}</tbody></table></div>
-    {rows.length > 501 && <small className="csv-preview-limit">แสดง 500 แถวแรกจากทั้งหมด {rows.length - 1} แถว · ดาวน์โหลดไฟล์เพื่อดูข้อมูลทั้งหมด</small>}
-  </div>;
-  if (extension === "md") return <article className="markdown-preview">{text.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : line.trim() ? <p key={index}>{line}</p> : <div className="markdown-space" key={index} />)}</article>;
-  return <pre className="text-preview">{text}</pre>;
+  if (extension === "csv" || extension === "tsv") return <CsvGrid rows={rows} />;
+  if (extension === "md") return <article className="markdown-preview">{text.split("\n").map((line, index) => line.startsWith("# ") ? <h2 key={index}>{line.slice(2)}</h2> : line.startsWith("## ") ? <h3 key={index}>{line.slice(3)}</h3> : <p key={index}>{line}</p>)}</article>;
+  return <TextView text={text} />;
+}
+
+// Plain text with line numbers and an optional word-wrap switch.
+function TextView({ text }: { text: string }) {
+  const [wrap, setWrap] = useState(false);
+  const lines = useMemo(() => text.split(/\r\n|\n|\r/), [text]);
+  const shown = lines.length > MAX_TEXT_LINES ? lines.slice(0, MAX_TEXT_LINES) : lines;
+  return <section className="txt-view">
+    <div className="txt-toolbar">
+      <span>{lines.length.toLocaleString("th-TH")} บรรทัด</span>
+      <button type="button" aria-pressed={wrap} onClick={() => setWrap((value) => !value)}>{wrap ? "ปิดการตัดบรรทัด" : "ตัดบรรทัด"}</button>
+    </div>
+    <div className={"txt-body" + (wrap ? " is-wrap" : "")} tabIndex={0}>
+      {shown.map((line, index) => <div key={index} className="txt-line"><span className="txt-no">{(index + 1).toLocaleString("th-TH")}</span><span className="txt-code">{line || " "}</span></div>)}
+    </div>
+    {lines.length > MAX_TEXT_LINES && <small className="csv-preview-limit">แสดง {MAX_TEXT_LINES.toLocaleString("th-TH")} บรรทัดแรก · ดาวน์โหลดไฟล์ต้นฉบับเพื่อดูทั้งหมด</small>}
+  </section>;
 }

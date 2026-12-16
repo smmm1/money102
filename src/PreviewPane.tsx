@@ -163,8 +163,8 @@ function PreviewBody({ doc, api, pdfZoom = 1 }: { doc: DocumentRecord; api: Api;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
 const ZOOM_STEP = 0.25;
-// Spreadsheets have their own zoom and scrolling inside the grid, so they are not zoomed here.
-const ZOOMABLE_EXT = [...IMAGE, ...TEXT, ...CSV, "pdf", "docx"];
+// Spreadsheets and CSV tables have their own zoom and scrolling inside the grid, so they are not zoomed here.
+const ZOOMABLE_EXT = [...IMAGE, ...TEXT, "pdf", "docx"];
 
 const clampZoom = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value * 100) / 100));
 
@@ -238,6 +238,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
       <div
         className={"pvz-stage" + (zoom !== 1 ? " is-zoomed" : "") + (isImage && zoom > 1 ? " can-pan" : "")}
         style={!isPdf && zoomable ? { zoom: String(zoom) } : undefined}
+        onDoubleClick={() => { if (zoomable) setZoom(1); }}
         onPointerDown={startPan}
         onPointerMove={movePan}
         onPointerUp={endPan}

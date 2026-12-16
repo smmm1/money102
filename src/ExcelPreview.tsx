@@ -21,6 +21,7 @@ type CellView = {
   span?: number;
   rowSpan?: number;
   skip?: 1;
+  f?: string;
 };
 type SheetRow = { number: number; cells: CellView[]; h?: number };
 type WorkerResponse =
@@ -69,6 +70,8 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   const [cacheVersion, setCacheVersion] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
+  const [widthOverrides, setWidthOverrides] = useState<Record<number, number>>({});
+  const resizeRef = useRef<{ col: number; startX: number; startWidth: number } | null>(null);
   const [viewport, setViewport] = useState({ top: 0, left: 0, width: 0, height: 0 });
 
   activeRef.current = activeSheet;
@@ -81,9 +84,9 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   // Cumulative column edges at 100%, so any column's position is a single lookup.
   const prefix = useMemo(() => {
     const edges = new Float64Array(columnCount + 1);
-    for (let i = 0; i < columnCount; i++) edges[i + 1] = edges[i] + (widths[i] ?? DEFAULT_COLUMN_BASE);
+    for (let i = 0; i < columnCount; i++) edges[i + 1] = edges[i] + (widthOverrides[i] ?? widths[i] ?? DEFAULT_COLUMN_BASE);
     return edges;
-  }, [widths, columnCount]);
+  }, [widths, widthOverrides, columnCount]);
 
   const rowH = ROW_BASE * zoom;
   const headH = HEADER_BASE * zoom;
@@ -177,6 +180,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     pendingRequests.current.clear();
     pendingRanges.current.clear();
     setWidths([]);
+    setWidthOverrides({});
     setSelected(null);
     setRowError("");
     setCacheVersion((value) => value + 1);
@@ -338,10 +342,31 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   const visibleGutter: ReactElement[] = [];
   for (let c = Math.max(0, cFirst); c <= cLast; c++) {
     const left = gutW + (prefix[c] || 0) * zoom;
-    const width = (widths[c] ?? DEFAULT_COLUMN_BASE) * zoom;
+    const width = (widthOverrides[c] ?? widths[c] ?? DEFAULT_COLUMN_BASE) * zoom;
     visibleHeaders.push(
       <div key={`h${c}`} className="xg-head-cell" style={{ left, top: viewport.top, width, height: headH, fontSize: 12 * zoom }}>
         {columnLabel(c + 1)}
+        <span
+          className="xg-resize"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={`ปรับความกว้างคอลัมน์ ${columnLabel(c + 1)}`}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            resizeRef.current = { col: c, startX: event.clientX, startWidth: widthOverrides[c] ?? widths[c] ?? DEFAULT_COLUMN_BASE };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const drag = resizeRef.current;
+            if (!drag) return;
+            const next = Math.max(24, Math.round(drag.startWidth + (event.clientX - drag.startX) / zoom));
+            setWidthOverrides((value) => ({ ...value, [drag.col]: next }));
+          }}
+          onPointerUp={() => { resizeRef.current = null; }}
+          onPointerCancel={() => { resizeRef.current = null; }}
+          onDoubleClick={() => setWidthOverrides((value) => { const next = { ...value }; delete next[c]; return next; })}
+        />
       </div>,
     );
   }
@@ -397,7 +422,8 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     }
   }
 
-  const selectedText = selected ? rowsCache.current.get(selected.row)?.cells[selected.col]?.t ?? "" : "";
+  const selectedCell = selected ? rowsCache.current.get(selected.row)?.cells[selected.col] : undefined;
+  const selectedText = selectedCell?.f ? `=${selectedCell.f}` : selectedCell?.t ?? "";
   const selectedAddress = selected ? `${columnLabel(selected.col + 1)}${selected.row}` : "";
   const shownFirst = rowCount ? rFirst : 0;
   const shownLast = rowCount ? rLast : 0;
