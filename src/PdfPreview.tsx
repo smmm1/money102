@@ -22,6 +22,20 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
   const [findIndex, setFindIndex] = useState(-1);
   const [finding, setFinding] = useState(false);
   const pageTextCache = useRef(new Map<number, string>());
+  const findRef = useRef<HTMLInputElement>(null);
+
+  // Ctrl/⌘+F jumps to this document's search box instead of the browser's find bar.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && findRef.current) {
+        event.preventDefault();
+        findRef.current.focus();
+        findRef.current.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -243,7 +257,7 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
           <span>/ {pageCount.toLocaleString("th-TH")} หน้า</span>
         </form>
         <form className="pdf-find" role="search" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void runFind(); }}>
-          <input type="search" value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="ค้นหาในเอกสาร" aria-label="ค้นหาในเอกสาร PDF" />
+          <input ref={findRef} type="search" value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="ค้นหาในเอกสาร" aria-label="ค้นหาในเอกสาร PDF" />
           <button type="submit" disabled={finding}>{finding ? "กำลังค้นหา…" : "ค้นหา"}</button>
           {findPages.length > 0 && <>
             <button type="button" onClick={() => stepFind(-1)} aria-label="หน้าที่พบก่อนหน้า">‹</button>

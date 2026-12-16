@@ -5113,3 +5113,14 @@ a.v2-backoffice-link:hover { color: #16202c; }
 
 /* Shared messages. */
 .pv-message { color: var(--pv-muted); }
+
+/* Text search: matches are highlighted and the active line is outlined. */
+.txt-search { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 auto; }
+.txt-search input { width: 180px; height: 28px; padding: 0 8px; border: 1px solid var(--pv-line, #d5dae1); border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12.5px; }
+.txt-search input:focus { outline: none; border-color: var(--pv-accent, #0f6b6b); box-shadow: 0 0 0 3px var(--pv-accent-soft, #e4ecec); }
+.txt-search button { height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12px; cursor: pointer; }
+.txt-search button:hover { background: var(--pv-canvas, #f4f5f7); }
+.txt-count { color: var(--pv-muted, #5b6675); font-size: 12px; white-space: nowrap; }
+mark.txt-hit { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+.txt-line.is-active-hit .txt-code { background: rgb(15 107 107 / 0.12); box-shadow: inset 3px 0 0 var(--pv-accent, #0f6b6b); }
+.txt-line.is-active-hit mark.txt-hit { background: #f59e0b; }

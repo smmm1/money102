@@ -203,6 +203,21 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomable]);
 
+  // Keyboard zoom for documents, images and text: Ctrl/⌘ + "+" / "−" / "0". Typing in a field is left alone.
+  useEffect(() => {
+    if (!zoomable) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (event.key === "=" || event.key === "+") { event.preventDefault(); setZoom((z) => clampZoom(z + ZOOM_STEP)); }
+      else if (event.key === "-" || event.key === "_") { event.preventDefault(); setZoom((z) => clampZoom(z - ZOOM_STEP)); }
+      else if (event.key === "0") { event.preventDefault(); setZoom(1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomable]);
+
   // Fit the sheet to the width of the preview area, so a spreadsheet is readable without hunting for zoom.
   const fitWidth = useCallback(() => {
     setZoom((prev) => {
