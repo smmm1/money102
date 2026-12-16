@@ -44,10 +44,19 @@ type Api = {
   openContentStream: (id: string) => { url: string; headers: Record<string, string> };
 };
 
-function PreviewBody({ doc, api, pdfZoom = 1 }: { doc: DocumentRecord; api: Api; pdfZoom?: number }) {
+function PreviewBody({ doc, api, pdfZoom = 1, onImageSize }: { doc: DocumentRecord; api: Api; pdfZoom?: number; onImageSize?: (size: { w: number; h: number } | null) => void }) {
   const ext = fileExtension(doc.name);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState("");
+  useEffect(() => {
+    onImageSize?.(null);
+    if (!IMAGE.includes(fileExtension(doc.name)) || !url || isHeicDoc(doc.name, doc.mimeType)) return;
+    const probe = new Image();
+    probe.onload = () => onImageSize?.({ w: probe.naturalWidth, h: probe.naturalHeight });
+    probe.src = url;
+  // onImageSize is a stable state setter from the parent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, doc.name, doc.mimeType]);
   const [text, setText] = useState<string | null>(null);
   const [html, setHtml] = useState("");
   // Stable per document: a new object on every render would reload the PDF.
@@ -176,6 +185,9 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
   const zoomable = ZOOMABLE_EXT.includes(ext);
   const isPdf = ext === "pdf";
   const isImage = IMAGE.includes(ext);
+  const [imageSize, setImageSize] = useState<{ w: number; h: number } | null>(null);
+  const kindLabel = ext ? ext.toUpperCase() : "FILE";
+  const kindTone = isPdf ? "pdf" : SHEET.includes(ext) ? "sheet" : CSV.includes(ext) ? "csv" : ext === "docx" ? "doc" : isImage ? "image" : AUDIO.includes(ext) ? "audio" : VIDEO.includes(ext) ? "video" : "text";
   const clamp = clampZoom;
 
   // Ctrl/⌘ + wheel zooms. Non-passive so the browser page zoom does not fire.
@@ -234,6 +246,11 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
           <button type="button" onClick={fitWidth}>พอดีความกว้าง</button>
         </div>
       )}
+      <div className="pv-strip" aria-label="ข้อมูลไฟล์">
+        <span className={"pv-kind pv-kind-" + kindTone}>{kindLabel}</span>
+        <span className="pv-chip">{formatBytes(doc.size)}</span>
+        {imageSize && <span className="pv-chip">{imageSize.w.toLocaleString("th-TH")} × {imageSize.h.toLocaleString("th-TH")} px</span>}
+      </div>
       {/* PDF re-renders its canvases at the zoom level; everything else scales with CSS zoom. */}
       <div
         className={"pvz-stage" + (zoom !== 1 ? " is-zoomed" : "") + (isImage && zoom > 1 ? " can-pan" : "")}
@@ -244,7 +261,7 @@ export default function PreviewPane({ doc, api }: { doc: DocumentRecord; api: Ap
         onPointerUp={endPan}
         onPointerCancel={endPan}
       >
-        <PreviewBody doc={doc} api={api} pdfZoom={isPdf ? zoom : 1} />
+        <PreviewBody doc={doc} api={api} pdfZoom={isPdf ? zoom : 1} onImageSize={setImageSize} />
       </div>
     </div>
   );

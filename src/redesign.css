@@ -5021,3 +5021,95 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .pdf-find input { width: 180px; height: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12.5px; }
 .pdf-find button { height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12px; cursor: pointer; }
 .pdf-find button:disabled { color: #b5bcc7; cursor: default; }
+
+/* ==========================================================================
+   Preview design system: one visual language for every file type.
+   Tokens → shell → toolbar controls → per-type surfaces.
+   ========================================================================== */
+.pvz, .pdf-preview-shell, .xg-root, .txt-view, .csv-preview {
+  --pv-ink: #16202c;
+  --pv-muted: #5b6675;
+  --pv-line: #dfe4ea;
+  --pv-surface: #ffffff;
+  --pv-canvas: #eef1f5;
+  --pv-accent: #0f6b6b;
+  --pv-accent-soft: #e3f0ef;
+  --pv-radius: 14px;
+  --pv-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 16px rgb(16 24 40 / 0.06);
+  font-feature-settings: "tnum" 0;
+}
+
+/* Info strip: type badge + facts, shown above every preview. */
+.pvz .pv-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.pv-kind { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #fff; background: #64748b; }
+.pv-kind-pdf { background: #d6453d; }
+.pv-kind-sheet { background: #1f8a4c; }
+.pv-kind-csv { background: #13795a; }
+.pv-kind-doc { background: #2f6fd6; }
+.pv-kind-image { background: #7c4dff; }
+.pv-kind-audio { background: #e07a1f; }
+.pv-kind-video { background: #d6336c; }
+.pv-kind-text { background: #64748b; }
+.pv-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--pv-canvas); color: var(--pv-muted); font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Toolbars: one pill style for zoom, search, jump, and page controls. */
+.pvz-bar, .xg-zoom, .pdf-page-count, .txt-toolbar, .xg-toolbar { font-family: inherit; }
+.pvz-bar, .xg-zoom { background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: 999px; box-shadow: var(--pv-shadow); }
+.pvz-bar button, .xg-zoom button, .xg-search button, .pdf-find button, .pdf-jump button, .txt-toolbar button {
+  border-radius: 999px; color: var(--pv-ink); transition: background .15s ease, color .15s ease;
+}
+.pvz-bar button:hover:not(:disabled), .xg-zoom button:hover:not(:disabled), .xg-search button:hover:not(:disabled), .pdf-find button:hover:not(:disabled), .txt-toolbar button:hover { background: var(--pv-canvas); }
+.xg-search input, .pdf-find input, .pdf-jump input {
+  border-radius: 999px; border-color: var(--pv-line); background: var(--pv-surface); padding: 0 12px; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.xg-search input:focus, .pdf-find input:focus, .pdf-jump input:focus { outline: none; border-color: var(--pv-accent); box-shadow: 0 0 0 3px var(--pv-accent-soft); }
+.xg-search-count, .pdf-find span, .pdf-jump span { color: var(--pv-muted); }
+
+/* Spreadsheet and CSV grid: a card with a quiet header and status bar. */
+.xg-root { border-radius: var(--pv-radius); border-color: var(--pv-line); box-shadow: var(--pv-shadow); background: var(--pv-surface); }
+.xg-toolbar { background: var(--pv-surface); border-bottom: 1px solid var(--pv-line); padding: 8px 10px 0; }
+.xg-sheet-tabs button { border-radius: 10px 10px 0 0; font-weight: 500; }
+.xg-sheet-tabs button.active { color: var(--pv-accent); box-shadow: inset 0 -2px 0 var(--pv-accent); }
+.xg-formula { background: #fafbfc; border-bottom-color: var(--pv-line); }
+.xg-address { border-radius: 8px; font-weight: 600; color: var(--pv-accent); background: var(--pv-accent-soft); border-color: transparent; }
+.xg-head-cell, .xg-gutter-cell, .xg-corner { background: #f6f7f9; color: var(--pv-muted); }
+.xg-gutter-cell.is-active, .xg-gutter-cell.is-active { background: var(--pv-accent-soft); color: var(--pv-accent); }
+.xg-cell.is-selected { outline-color: var(--pv-accent); box-shadow: 0 0 0 3px var(--pv-accent-soft); }
+.xg-status { background: #fafbfc; border-top-color: var(--pv-line); }
+
+/* Plain text and code: line numbers on a soft gutter. */
+.txt-view { border-radius: var(--pv-radius); border-color: var(--pv-line); box-shadow: var(--pv-shadow); }
+.txt-toolbar { background: var(--pv-surface); border-bottom-color: var(--pv-line); }
+.txt-body { background: #fbfcfd; }
+.txt-no { background: #f3f5f8; color: #8a94a3; }
+.txt-line:hover .txt-code { background: rgb(15 107 107 / 0.05); }
+
+/* PDF: a reading layout with a page rail and paper-like pages. */
+.pdf-layout { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: start; }
+.pdf-rail { position: sticky; top: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; max-height: 78vh; overflow: auto; padding: 8px; background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: var(--pv-radius); box-shadow: var(--pv-shadow); }
+.pdf-rail button { height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--pv-muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pdf-rail button:hover { background: var(--pv-canvas); color: var(--pv-ink); }
+.pdf-rail button.is-current { background: var(--pv-accent); color: #fff; }
+.pdf-main { min-width: 0; }
+.pdf-page-count { border-radius: 999px; border-color: var(--pv-line); background: var(--pv-surface); box-shadow: var(--pv-shadow); padding: 6px 12px; margin-bottom: 14px; }
+.pdf-pages { display: flex; flex-direction: column; gap: 22px; align-items: center; background: var(--pv-canvas); border-radius: var(--pv-radius); padding: 22px 12px; }
+.pdf-page-placeholder { width: 100%; background: #fff; border-radius: 4px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.10); overflow: hidden; }
+.pdf-page-canvas { display: block; border-radius: 4px; }
+@media (max-width: 720px) { .pdf-layout { grid-template-columns: 1fr; } .pdf-rail { position: static; grid-template-columns: repeat(8, 1fr); max-height: none; } }
+
+/* Images: a calm stage that lets the picture carry the page. */
+.pvz-stage img.document-image-preview { border-radius: var(--pv-radius); box-shadow: var(--pv-shadow); background: #fff; }
+.pvz-stage:has(img.document-image-preview) { background: radial-gradient(circle at 50% 30%, #ffffff 0%, var(--pv-canvas) 100%); border-radius: var(--pv-radius); padding: 18px; }
+
+/* Audio and video: a card with a clear player. */
+.media-preview { background: var(--pv-surface); border: 1px solid var(--pv-line); border-radius: var(--pv-radius); box-shadow: var(--pv-shadow); padding: 18px; display: grid; gap: 12px; }
+.media-preview-video { width: 100%; border-radius: 10px; background: #0b1117; max-height: 74vh; }
+.media-preview-audio { width: 100%; }
+.media-preview-caption { margin: 0; color: var(--pv-muted); font-size: 13px; overflow-wrap: anywhere; }
+
+/* Word documents: a page on a desk. */
+.pvz-stage .pv-doc { background: #fff; border: 1px solid var(--pv-line); border-radius: 6px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 12px 32px rgb(16 24 40 / 0.10); padding: 56px 64px; max-width: 860px; margin: 0 auto; font-size: 15px; line-height: 1.8; }
+.pvz-stage .pv-doc h1, .pvz-stage .pv-doc h2 { line-height: 1.3; }
+
+/* Shared messages. */
+.pv-message { color: var(--pv-muted); }
