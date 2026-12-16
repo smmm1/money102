@@ -4999,3 +4999,11 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .txt-code { padding: 0 10px; white-space: pre; }
 .txt-body.is-wrap .txt-line { min-width: 0; }
 .txt-body.is-wrap .txt-code { white-space: pre-wrap; word-break: break-word; min-width: 0; }
+.xg-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.xg-search { display: inline-flex; align-items: center; gap: 4px; }
+.xg-search input { height: 28px; width: 180px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12.5px; }
+.xg-search input:focus-visible { outline: 2px solid #0f6b6b; outline-offset: 1px; }
+.xg-search button { height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12px; cursor: pointer; }
+.xg-search button:disabled { color: #b5bcc7; cursor: default; }
+.xg-search-count { color: #5b6675; font-size: 12px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.xg-cell.is-match { box-shadow: inset 0 0 0 2px #e0a526; }

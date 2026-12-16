@@ -27,6 +27,8 @@ type SheetRow = { number: number; cells: CellView[]; h?: number };
 type WorkerResponse =
   | { type: "loaded"; sheets: SheetData[] }
   | { type: "rows"; requestId: number; rows: SheetRow[]; widths: number[] }
+  | { type: "meta"; requestId: number; heights: [number, number][] }
+  | { type: "search"; requestId: number; matches: [number, number][]; truncated: boolean }
   | { type: "error"; requestId?: number; error: string };
 
 // Base sizes at 100%. Everything is multiplied by the zoom level.
@@ -45,13 +47,16 @@ const clampZoom = (value: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.
 
 type Props = { src: string; file?: Blob; initialSheetName?: string; initialRowNumber?: number };
 
+type PendingRows = { sheet: number; epoch: number; start: number; end: number };
+
 export default function ExcelPreview({ src, file, initialSheetName, initialRowNumber }: Props) {
   const workerRef = useRef<Worker | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowsCache = useRef(new Map<number, SheetRow>());
-  const pendingRequests = useRef(new Map<number, { sheet: number; epoch: number; start: number; end: number }>());
+  const pendingRequests = useRef(new Map<number, PendingRows>());
   const pendingRanges = useRef(new Set<string>());
+  const pendingOther = useRef(new Map<number, { kind: "meta" | "search"; epoch: number }>());
   const epochRef = useRef(0);
   const requestIdRef = useRef(0);
   const activeRef = useRef(0);
@@ -67,12 +72,19 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   const [error, setError] = useState("");
   const [rowError, setRowError] = useState("");
   const [widths, setWidths] = useState<number[]>([]);
+  const [customHeights, setCustomHeights] = useState<Map<number, number>>(new Map());
   const [cacheVersion, setCacheVersion] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
   const [widthOverrides, setWidthOverrides] = useState<Record<number, number>>({});
   const resizeRef = useRef<{ col: number; startX: number; startWidth: number } | null>(null);
   const [viewport, setViewport] = useState({ top: 0, left: 0, width: 0, height: 0 });
+  const [searchText, setSearchText] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
+  const [searchMatches, setSearchMatches] = useState<[number, number][]>([]);
+  const [searchIndex, setSearchIndex] = useState(-1);
+  const [searchTruncated, setSearchTruncated] = useState(false);
+  const [searching, setSearching] = useState(false);
 
   activeRef.current = activeSheet;
   zoomRef.current = zoom;
@@ -88,13 +100,39 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     return edges;
   }, [widths, widthOverrides, columnCount]);
 
-  const rowH = ROW_BASE * zoom;
+  // Row geometry: rows with an explicit Excel height are listed; all others use the default.
+  const rowLayout = useMemo(() => {
+    const entries = Array.from(customHeights.entries()).sort((a, b) => a[0] - b[0]);
+    const numbers = entries.map(([row]) => row);
+    const cumulative = new Float64Array(entries.length + 1);
+    entries.forEach(([, height], i) => { cumulative[i + 1] = cumulative[i] + (height - ROW_BASE); });
+    // Number of listed rows strictly before row r.
+    const countBefore = (r: number) => {
+      let low = 0; let high = numbers.length;
+      while (low < high) { const mid = (low + high) >> 1; if (numbers[mid] < r) low = mid + 1; else high = mid; }
+      return low;
+    };
+    // Top of row r in 100% pixels, measured below the header.
+    const topOf = (r: number) => (r - 1) * ROW_BASE + cumulative[countBefore(r)];
+    const heightOf = (r: number) => customHeights.get(r) ?? ROW_BASE;
+    // Row that contains the 100% pixel y (below the header).
+    const rowAt = (y: number) => {
+      let low = 1; let high = Math.max(1, rowCount);
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (topOf(mid) <= y) low = mid; else high = mid - 1;
+      }
+      return low;
+    };
+    return { topOf, heightOf, rowAt, totalHeight: rowCount ? topOf(rowCount) + heightOf(rowCount) : 0 };
+  }, [customHeights, rowCount]);
+
   const headH = HEADER_BASE * zoom;
   const gutW = GUTTER_BASE * zoom;
   const totalW = gutW + (prefix[columnCount] || 0) * zoom;
-  const totalH = headH + rowCount * rowH;
+  const totalH = headH + rowLayout.totalHeight * zoom;
 
-  // Load the workbook in a worker (same as before: parsing never blocks the page).
+  // Load the workbook in a worker (parsing never blocks the page).
   useEffect(() => {
     let cancelled = false;
     const worker = new Worker(new URL("./excel-preview.worker.ts", import.meta.url), { type: "module" });
@@ -121,12 +159,27 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
         setWidths(message.widths);
         setRowError("");
         setCacheVersion((value) => value + 1);
+      } else if (message.type === "meta") {
+        const meta = pendingOther.current.get(message.requestId);
+        pendingOther.current.delete(message.requestId);
+        if (!meta || meta.epoch !== epochRef.current) return;
+        setCustomHeights(new Map(message.heights));
+      } else if (message.type === "search") {
+        const meta = pendingOther.current.get(message.requestId);
+        pendingOther.current.delete(message.requestId);
+        if (!meta || meta.epoch !== epochRef.current) return;
+        setSearching(false);
+        setSearchMatches(message.matches);
+        setSearchTruncated(message.truncated);
+        setSearchIndex(message.matches.length ? 0 : -1);
       } else if (message.type === "error") {
         if (message.requestId === undefined) {
           setError(message.error);
           setLoading(false);
         } else {
           pendingRequests.current.delete(message.requestId);
+          pendingOther.current.delete(message.requestId);
+          setSearching(false);
           setRowError(message.error);
         }
       }
@@ -179,10 +232,16 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     rowsCache.current.clear();
     pendingRequests.current.clear();
     pendingRanges.current.clear();
+    pendingOther.current.clear();
     setWidths([]);
     setWidthOverrides({});
+    setCustomHeights(new Map());
     setSelected(null);
     setRowError("");
+    setSearchMatches([]);
+    setSearchIndex(-1);
+    setSearchTruncated(false);
+    setSearching(false);
     setCacheVersion((value) => value + 1);
     const el = scrollRef.current;
     if (el) {
@@ -190,7 +249,13 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       el.scrollLeft = 0;
       setViewport({ top: 0, left: 0, width: el.clientWidth, height: el.clientHeight });
     }
-  }, [activeSheet]);
+    const worker = workerRef.current;
+    if (worker && sheets.length) {
+      const requestId = ++requestIdRef.current;
+      pendingOther.current.set(requestId, { kind: "meta", epoch: epochRef.current });
+      worker.postMessage({ type: "meta", requestId, sheetIndex: activeSheet });
+    }
+  }, [activeSheet, sheets.length]);
 
   // Keep the viewport state in step with the scroll box, including when the window resizes.
   useEffect(() => {
@@ -205,8 +270,8 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   }, [loading, error, sheets.length]);
 
   // Visible row range (1-based, with a little overscan).
-  const rFirst = rowCount ? Math.max(1, Math.min(rowCount, Math.floor((viewport.top - headH) / rowH) + 1 - OVERSCAN_ROWS)) : 0;
-  const rLast = rowCount ? Math.max(1, Math.min(rowCount, Math.floor((viewport.top + viewport.height - headH) / rowH) + 1 + OVERSCAN_ROWS)) : 0;
+  const rFirst = rowCount ? Math.max(1, rowLayout.rowAt(Math.max(0, (viewport.top - headH) / zoom)) - OVERSCAN_ROWS) : 0;
+  const rLast = rowCount ? Math.min(rowCount, rowLayout.rowAt(Math.max(0, (viewport.top + viewport.height - headH) / zoom)) + OVERSCAN_ROWS) : 0;
 
   // Visible column range, found by searching the column edges.
   const columnAt = useCallback((baseX: number) => {
@@ -255,9 +320,9 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     if (loading || !el || target === null || !rowCount) return;
     pendingScrollRow.current = null;
     const row = Math.min(rowCount, target);
-    el.scrollTop = Math.max(0, headH + (row - 1) * rowH - el.clientHeight / 3);
+    el.scrollTop = Math.max(0, headH + rowLayout.topOf(row) * zoom - el.clientHeight / 3);
     setSelected({ row, col: 0 });
-  }, [loading, rowCount, activeSheet, headH, rowH]);
+  }, [loading, rowCount, activeSheet, rowLayout]);
 
   // Keep the zoom centred where the person was looking.
   useLayoutEffect(() => {
@@ -293,15 +358,14 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   const fitWidth = () => {
     const el = scrollRef.current;
     if (!el || !columnCount) return;
-    const available = el.clientWidth - 2;
-    changeZoom(available / (GUTTER_BASE + (prefix[columnCount] || 0)));
+    changeZoom((el.clientWidth - 2) / (GUTTER_BASE + (prefix[columnCount] || 0)));
   };
 
   const scrollCellIntoView = (row: number, col: number) => {
     const el = scrollRef.current;
     if (!el) return;
-    const top = headH + (row - 1) * rowH;
-    const bottom = top + rowH;
+    const top = headH + rowLayout.topOf(row) * zoom;
+    const bottom = top + rowLayout.heightOf(row) * zoom;
     if (top < el.scrollTop + headH) el.scrollTop = top - headH;
     else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
     const left = gutW + (prefix[col] || 0) * zoom;
@@ -310,9 +374,46 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
   };
 
+  const jumpTo = (row: number, col: number) => {
+    setSelected({ row, col });
+    scrollCellIntoView(row, col);
+  };
+
+  const runSearch = () => {
+    const worker = workerRef.current;
+    const query = searchText.trim();
+    if (!worker || !query) {
+      setSearchMatches([]);
+      setSearchIndex(-1);
+      setSearchTruncated(false);
+      return;
+    }
+    const requestId = ++requestIdRef.current;
+    pendingOther.current.set(requestId, { kind: "search", epoch: epochRef.current });
+    setActiveQuery(query);
+    setSearching(true);
+    worker.postMessage({ type: "search", requestId, sheetIndex: activeSheet, query });
+  };
+
+  const stepSearch = (direction: 1 | -1) => {
+    if (!searchMatches.length) return;
+    const next = (searchIndex + direction + searchMatches.length) % searchMatches.length;
+    setSearchIndex(next);
+    const [row, col] = searchMatches[next];
+    jumpTo(row, col - 1);
+  };
+
+  // Jump to the first result as soon as the search comes back.
+  useEffect(() => {
+    if (searchIndex < 0 || !searchMatches.length) return;
+    const [row, col] = searchMatches[searchIndex];
+    jumpTo(row, col - 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchMatches]);
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (!selected || !rowCount) return;
-    const page = Math.max(1, Math.floor((viewport.height - headH) / rowH) - 1);
+    const page = Math.max(1, Math.floor((viewport.height - headH) / (ROW_BASE * zoom)) - 1);
     let { row, col } = selected;
     switch (event.key) {
       case "ArrowDown": row += 1; break;
@@ -370,10 +471,12 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       </div>,
     );
   }
+  const matchSet = new Set(searchMatches.map(([row, col]) => `${row}:${col - 1}`));
   for (let r = rFirst; r <= rLast; r++) {
-    const top = headH + (r - 1) * rowH;
+    const top = headH + rowLayout.topOf(r) * zoom;
+    const rowHeight = rowLayout.heightOf(r) * zoom;
     visibleGutter.push(
-      <div key={`g${r}`} className={"xg-gutter-cell" + (selected?.row === r ? " is-active" : "")} style={{ left: viewport.left, top, width: gutW, height: rowH, fontSize: 11 * zoom }}>
+      <div key={`g${r}`} className={"xg-gutter-cell" + (selected?.row === r ? " is-active" : "")} style={{ left: viewport.left, top, width: gutW, height: rowHeight, fontSize: 11 * zoom }}>
         {r.toLocaleString("th-TH")}
       </div>,
     );
@@ -386,8 +489,9 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       const rowSpan = Math.max(1, cell?.rowSpan ?? 1);
       const left = gutW + (prefix[c] || 0) * zoom;
       const width = ((prefix[Math.min(columnCount, c + span)] || 0) - (prefix[c] || 0)) * zoom;
-      const height = rowH * rowSpan;
+      const height = rowHeight * rowSpan;
       const isSelected = selected?.row === r && selected?.col === c;
+      const isMatch = matchSet.has(`${r}:${c}`);
       const text = cell?.t ?? "";
       const numeric = /^[-+(]?[\d.,]+%?\)?$/.test(text.trim()) && text.trim() !== "";
       const align = cell?.h ?? (numeric ? "right" : "left");
@@ -408,7 +512,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       visibleRows.push(
         <div
           key={`${r}:${c}`}
-          className={"xg-cell" + (cell?.bd ? " has-border" : "") + (isSelected ? " is-selected" : "")}
+          className={"xg-cell" + (cell?.bd ? " has-border" : "") + (isSelected ? " is-selected" : "") + (isMatch ? " is-match" : "")}
           style={style}
           onPointerDown={() => {
             setSelected({ row: r, col: c });
@@ -433,11 +537,35 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
       <div className="xg-sheet-tabs" role="tablist" aria-label="แผ่นงาน Excel">
         {sheets.map((sheet, index) => <button key={sheet.name} type="button" role="tab" aria-selected={activeSheet === index} className={activeSheet === index ? "active" : ""} onClick={() => setActiveSheet(index)}>{sheet.name}</button>)}
       </div>
-      <div className="xg-zoom" role="toolbar" aria-label="ขนาดการแสดงผลตาราง">
-        <button type="button" onClick={() => changeZoom(zoom - ZOOM_STEP)} disabled={zoom <= ZOOM_MIN} aria-label="ซูมออก">−</button>
-        <button type="button" onClick={() => changeZoom(1)} aria-label="รีเซ็ตเป็น 100%">{Math.round(zoom * 100)}%</button>
-        <button type="button" onClick={() => changeZoom(zoom + ZOOM_STEP)} disabled={zoom >= ZOOM_MAX} aria-label="ซูมเข้า">+</button>
-        <button type="button" onClick={fitWidth}>พอดีความกว้าง</button>
+      <div className="xg-tools">
+        <form className="xg-search" role="search" onSubmit={(event) => { event.preventDefault(); runSearch(); }}>
+          <input
+            type="search"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="ค้นหาในแผ่นงาน"
+            aria-label="ค้นหาในแผ่นงานนี้"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && searchMatches.length && searchText.trim() === activeQuery) {
+                event.preventDefault();
+                stepSearch(event.shiftKey ? -1 : 1);
+              }
+            }}
+          />
+          <button type="submit" disabled={searching}>{searching ? "กำลังค้นหา…" : "ค้นหา"}</button>
+          {searchMatches.length > 0 && <>
+            <button type="button" onClick={() => stepSearch(-1)} aria-label="ผลลัพธ์ก่อนหน้า">‹</button>
+            <span className="xg-search-count">{searchIndex + 1}/{searchMatches.length.toLocaleString("th-TH")}{searchTruncated ? "+" : ""}</span>
+            <button type="button" onClick={() => stepSearch(1)} aria-label="ผลลัพธ์ถัดไป">›</button>
+          </>}
+          {searchMatches.length === 0 && !searching && searchText.trim() && <span className="xg-search-count">ไม่พบ</span>}
+        </form>
+        <div className="xg-zoom" role="toolbar" aria-label="ขนาดการแสดงผลตาราง">
+          <button type="button" onClick={() => changeZoom(zoom - ZOOM_STEP)} disabled={zoom <= ZOOM_MIN} aria-label="ซูมออก">−</button>
+          <button type="button" onClick={() => changeZoom(1)} aria-label="รีเซ็ตเป็น 100%">{Math.round(zoom * 100)}%</button>
+          <button type="button" onClick={() => changeZoom(zoom + ZOOM_STEP)} disabled={zoom >= ZOOM_MAX} aria-label="ซูมเข้า">+</button>
+          <button type="button" onClick={fitWidth}>พอดีความกว้าง</button>
+        </div>
       </div>
     </div>
     <div className="xg-formula">
@@ -458,7 +586,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     </div>
     <div className="xg-status">
       <span>แถว {shownFirst.toLocaleString("th-TH")}–{shownLast.toLocaleString("th-TH")} จาก {rowCount.toLocaleString("th-TH")} · {columnCount.toLocaleString("th-TH")} คอลัมน์</span>
-      <span>ลูกกลิ้ง + Ctrl เพื่อซูม · ลูกศรเพื่อเลือกเซลล์</span>
+      <span>ลูกกลิ้ง + Ctrl เพื่อซูม · ลูกศรเพื่อเลือกเซลล์ · Enter ค้นหาต่อ</span>
     </div>
   </section>;
 }

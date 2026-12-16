@@ -2,7 +2,9 @@ import ExcelJS from "exceljs-hardened";
 
 type LoadMessage = { type: "load"; buffer: ArrayBuffer };
 type RowsMessage = { type: "rows"; requestId: number; sheetIndex: number; startRow: number; endRow: number };
-type IncomingMessage = LoadMessage | RowsMessage;
+type MetaMessage = { type: "meta"; requestId: number; sheetIndex: number };
+type SearchMessage = { type: "search"; requestId: number; sheetIndex: number; query: string };
+type IncomingMessage = LoadMessage | RowsMessage | MetaMessage | SearchMessage;
 
 let workbook: InstanceType<typeof ExcelJS.Workbook> | null = null;
 
@@ -25,6 +27,40 @@ self.onmessage = async (event: MessageEvent<IncomingMessage>) => {
       return;
     }
 
+    if (message.type === "meta") {
+      if (!workbook) throw new Error("สมุดงาน Excel ยังโหลดไม่เสร็จ");
+      const sheet = workbook.worksheets[message.sheetIndex];
+      if (!sheet) throw new Error("ไม่พบแผ่นงานที่เลือก");
+      // Only rows whose height Excel set explicitly; every other row uses the default height.
+      const heights: [number, number][] = [];
+      sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        if (row.height) heights.push([rowNumber, Math.round(row.height * 1.33)]);
+      });
+      self.postMessage({ type: "meta", requestId: message.requestId, heights });
+      return;
+    }
+    if (message.type === "search") {
+      if (!workbook) throw new Error("สมุดงาน Excel ยังโหลดไม่เสร็จ");
+      const sheet = workbook.worksheets[message.sheetIndex];
+      if (!sheet) throw new Error("ไม่พบแผ่นงานที่เลือก");
+      const query = message.query.trim().toLocaleLowerCase();
+      const matches: [number, number][] = [];
+      let truncated = false;
+      if (query) {
+        sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+          if (truncated) return;
+          row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+            if (truncated) return;
+            const text = String(cell.text ?? "").toLocaleLowerCase();
+            if (!text.includes(query)) return;
+            if (matches.length >= 500) { truncated = true; return; }
+            matches.push([rowNumber, colNumber]);
+          });
+        });
+      }
+      self.postMessage({ type: "search", requestId: message.requestId, matches, truncated });
+      return;
+    }
     if (!workbook) throw new Error("สมุดงาน Excel ยังโหลดไม่เสร็จ");
     const worksheet = workbook.worksheets[message.sheetIndex];
     if (!worksheet) throw new Error("ไม่พบแผ่นงานที่เลือก");
