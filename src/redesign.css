@@ -5007,3 +5007,9 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .xg-search button:disabled { color: #b5bcc7; cursor: default; }
 .xg-search-count { color: #5b6675; font-size: 12px; min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .xg-cell.is-match { box-shadow: inset 0 0 0 2px #e0a526; }
+.xg-cell.is-frozen { z-index: 2; }
+.xg-cell.is-frozen-row { box-shadow: 0 1px 0 #9aa4b1; }
+.xg-cell.is-frozen-col { box-shadow: 1px 0 0 #9aa4b1; }
+.xg-cell.is-frozen-corner { box-shadow: 1px 1px 0 #9aa4b1; }
+.xg-gutter-cell.is-frozen { z-index: 2; }
+.xg-head-cell.is-frozen { box-shadow: 1px 0 0 #9aa4b1; }

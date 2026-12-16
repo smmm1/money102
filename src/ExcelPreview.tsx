@@ -27,7 +27,7 @@ type SheetRow = { number: number; cells: CellView[]; h?: number };
 type WorkerResponse =
   | { type: "loaded"; sheets: SheetData[] }
   | { type: "rows"; requestId: number; rows: SheetRow[]; widths: number[] }
-  | { type: "meta"; requestId: number; heights: [number, number][] }
+  | { type: "meta"; requestId: number; heights: [number, number][]; freeze: { rows: number; cols: number } }
   | { type: "search"; requestId: number; matches: [number, number][]; truncated: boolean }
   | { type: "error"; requestId?: number; error: string };
 
@@ -73,6 +73,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   const [rowError, setRowError] = useState("");
   const [widths, setWidths] = useState<number[]>([]);
   const [customHeights, setCustomHeights] = useState<Map<number, number>>(new Map());
+  const [freeze, setFreeze] = useState({ rows: 0, cols: 0 });
   const [cacheVersion, setCacheVersion] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
@@ -164,6 +165,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
         pendingOther.current.delete(message.requestId);
         if (!meta || meta.epoch !== epochRef.current) return;
         setCustomHeights(new Map(message.heights));
+        setFreeze(message.freeze);
       } else if (message.type === "search") {
         const meta = pendingOther.current.get(message.requestId);
         pendingOther.current.delete(message.requestId);
@@ -236,6 +238,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
     setWidths([]);
     setWidthOverrides({});
     setCustomHeights(new Map());
+    setFreeze({ rows: 0, cols: 0 });
     setSelected(null);
     setRowError("");
     setSearchMatches([]);
@@ -302,6 +305,13 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
         worker.postMessage({ type: "rows", requestId, sheetIndex: activeRef.current, startRow: s, endRow: e });
       }
     };
+    // Frozen rows are always on screen, so they are loaded even when scrolled away.
+    const frozenRows = Math.min(freeze.rows, rowCount);
+    if (frozenRows > 0) {
+      const missingFrozen = [];
+      for (let r = 1; r <= frozenRows; r++) if (!rowsCache.current.has(r)) missingFrozen.push(r);
+      if (missingFrozen.length) requestRange(1, frozenRows);
+    }
     let runStart: number | null = null;
     for (let r = rFirst; r <= rLast + 1; r++) {
       const missing = r <= rLast && !rowsCache.current.has(r);
@@ -311,7 +321,7 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
         runStart = null;
       }
     }
-  }, [rFirst, rLast, loading, rowCount, activeSheet, cacheVersion]);
+  }, [rFirst, rLast, loading, rowCount, activeSheet, cacheVersion, freeze.rows]);
 
   // Open at the row from the search result, if one was given.
   useEffect(() => {
@@ -437,15 +447,65 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
   if (error) return <div className="preview-placeholder"><strong>เปิดไฟล์ Excel ไม่สำเร็จ</strong><p>{error}</p><small>ไฟล์ต้นฉบับยังปลอดภัยและดาวน์โหลดได้</small></div>;
   if (!sheets.length) return <div className="preview-placeholder"><strong>ไม่พบแผ่นงานในไฟล์นี้</strong><p>ไฟล์อาจไม่มีข้อมูลให้แสดง</p></div>;
 
-  // Build the visible cells.
+  // Build the visible cells. Frozen rows and columns are drawn again at fixed positions on top of the scrolling grid.
+  const frozenRows = Math.min(freeze.rows, rowCount);
+  const frozenCols = Math.min(freeze.cols, columnCount);
+  const frozenRowTop = (r: number) => viewport.top + headH + (rowLayout.topOf(r) - rowLayout.topOf(1)) * zoom;
+  const frozenColLeft = (c: number) => viewport.left + gutW + ((prefix[c] || 0) - (prefix[0] || 0)) * zoom;
+  const normalLeft = (c: number) => gutW + (prefix[c] || 0) * zoom;
+  const normalTop = (r: number) => headH + rowLayout.topOf(r) * zoom;
+  const matchSet = new Set(searchMatches.map(([row, col]) => `${row}:${col - 1}`));
+
+  const drawCell = (r: number, c: number, left: number, top: number, stuck: "" | "is-frozen-row" | "is-frozen-col" | "is-frozen-corner"): ReactElement | null => {
+    const row = rowsCache.current.get(r);
+    const cell = row?.cells[c];
+    if (cell?.skip) return null;
+    const span = Math.max(1, cell?.span ?? 1);
+    const rowSpan = Math.max(1, cell?.rowSpan ?? 1);
+    const width = ((prefix[Math.min(columnCount, c + span)] || 0) - (prefix[c] || 0)) * zoom;
+    const height = rowLayout.heightOf(r) * zoom * rowSpan;
+    const isSelected = selected?.row === r && selected?.col === c;
+    const isMatch = matchSet.has(`${r}:${c}`);
+    const text = cell?.t ?? "";
+    const numeric = /^[-+(]?[\d.,]+%?\)?$/.test(text.trim()) && text.trim() !== "";
+    const align = cell?.h ?? (numeric ? "right" : "left");
+    const style: CSSProperties = {
+      left,
+      top,
+      width,
+      height,
+      background: cell?.bg ?? "#fff",
+      color: cell?.c ?? "#16202c",
+      fontWeight: cell?.b ? 700 : 400,
+      fontStyle: cell?.i ? "italic" : "normal",
+      textDecoration: cell?.u ? "underline" : "none",
+      textAlign: align,
+      fontSize: (cell?.fs ?? 11) * 1.2 * zoom,
+      whiteSpace: cell?.w ? "normal" : "nowrap",
+    };
+    return (
+      <div
+        key={`${stuck}${r}:${c}`}
+        className={"xg-cell" + (cell?.bd ? " has-border" : "") + (isSelected ? " is-selected" : "") + (isMatch ? " is-match" : "") + (stuck ? " is-frozen " + stuck : "")}
+        style={style}
+        onPointerDown={() => {
+          setSelected({ row: r, col: c });
+          scrollRef.current?.focus({ preventScroll: true });
+        }}
+        title={text}
+      >
+        {text}
+      </div>
+    );
+  };
+
   const visibleRows: ReactElement[] = [];
   const visibleHeaders: ReactElement[] = [];
   const visibleGutter: ReactElement[] = [];
-  for (let c = Math.max(0, cFirst); c <= cLast; c++) {
-    const left = gutW + (prefix[c] || 0) * zoom;
+  const headerCell = (c: number, left: number, stuck: string) => {
     const width = (widthOverrides[c] ?? widths[c] ?? DEFAULT_COLUMN_BASE) * zoom;
-    visibleHeaders.push(
-      <div key={`h${c}`} className="xg-head-cell" style={{ left, top: viewport.top, width, height: headH, fontSize: 12 * zoom }}>
+    return (
+      <div key={`h${stuck}${c}`} className={"xg-head-cell" + (stuck ? " is-frozen" : "")} style={{ left, top: stuck === "col" || stuck === "corner" ? viewport.top : viewport.top, width, height: headH, fontSize: 12 * zoom }}>
         {columnLabel(c + 1)}
         <span
           className="xg-resize"
@@ -468,61 +528,59 @@ export default function ExcelPreview({ src, file, initialSheetName, initialRowNu
           onPointerCancel={() => { resizeRef.current = null; }}
           onDoubleClick={() => setWidthOverrides((value) => { const next = { ...value }; delete next[c]; return next; })}
         />
-      </div>,
+      </div>
     );
+  };
+
+  // Column headers: the scrolling ones, then the frozen ones pinned to the left edge.
+  for (let c = Math.max(0, cFirst); c <= cLast; c++) {
+    if (c < frozenCols) continue;
+    visibleHeaders.push(headerCell(c, normalLeft(c), ""));
   }
-  const matchSet = new Set(searchMatches.map(([row, col]) => `${row}:${col - 1}`));
+  for (let c = 0; c < frozenCols; c++) visibleHeaders.push(headerCell(c, frozenColLeft(c), "col"));
+
+  // Scrolling rows.
   for (let r = rFirst; r <= rLast; r++) {
-    const top = headH + rowLayout.topOf(r) * zoom;
-    const rowHeight = rowLayout.heightOf(r) * zoom;
+    if (r <= frozenRows) continue;
+    const top = normalTop(r);
     visibleGutter.push(
-      <div key={`g${r}`} className={"xg-gutter-cell" + (selected?.row === r ? " is-active" : "")} style={{ left: viewport.left, top, width: gutW, height: rowHeight, fontSize: 11 * zoom }}>
+      <div key={`g${r}`} className={"xg-gutter-cell" + (selected?.row === r ? " is-active" : "")} style={{ left: viewport.left, top, width: gutW, height: rowLayout.heightOf(r) * zoom, fontSize: 11 * zoom }}>
         {r.toLocaleString("th-TH")}
       </div>,
     );
-    const row = rowsCache.current.get(r);
-    const cells = row?.cells ?? [];
     for (let c = Math.max(0, cFirst - 8); c <= cLast && c < columnCount; c++) {
-      const cell = cells[c];
-      if (cell?.skip) continue;
-      const span = Math.max(1, cell?.span ?? 1);
-      const rowSpan = Math.max(1, cell?.rowSpan ?? 1);
-      const left = gutW + (prefix[c] || 0) * zoom;
-      const width = ((prefix[Math.min(columnCount, c + span)] || 0) - (prefix[c] || 0)) * zoom;
-      const height = rowHeight * rowSpan;
-      const isSelected = selected?.row === r && selected?.col === c;
-      const isMatch = matchSet.has(`${r}:${c}`);
-      const text = cell?.t ?? "";
-      const numeric = /^[-+(]?[\d.,]+%?\)?$/.test(text.trim()) && text.trim() !== "";
-      const align = cell?.h ?? (numeric ? "right" : "left");
-      const style: CSSProperties = {
-        left,
-        top,
-        width,
-        height,
-        background: cell?.bg ?? "#fff",
-        color: cell?.c ?? "#16202c",
-        fontWeight: cell?.b ? 700 : 400,
-        fontStyle: cell?.i ? "italic" : "normal",
-        textDecoration: cell?.u ? "underline" : "none",
-        textAlign: align,
-        fontSize: (cell?.fs ?? 11) * 1.2 * zoom,
-        whiteSpace: cell?.w ? "normal" : "nowrap",
-      };
-      visibleRows.push(
-        <div
-          key={`${r}:${c}`}
-          className={"xg-cell" + (cell?.bd ? " has-border" : "") + (isSelected ? " is-selected" : "") + (isMatch ? " is-match" : "")}
-          style={style}
-          onPointerDown={() => {
-            setSelected({ row: r, col: c });
-            scrollRef.current?.focus({ preventScroll: true });
-          }}
-          title={text}
-        >
-          {text}
-        </div>,
-      );
+      if (c < frozenCols) continue;
+      const cell = drawCell(r, c, normalLeft(c), top, "");
+      if (cell) visibleRows.push(cell);
+    }
+  }
+
+  // Frozen rows: pinned under the header, across every visible column.
+  for (let r = 1; r <= frozenRows; r++) {
+    const top = frozenRowTop(r);
+    visibleGutter.push(
+      <div key={`fg${r}`} className={"xg-gutter-cell is-frozen" + (selected?.row === r ? " is-active" : "")} style={{ left: viewport.left, top, width: gutW, height: rowLayout.heightOf(r) * zoom, fontSize: 11 * zoom }}>
+        {r.toLocaleString("th-TH")}
+      </div>,
+    );
+    for (let c = Math.max(0, cFirst - 8); c <= cLast && c < columnCount; c++) {
+      if (c < frozenCols) continue;
+      const cell = drawCell(r, c, normalLeft(c), top, "is-frozen-row");
+      if (cell) visibleRows.push(cell);
+    }
+    // Frozen columns in this frozen row: corner of both freezes.
+    for (let c = 0; c < frozenCols; c++) {
+      const cell = drawCell(r, c, frozenColLeft(c), top, "is-frozen-corner");
+      if (cell) visibleRows.push(cell);
+    }
+  }
+
+  // Frozen columns for the scrolling rows, pinned to the left edge.
+  for (let r = Math.max(rFirst, frozenRows + 1); r <= rLast; r++) {
+    const top = normalTop(r);
+    for (let c = 0; c < frozenCols; c++) {
+      const cell = drawCell(r, c, frozenColLeft(c), top, "is-frozen-col");
+      if (cell) visibleRows.push(cell);
     }
   }
 

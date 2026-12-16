@@ -36,7 +36,12 @@ self.onmessage = async (event: MessageEvent<IncomingMessage>) => {
       sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
         if (row.height) heights.push([rowNumber, Math.round(row.height * 1.33)]);
       });
-      self.postMessage({ type: "meta", requestId: message.requestId, heights });
+      // Frozen panes: rows above ySplit and columns left of xSplit stay visible while scrolling.
+      const view = (sheet.views?.[0] ?? {}) as { state?: string; ySplit?: number; xSplit?: number };
+      const freeze = view.state === "frozen"
+        ? { rows: Math.max(0, Math.floor(view.ySplit ?? 0)), cols: Math.max(0, Math.floor(view.xSplit ?? 0)) }
+        : { rows: 0, cols: 0 };
+      self.postMessage({ type: "meta", requestId: message.requestId, heights, freeze });
       return;
     }
     if (message.type === "search") {
