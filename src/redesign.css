@@ -5017,3 +5017,7 @@ a.v2-backoffice-link:hover { color: #16202c; }
 .pdf-jump { display: inline-flex; align-items: center; gap: 6px; }
 .pdf-jump input { width: 72px; height: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12.5px; }
 .pdf-jump input:focus-visible { outline: 2px solid #0f6b6b; outline-offset: 1px; }
+.pdf-find { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pdf-find input { width: 180px; height: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12.5px; }
+.pdf-find button { height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid #d5dae1; border-radius: 6px; background: #fff; color: #16202c; font: inherit; font-size: 12px; cursor: pointer; }
+.pdf-find button:disabled { color: #b5bcc7; cursor: default; }

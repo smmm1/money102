@@ -17,6 +17,11 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
   const [status, setStatus] = useState("กำลังเตรียมตัวแสดง PDF…");
   const [pageCount, setPageCount] = useState(0);
   const [jumpText, setJumpText] = useState("");
+  const [findText, setFindText] = useState("");
+  const [findPages, setFindPages] = useState<number[]>([]);
+  const [findIndex, setFindIndex] = useState(-1);
+  const [finding, setFinding] = useState(false);
+  const pageTextCache = useRef(new Map<number, string>());
 
   useEffect(() => {
     let cancelled = false;
@@ -24,8 +29,11 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
     const fetchController = new AbortController();
     renderedPages.current.clear();
     renderTasks.current.clear();
+    pageTextCache.current.clear();
     pdfRef.current = null;
     setPageCount(0);
+    setFindPages([]);
+    setFindIndex(-1);
     setStatus("กำลังโหลดเอกสาร PDF…");
 
     const load = async () => {
@@ -178,6 +186,41 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
     };
   }, [pageCount, zoom]);
 
+  const goToPage = (pageNumber: number) => {
+    host.current?.querySelector<HTMLElement>(`[data-page="${pageNumber}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+
+  // Reads each page's text once, then lists the pages that contain the search words.
+  const runFind = async () => {
+    const pdf = pdfRef.current;
+    const query = findText.trim().toLocaleLowerCase();
+    if (!pdf || !query) { setFindPages([]); setFindIndex(-1); return; }
+    setFinding(true);
+    const hits: number[] = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      let text = pageTextCache.current.get(pageNumber);
+      if (text === undefined) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        text = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+        page.cleanup();
+        pageTextCache.current.set(pageNumber, text);
+      }
+      if (text.toLocaleLowerCase().includes(query)) hits.push(pageNumber);
+    }
+    setFinding(false);
+    setFindPages(hits);
+    setFindIndex(hits.length ? 0 : -1);
+    if (hits.length) goToPage(hits[0]);
+  };
+
+  const stepFind = (direction: 1 | -1) => {
+    if (!findPages.length) return;
+    const next = (findIndex + direction + findPages.length) % findPages.length;
+    setFindIndex(next);
+    goToPage(findPages[next]);
+  };
+
   return (
     <div className="pdf-preview-shell">
       {status && <div className="pdf-preview-status" role="status">{status}</div>}
@@ -191,6 +234,16 @@ export default function PdfPreview({ src, headers = EMPTY_HEADERS, zoom = 1 }: {
           <label htmlFor="pdf-jump-input">ไปหน้า</label>
           <input id="pdf-jump-input" type="number" min={1} max={pageCount} inputMode="numeric" value={jumpText} onChange={(event) => setJumpText(event.target.value)} placeholder="1" />
           <span>/ {pageCount.toLocaleString("th-TH")} หน้า</span>
+        </form>
+        <form className="pdf-find" role="search" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void runFind(); }}>
+          <input type="search" value={findText} onChange={(event) => setFindText(event.target.value)} placeholder="ค้นหาในเอกสาร" aria-label="ค้นหาในเอกสาร PDF" />
+          <button type="submit" disabled={finding}>{finding ? "กำลังค้นหา…" : "ค้นหา"}</button>
+          {findPages.length > 0 && <>
+            <button type="button" onClick={() => stepFind(-1)} aria-label="หน้าที่พบก่อนหน้า">‹</button>
+            <span>พบ {findPages.length} หน้า ({findIndex + 1}/{findPages.length})</span>
+            <button type="button" onClick={() => stepFind(1)} aria-label="หน้าที่พบถัดไป">›</button>
+          </>}
+          {findPages.length === 0 && !finding && findText.trim() && pageTextCache.current.size > 0 && <span>ไม่พบ</span>}
         </form>
         <span className="pdf-page-hint">โหลดหน้าเมื่อเลื่อนถึง</span>
       </div>}
