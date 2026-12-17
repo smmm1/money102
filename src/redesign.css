@@ -5162,3 +5162,17 @@ mark.txt-hit { background: #fde68a; color: inherit; border-radius: 3px; padding:
   .login .login-head h1 { font-size: 30px; }
   .login-hero-word { font-size: 52px; left: 24px; bottom: 56px; }
 }
+
+/* Login, plain pass: one ink colour, one accent on focus, no gradients, rings or ghost text. */
+.login { background: #fff; }
+.login-hero { background: #0b1f26; padding: 48px; }
+.login-hero::after, .login-hero-word, .login-rule { display: none; }
+.login-hero-mark { background: transparent; border: 1px solid rgb(255 255 255 / 0.25); color: #fff; }
+.login-hero h2 { font-size: 13px; font-weight: 500; letter-spacing: 3px; opacity: 1; color: #fff; }
+.login .login-head h1 { color: #0b1f26; }
+.login-field label { color: #6b7480; }
+.login-field input { border-bottom-color: #e2e5ea; color: #0b1f26; }
+.login-field input:focus { border-bottom-color: #0b1f26; box-shadow: none; }
+.login-submit { background: #0b1f26; }
+.login-submit:hover:not(:disabled) { background: #000; }
+.login-error { color: #0b1f26; border-left: 2px solid #0b1f26; padding-left: 10px; }
