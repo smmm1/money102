@@ -47,20 +47,13 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
     <main className="login">
       <aside className="login-hero" aria-hidden="true">
         <BrandMark className="login-hero-mark" />
-        <h2>คลังเอกสารส่วนตัว</h2>
-        <p>เก็บ ค้นหา และแชร์ไฟล์ของคุณไว้ในที่เดียว</p>
-        <ul>
-          <li>อัปโหลด PDF, Excel, Word และรูปภาพ</li>
-          <li>ค้นหาเนื้อหาในเอกสารด้วยผู้ช่วย AI</li>
-          <li>แชร์ลิงก์พร้อมกำหนดวันหมดอายุ</li>
-        </ul>
+        <h2>Backupmilky</h2>
       </aside>
       <section className="login-pane">
         <form className="login-card" onSubmit={submit} noValidate={false}>
           <div className="login-head">
             <BrandMark className="login-mark" />
             <h1>เข้าสู่ระบบ</h1>
-            <p className="login-sub">ใส่อีเมลและรหัสผ่านของบัญชีคุณ</p>
           </div>
 
           {sessionError && <div className="login-error" role="alert">{sessionError}{onRetrySession && <button type="button" className="login-link" onClick={onRetrySession}>ลองอีกครั้ง</button>}</div>}
