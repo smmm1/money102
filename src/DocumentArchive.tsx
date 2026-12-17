@@ -45,10 +45,6 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
 
   return (
     <main className="login">
-      <aside className="login-hero" aria-hidden="true">
-        <BrandMark className="login-hero-mark" />
-        <h2>Backupmilky</h2>
-      </aside>
       <section className="login-pane">
         <form className="login-card" onSubmit={submit} noValidate={false}>
           <div className="login-head">
@@ -59,12 +55,12 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
           {sessionError && <div className="login-error" role="alert">{sessionError}{onRetrySession && <button type="button" className="login-link" onClick={onRetrySession}>ลองอีกครั้ง</button>}</div>}
 
           <div className="login-field">
-            <label htmlFor="login-email">อีเมล</label>
-            <input id="login-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+            <label htmlFor="login-email" className="sr-only">อีเมล</label>
+            <input id="login-email" type="email" placeholder="อีเมล" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
           </div>
           <div className="login-field">
-            <label htmlFor="login-password">รหัสผ่าน</label>
-            <input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <label htmlFor="login-password" className="sr-only">รหัสผ่าน</label>
+            <input id="login-password" type="password" placeholder="รหัสผ่าน" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
           </div>
 
           {error && <div className="login-error" role="alert">{error}</div>}
