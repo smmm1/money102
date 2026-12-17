@@ -5151,3 +5151,14 @@ mark.txt-hit { background: #fde68a; color: inherit; border-radius: 3px; padding:
   .login-hero { min-height: 180px; padding: 28px; }
   .login-pane { padding: 40px 24px 56px; }
 }
+
+/* Login, premium pass: large heading, hairline rule, oversized faded wordmark. */
+.login .login-head h1 { font-size: 40px; font-weight: 500; letter-spacing: -1px; line-height: 1.1; }
+.login-rule { display: block; width: 44px; height: 1px; margin-top: 18px; background: linear-gradient(90deg, #0f6b6b, rgb(15 107 107 / 0)); }
+.login-hero-word { position: absolute; left: 40px; bottom: 96px; font-size: clamp(56px, 7vw, 104px); font-weight: 300; letter-spacing: -2px; line-height: 1; color: rgb(255 255 255 / 0.07); white-space: nowrap; pointer-events: none; user-select: none; }
+.login-hero h2 { position: relative; z-index: 1; }
+.login-field input:focus { box-shadow: 0 1px 0 0 #0f6b6b; }
+@media (max-width: 820px) {
+  .login .login-head h1 { font-size: 30px; }
+  .login-hero-word { font-size: 52px; left: 24px; bottom: 56px; }
+}
