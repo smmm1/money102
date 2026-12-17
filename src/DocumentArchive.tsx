@@ -47,7 +47,6 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
     <main className="login">
       <aside className="login-hero" aria-hidden="true">
         <BrandMark className="login-hero-mark" />
-        <span className="login-hero-word" aria-hidden="true">Backupmilky</span>
         <h2>Backupmilky</h2>
       </aside>
       <section className="login-pane">
@@ -55,7 +54,6 @@ function LoginScreen({ onLogin, sessionError, onRetrySession }: { onLogin: (emai
           <div className="login-head">
             <BrandMark className="login-mark" />
             <h1>เข้าสู่ระบบ</h1>
-            <span className="login-rule" aria-hidden="true" />
           </div>
 
           {sessionError && <div className="login-error" role="alert">{sessionError}{onRetrySession && <button type="button" className="login-link" onClick={onRetrySession}>ลองอีกครั้ง</button>}</div>}
